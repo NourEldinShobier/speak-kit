@@ -70,7 +70,10 @@
   outline-offset: 2px;
 }
 
-/* The round cancel button at the right end of a recording pill. */
+/* The round cancel button at the right end of a recording pill; the pill's end padding equals the space above and below it (40 - 24) / 2. */
+.hud:has(.hud__close) {
+  padding-inline-end: 8px;
+}
 .hud__close {
   all: unset;
   flex: none;
@@ -79,7 +82,6 @@
   place-items: center;
   inline-size: 24px;
   block-size: 24px;
-  margin-inline-start: 2px;
   border-radius: 50%;
   background: rgb(250 250 250 / 0.14);
   color: #fafafa;
