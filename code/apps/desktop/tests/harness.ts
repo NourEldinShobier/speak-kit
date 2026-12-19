@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -28,6 +28,12 @@ export const freePort = () => portBase + (portsGiven++ % PORTS_PER_WORKER);
 /** Windows can keep a file open for a moment after its process is gone (antivirus, a child process): retry EPERM/EBUSY. A directory left in temp is harmless. */
 export const removeDir = (dir: string) => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {});
 
+/** Electron opens a native error dialog for a missing main file: fail before it starts, with no window. */
+export function assertBuilt(dir: string) {
+  const main = path.resolve(dir, (JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8")) as { main: string }).main);
+  if (!existsSync(main)) throw new Error(`Desktop app not built: run \`pnpm --filter ./apps/desktop build\` first (missing ${main})`);
+}
+
 export interface Launched {
   app: import("@playwright/test").ElectronApplication;
   page: import("@playwright/test").Page;
@@ -37,6 +43,7 @@ export interface Launched {
 }
 
 export async function launch(opts: { env?: Record<string, string>; config?: object; userData?: string; port?: number; args?: string[] } = {}): Promise<Launched> {
+  assertBuilt(appDir);
   const userData = opts.userData ?? mkdtempSync(path.join(tmpdir(), "speakkit-desktop-"));
   if (opts.config) writeFileSync(path.join(userData, "config.json"), JSON.stringify(opts.config));
   const port = opts.port ?? freePort();
