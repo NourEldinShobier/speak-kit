@@ -2,6 +2,7 @@ import { MAX_VERSIONS } from "@speakkit/dictation";
 import type { HistoryItem } from "../../../shared/dictation/contract";
 import { DICTATION_LANGUAGES, type DictationConfig } from "../../../shared/dictation/settings";
 import { SPOKEN_LANGUAGE_LABELS } from "../../../shared/speech-models/config";
+import { KEYBOARD_LANGUAGE_LABEL } from "../../speech-text";
 
 export const RETENTION_OPTIONS: { value: DictationConfig["retention"]; label: string }[] = [
   { value: "off", label: "Do not keep" },
@@ -11,7 +12,7 @@ export const RETENTION_OPTIONS: { value: DictationConfig["retention"]; label: st
   { value: "forever", label: "Forever" },
 ];
 
-const LANGUAGE_LABELS: Readonly<Record<string, string>> = { ...SPOKEN_LANGUAGE_LABELS, keyboard: "Follow keyboard language" };
+const LANGUAGE_LABELS: Readonly<Record<string, string>> = { ...SPOKEN_LANGUAGE_LABELS, keyboard: KEYBOARD_LANGUAGE_LABEL };
 
 export const LANGUAGE_OPTIONS: { value: DictationConfig["language"]; label: string }[] = DICTATION_LANGUAGES.map((value) => ({ value, label: LANGUAGE_LABELS[value] ?? value }));
 

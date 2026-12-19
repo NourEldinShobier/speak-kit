@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ModelCard, SpeechModelsView } from "../../../shared/speech-models/contract";
-import { afterLanguage, checklist, defaultLanguage, languageChoice, practiceDone, practiceStage, seenPress } from "./dictation-step";
+import { afterLanguage, checklist, defaultLanguage, FIRST_LANGUAGES, languageChoice, practiceDone, practiceStage, seenPress } from "./dictation-step";
 
 const card = (over: Partial<ModelCard>): ModelCard => ({
   id: "large-v3-turbo-q5_0",
@@ -37,6 +37,7 @@ const view = {
 describe("defaultLanguage", () => {
   it("preselects the system language when it is offered", () => {
     expect(defaultLanguage("de-DE", ["en", "de", "ar"])).toBe("de");
+    expect(defaultLanguage("xx", ["en", "de", "keyboard"])).toBe("en");
     expect(defaultLanguage("DE_at", ["en", "de"])).toBe("de");
   });
   it("falls back to English for a language that is not offered, an empty locale, or automatic", () => {
@@ -59,6 +60,13 @@ describe("languageChoice", () => {
   });
   it("detecting the language says it is slower and can mistranscribe close languages", () => {
     expect(languageChoice(view, "auto")!.detail).toBe("Uses Whisper Large v3 Turbo, 574 MB. Slower, handles mixed languages. It can mistranscribe close languages.");
+  });
+  it("follow keyboard language uses the automatic-detection model and is offered first-screen", () => {
+    const c = languageChoice(view, "keyboard")!;
+    expect(c.language).toBe("keyboard");
+    expect(c.title).toBe("Follow keyboard language");
+    expect(c.model.id).toBe(whisper.id);
+    expect(FIRST_LANGUAGES).toContain("keyboard");
   });
   it("marks a model that is installed as needing no download", () => {
     expect(languageChoice(view, "de")!.noDownload).toBe(false);

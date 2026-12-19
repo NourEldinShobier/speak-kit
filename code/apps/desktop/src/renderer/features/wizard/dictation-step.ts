@@ -2,7 +2,7 @@ import type { ModelCard, SpeechModelsView } from "../../../shared/speech-models/
 import { accuracyText, languageName, secondsText, sizeText } from "../../speech-text";
 
 /** The languages the first screen lists; every other language is behind "Other language". */
-export const FIRST_LANGUAGES = ["en", "de", "ar", "auto"] as const;
+export const FIRST_LANGUAGES = ["en", "de", "ar", "auto", "keyboard"] as const;
 
 export type DictationPhase = "language" | "model" | "practice";
 
@@ -25,11 +25,13 @@ export interface LanguageChoice {
 /** Ten seconds of speech that take longer than this to transcribe are called out on the language screen. */
 const SLOW_SECONDS = 3;
 
-const EXTRA: Record<string, string> = { auto: "Slower, handles mixed languages. It can mistranscribe close languages." };
+const EXTRA: Record<string, string> = {
+  keyboard: "Uses the language of the keyboard layout you type with. Falls back to automatic detection when it is unknown.", auto: "Slower, handles mixed languages. It can mistranscribe close languages." };
 
 /** What the person is told about choosing a language: which model that picks, how big it is, and how good it is, with its test language. */
 export function languageChoice(view: SpeechModelsView, language: string): LanguageChoice | undefined {
-  const row = view.table.find((r) => r.language === language);
+  // "keyboard" is resolved at dictation time, so the model is the one for automatic detection.
+  const row = view.table.find((r) => r.language === (language === "keyboard" ? "auto" : language));
   const model = row && view.models.find((m) => m.id === row.recommended);
   if (!row || !model) return undefined;
   const speed = model.speedSeconds !== undefined && model.speedSeconds <= 1 ? "Very fast. " : "";
