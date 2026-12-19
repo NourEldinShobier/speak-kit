@@ -120,6 +120,7 @@ export const RewriteSchema = v.fallback(v.object({ enabled: bool(false) }), { en
 const hotkey = v.fallback(v.pipe(v.string(), v.check(validHotkey)), DEFAULT_HOTKEY);
 /** "" is unset. */
 const optionalHotkey = (fallback: string) => v.fallback(v.union([v.literal(""), v.pipe(v.string(), v.check(validHotkey))]), fallback);
+export const MOUSE_MODES = ["toggle", "hold"] as const;
 export const MODES = ["hold", "hold-only", "toggle", "double-tap", "tap-or-hold"] as const;
 
 /** Persisted under `dictation` in config.json. Off until the person turns it on; every key falls back to its default, which is also how files from before dictation existed load. */
@@ -127,6 +128,8 @@ const CORE_KEYS = {
   enabled: v.fallback(v.boolean(), false),
   hotkey,
   mode: v.fallback(v.picklist(MODES), "hold"),
+  /** A learned mouse button: click to start and again to stop, or record while held. A file without it toggles. */
+  mouseMode: v.fallback(v.picklist(MOUSE_MODES), "toggle"),
   pasteLastHotkey: optionalHotkey(DEFAULT_PASTE_LAST),
   /** Reads the text of the field once, to learn what the person fixed in the last dictation; unset by default. */
   learnHotkey: optionalHotkey(""),
@@ -228,6 +231,7 @@ export const DictationPatchSchema = v.partial(
   v.strictObject({
     hotkey: v.pipe(v.string(), v.check(validHotkey)),
     mode: v.picklist(MODES),
+    mouseMode: v.picklist(MOUSE_MODES),
     pasteLastHotkey: v.union([v.literal(""), v.pipe(v.string(), v.check(validHotkey))]),
     learnHotkey: v.union([v.literal(""), v.pipe(v.string(), v.check(validHotkey))]),
     cancelKey: v.pipe(v.string(), v.check(validCancelKey)),

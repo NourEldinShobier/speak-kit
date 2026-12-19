@@ -38,6 +38,7 @@ export const clock = {
 export const coreSettings = (c: DictationConfig): Partial<Settings> => ({
   hotkey: c.hotkey,
   mode: c.mode,
+  mouseMode: c.mouseMode,
   pasteLastKey: c.pasteLastHotkey,
   cancelKey: c.cancelKey,
   language: c.language,
