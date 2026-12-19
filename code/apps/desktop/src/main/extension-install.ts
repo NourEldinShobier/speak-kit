@@ -1,10 +1,11 @@
 import { clipboard, shell, type BrowserWindow } from "electron";
 import { spawn } from "node:child_process";
+import { access } from "node:fs/promises";
 import path from "node:path";
-import type { ExtensionInfo, ExtensionOpen } from "../shared/ipc";
+import type { ExtensionAction, ExtensionInfo, ExtensionOpen } from "../shared/ipc";
 import { defaultBrowserId, detectBrowsers, pickBrowser, type Browser } from "./browsers";
 import type { Ctx } from "./context";
-import { startExtensionFolder } from "./extension-folder";
+import { startExtensionFolder, type FolderResult } from "./extension-folder";
 import { appIcon } from "./icon";
 import { launchEnv } from "./system/launch-env";
 
@@ -43,18 +44,51 @@ interface InstallOptions {
   test: boolean;
 }
 
-/** The IPC methods of the guided extension install. The folder is prepared in the background; each method waits for it. */
+interface ActionDeps {
+  writeText(t: string): void;
+  showItem(p: string): void;
+  openPath(p: string): Promise<string>;
+}
+
+const hasManifest = (dir: string) => access(path.join(dir, "manifest.json")).then(() => true, () => false);
+
+/** Copy and show, checked against the disk at click time: a folder that is gone or has no manifest.json is an error, never a silent no-op. */
+export function folderActions(folder: Promise<FolderResult>, d: ActionDeps) {
+  return {
+    copy: async (): Promise<ExtensionAction> => {
+      const { dir } = await folder;
+      if (!dir || !(await hasManifest(dir))) return { ok: false, reason: "missing" };
+      d.writeText(dir);
+      return { ok: true };
+    },
+    show: async (): Promise<ExtensionAction> => {
+      const { dir } = await folder;
+      if (!dir) return { ok: false, reason: "missing" };
+      if (await hasManifest(dir)) return d.showItem(path.join(dir, "manifest.json")), { ok: true };
+      await d.openPath(dir); // nothing to select: open what is there
+      return { ok: false, reason: "missing" };
+    },
+  };
+}
+
+/** The IPC methods of the guided extension install. The folder is prepared in the background; state reports `ready` once it is, and each action waits for it. */
 export function createExtensionInstall(ctx: Pick<Ctx, "state" | "config" | "saveConfig" | "sinks" | "log" | "publish">, o: InstallOptions) {
+  let done: FolderResult | null = null;
   const folder = startExtensionFolder({
     onState: (cb) => (ctx.sinks.add(cb), cb(ctx.state)),
     log: (m, code) => ctx.log.warn(m, ...(code ? [code] : [])),
-  });
+  }).then((r) => (done = r));
   const connected = () => !!ctx.state.pairing.lastSeenMs;
+  const actions = folderActions(folder, {
+    writeText: (t) => clipboard.writeText(t),
+    showItem: (p) => !o.test && shell.showItemInFolder(p),
+    openPath: async (p) => (o.test ? "" : shell.openPath(p)),
+  });
   return {
     extensionState: async (): Promise<ExtensionInfo> => {
-      const [dir, found, system] = await Promise.all([folder, detectBrowsers(), defaultBrowserId()]);
+      const [found, system] = await Promise.all([detectBrowsers(), defaultBrowserId()]);
       const browsers = found.map(({ id, name }) => ({ id, name }));
-      return { folder: dir, browsers, selected: pickBrowser(found, ctx.config.extensionBrowser, system), connected: connected() };
+      return { ready: !!done, folder: done?.dir ?? null, failed: done?.failed ?? false, browsers, selected: pickBrowser(found, ctx.config.extensionBrowser, system), connected: connected() };
     },
     openExtensionsPage: async (id: string): Promise<ExtensionOpen> => {
       const launch = o.test ? async () => true : launchDetached;
@@ -65,16 +99,10 @@ export function createExtensionInstall(ctx: Pick<Ctx, "state" | "config" | "save
       }
       return r.ok ? { ok: true } : r;
     },
-    copyExtensionPath: async () => {
-      const dir = await folder;
-      if (dir) clipboard.writeText(dir);
-    },
-    showExtensionFolder: async () => {
-      const dir = await folder;
-      if (dir && !o.test) shell.showItemInFolder(path.join(dir, "manifest.json"));
-    },
+    copyExtensionPath: actions.copy,
+    showExtensionFolder: actions.show,
     startExtensionDrag: async () => {
-      const dir = await folder;
+      const dir = (await folder).dir;
       if (dir) o.parent()?.webContents.startDrag({ file: dir, icon: appIcon().resize({ width: 64, height: 64 }) });
     },
   };

@@ -8,8 +8,8 @@ vi.hoisted(() => {
 
 import { InstallView } from "./InstallExtension";
 
-const info = (over: Partial<ExtensionInfo> = {}): ExtensionInfo => ({ folder: "C:\\Users\\a\\AppData\\Local\\SpeakKit\\extension", browsers: [{ id: "chrome", name: "Google Chrome" }], selected: "chrome", connected: false, ...over });
-const view = (i: ExtensionInfo, connected = false, error: string | null = null) => renderToStaticMarkup(<InstallView info={i} connected={connected} browser={i.selected} error={error} onPick={() => {}} onOpen={() => {}} />);
+const info = (over: Partial<ExtensionInfo> = {}): ExtensionInfo => ({ ready: true, failed: false, folder: "C:\\Users\\a\\AppData\\Local\\SpeakKit\\extension", browsers: [{ id: "chrome", name: "Google Chrome" }], selected: "chrome", connected: false, ...over });
+const view = (i: ExtensionInfo, connected = false, error: string | null = null) => renderToStaticMarkup(<InstallView info={i} connected={connected} browser={i.selected} error={error} onPick={() => {}} onOpen={() => {}} onCopy={() => {}} onShow={() => {}} />);
 
 describe("InstallView", () => {
   it("shows the status, the actions, the three steps with the folder and the experimental drag", () => {
@@ -33,6 +33,18 @@ describe("InstallView", () => {
     const html = view(info({ folder: null }));
     expect(html).toContain("no bundled extension");
     expect(html).not.toContain("Load unpacked");
+  });
+
+  it("while preparing, says so and disables the buttons", () => {
+    const html = view(info({ ready: false, folder: null }));
+    expect(html).toContain("Preparing the extension folder…");
+    expect(html).not.toContain("Load unpacked");
+  });
+
+  it("a failed copy shows the missing-folder error, not the no-extension notice", () => {
+    const html = view(info({ folder: null, failed: true }));
+    expect(html).toContain("missing or incomplete");
+    expect(html).not.toContain("no bundled extension");
   });
 
   it("shows the error of a browser that did not start", () => {
