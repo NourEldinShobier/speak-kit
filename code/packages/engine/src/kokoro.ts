@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { statSync } from "node:fs";
+import { rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { DEFAULT_VOICE, SAMPLE_RATE, type Voice } from "@speakkit/protocol";
 import { splitLong } from "./split";
@@ -41,10 +42,24 @@ const MODEL_FILE: Record<WorkerInit["dtype"], string> = {
 };
 const DEFAULT_MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 
+/** Full size of the default model file; a smaller file is an interrupted download. Other models/dtypes have no known size and only need to exist. */
+const KOKORO_UINT8_BYTES = 177_464_632;
+
 /** transformers.js cache layout: <modelsDir>/<modelId>/onnx/<file>. */
+function modelPath(o: KokoroOptions): string {
+  return join(o.modelsDir, o.modelId ?? DEFAULT_MODEL, "onnx", MODEL_FILE[o.dtype ?? "uint8"]);
+}
+
+const expectedBytes = (o: KokoroOptions) => ((o.modelId ?? DEFAULT_MODEL) === DEFAULT_MODEL && (o.dtype ?? "uint8") === "uint8" ? KOKORO_UINT8_BYTES : undefined);
+
 function modelPresent(o: KokoroOptions): boolean {
-  // oxlint-disable-next-line node/no-sync -- startup: decides the initial engine state once, in the constructor
-  return existsSync(join(o.modelsDir, o.modelId ?? DEFAULT_MODEL, "onnx", MODEL_FILE[o.dtype ?? "uint8"]));
+  try {
+    // oxlint-disable-next-line node/no-sync -- startup: decides the initial engine state once, in the constructor
+    const { size } = statSync(modelPath(o));
+    return size === (expectedBytes(o) ?? size);
+  } catch {
+    return false;
+  }
 }
 
 type Resolved = Required<Omit<KokoroOptions, "workerUrl" | "isolation" | keyof LifecycleOptions>> & {
@@ -110,7 +125,11 @@ export class KokoroEngine extends LifecycleEngine {
     else j.resolve(m.cancelled ? null : { pcm: m.pcm!, sampleRate: m.sampleRate! });
   }
 
-  protected doLoad(): Promise<void> {
+  protected async doLoad(): Promise<void> {
+    // A truncated file would be loaded as is ("Protobuf parsing failed"); removing it makes the loader download it again.
+    const want = expectedBytes(this.#o);
+    const have = await stat(modelPath(this.#o)).then((s) => s.size, () => -1);
+    if (want !== undefined && have !== want) await rm(modelPath(this.#o), { force: true });
     const w = (this.#worker = this.#channel());
     return new Promise<void>((resolve, reject) => {
       let loaded = false;
