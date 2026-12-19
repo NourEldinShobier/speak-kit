@@ -164,5 +164,7 @@ export const MAIN = definePack({
   "err.updateInterrupted": "The connection dropped during the download. Try again to fetch the update again; nothing was installed.",
   "err.updateDownloadTitle": "Could not download the update",
   "err.updateCheckTitle": "Could not check for updates",
+  "err.browserNotFound": "That browser is not installed any more. Pick another one.",
+  "err.browserOpenFailed": "Could not start {name}. Open its extensions page yourself and follow the steps below.",
   "err.generic": "Something went wrong",
 });

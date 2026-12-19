@@ -57,6 +57,8 @@ const CASES: [DesktopError, string][] = [
   [{ code: "update-checksum" }, "The downloaded file did not match its checksum, so it was discarded. Try again; nothing was installed."],
   [{ code: "update-interrupted" }, "The connection dropped during the download. Try again to fetch the update again; nothing was installed."],
   [{ code: "update-failed", args: { detail: "weird" } }, "weird"],
+  [{ code: "browser-not-found" }, "That browser is not installed any more. Pick another one."],
+  [{ code: "browser-open-failed", args: { name: "Helium" } }, "Could not start Helium. Open its extensions page yourself and follow the steps below."],
 ];
 
 describe("errorText", () => {

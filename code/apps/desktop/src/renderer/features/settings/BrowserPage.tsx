@@ -1,7 +1,7 @@
-import { Button, SettingRow, SettingsSection, StatusPill } from "@speakkit/ui";
+import { SettingRow, SettingsSection, StatusPill } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
-import { InstallExtension } from "../../pages";
-import { api, Page } from "../../ui";
+import { InstallExtension } from "../extension";
+import { Page } from "../../ui";
 import { CopyTokenButton } from "../../CopyTokenButton";
 import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
@@ -20,10 +20,7 @@ export function BrowserPage({ s }: { s: AppState }) {
       </SettingsSection>
       <SettingsSection title={t("s.browser.install")} description={t("s.browser.installLead")}>
         <div className="sk-pad sk-row-actions">
-          <Button iconLeft="external-link" onClick={() => api.openExternal("webstore")}>
-            {t("s.browser.openStore")}
-          </Button>
-          <InstallExtension />
+          <InstallExtension pairing={s.pairing} />
         </div>
       </SettingsSection>
       <SettingsSection title={t("s.browser.token")} description={t("s.browser.tokenLead")}>

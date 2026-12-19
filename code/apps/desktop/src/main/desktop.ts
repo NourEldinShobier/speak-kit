@@ -13,7 +13,7 @@ import { setupShortcuts } from "./desktop-shortcuts";
 import { desktopAutomation } from "./automation";
 import { desktopStreams } from "./automation/streams";
 import { createExports } from "./export/service";
-import { installExtension } from "./extension";
+import { createExtensionInstall } from "./extension-install";
 import { createReading } from "./reader/service";
 import { setupTray } from "./desktop-tray";
 import { createUpdates } from "./updates-service";
@@ -93,14 +93,14 @@ function desktopHandlers(f: {
   exports: ReturnType<typeof createExports>;
   updates: ReturnType<typeof createUpdates>;
   shortcuts: ReturnType<typeof setupShortcuts>;
-  test: boolean;
+  extension: ReturnType<typeof createExtensionInstall>;
 }) {
   return {
     ...f.exports.handlers,
     ...f.updates.handlers,
     ...f.shortcuts.handlers,
     ...readerHandlers(f.reading),
-    installExtension: () => installExtension(!f.test),
+    ...f.extension,
   } satisfies Partial<Api>;
 }
 
@@ -148,7 +148,7 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
   wireDictation(o.parent, dictation);
 
   return {
-    handlers: desktopHandlers({ reading, exports, updates, shortcuts, test: o.test }),
+    handlers: desktopHandlers({ reading, exports, updates, shortcuts, extension: createExtensionInstall(ctx, { parent: o.parent, test: o.test }) }),
     /** What scripts and AI apps may do; the server calls it. */
     automation: automation.host,
     /** Live transcription for other apps on the engine dictation holds. */

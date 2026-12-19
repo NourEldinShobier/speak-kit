@@ -98,6 +98,11 @@ describe("what the renderer may change", () => {
 
 describe("IPC argument tuples", () => {
   const ok = (m: keyof typeof ARGS, args: unknown[]) => v.safeParse(ARGS[m], args).success;
+  it("extension install calls take no arguments except the browser id", () => {
+    for (const m of ["extensionState", "copyExtensionPath", "showExtensionFolder", "startExtensionDrag"] as const) expect(ok(m, [])).toBe(true);
+    expect(ok("openExtensionsPage", ["chrome"])).toBe(true);
+    for (const bad of [[], [""], [1], ["a".repeat(33)]]) expect(ok("openExtensionsPage", bad)).toBe(false);
+  });
   it("reader commands", () => {
     expect(ok("reader", [{ type: "toggle" }])).toBe(true);
     expect(ok("reader", [{ type: "skip", ms: -10_000 }])).toBe(true);

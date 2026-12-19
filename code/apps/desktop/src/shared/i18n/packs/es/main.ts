@@ -164,5 +164,7 @@ export const ES_MAIN: Record<keyof typeof MAIN, string> = {
   "err.updateInterrupted": "Se cortó la conexión durante la descarga. Inténtalo de nuevo para descargar la actualización otra vez; no se instaló nada.",
   "err.updateDownloadTitle": "No se pudo descargar la actualización",
   "err.updateCheckTitle": "No se pudo buscar actualizaciones",
+  "err.browserNotFound": "Ese navegador ya no está instalado. Elige otro.",
+  "err.browserOpenFailed": "No se pudo iniciar {name}. Abre tú mismo su página de extensiones y sigue los pasos de abajo.",
   "err.generic": "Algo salió mal",
 };

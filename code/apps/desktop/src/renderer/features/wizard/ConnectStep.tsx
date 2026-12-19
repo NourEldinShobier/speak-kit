@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Button, LoadingLabel, SettingRow, SettingsSection, StatusPill } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
-import { InstallExtension } from "../../pages";
-import { api } from "../../ui";
+import { InstallExtension } from "../extension";
 import { CopyTokenButton } from "../../CopyTokenButton";
 import { Back, Foot, Frame } from "./Frame";
 import { connectPhase, type ConnectPhase } from "./model";
@@ -50,18 +49,10 @@ export function ConnectStep({ s, copied, onCopied, onBack, onSkip, onNext }: Con
         </Foot>
       }
     >
-      <SettingsSection title="1. Install the extension" description="Add Speak Kit from the Chrome Web Store. It also installs in Edge and Brave. Then pin it from the puzzle menu.">
-        <SettingRow
-          label="Speak Kit for Chrome"
-          control={
-            <div className="sk-row-actions">
-              <Button iconLeft="external-link" onClick={() => api.openExternal("webstore")}>
-                Open Web Store
-              </Button>
-              <InstallExtension />
-            </div>
-          }
-        />
+      <SettingsSection title="1. Install the extension" description="Speak Kit carries the extension. Open your browser's extensions page, turn on Developer mode and load the folder below. It works in Chrome, Edge, Brave and other Chromium browsers.">
+        <div className="sk-pad">
+          <InstallExtension pairing={s.pairing} />
+        </div>
       </SettingsSection>
       <SettingsSection title="2. Pair it with this app" description="Copy the token and paste it in the extension under Options > General > Pairing token.">
         <div className="sk-pad">

@@ -74,7 +74,7 @@ export const SETTINGS = definePack({
   "s.browser.connected": "Connected",
   "s.browser.waiting": "Waiting",
   "s.browser.install": "Install the extension",
-  "s.browser.installLead": "Add Speak Kit from the Chrome Web Store (also Edge and Brave), then paste the token below in its options.",
+  "s.browser.installLead": "Load Speak Kit from this app into your browser with the steps below. It also works in Edge, Brave and other Chromium browsers.",
   "s.browser.openStore": "Open Web Store",
   "s.browser.token": "Pairing token",
   "s.browser.tokenLead": "Copy it here, then paste it in the extension options under General.",

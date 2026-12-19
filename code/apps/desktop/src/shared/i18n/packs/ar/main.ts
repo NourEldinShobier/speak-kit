@@ -164,5 +164,7 @@ export const AR_MAIN: Record<keyof typeof MAIN, string> = {
   "err.updateInterrupted": "انقطع الاتصال أثناء التنزيل. حاول مرة أخرى لتنزيل التحديث من جديد؛ لم يُثبَّت شيء.",
   "err.updateDownloadTitle": "تعذّر تنزيل التحديث",
   "err.updateCheckTitle": "تعذّر البحث عن تحديثات",
+  "err.browserNotFound": "لم يعد هذا المتصفح مثبتًا. اختر متصفحًا آخر.",
+  "err.browserOpenFailed": "تعذّر تشغيل {name}. افتح صفحة الإضافات فيه بنفسك واتبع الخطوات أدناه.",
   "err.generic": "حدث خطأ ما",
 };
