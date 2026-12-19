@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite-plus";
 import { nodeBuild } from "../node-build.ts";
-import { backupFiles, busyReason, classifyChanges, debounce, devDataDir, devMode, needsBackup, readPid, restartReason, runStartLine, sessionRunId, triggersRebuild, waitForExit } from "./dev-lib.mjs";
+import { backupFiles, busyReason, classifyChanges, debounce, devDataDir, devMode, needsBackup, readPid, restartReason, runStartLine, sessionRunId, sharedModelsDir, triggersRebuild, waitForExit } from "./dev-lib.mjs";
 
 const desktop = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(desktop, "../../..");
@@ -17,6 +17,9 @@ const DEV_PORT = 5273;
 const DEBUG_PORT = 9333; // both modes, so `pnpm shot` finds whichever dev run is active
 const mode = devMode(process.argv.slice(2), process.env);
 const userData = devDataDir(mode, repo, process.env);
+// Isolated runs share one models folder so a new worktree never re-downloads GB of models.
+const gitCommon = spawnSync("git", ["rev-parse", "--git-common-dir"], { cwd: repo, encoding: "utf8" }).stdout.trim();
+const modelsDir = sharedModelsDir(path.resolve(repo, gitCommon || ".git"), process.env);
 const APP_PORT = mode === "isolated" ? "47700" : "47615";
 console.log(`[dev] ${mode === "isolated" ? "isolated" : "real data"} mode, data folder ${userData}, app port ${APP_PORT}`);
 
@@ -93,7 +96,7 @@ const startElectron = (reason = "first start") => {
   const exe = createRequire(import.meta.url)("electron");
   const env = { ...process.env, SPEAKKIT_DEV_URL: `http://localhost:${DEV_PORT}`, SPEAKKIT_RUN_ID: RUN_ID };
   // Real mode sets nothing else: the app resolves its normal data folder, models folder and port by itself.
-  if (mode === "isolated") Object.assign(env, { SPEAKKIT_USER_DATA: userData, SPEAKKIT_PORT: APP_PORT });
+  if (mode === "isolated") Object.assign(env, { SPEAKKIT_USER_DATA: userData, SPEAKKIT_PORT: APP_PORT, SPEAKKIT_MODELS_DIR: modelsDir });
   else for (const k of ["SPEAKKIT_USER_DATA", "SPEAKKIT_MODELS_DIR", "SPEAKKIT_PORT"]) delete env[k];
   // The fourth stdio entry is an IPC channel: the runner sends "reload" to the app (dev-state.listenDevReload).
   // Dev only: this runner is the sole place the flag appears, so shipped builds never open a debugging port.
