@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("electron", () => ({ app: { isPackaged: false, getPath: () => "/home/u" } }));
-const { PAIRING_FILE, pairingWriter, stableExtensionDir, syncExtension, writePairing } = await import("./extension-folder");
+const { PAIRING_FILE, legacyExtensionDirs, pairingWriter, stableExtensionDir, syncExtension, writePairing } = await import("./extension-folder");
 
 let root: string;
 const manifest = (version: string) => JSON.stringify({ manifest_version: 3, version });
@@ -19,8 +19,36 @@ afterEach(() => rm(root, { recursive: true, force: true }));
 
 describe("stableExtensionDir", () => {
   it("is per user: LOCALAPPDATA on Windows, Application Support on macOS", () => {
-    expect(stableExtensionDir({ LOCALAPPDATA: "C:\\L" }, "win32", "C:\\H")).toBe(path.join("C:\\L", "SpeakKit", "extension"));
-    expect(stableExtensionDir({}, "darwin", "/Users/u")).toBe(path.join("/Users/u", "Library", "Application Support", "SpeakKit", "extension"));
+    expect(stableExtensionDir({ env: { LOCALAPPDATA: "C:\\L" }, platform: "win32", home: "C:\\H", userData: "C:\\U" })).toBe(path.join("C:\\L", "SpeakKit", "extension"));
+    expect(stableExtensionDir({ env: {}, platform: "darwin", home: "/Users/u", userData: "/U" })).toBe(path.join("/Users/u", "Library", "Application Support", "SpeakKit", "extension"));
+  });
+  it("does not depend on the data folder or the run mode, so real-data dev and packaged share it", () => {
+    const env = { LOCALAPPDATA: "C:\\L" };
+    expect(stableExtensionDir({ env, platform: "win32", home: "C:\\H", userData: "C:\\a" })).toBe(stableExtensionDir({ env, platform: "win32", home: "C:\\H", userData: "C:\\b" }));
+  });
+  it("an isolated run keeps its own copy under its data folder", () => {
+    expect(stableExtensionDir({ env: { SPEAKKIT_USER_DATA: "x", LOCALAPPDATA: "C:\\L" }, platform: "win32", home: "C:\\H", userData: "C:\\sandbox" })).toBe(path.join("C:\\sandbox", "extension"));
+  });
+});
+
+describe("legacyExtensionDirs", () => {
+  it("is empty for an isolated run", async () => {
+    expect(await legacyExtensionDirs({ env: { SPEAKKIT_USER_DATA: "x" }, userData: path.join(root, "ud"), from: root, packaged: false })).toEqual([]);
+  });
+  it("packaged: only the data folder's copy", async () => {
+    expect(await legacyExtensionDirs({ env: {}, userData: path.join(root, "ud"), from: root, packaged: true })).toEqual([path.join(root, "ud", "extension")]);
+  });
+  it("a source run also lists the sandbox copies of the sibling worktrees and the main checkout", async () => {
+    const wt = path.join(root, "tmp", "wt");
+    await mkdir(path.join(wt, "a", "code", "apps"), { recursive: true });
+    await mkdir(path.join(wt, "b"), { recursive: true });
+    const got = await legacyExtensionDirs({ env: {}, userData: path.join(root, "ud"), from: path.join(wt, "a", "code", "apps"), packaged: false });
+    expect(got).toEqual([
+      path.join(root, "ud", "extension"),
+      path.join(root, "tmp", "dev-data", "extension"),
+      path.join(wt, "a", "tmp", "dev-data", "extension"),
+      path.join(wt, "b", "tmp", "dev-data", "extension"),
+    ]);
   });
 });
 
@@ -51,6 +79,19 @@ describe("syncExtension", () => {
     await put(src, { "a.js": "2" });
     expect(await syncExtension(src, dest, true)).toBe(true);
     expect(await readFile(path.join(dest, "a.js"), "utf8")).toBe("2");
+  });
+});
+
+describe("refreshing a legacy folder", () => {
+  it("copies the new build and keeps that folder's pairing.json", async () => {
+    const src = path.join(root, "src");
+    const old = path.join(root, "old");
+    await put(src, { "manifest.json": manifest("2.0.0"), "a.js": "new" });
+    await put(old, { "manifest.json": manifest("1.0.0"), "a.js": "old" });
+    await writePairing(old, 47700, "tok");
+    await syncExtension(src, old, true);
+    expect(await readFile(path.join(old, "a.js"), "utf8")).toBe("new");
+    expect((await readdir(old)).sort()).toEqual(["a.js", "manifest.json", PAIRING_FILE]);
   });
 });
 

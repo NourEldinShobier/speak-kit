@@ -82,12 +82,18 @@ export interface StorageInfo {
 export type ShortcutResult = { ok: true } | { ok: false; error: DesktopError; conflict?: ShortcutConflict };
 
 export interface ExtensionInfo {
+  /** False while main still copies the extension; `folder` and the actions wait for it. */
+  ready: boolean;
   folder: string | null;
+  /** The copy failed, as opposed to a build without an extension. */
+  failed: boolean;
   browsers: { id: string; name: string }[];
   /** The browser to preselect: the last one used, else the system's, else Chrome or Edge. */
   selected: string | null;
   connected: boolean;
 }
+/** What copying or showing the folder did; "missing" is a folder or manifest.json that is gone, for example an extension that was never built. */
+export type ExtensionAction = { ok: true } | { ok: false; reason: "missing" };
 export type ExtensionOpen = { ok: true } | { ok: false; error: DesktopError };
 
 export type ExternalLink = "webstore" | "release-notes" | "issues" | "security";
@@ -140,8 +146,8 @@ export interface Api {
   extensionState(): Promise<ExtensionInfo>;
   /** Starts that detected browser on its extensions page. Only a click may call it. */
   openExtensionsPage(browserId: string): Promise<ExtensionOpen>;
-  copyExtensionPath(): Promise<void>;
-  showExtensionFolder(): Promise<void>;
+  copyExtensionPath(): Promise<ExtensionAction>;
+  showExtensionFolder(): Promise<ExtensionAction>;
   /** Experimental: starts an operating-system drag of the extension folder. */
   startExtensionDrag(): Promise<void>;
   /** Voice chat key: only whether one is saved. The key itself never comes back to the renderer. */
