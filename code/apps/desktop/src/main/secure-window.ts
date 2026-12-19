@@ -24,6 +24,7 @@ function guardSession(session: Session) {
  */
 export function createSecureWindow(options: BrowserWindowConstructorOptions, onLoaded: (w: BrowserWindow) => void): BrowserWindow {
   const w = new BrowserWindow({
+    icon: appIcon(),
     ...options,
     webPreferences: {
       preload: path.join(here, "../preload/index.cjs"),
@@ -36,8 +37,7 @@ export function createSecureWindow(options: BrowserWindowConstructorOptions, onL
     },
   });
   if (devDir()) {
-    // The page <title> would replace the window title; keep the " (Dev)" mark and the real icon (the HUD and mini player pass none).
-    w.setIcon(appIcon());
+    // The page <title> would replace the window title; keep the " (Dev)" mark.
     w.setTitle(shownName(w.getTitle()));
     w.on("page-title-updated", (e, t) => {
       e.preventDefault();
