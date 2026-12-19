@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { PairingFile, autoPair, pairThenCheck, type PairStore } from "./auto-pair";
+import { PairingFile, autoPair, pairThenCheck, recheckConnection, type PairStore } from "./auto-pair";
 
 const good = { port: 47616, token: "test-token" };
 
@@ -89,5 +89,20 @@ describe("pairThenCheck", () => {
     const check = vi.fn(async () => {});
     expect(await pairThenCheck(false, check, { file: f, store: d })).toBe(false);
     expect(check).not.toHaveBeenCalled();
+  });
+});
+
+describe("recheckConnection", () => {
+  it("pairs from the file when there is no token, then reports the check", async () => {
+    const { d, save, file: f } = deps();
+    expect(await recheckConnection(async () => ({ ok: true }), { file: f, store: d })).toBe(true);
+    expect(save).toHaveBeenCalledWith(good);
+  });
+
+  it("reports false when the app still does not answer, and still checks once", async () => {
+    const { d, file: f } = deps({ file: undefined });
+    const check = vi.fn(async () => ({ ok: false }));
+    expect(await recheckConnection(check, { file: f, store: d })).toBe(false);
+    expect(check).toHaveBeenCalledTimes(1);
   });
 });

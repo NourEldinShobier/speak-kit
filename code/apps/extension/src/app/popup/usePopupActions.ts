@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { QueueItem } from "../../shared/client";
 import { command, openOptions, previewVoice, send } from "../../shared/client";
+import { recheckConnection } from "../../features/connection";
 import { extensionSettingsUrl, LINKS, openUrl } from "../../shared/links";
 import type { Settings } from "../../features/settings";
 import type { PopupActions, PopupModel } from "./types";
@@ -15,7 +16,7 @@ interface Deps {
   next?: QueueItem | undefined;
   speed: number;
   update: (fn: (s: Settings) => Settings) => void;
-  refresh: () => Promise<unknown>;
+  refresh: () => Promise<{ ok: boolean }>;
   setToken: (t: string) => void;
   setStarting: (on: boolean) => void;
   setLaunch: (s: PopupModel["launch"]) => void;
@@ -85,7 +86,10 @@ function appActions(d: Deps): Omit<PopupActions, keyof Group | keyof Playback> {
       if (r?.ok) void d.refresh();
     },
     download: () => void openUrl(LINKS.download),
-    recheck: () => void d.refresh(),
+    recheck: async () => {
+      d.setLaunch("checking");
+      d.setLaunch((await recheckConnection(d.refresh)) ? "idle" : "unchanged");
+    },
     options: () => void openOptions(),
     extSettings: () => void openUrl(extensionSettingsUrl()),
     help: () => void openUrl(LINKS.help),
