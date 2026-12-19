@@ -33,7 +33,11 @@ Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**
 
 ### Seeing the running app
 
-Run `pnpm dev` in `code/apps/desktop` (own data folder, ports 47700, 5273 and the loopback-only debug port 9333). Then `pnpm shot --window index --click "Dictation"` writes a PNG, the visible text, banner spacing and console errors per window to `tmp/dev-data/shots/<timestamp>/`. Options: `--window all|index|mini|hud|recorder`, repeated `--click "<text>"`, `--wait <ms>`, `--out <dir>`.
+`pnpm dev` in `code/apps/desktop` runs on the owner's real data (same data folder, models, settings, port 47615); it refuses to start while another Speak Kit holds them and never kills it.
+`pnpm dev --isolated` (or `SPEAKKIT_DEV_ISOLATED=1`) uses `tmp/dev-data` and port 47700. Agents and tests must always start `pnpm dev --isolated`.
+Both modes open the loopback-only debug port 9333 (Vite on 5273), so `pnpm shot` attaches to whichever dev run is active.
+`pnpm shot --window index --click "Dictation"` writes a PNG, the visible text, banner spacing and console errors per window to `tmp/dev-data/shots/<timestamp>/`.
+Options: `--window all|index|mini|hud|recorder`, repeated `--click "<text>"`, `--wait <ms>`, `--out <dir>`.
 
 ## Test what you changed
 

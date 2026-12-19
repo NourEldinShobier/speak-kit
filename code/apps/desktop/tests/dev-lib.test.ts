@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 // @ts-expect-error plain ESM script without types
-import { classifyChanges, debounce, triggersRebuild, waitForExit } from "../scripts/dev-lib.mjs";
+import { backupFiles, busyReason, readPid, classifyChanges, debounce, devMode, needsBackup, realDataDir, triggersRebuild, waitForExit } from "../scripts/dev-lib.mjs";
 
 describe("debounce", () => {
   it("runs once, 300 ms after the last of several calls", () => {
@@ -57,5 +57,43 @@ describe("waitForExit", () => {
     const sleep = vi.fn(async () => {});
     expect(await waitForExit({ isAlive: () => true, timeoutMs: 200, intervalMs: 50, sleep })).toBe(false);
     expect(sleep).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("devMode", () => {
+  it("defaults to real data; --isolated or SPEAKKIT_DEV_ISOLATED=1 isolates", () => {
+    expect(devMode([], {})).toBe("real");
+    expect(devMode(["--isolated"], {})).toBe("isolated");
+    expect(devMode([], { SPEAKKIT_DEV_ISOLATED: "1" })).toBe("isolated");
+    expect(devMode([], { SPEAKKIT_DEV_ISOLATED: "0" })).toBe("real");
+  });
+  it("realDataDir is the installed app's @speakkit/desktop folder", () => {
+    expect(realDataDir("C:\\Users\\a\\AppData\\Roaming")).toBe("C:\\Users\\a\\AppData\\Roaming\\@speakkit\\desktop");
+    expect(realDataDir("/home/a/.config/")).toBe("/home/a/.config/@speakkit/desktop");
+  });
+});
+
+describe("busyReason", () => {
+  it("refuses on a live instance pid, then on an open port, else allows", () => {
+    expect(busyReason({ instancePid: 42, isAlive: () => true, portOpen: false })).toContain("(pid 42)");
+    expect(busyReason({ instancePid: 42, isAlive: () => false, portOpen: true })).toContain("47615");
+    expect(busyReason({ instancePid: 42, isAlive: () => false, portOpen: false })).toBeNull();
+    expect(busyReason({ instancePid: undefined, isAlive: () => true, portOpen: false })).toBeNull();
+  });
+});
+
+describe("backup", () => {
+  it("backs up only top-level settings JSON, and only once", () => {
+    expect(backupFiles(["config.json", "instance.json", "dev-window-state.json", "main.log", "models", "x.JSON"])).toEqual(["config.json", "x.JSON"]);
+    expect(needsBackup(["desktop", "SpeakKit-backup-2026-12-19"])).toBe(false);
+    expect(needsBackup(["desktop"])).toBe(true);
+  });
+});
+
+describe("readPid", () => {
+  it("reads the pid from instance.json and ignores garbage", () => {
+    expect(readPid('{"version":"1.0.0","pid":4242}')).toBe(4242);
+    expect(readPid("")).toBeUndefined();
+    expect(readPid("{oops")).toBeUndefined();
   });
 });

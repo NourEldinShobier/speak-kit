@@ -1,20 +1,63 @@
 // `pnpm dev`: Vite dev server (React Fast Refresh) for the renderer; main and preload rebuild and Electron restarts on change.
-// Everything runs on its own data folder and ports, so the installed app's data, port 47615 and speakkit:// registration stay untouched.
+// Default: the owner's real data folder and port 47615 (one app, the dev one). `--isolated` (or SPEAKKIT_DEV_ISOLATED=1, for agents and tests)
+// uses tmp/dev-data and port 47700 instead. Real mode refuses to start while another copy holds the data folder or the port; it never kills it.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, watch } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, watch } from "node:fs";
 import { createRequire } from "node:module";
+import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite-plus";
 import { nodeBuild } from "../node-build.ts";
-import { classifyChanges, debounce, triggersRebuild, waitForExit } from "./dev-lib.mjs";
+import { backupFiles, readPid, busyReason, classifyChanges, debounce, devMode, needsBackup, realDataDir, triggersRebuild, waitForExit } from "./dev-lib.mjs";
 
 const desktop = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(desktop, "../../..");
 const DEV_PORT = 5273;
-const APP_PORT = "47700";
-const DEBUG_PORT = 9333;
-const userData = path.join(repo, "tmp", "dev-data");
+const DEBUG_PORT = 9333; // both modes, so `pnpm shot` finds whichever dev run is active
+const mode = devMode(process.argv.slice(2), process.env);
+const appDataByPlatform = {
+  win32: process.env.APPDATA ?? path.join(os.homedir(), "AppData", "Roaming"),
+  darwin: path.join(os.homedir(), "Library", "Application Support"),
+};
+const appData = appDataByPlatform[process.platform] ?? process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config");
+const userData = mode === "isolated" ? path.join(repo, "tmp", "dev-data") : realDataDir(appData);
+const APP_PORT = mode === "isolated" ? "47700" : "47615";
+console.log(`[dev] ${mode === "isolated" ? "isolated" : "real data"} mode, data folder ${userData}, app port ${APP_PORT}`);
+
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const portOpen = (port) =>
+  new Promise((resolve) => {
+    const s = net.connect({ port, host: "127.0.0.1" });
+    s.once("connect", () => (s.destroy(), resolve(true)));
+    s.once("error", () => resolve(false));
+  });
+if (mode === "real") {
+  const lockFile = path.join(userData, "instance.json");
+  const instancePid = existsSync(lockFile) ? readPid(readFileSync(lockFile, "utf8")) : undefined;
+  const reason = busyReason({ instancePid, isAlive: alive, portOpen: await portOpen(Number(APP_PORT)) });
+  if (reason) {
+    console.error(`[dev] ${reason}`);
+    process.exit(1);
+  }
+  // One-time safety copy of the settings/state JSON (not models, not logs); a dev build may be unstable. Contents are never printed.
+  const parent = path.dirname(userData);
+  if (existsSync(userData) && needsBackup(readdirSync(parent))) {
+    const dest = path.join(parent, `SpeakKit-backup-${new Date().toISOString().slice(0, 10)}`);
+    mkdirSync(dest, { recursive: true });
+    const files = backupFiles(readdirSync(userData)).filter((n) => statSync(path.join(userData, n)).isFile());
+    for (const n of files) copyFileSync(path.join(userData, n), path.join(dest, n));
+    console.log(`[dev] first real-data run: copied ${files.length} settings file(s) to ${dest}`);
+  }
+}
 const watched = [
   ["main", path.join(desktop, "src/main")],
   ["preload", path.join(desktop, "src/preload")],
@@ -36,14 +79,6 @@ await buildProcesses();
 mkdirSync(userData, { recursive: true });
 
 let child;
-const alive = (pid) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
 const stopElectron = async () => {
   if (!child?.pid) return;
   const pid = child.pid;
@@ -57,7 +92,10 @@ const stopElectron = async () => {
 };
 const startElectron = () => {
   const exe = createRequire(import.meta.url)("electron");
-  const env = { ...process.env, SPEAKKIT_DEV_URL: `http://localhost:${DEV_PORT}`, SPEAKKIT_USER_DATA: userData, SPEAKKIT_PORT: APP_PORT };
+  const env = { ...process.env, SPEAKKIT_DEV_URL: `http://localhost:${DEV_PORT}` };
+  // Real mode sets nothing else: the app resolves its normal data folder, models folder and port by itself.
+  if (mode === "isolated") Object.assign(env, { SPEAKKIT_USER_DATA: userData, SPEAKKIT_PORT: APP_PORT });
+  else for (const k of ["SPEAKKIT_USER_DATA", "SPEAKKIT_MODELS_DIR", "SPEAKKIT_PORT"]) delete env[k];
   // The fourth stdio entry is an IPC channel: the runner sends "reload" to the app (dev-state.listenDevReload).
   // Dev only: this runner is the sole place the flag appears, so shipped builds never open a debugging port.
   // Any local process could drive the app through it, hence loopback only (no --remote-debugging-address). `pnpm shot` reads it.
@@ -115,4 +153,4 @@ process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 
 startElectron();
-console.log(`[dev] renderer http://localhost:${DEV_PORT}, app data ${userData}, app port ${APP_PORT}`);
+console.log(`[dev] renderer http://localhost:${DEV_PORT}`);
