@@ -188,3 +188,33 @@ code {
   border-radius: 3px;
   margin-inline-end: 8px;
 }
+
+/* The guided extension install: one column that never grows past the card. */
+.sk-install {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.sk-path {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.sk-drag-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--stroke-field);
+  border-radius: var(--radius-menu);
+  background: var(--surface-well);
+  color: var(--text-secondary);
+  cursor: grab;
+  user-select: none;
+}
+.sk-hint {
+  color: var(--text-tertiary);
+}

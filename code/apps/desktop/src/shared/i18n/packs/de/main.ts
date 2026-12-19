@@ -164,5 +164,7 @@ export const DE_MAIN: Record<keyof typeof MAIN, string> = {
   "err.updateInterrupted": "Die Verbindung brach beim Download ab. Versuche es erneut, um das Update noch einmal zu laden; es wurde nichts installiert.",
   "err.updateDownloadTitle": "Das Update konnte nicht heruntergeladen werden",
   "err.updateCheckTitle": "Die Suche nach Updates ist fehlgeschlagen",
+  "err.browserNotFound": "Dieser Browser ist nicht mehr installiert. Wähle einen anderen.",
+  "err.browserOpenFailed": "{name} konnte nicht gestartet werden. Öffne die Erweiterungsseite selbst und folge den Schritten unten.",
   "err.generic": "Etwas ist schiefgelaufen",
 };

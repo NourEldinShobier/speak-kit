@@ -80,6 +80,15 @@ export interface StorageInfo {
 
 export type ShortcutResult = { ok: true } | { ok: false; error: DesktopError; conflict?: ShortcutConflict };
 
+export interface ExtensionInfo {
+  folder: string | null;
+  browsers: { id: string; name: string }[];
+  /** The browser to preselect: the last one used, else the system's, else Chrome or Edge. */
+  selected: string | null;
+  connected: boolean;
+}
+export type ExtensionOpen = { ok: true } | { ok: false; error: DesktopError };
+
 export type ExternalLink = "webstore" | "release-notes" | "issues" | "security";
 export type OpenPath = "models" | "logs" | "data";
 
@@ -126,8 +135,14 @@ export interface Api {
   /** Opens the folder of a finished export, or the file itself. Only paths of exports from this session are accepted. */
   exportReveal(path: string, open: boolean): Promise<void>;
   pickFolder(current: string): Promise<string | null>;
-  /** Reveals the bundled extension folder and opens the browser extensions page. Returns the folder, or null when not packaged. */
-  installExtension(): Promise<string | null>;
+  /** The extension folder, the installed browsers and whether the extension has called. `folder` is null when this build has no extension. */
+  extensionState(): Promise<ExtensionInfo>;
+  /** Starts that detected browser on its extensions page. Only a click may call it. */
+  openExtensionsPage(browserId: string): Promise<ExtensionOpen>;
+  copyExtensionPath(): Promise<void>;
+  showExtensionFolder(): Promise<void>;
+  /** Experimental: starts an operating-system drag of the extension folder. */
+  startExtensionDrag(): Promise<void>;
   /** Voice chat key: only whether one is saved. The key itself never comes back to the renderer. */
   voiceChatStatus(): Promise<VoiceChatKeyStatus>;
   /** Encrypts the key with the operating system and stores it; refused when the computer cannot encrypt. */
@@ -170,7 +185,11 @@ export const METHODS = [
   "exportCancel",
   "exportReveal",
   "pickFolder",
-  "installExtension",
+  "extensionState",
+  "openExtensionsPage",
+  "copyExtensionPath",
+  "showExtensionFolder",
+  "startExtensionDrag",
   "voiceChatStatus",
   "voiceChatSetKey",
   "voiceChatRemoveKey",

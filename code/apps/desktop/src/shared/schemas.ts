@@ -61,6 +61,8 @@ export const ConfigSchema = v.object({
   setupStep: fb(v.picklist([0, 1, 2, 3, 4]), 0),
   language: fb(v.picklist(LANGUAGE_CHOICES), "system"),
   appearance: fb(v.picklist(APPEARANCES), "system"),
+  /** The browser last used to open the extensions page. */
+  extensionBrowser: fb(v.pipe(v.string(), v.maxLength(32)), ""),
   updateChannel: fb(v.picklist(UPDATE_CHANNELS), "stable"),
   appliedMigrations: fb(v.array(v.pipe(v.string(), v.maxLength(64))), []),
   configVersion: fb(v.pipe(v.number(), v.integer(), v.minValue(1)), 1),
@@ -144,7 +146,11 @@ export const ARGS = {
   exportCancel: v.tuple([v.pipe(v.string(), v.maxLength(64))]),
   exportReveal: v.tuple([v.pipe(v.string(), v.maxLength(1024)), v.boolean()]),
   pickFolder: v.tuple([v.pipe(v.string(), v.maxLength(1024))]),
-  installExtension: v.tuple([]),
+  extensionState: v.tuple([]),
+  openExtensionsPage: v.tuple([v.pipe(v.string(), v.minLength(1), v.maxLength(32))]),
+  copyExtensionPath: v.tuple([]),
+  showExtensionFolder: v.tuple([]),
+  startExtensionDrag: v.tuple([]),
   voiceChatStatus: v.tuple([]),
   // The key is trimmed and checked for its shape here; a call with anything else is refused before a handler runs, and the error never repeats it.
   voiceChatSetKey: v.tuple([

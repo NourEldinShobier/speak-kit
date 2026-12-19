@@ -57,6 +57,8 @@ export const ERROR_TEXT: Table = {
   "update-checksum": () => at("err.updateChecksum"),
   "update-interrupted": () => at("err.updateInterrupted"),
   "update-failed": (a) => a.detail,
+  "browser-not-found": () => at("err.browserNotFound"),
+  "browser-open-failed": (a) => at("err.browserOpenFailed", a),
 };
 
 /** The sentence for an error. A code from a newer main process that this table lacks falls back to its name. */

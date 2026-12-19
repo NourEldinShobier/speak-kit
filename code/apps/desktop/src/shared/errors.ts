@@ -57,6 +57,9 @@ export interface ErrorArgs {
   "update-checksum": undefined;
   "update-interrupted": undefined;
   "update-failed": { detail: string };
+  /** The browser chosen for the extension install is not one of the detected ones. */
+  "browser-not-found": undefined;
+  "browser-open-failed": { name: string };
 }
 
 export type DesktopErrorCode = keyof ErrorArgs;

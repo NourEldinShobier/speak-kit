@@ -1,0 +1,1 @@
+export { InstallExtension } from "./InstallExtension";

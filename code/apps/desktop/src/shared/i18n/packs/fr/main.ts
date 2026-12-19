@@ -164,5 +164,7 @@ export const FR_MAIN: Record<keyof typeof MAIN, string> = {
   "err.updateInterrupted": "La connexion s’est interrompue pendant le téléchargement. Réessayez pour télécharger de nouveau la mise à jour ; rien n’a été installé.",
   "err.updateDownloadTitle": "Impossible de télécharger la mise à jour",
   "err.updateCheckTitle": "Impossible de rechercher des mises à jour",
+  "err.browserNotFound": "Ce navigateur n’est plus installé. Choisissez-en un autre.",
+  "err.browserOpenFailed": "Impossible de démarrer {name}. Ouvrez vous-même sa page des extensions et suivez les étapes ci-dessous.",
   "err.generic": "Une erreur s’est produite",
 };
