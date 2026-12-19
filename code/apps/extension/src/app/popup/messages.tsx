@@ -25,6 +25,7 @@ const MESSAGES: Record<MessageView, (m: PopupModel, a: PopupActions) => MessageS
     body: "Speak Kit reads pages aloud with a voice that runs on this computer.",
     primary: { label: "Download Speak Kit for Windows", onClick: a.download },
     secondary: { label: "I already installed it", onClick: a.recheck },
+    launchNote: true,
     footer: { left: "Free. Works offline.", right: "Learn more", onRight: a.learn },
   }),
   offline: (m, a) => ({
@@ -51,6 +52,7 @@ const MESSAGES: Record<MessageView, (m: PopupModel, a: PopupActions) => MessageS
     body: "App and extension versions differ. Install the latest of both.",
     primary: { label: "Download the latest app", onClick: a.download },
     secondary: { label: "Check again", onClick: a.recheck },
+    launchNote: true,
     footer: { right: "Troubleshooting", onRight: a.help },
   }),
   pdf: (_m, a) => ({
@@ -88,6 +90,8 @@ const MESSAGES: Record<MessageView, (m: PopupModel, a: PopupActions) => MessageS
 const LAUNCH_NOTE: Record<Exclude<PopupModel["launch"], "idle">, string> = {
   starting: "Starting Speak Kit...",
   failed: "Speak Kit did not start. Open it from the Start menu, or download it first.",
+  checking: "Checking...",
+  unchanged: "Speak Kit has not heard from the app yet. Start Speak Kit, open this extension's options page once, then try again.",
 };
 
 function LaunchNote({ launch }: { launch: PopupModel["launch"] }) {

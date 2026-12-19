@@ -21,7 +21,7 @@ export interface PopupModel {
   /** keyboard commands as Chrome has them assigned: name to shortcut */
   shortcuts: Record<string, string | undefined>;
   /** state of the "Open SpeakKit" deep link */
-  launch: "idle" | "starting" | "failed";
+  launch: "idle" | "starting" | "failed" | "checking" | "unchanged";
   /** the in-page UI is closed in this tab (its close button) */
   hidden: boolean;
 }

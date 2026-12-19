@@ -98,6 +98,15 @@ describe("problem screens", () => {
     await m.unmount();
   });
 
+  test("install: I already installed it shows the checking and not-heard notes", async () => {
+    const { a } = actions();
+    const m = await mount(<PopupScreen m={model({ view: "install", launch: "checking" })} a={a} />);
+    expect(text(m.root.querySelector(".pp-launch"))).toBe("Checking...");
+    await m.rerender(<PopupScreen m={model({ view: "install", launch: "unchanged" })} a={a} />);
+    expect(text(m.root.querySelector(".pp-launch"))).toContain("has not heard from the app yet");
+    await m.unmount();
+  });
+
   test("the header settings button opens options", async () => {
     const { a, fn } = actions();
     const m = await mount(<PopupScreen m={model()} a={a} />);

@@ -46,6 +46,12 @@ export async function pairThenCheck(rejected: boolean, check: () => Promise<unkn
   return paired;
 }
 
+/** The popup's "I already installed it" / "Check again": pair from the file when there is no token yet (only the options page did that before, so the popup stayed on the install view), then check the connection. True when the app answers. */
+export async function recheckConnection(check: () => Promise<{ ok: boolean }>, io?: { file: () => Promise<unknown>; store: PairStore }): Promise<boolean> {
+  await autoPair(false, io?.file ?? readPairingFile, io?.store);
+  return (await check()).ok;
+}
+
 /** Options page: no token yet, or the app rejected it: read the desktop app's pairing file once per state, then check again. */
 export function usePairing(health: HealthResult | null, check: () => Promise<unknown>): void {
   const tried = useRef("");
