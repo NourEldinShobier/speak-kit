@@ -7,9 +7,11 @@ import "./overlays.css";
 import "./setup.css";
 import "./system.css";
 import { App } from "./App";
+import { installLogForwarding, reportBoundary } from "./log-forward";
 
+installLogForwarding();
 createRoot(document.getElementById("root")!).render(
-  <ErrorBoundary>
+  <ErrorBoundary onError={reportBoundary}>
     <App />
   </ErrorBoundary>,
 );

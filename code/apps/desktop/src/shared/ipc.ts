@@ -1,6 +1,7 @@
 import type { Health, VoiceList } from "@speakkit/protocol";
 import type { DownloadsReport } from "./app-data";
 import type { DesktopError } from "./errors";
+import type { RendererLogEntry } from "./log-record";
 import type { Config } from "./schemas";
 import type { ExportOptions, ExportTarget, ExportView } from "./export";
 import type { ReaderCommand, ReaderState } from "./reader";
@@ -137,6 +138,8 @@ export interface Api {
   voiceChatTestKey(): Promise<VoiceChatTestResult>;
   /** The log lines since the last read; `lines` is null when the file did not grow, so the view stays as it is. */
   diagnosticsLog(sinceSize: number): Promise<{ size: number; lines: string[] | null }>;
+  /** A window reports an uncaught error, an unhandled rejection or a React boundary catch; main writes it to the log (rate limited, 2 KB per field). */
+  logEvent(entry: RendererLogEntry): Promise<void>;
   dismissSettingsNotice(): Promise<AppState>;
   micAccess(): Promise<MicAccess>;
   /** Opens the operating system page where the microphone permission is changed; false when this system has none. */
@@ -176,6 +179,7 @@ export const METHODS = [
   "voiceChatRemoveKey",
   "voiceChatTestKey",
   "diagnosticsLog",
+  "logEvent",
   "dismissSettingsNotice",
   "micAccess",
   "openSystemSettings",

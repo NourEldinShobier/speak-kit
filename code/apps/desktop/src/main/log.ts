@@ -1,6 +1,9 @@
 import log from "electron-log/main";
+import { renameSync } from "node:fs";
 import { chmod, mkdir, readdir, stat, unlink } from "node:fs/promises";
 import { ignore } from "../shared/ignore";
+import { buildRecord, errOf, EVENT_MARK, isEventPayload, legacyText, redact, redactValue, type EventPayload, type LogProc, type LogRecord } from "../shared/log-record";
+import { archiveMain, createRunWriter, pruneRuns, runFileName } from "./log-files";
 import path from "node:path";
 
 const MAX_LOG_BYTES = 1024 * 1024;
@@ -11,31 +14,29 @@ interface LogMessage {
   data: unknown[];
 }
 
-/** OpenAI secret keys (sk-...) and Realtime client secrets (ek_...). Nothing that looks like one is written to a log, wherever it sits in the text. */
-const SECRET = /(?:sk-[A-Za-z0-9_-]{8,}|ek_[A-Za-z0-9]{8,})/g;
-export const redact = (s: string): string => s.replace(SECRET, "[redacted]");
+/** Secrets and user content are blanked by shared/log-record.ts (patterns for keys, tokens and headers; field names for text, transcripts, prompts). */
+export { redact, redactValue };
 
-/** A logged value with secrets blanked out: strings, Errors and anything that serializes to JSON. */
-export function redactValue(x: unknown): unknown {
-  if (typeof x === "string") return redact(x);
-  if (x instanceof Error) {
-    const e = new Error(redact(x.message));
-    e.name = x.name;
-    if (x.stack) e.stack = redact(x.stack);
-    return e;
-  }
-  try {
-    const json = JSON.stringify(x);
-    return json && redact(json) !== json ? JSON.parse(redact(json)) : x;
-  } catch {
-    return x;
-  }
+let currentRun: string | undefined;
+
+/** The record a message becomes: a structured event (see logEvent) keeps its fields, a plain `log.info("text")` becomes `log.line` with the text in `ctx.msg`. */
+export function toRecord({ date, level, data }: LogMessage): LogRecord {
+  const base = { run: currentRun, pid: process.pid };
+  const first = data[0];
+  if (isEventPayload(first)) return buildRecord({ ts: date, level, proc: first.proc, evt: first.evt, err: first.err, ctx: { ...base, ...first.ctx } });
+  const thrown = data.find((d) => d instanceof Error);
+  return buildRecord({ ts: date, level, proc: "main", evt: "log.line", err: thrown === undefined ? undefined : errOf(thrown), ctx: { ...base, msg: legacyText(data) } });
 }
 
 const plain = (_key: string, v: unknown) => (v instanceof Error ? { name: v.name, message: v.message, stack: v.stack } : v);
 
-/** One JSON object per line: time, level, process id and the logged values. */
-export const jsonLine = ({ date, level, data }: LogMessage): string => redact(JSON.stringify({ t: date.toISOString(), level, pid: process.pid, data }, plain));
+/** One JSON object per line: time, level, process, event name, error and small context; secrets are blanked once more over the whole line. */
+export const jsonLine = (message: LogMessage): string => redact(JSON.stringify(toRecord(message)));
+
+/** A structured event: `logEvent("warn", "engine.load", { err, ctx: { model } })`; `proc` is "main" unless given. `evt` is a stable dotted name; `ctx` keeps small scalars only. */
+export function logEvent(level: "error" | "warn" | "info" | "debug", evt: string, o: { proc?: LogProc; err?: unknown; ctx?: Record<string, unknown> } = {}): void {
+  log[level]({ [EVENT_MARK]: true, proc: o.proc ?? "main", evt, err: o.err === undefined ? undefined : errOf(o.err), ctx: o.ctx } satisfies EventPayload);
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Log files older than this are removed at start. */
@@ -65,35 +66,65 @@ export function createRepeatFilter(now: () => number = Date.now, windowMs = REPE
   };
 }
 
-/** Log files in the folder that are older than `maxAgeMs`. */
+/** Log files (`.log`, `.ndjson`) in the folder that are older than `maxAgeMs`. */
 export function staleLogs(files: readonly { name: string; modified: number }[], now: number, maxAgeMs = LOG_MAX_AGE_MS): string[] {
-  return files.filter((f) => f.name.endsWith(".log") && now - f.modified > maxAgeMs).map((f) => f.name);
+  return files.filter((f) => /\.(log|ndjson)$/.test(f.name) && now - f.modified > maxAgeMs).map((f) => f.name);
 }
 
-/** Makes the log folder and its files readable by the owner only (on Windows the folder inherits the user's own profile permissions) and removes old files. Never throws. */
-export async function tidyLogs(dir: string, now = Date.now()): Promise<void> {
+/** Makes the log folder and its files readable by the owner only (on Windows the folder inherits the user's own profile permissions), removes old files and keeps the run files under the disk cap. `keep` is the run file being written. Never throws. */
+export async function tidyLogs(dir: string, now = Date.now(), keep = ""): Promise<void> {
   try {
     await mkdir(dir, { recursive: true });
     await chmod(dir, 0o700).catch(ignore);
-    const files = await Promise.all((await readdir(dir)).map(async (name) => ({ name, modified: (await stat(path.join(dir, name))).mtimeMs })));
-    for (const name of staleLogs(files, now)) await unlink(path.join(dir, name)).catch(ignore);
-    for (const f of files) if (f.name.endsWith(".log")) await chmod(path.join(dir, f.name), 0o600).catch(ignore);
+    const all = await Promise.all(
+      (await readdir(dir)).map(async (name) => {
+        const s = await stat(path.join(dir, name));
+        return { name, modified: s.mtimeMs, size: s.size };
+      }),
+    );
+    const old = new Set(staleLogs(all, now).filter((n) => n !== keep));
+    const left = all.filter((f) => !old.has(f.name));
+    const drop = new Set([...old, ...pruneRuns(left, keep)]);
+    for (const name of drop) await unlink(path.join(dir, name)).catch(ignore); // a file another program holds open stays; the next start tries again
+    for (const f of all) if (!drop.has(f.name) && /\.(log|ndjson)$/.test(f.name)) await chmod(path.join(dir, f.name), 0o600).catch(ignore);
   } catch {
     // a log folder that cannot be tidied must not stop the app
   }
 }
 
-/** Main-process log file `<userData>/logs/main.log` as JSON lines; electron-log rotates it to main.old.log past 1 MB. Uncaught errors are written too. */
-export function initLog(dataDir: string) {
-  log.transports.file.resolvePathFn = () => path.join(dataDir, "logs", "main.log");
+/** The correlation id of this run: SPEAKKIT_RUN_ID (set by `pnpm dev`, one per dev session) or the start time. */
+export const currentRunId = (): string | undefined => currentRun;
+
+// The logger's own sink for its own faults: there is no logger to report to when the log file itself fails.
+const say = (line: string) => void process.stderr.write(line);
+
+/**
+ * Main-process log. Two files in `<userData>/logs`: `main.log` (JSON lines, rotated to main.old.log past 1 MB, what an installed build and the in-app live log read)
+ * and `run-<id>.ndjson` (this run only, what `pnpm logs` reads; the newest 20 files and 20 MB are kept). Uncaught errors are written too.
+ */
+export function initLog(dataDir: string, env: NodeJS.ProcessEnv = process.env) {
+  const dir = path.join(dataDir, "logs");
+  const runFile = runFileName(env.SPEAKKIT_RUN_ID, new Date());
+  currentRun = runFile.slice("run-".length, -".ndjson".length);
+  log.transports.file.resolvePathFn = () => path.join(dir, "main.log");
   log.transports.file.format = ({ message }) => [jsonLine(message)];
   log.transports.file.maxSize = MAX_LOG_BYTES;
-  log.transports.console.level = process.env.SPEAKKIT_USER_DATA ? "warn" : "info";
-  log.hooks.push((message) => ({ ...message, data: message.data.map(redactValue) })); // before every transport, the console included
-  // The file only: the console shows every line, the file counts a fault that repeats.
+  log.transports.file.archiveLogFn = (file) => archiveMain(file, MAX_LOG_BYTES, { rename: renameSync, say });
+  log.transports.console.level = env.SPEAKKIT_USER_DATA ? "warn" : "info";
+  log.hooks.push((message) => ({ ...message, data: message.data.map((d) => redactValue(d)) })); // before every transport, the console included
+  // The files only: the console shows every line, the files count a fault that repeats.
   const repeats = createRepeatFilter();
   log.hooks.push((message, transport) => (transport === log.transports.file ? (repeats(message) ?? false) : message));
-  void tidyLogs(path.join(dataDir, "logs"));
-  log.errorHandler.startCatching({ showDialog: false });
+  const run = createRunWriter(path.join(dir, runFile), say);
+  log.hooks.push((message, transport) => (transport === log.transports.file && run.write(jsonLine(message)), message)); // once per kept line
+  void tidyLogs(dir, Date.now(), runFile);
+  // The handlers for uncaughtException and unhandledRejection are electron-log's; they write the named events instead of its own text lines.
+  log.errorHandler.startCatching({
+    showDialog: false,
+    onError: ({ error, errorName, processType }) => {
+      logEvent("error", errorName.includes("rejection") ? "unhandled.rejection" : "proc.crash", { err: error, ctx: { process: processType } });
+      return false;
+    },
+  });
   return log;
 }

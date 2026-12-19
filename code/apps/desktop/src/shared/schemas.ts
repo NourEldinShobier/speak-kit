@@ -7,6 +7,7 @@ import { TranscriptsConfigSchema } from "./transcripts/settings";
 import { EnginesConfigSchema } from "./speech-models/config";
 import { DEFAULT_SHORTCUTS, SHORTCUT_IDS, checkAccelerator, normalize } from "./shortcuts";
 import { LANGUAGE_CHOICES } from "./i18n";
+import { RENDERER_LOG_KINDS, RENDERER_LOG_MAX } from "./log-record";
 
 const UNWRAPPED = new WeakMap<object, v.GenericSchema>();
 /** v.fallback that remembers the schema it wraps, so the settings loader can tell which stored fields were invalid. */
@@ -158,6 +159,14 @@ export const ARGS = {
   voiceChatRemoveKey: v.tuple([]),
   voiceChatTestKey: v.tuple([]),
   diagnosticsLog: v.tuple([v.pipe(v.number(), v.integer(), v.minValue(0))]),
+  logEvent: v.tuple([
+    v.strictObject({
+      kind: v.picklist(RENDERER_LOG_KINDS),
+      message: v.pipe(v.string(), v.maxLength(RENDERER_LOG_MAX)),
+      stack: v.optional(v.pipe(v.string(), v.maxLength(RENDERER_LOG_MAX))),
+      source: v.optional(v.pipe(v.string(), v.maxLength(200))),
+    }),
+  ]),
   dismissSettingsNotice: v.tuple([]),
   micAccess: v.tuple([]),
   openSystemSettings: v.tuple([v.literal("microphone")]),

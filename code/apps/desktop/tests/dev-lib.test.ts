@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 // @ts-expect-error plain ESM script without types
-import { backupFiles, busyReason, readPid, classifyChanges, debounce, devMode, needsBackup, realDataDir, triggersRebuild, waitForExit } from "../scripts/dev-lib.mjs";
+import { backupFiles, busyReason, classifyChanges, debounce, devDataDir, devMode, needsBackup, readPid, realDataDir, restartReason, runStartLine, sessionRunId, triggersRebuild, waitForExit } from "../scripts/dev-lib.mjs";
 
 describe("debounce", () => {
   it("runs once, 300 ms after the last of several calls", () => {
@@ -71,6 +71,10 @@ describe("devMode", () => {
     expect(realDataDir("C:\\Users\\a\\AppData\\Roaming")).toBe("C:\\Users\\a\\AppData\\Roaming\\@speakkit\\desktop");
     expect(realDataDir("/home/a/.config/")).toBe("/home/a/.config/@speakkit/desktop");
   });
+  it("devDataDir picks tmp/dev-data when isolated, else the real folder", () => {
+    expect(devDataDir("isolated", "/r", {}).replaceAll("\\", "/")).toBe("/r/tmp/dev-data");
+    expect(devDataDir("real", "/r", {})).toMatch(/[\\/]@speakkit[\\/]desktop$/);
+  });
 });
 
 describe("busyReason", () => {
@@ -95,5 +99,21 @@ describe("readPid", () => {
     expect(readPid('{"version":"1.0.0","pid":4242}')).toBe(4242);
     expect(readPid("")).toBeUndefined();
     expect(readPid("{oops")).toBeUndefined();
+  });
+});
+
+describe("run.start", () => {
+  it("names the session after the start time, safe for a file name", () => {
+    expect(sessionRunId(new Date("2026-01-02T03:04:05.678Z"))).toBe("2026-01-02T03-04-05-678Z");
+  });
+  it("says why Electron restarts", () => {
+    expect(restartReason([])).toBe("rebuild");
+    expect(restartReason(["main/a.ts"])).toBe("changed main/a.ts");
+    expect(restartReason(["main/a.ts", "shared/b.ts", "packages/c.ts"])).toBe("changed main/a.ts (+2)");
+  });
+  it("writes one record line with the restart count and reason", () => {
+    const line = runStartLine({ id: "r1", restarts: 2, reason: "changed main/a.ts", now: new Date("2026-01-02T03:04:05.000Z") });
+    expect(line).not.toContain("\n");
+    expect(JSON.parse(line)).toEqual({ ts: "2026-01-02T03:04:05.000Z", level: "info", proc: "main", evt: "run.start", ctx: { run: "r1", restarts: 2, reason: "changed main/a.ts" } });
   });
 });

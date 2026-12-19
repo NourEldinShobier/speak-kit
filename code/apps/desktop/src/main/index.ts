@@ -21,7 +21,8 @@ import { claimInstance, registerProtocol } from "./instance";
 import { isLaunchAtLogin, repairLoginItem, startsHidden } from "./login-item";
 import { registerValidatedIpc } from "./ipc-register";
 import { setupLibrary } from "./library";
-import { initLog } from "./log";
+import { watchCrashes } from "./crash-log";
+import { initLog, logEvent } from "./log";
 import { listenDevReload, loadState } from "./dev-state";
 import { devDir } from "./renderer-page";
 import { enableDevIcons } from "./icon";
@@ -54,6 +55,8 @@ fakeMicSwitches(test.fakeMic);
 const dataDir = app.getPath("userData");
 await mkdir(dataDir, { recursive: true });
 const log = initLog(dataDir);
+watchCrashes(app);
+logEvent("info", "app.start", { ctx: { version: app.getVersion(), packaged: app.isPackaged, platform: process.platform, electron: process.versions.electron } });
 const modelsDir = process.env.SPEAKKIT_MODELS_DIR ?? path.join(dataDir, "models");
 const logsDir = path.join(dataDir, "logs");
 

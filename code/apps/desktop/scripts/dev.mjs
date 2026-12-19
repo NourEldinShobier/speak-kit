@@ -2,27 +2,21 @@
 // Default: the owner's real data folder and port 47615 (one app, the dev one). `--isolated` (or SPEAKKIT_DEV_ISOLATED=1, for agents and tests)
 // uses tmp/dev-data and port 47700 instead. Real mode refuses to start while another copy holds the data folder or the port; it never kills it.
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, watch } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, watch } from "node:fs";
 import { createRequire } from "node:module";
 import net from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite-plus";
 import { nodeBuild } from "../node-build.ts";
-import { backupFiles, readPid, busyReason, classifyChanges, debounce, devMode, needsBackup, realDataDir, triggersRebuild, waitForExit } from "./dev-lib.mjs";
+import { backupFiles, busyReason, classifyChanges, debounce, devDataDir, devMode, needsBackup, readPid, restartReason, runStartLine, sessionRunId, triggersRebuild, waitForExit } from "./dev-lib.mjs";
 
 const desktop = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(desktop, "../../..");
 const DEV_PORT = 5273;
 const DEBUG_PORT = 9333; // both modes, so `pnpm shot` finds whichever dev run is active
 const mode = devMode(process.argv.slice(2), process.env);
-const appDataByPlatform = {
-  win32: process.env.APPDATA ?? path.join(os.homedir(), "AppData", "Roaming"),
-  darwin: path.join(os.homedir(), "Library", "Application Support"),
-};
-const appData = appDataByPlatform[process.platform] ?? process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config");
-const userData = mode === "isolated" ? path.join(repo, "tmp", "dev-data") : realDataDir(appData);
+const userData = devDataDir(mode, repo, process.env);
 const APP_PORT = mode === "isolated" ? "47700" : "47615";
 console.log(`[dev] ${mode === "isolated" ? "isolated" : "real data"} mode, data folder ${userData}, app port ${APP_PORT}`);
 
@@ -58,6 +52,9 @@ if (mode === "real") {
     console.log(`[dev] first real-data run: copied ${files.length} settings file(s) to ${dest}`);
   }
 }
+// One id per dev session: every Electron start of it appends to the same logs/run-<id>.ndjson, so `pnpm logs` shows the restarts in one file.
+const RUN_ID = sessionRunId();
+let starts = 0;
 const watched = [
   ["main", path.join(desktop, "src/main")],
   ["preload", path.join(desktop, "src/preload")],
@@ -90,9 +87,11 @@ const stopElectron = async () => {
   const gone = await waitForExit({ isAlive: () => alive(pid), timeoutMs: 5000 });
   console.log(gone ? `[dev] previous Electron (pid ${pid}) exited` : `[dev] previous Electron (pid ${pid}) still alive after 5 s, starting the next copy anyway`);
 };
-const startElectron = () => {
+const startElectron = (reason = "first start") => {
+  mkdirSync(path.join(userData, "logs"), { recursive: true });
+  appendFileSync(path.join(userData, "logs", `run-${RUN_ID}.ndjson`), `${runStartLine({ id: RUN_ID, restarts: starts++, reason })}\n`);
   const exe = createRequire(import.meta.url)("electron");
-  const env = { ...process.env, SPEAKKIT_DEV_URL: `http://localhost:${DEV_PORT}` };
+  const env = { ...process.env, SPEAKKIT_DEV_URL: `http://localhost:${DEV_PORT}`, SPEAKKIT_RUN_ID: RUN_ID };
   // Real mode sets nothing else: the app resolves its normal data folder, models folder and port by itself.
   if (mode === "isolated") Object.assign(env, { SPEAKKIT_USER_DATA: userData, SPEAKKIT_PORT: APP_PORT });
   else for (const k of ["SPEAKKIT_USER_DATA", "SPEAKKIT_MODELS_DIR", "SPEAKKIT_PORT"]) delete env[k];
@@ -122,7 +121,7 @@ const rebuild = async () => {
     } else {
       await buildProcesses();
       await stopElectron();
-      startElectron();
+      startElectron(restartReason(changed));
     }
   } catch (e) {
     console.error("[dev] rebuild failed, keeping the running app:", e instanceof Error ? e.message : e);

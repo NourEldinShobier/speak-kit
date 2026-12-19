@@ -161,3 +161,16 @@ describe("voice chat", () => {
     expect(validateChange({ voiceChatVoice: "af_heart" }).ok).toBe(false);
   });
 });
+
+describe("logEvent arguments", () => {
+  const ok = (a: unknown[]) => v.safeParse(ARGS.logEvent, a).success;
+  it("takes one entry with a known kind and text of at most 2 KB", () => {
+    expect(ok([{ kind: "error", message: "boom", stack: "at x", source: "a.js:1" }])).toBe(true);
+    expect(ok([{ kind: "boundary", message: "x".repeat(2048) }])).toBe(true);
+    expect(ok([{ kind: "error", message: "x".repeat(2049) }])).toBe(false);
+    expect(ok([{ kind: "error", message: "m", stack: "x".repeat(2049) }])).toBe(false);
+    expect(ok([{ kind: "other", message: "m" }])).toBe(false);
+    expect(ok([{ kind: "error", message: "m", extra: 1 }])).toBe(false);
+    expect(ok([])).toBe(false);
+  });
+});

@@ -1,3 +1,6 @@
+import os from "node:os";
+import path from "node:path";
+
 /** Calls `fn` once, `ms` after the last call; fs.watch on Windows reports one save as several events. */
 export function debounce(fn, ms) {
   let timer;
@@ -34,6 +37,13 @@ export function devMode(argv, env) {
   return argv.includes("--isolated") || env.SPEAKKIT_DEV_ISOLATED === "1" ? "isolated" : "real";
 }
 
+/** The data folder for a mode: tmp/dev-data when isolated, else the installed app's folder. Shared by dev.mjs and logs.mjs. */
+export function devDataDir(mode, repo, env) {
+  if (mode === "isolated") return path.join(repo, "tmp", "dev-data");
+  const byPlatform = { win32: env.APPDATA ?? path.join(os.homedir(), "AppData", "Roaming"), darwin: path.join(os.homedir(), "Library", "Application Support") };
+  return realDataDir(byPlatform[process.platform] ?? env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"));
+}
+
 /** The folder the installed app uses (main/index.ts sets it explicitly, independent of the app name). */
 export const realDataDir = (appData) => `${appData.replace(/[\\/]+$/, "")}${appData.includes("\\") ? "\\" : "/"}@speakkit${appData.includes("\\") ? "\\" : "/"}desktop`;
 
@@ -54,4 +64,18 @@ export const needsBackup = (existing) => !existing.some((n) => n.startsWith("Spe
 export function readPid(text) {
   const pid = Number(/"pid"\s*:\s*(\d+)/.exec(text)?.[1]);
   return pid > 0 ? pid : undefined;
+}
+
+/** The id of one `pnpm dev` session; the app names its run file `run-<id>.ndjson` after it (src/main/log-files.ts). */
+export const sessionRunId = (now = new Date()) => now.toISOString().replace(/[:.]/g, "-");
+
+/** Why Electron restarts: the first changed file and how many more changed with it. */
+export function restartReason(changed) {
+  const list = [...changed];
+  return list.length === 0 ? "rebuild" : `changed ${list[0]}${list.length > 1 ? ` (+${list.length - 1})` : ""}`;
+}
+
+/** The `run.start` line the runner writes into the run file before each Electron (re)start (same record shape as src/shared/log-record.ts). */
+export function runStartLine({ id, restarts, reason, now = new Date() }) {
+  return JSON.stringify({ ts: now.toISOString(), level: "info", proc: "main", evt: "run.start", ctx: { run: id, restarts, reason } });
 }
