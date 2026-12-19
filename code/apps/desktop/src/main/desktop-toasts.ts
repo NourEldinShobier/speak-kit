@@ -1,4 +1,5 @@
 import { Notification } from "electron";
+import { appIcon } from "./icon";
 import type { Activity } from "../shared/ipc";
 import type { Ctx } from "./context";
 import type { EngineState } from "@speakkit/protocol";
@@ -27,7 +28,7 @@ export function createDesktopToasts(ctx: Ctx, test: boolean) {
     show: (t) => {
       if (test) shown.push(t);
       if (process.env.SPEAKKIT_QUIET_NOTIFY || !Notification.isSupported()) return;
-      const n = new Notification({ title: t.title, body: t.body, silent: t.silent });
+      const n = new Notification({ title: t.title, body: t.body, silent: t.silent, icon: appIcon() });
       if (t.onClick) n.on("click", t.onClick);
       n.show();
     },
