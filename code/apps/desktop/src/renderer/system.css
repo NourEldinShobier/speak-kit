@@ -122,6 +122,17 @@
   white-space: nowrap;
   color: var(--text-secondary);
 }
+/* The install guide opens inside a settings row: the row wraps and its control takes the full width, so the guide stays in the card. */
+.lm-row:has(.sk-guide) {
+  flex-wrap: wrap;
+}
+.lm-row__control:has(.sk-guide) {
+  flex: 1 1 100%;
+}
+.sk-row-actions:has(.sk-guide) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
 .sk-guide {
   display: flex;
   flex-direction: column;
