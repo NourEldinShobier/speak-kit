@@ -13,8 +13,14 @@ export const OUTPUT_HELP: Record<DictationConfig["output"], string> = {
   copy: "Only copies the text. Nothing is typed into the app.",
 };
 
-/** The line under the microphone row, and whether it is a problem. `link` means the operating system privacy page can be opened. */
-export function micLine(mic: MicStatus, canOpenPrivacy: boolean): { text: string; problem: boolean; link: boolean } {
+/** The line under the microphone row, and whether it is a problem. `off` is given while dictation is off: how many inputs the system lists, when counted. `link` means the operating system privacy page can be opened. */
+export function micLine(mic: MicStatus, canOpenPrivacy: boolean, off?: { inputs?: number | undefined }): { text: string; problem: boolean; link: boolean } {
+  // The microphone window exists only while dictation is on. Before that the page can only count the inputs the system lists (names stay hidden): none is a finding, one or more is not a problem.
+  if (off) {
+    const { inputs } = off;
+    if (inputs === 0) return { text: "No microphone found", problem: true, link: false };
+    return { text: inputs ? "A microphone is connected. Its name shows when dictation is on." : "The microphone is checked when dictation is on", problem: false, link: false };
+  }
   switch (mic.kind) {
     case "ready":
       return { text: `Using ${mic.label}`, problem: false, link: false };

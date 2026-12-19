@@ -74,8 +74,13 @@
 .dict-hint .lm-icon {
   flex: none;
 }
-.dict-model__notice {
+.dict-notice {
   padding: 12px;
+}
+.dict-notice:not(:first-child) {
+  border-top: 1px solid var(--stroke-hairline);
+}
+.dict-notice:not(:last-child) {
   border-bottom: 1px solid var(--stroke-hairline);
 }
 

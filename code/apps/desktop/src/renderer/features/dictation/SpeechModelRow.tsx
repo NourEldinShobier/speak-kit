@@ -1,6 +1,7 @@
 import { Banner, Button, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { dictation } from "./api";
+import { NoticeStrip } from "./NoticeStrip";
 
 /** What the card says above the row, or null when there is nothing to say: no model yet, a failure (with another try), or the chosen model not loaded yet. */
 function NoticeBanner({ status }: { status: DictationStatus }) {
@@ -29,10 +30,9 @@ function NoticeBanner({ status }: { status: DictationStatus }) {
   return null;
 }
 
-/** The notice in a padded strip, so the banner does not touch the card's edges. */
 function Notice({ status }: { status: DictationStatus }) {
   const banner = NoticeBanner({ status });
-  return banner && <div className="dict-model__notice">{banner}</div>;
+  return banner && <NoticeStrip>{banner}</NoticeStrip>;
 }
 
 /** The speech model in use and the way to the Models tab, where models are chosen, downloaded and removed. */
