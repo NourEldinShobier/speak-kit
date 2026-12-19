@@ -52,6 +52,7 @@ vi.mock("electron", () => ({
   },
 }));
 vi.mock("./icon", () => ({ trayIcon: (state: string) => `icon:${state}` }));
+vi.mock("./renderer-page", () => ({ shownName: (n: string) => n }));
 
 import { createTray } from "./tray";
 

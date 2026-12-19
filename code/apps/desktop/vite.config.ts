@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from "vite-plus";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { devCsp } from "./dev-csp";
 import { includeTestCode, nodeBuild } from "./node-build";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -26,7 +27,7 @@ export default defineConfig({
   root: path.join(root, "src/renderer"),
   base: "./",
   define: { __TEST_CODE__: JSON.stringify(includeTestCode()) },
-  plugins: [react(), electronProcesses()],
+  plugins: [react(), electronProcesses(), devCsp()],
   build: {
     outDir: path.join(root, "dist/renderer"),
     emptyOutDir: true,

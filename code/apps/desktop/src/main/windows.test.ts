@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const made = vi.hoisted(() => ({ calls: [] as string[][] }));
 vi.mock("electron", () => ({ screen: {} }));
+vi.mock("./renderer-page", () => ({ devDir: () => undefined, loadRenderer: () => Promise.resolve() }));
 vi.mock("./secure-window", () => ({
   createSecureWindow: () => {
     const calls: string[][] = [];

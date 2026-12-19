@@ -9,10 +9,11 @@ import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { UpdatingCard } from "./UpdateCard";
 import { StartupState, Wizard } from "./features/wizard";
+import { initDevShell, useSaveLoc } from "./dev-loc";
 import { LocaleProvider, useT } from "./i18n";
 import { PAGE_REGISTRY } from "./page-registry";
 import { PreviewCtx } from "./pages";
-import { currentLoc, initShell, navigate, shellReducer, recentReadings, type OpenDoc, type RecentReading, type ShellAction, type ShellState } from "./shell-model";
+import { currentLoc, navigate, shellReducer, recentReadings, type OpenDoc, type RecentReading, type ShellAction, type ShellState } from "./shell-model";
 import { api, useAppState, usePreview, useVisible } from "./ui";
 
 export function App() {
@@ -102,8 +103,9 @@ function DocumentLanguage() {
 
 function Shell({ s }: { s: AppState }) {
   const player = usePreview(s.config.speed);
-  const [st, dispatch] = useReducer(shellReducer, undefined, initShell);
+  const [st, dispatch] = useReducer(shellReducer, undefined, initDevShell);
   const { page, sub } = currentLoc(st);
+  useSaveLoc({ page, sub });
   useShellEvents(dispatch, player.halt);
   const recent = useRecent(`${page}:${st.doc?.id ?? ""}`);
 

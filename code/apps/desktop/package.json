@@ -7,6 +7,8 @@
   "scripts": {
     "build": "vp build",
     "start": "electron .",
+    "dev": "node scripts/dev.mjs",
+    "shot": "node scripts/shot.mjs",
     "test": "vp test run",
     "typecheck": "tsrs --noEmit -p .",
     "package": "node scripts/package.mjs",

@@ -1,10 +1,8 @@
 import { type BrowserWindow, screen, type BrowserWindowConstructorOptions, type Rectangle } from "electron";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { devDir, loadRenderer } from "./renderer-page";
+import { fitBounds, savedWindow, trackWindow } from "./dev-state";
 import { createSecureWindow } from "./secure-window";
 import { STATE_EVENT, UI_EVENT, type AppState, type UiEvent } from "../shared/ipc";
-
-const here = path.dirname(fileURLToPath(import.meta.url));
 
 type FloatPage = "mini";
 
@@ -65,9 +63,12 @@ export class FloatWindow {
         w.setAlwaysOnTop(true, "floating");
         w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
       }
-      void w.loadFile(path.join(here, `../renderer/${this.#page}.html`));
+      void loadRenderer(w, `${this.#page}.html`);
       const size = w.getSize();
-      w.setBounds(typeof at === "function" ? at({ width: size[0]!, height: size[1]! }) : at);
+      const saved = devDir() && savedWindow(this.#page);
+      const back = saved && fitBounds(saved.bounds, screen.getAllDisplays().map((d) => d.workArea)); // dev restart: where it was dragged to
+      w.setBounds(back || (typeof at === "function" ? at({ width: size[0]!, height: size[1]! }) : at));
+      if (devDir()) trackWindow(w, this.#page);
     }
     if (!w.isVisible()) {
       if (focus) w.show();

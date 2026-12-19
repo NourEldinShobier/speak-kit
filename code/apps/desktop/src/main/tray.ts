@@ -1,6 +1,7 @@
 import { Menu, Tray, type MenuItemConstructorOptions } from "electron";
 import { trayIconState, trayIconVariant, trayMenuModel, trayTooltipFor, type TrayAction, type TrayContext, type TrayItem } from "../shared/tray";
 import { trayIcon } from "./icon";
+import { shownName } from "./renderer-page";
 
 type TrayHandlers = Record<TrayAction, () => void>;
 
@@ -70,7 +71,7 @@ export function createTray(context: () => TrayContext, run: TrayHandlers, switch
     shown = key;
     summary = `${icon}|${tip}`;
     tray.setImage(trayIcon(icon, dark));
-    tray.setToolTip(tip);
+    tray.setToolTip(shownName(tip));
     const template = menuTemplate({ items, run, mac, switchTo });
     menu = Menu.buildFromTemplate(template);
     if (!mac) tray.setContextMenu(menu);

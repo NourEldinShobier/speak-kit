@@ -51,3 +51,16 @@ describe("testEnv openaiBaseUrl", () => {
     expect(testEnv().openaiBaseUrl).toBeUndefined();
   });
 });
+
+describe("testEnv devUrl", () => {
+  it("is read by a source checkout", () => {
+    vi.stubEnv("SPEAKKIT_DEV_URL", "http://localhost:5273");
+    expect(testEnv().devUrl).toBe("http://localhost:5273");
+  });
+
+  it("is ignored by a packaged build", () => {
+    app.isPackaged = true;
+    vi.stubEnv("SPEAKKIT_DEV_URL", "http://localhost:5273");
+    expect(testEnv().devUrl).toBeUndefined();
+  });
+});

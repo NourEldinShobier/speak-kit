@@ -1,4 +1,4 @@
-import { app, ipcMain, Menu, nativeTheme, safeStorage } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, nativeTheme, safeStorage } from "electron";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,6 +22,8 @@ import { isLaunchAtLogin, repairLoginItem, startsHidden } from "./login-item";
 import { registerValidatedIpc } from "./ipc-register";
 import { setupLibrary } from "./library";
 import { initLog } from "./log";
+import { listenDevReload, loadState } from "./dev-state";
+import { devDir } from "./renderer-page";
 import { MainWindow } from "./main-window";
 import { emptyPairing } from "./pairing";
 import { watchPairingActivity, watchPower } from "./watchers";
@@ -56,6 +58,9 @@ const logsDir = path.join(dataDir, "logs");
 
 const sttWorker = await sttWorkerUrl(here);
 const writerWorker = await writerWorkerUrl(here);
+const devData = devDir();
+if (devData) app.setAppUserModelId("app.speakkit.desktop.dev"); // its own taskbar group, apart from the installed app
+if (devData) await loadState(devData);
 const store = await openConfig(dataDir);
 const config = store.config;
 
@@ -267,6 +272,7 @@ if (!instance.mayRun) {
 
   app.whenReady().then(async () => {
     performance.mark("main:ready");
+    if (devDir()) listenDevReload(() => BrowserWindow.getAllWindows());
     const menu = appMenuTemplate(process.platform);
     Menu.setApplicationMenu(menu && Menu.buildFromTemplate(menu));
     nativeTheme.themeSource = "light"; // Speak Kit has no dark mode

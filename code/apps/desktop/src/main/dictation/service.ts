@@ -1,6 +1,6 @@
 import { powerMonitor, type WebContents } from "electron";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { rendererUrl } from "../renderer-page";
 import type { AudioStore, Dictation, DictationState } from "@speakkit/dictation";
 import { STATUS_EVENT } from "../../shared/dictation/channels";
 import { SPEECH_MODELS_EVENT } from "../../shared/speech-models/channels";
@@ -132,7 +132,7 @@ export class DictationService {
   }
 
   async #init(): Promise<void> {
-    const page = (name: string) => pathToFileURL(path.join(this.#o.distDir, "../renderer", name)).href;
+    const page = (name: string) => rendererUrl(name, path.join(this.#o.distDir, "../renderer"));
     const os = (this.os =
       this.#o.os ??
       (await createDictationOs({
