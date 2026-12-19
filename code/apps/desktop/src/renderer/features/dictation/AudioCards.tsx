@@ -3,6 +3,7 @@ import { Banner, Button, Segmented, Select, SettingRow, SettingsSection, Slider,
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { dictation, patchDictation } from "./api";
 import { watchMeter } from "./meter-watch";
+import { NoticeStrip } from "./NoticeStrip";
 import { micLine, OUTPUT_HELP, OUTPUT_OPTIONS } from "./mic-model";
 
 const BARS = 24;
@@ -37,11 +38,34 @@ function micOptions(devices: DictationStatus["devices"], saved: string) {
   return options;
 }
 
+/** How many microphones the system lists, counted without opening any (no getUserMedia: names are hidden and nothing is asked). Recounted on plug and unplug and when the window gains focus. Undefined until counted or while `on` is false. */
+function useInputCount(on: boolean): number | undefined {
+  const [n, setN] = useState<number>();
+  useEffect(() => {
+    if (!on) return;
+    const count = () =>
+      void navigator.mediaDevices
+        .enumerateDevices()
+        .then((d) => setN(d.filter((x) => x.kind === "audioinput").length))
+        .catch(() => setN(undefined));
+    count();
+    navigator.mediaDevices.addEventListener("devicechange", count);
+    window.addEventListener("focus", count);
+    return () => {
+      navigator.mediaDevices.removeEventListener("devicechange", count);
+      window.removeEventListener("focus", count);
+    };
+  }, [on]);
+  return on ? n : undefined;
+}
+
 function MicProblem({ s, line }: { s: DictationStatus; line: ReturnType<typeof micLine> }) {
   return (
-    <Banner tone="warning" title={line.text} action={line.link ? <Button onClick={() => void dictation.openSoundSettings()}>Open privacy settings</Button> : undefined}>
-      {s.mic.kind === "blocked" ? "Windows has a microphone privacy switch. When it is off, apps get silence." : "Check the connection, then try again."}
-    </Banner>
+    <NoticeStrip>
+      <Banner tone="warning" title={line.text} action={line.link ? <Button onClick={() => void dictation.openSoundSettings()}>Open privacy settings</Button> : undefined}>
+        {s.mic.kind === "blocked" ? "Windows has a microphone privacy switch. When it is off, apps get silence." : "Check the connection, then try again."}
+      </Banner>
+    </NoticeStrip>
   );
 }
 
@@ -59,8 +83,15 @@ function CaptureRows({ c }: { c: DictationStatus["settings"] }) {
 
 export function MicrophoneCard({ s }: { s: DictationStatus }) {
   const c = s.settings;
-  useEffect(() => void dictation.micDevices(), [s.enabled]);
-  const line = micLine(s.mic, true);
+  useEffect(() => {
+    void dictation.micDevices();
+    // A microphone plugged in while the page is in the background shows up when the person comes back.
+    const again = () => void dictation.micDevices();
+    window.addEventListener("focus", again);
+    return () => window.removeEventListener("focus", again);
+  }, [s.enabled]);
+  const inputs = useInputCount(!s.enabled);
+  const line = micLine(s.mic, true, s.enabled ? undefined : { inputs });
   const options = micOptions(s.devices, c.microphone);
   return (
     <SettingsSection title="Microphone">
@@ -109,9 +140,11 @@ export function OutputCard({ s }: { s: DictationStatus }) {
         description="Adds a space when the character before the cursor is a letter, a digit or closing punctuation, so the text does not run into what is already there. Nothing is added after a selection or when the field cannot be read."
         control={<Toggle aria-label="Space before the text" checked={c.smartSpacing} onChange={(smartSpacing) => void patchDictation({ smartSpacing })} />}
       />
-      <Banner tone="info" role="status">
-        Windows does not send keys to a window that runs as administrator. For those the text is copied and you paste it yourself.
-      </Banner>
+      <NoticeStrip>
+        <Banner tone="info" role="status">
+          Windows does not send keys to a window that runs as administrator. For those the text is copied and you paste it yourself.
+        </Banner>
+      </NoticeStrip>
     </SettingsSection>
   );
 }
