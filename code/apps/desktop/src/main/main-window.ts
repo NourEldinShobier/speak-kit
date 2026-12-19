@@ -1,15 +1,13 @@
 import { app, screen, type BrowserWindow } from "electron";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { STATE_EVENT, UI_EVENT, type AppState, type UiEvent } from "../shared/ipc";
 import type { Config } from "../shared/schemas";
 import { closeOutcome } from "../shared/settings/behaviour";
 import { appIcon } from "./icon";
+import { devDir, loadRenderer } from "./renderer-page";
+import { fitBounds, savedWindow, trackWindow } from "./dev-state";
 import { createSecureWindow } from "./secure-window";
 import { createSizeGuard } from "./window-size-guard";
 import { appBackground, setupBackground, titleBarSymbol } from "./window-colors";
-
-const here = path.dirname(fileURLToPath(import.meta.url));
 
 /** A drag onto a monitor with another scale factor does not leave the window a different size. */
 function keepSizeOnMove(w: BrowserWindow): void {
@@ -22,6 +20,17 @@ function keepSizeOnMove(w: BrowserWindow): void {
   });
   w.on("will-move", guard.willMove);
   w.on("moved", guard.moved);
+}
+/** Dev only: puts the window where it was before a `pnpm dev` restart and tracks it; true when it was visible and must show at once. */
+function restoreDev(w: BrowserWindow): boolean {
+  const saved = savedWindow("main");
+  const at = saved && fitBounds(saved.bounds, screen.getAllDisplays().map((d) => d.workArea));
+  trackWindow(w, "main");
+  if (!saved || !at) return false;
+  w.setBounds(at);
+  if (saved.maximized) w.maximize();
+  process.stdout.write(`[dev-state] restored main ${at.x},${at.y} ${at.width}x${at.height}${saved.maximized ? " maximized" : ""}${saved.visible ? "" : " hidden"}\n`);
+  return saved.visible;
 }
 const TITLE = "Speak Kit";
 /** Window hidden this long (ms): destroy it. 0 disables. */
@@ -137,6 +146,7 @@ export class MainWindow {
       },
     ));
     this.applyMode(true);
+    if (devDir()) hidden = restoreDev(w) ? false : hidden;
     if (hidden) app.dock?.hide(); // launched with --hidden: menu bar only
     w.once("ready-to-show", () => {
       if (!hidden) w.show();
@@ -159,7 +169,7 @@ export class MainWindow {
     w.on("closed", () => {
       if (this.#win === w) this.#win = null;
     });
-    void w.loadFile(path.join(here, "../renderer/index.html"));
+    void loadRenderer(w, "index.html");
   }
 
   #onClose(e: { preventDefault(): void }): void {

@@ -1,4 +1,5 @@
 import { app } from "electron";
+import { parseDevUrl } from "./dev-url";
 
 /**
  * Test-only switches read from the environment. A packaged app ignores them, so a variable set in the user's session
@@ -20,6 +21,8 @@ export const testEnv = () => {
     allowLocalUrls: testing,
     /** Fake OpenAI address for the voice chat end-to-end run; the key is sent there, so a normal or packaged build never reads it. */
     openaiBaseUrl: testing ? e.SPEAKKIT_OPENAI_BASE_URL || undefined : undefined,
+    /** Vite dev server for the renderer (pnpm dev); only an unpackaged run reads it, and a shipped build also drops the code that uses it. */
+    devUrl: on ? parseDevUrl(e.SPEAKKIT_DEV_URL) : undefined,
     /** Feed address that replaces GitHub Releases; never read by a packaged build on the user's own data. */
     updateUrl: on || e.SPEAKKIT_USER_DATA ? e.SPEAKKIT_UPDATE_URL || undefined : undefined,
   };

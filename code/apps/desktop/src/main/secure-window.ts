@@ -1,6 +1,8 @@
 import { BrowserWindow, type BrowserWindowConstructorOptions, type Session } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { appIcon } from "./icon";
+import { devDir, shownName } from "./renderer-page";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -33,6 +35,15 @@ export function createSecureWindow(options: BrowserWindowConstructorOptions, onL
       ...options.webPreferences,
     },
   });
+  if (devDir()) {
+    // The page <title> would replace the window title; keep the " (Dev)" mark and the real icon (the HUD and mini player pass none).
+    w.setIcon(appIcon());
+    w.setTitle(shownName(w.getTitle()));
+    w.on("page-title-updated", (e, t) => {
+      e.preventDefault();
+      w.setTitle(shownName(t));
+    });
+  }
   const { session } = w.webContents;
   guardSession(session);
   w.setMenuBarVisibility(false);

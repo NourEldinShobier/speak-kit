@@ -31,6 +31,10 @@ pnpm --filter @speakkit/extension exec vp build
 
 Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick `code/apps/extension/dist`. In the desktop app copy the pairing token and paste it in the extension under Options, General, Pairing.
 
+### Seeing the running app
+
+Run `pnpm dev` in `code/apps/desktop` (own data folder, ports 47700, 5273 and the loopback-only debug port 9333). Then `pnpm shot --window index --click "Dictation"` writes a PNG, the visible text, banner spacing and console errors per window to `tmp/dev-data/shots/<timestamp>/`. Options: `--window all|index|mini|hud|recorder`, repeated `--click "<text>"`, `--wait <ms>`, `--out <dir>`.
+
 ## Test what you changed
 
 The full suite is slow and uses fixed ports; CI runs it on every pull request. Locally run the tests that cover your change:
