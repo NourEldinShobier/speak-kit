@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { closeSync, ftruncateSync, mkdirSync, mkdtempSync, openSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -11,7 +11,9 @@ function make() {
   const modelsDir = mkdtempSync(join(tmpdir(), "kk-"));
   const onnx = join(modelsDir, "onnx-community/Kokoro-82M-v1.0-ONNX/onnx");
   mkdirSync(onnx, { recursive: true });
-  writeFileSync(join(onnx, "model_uint8.onnx"), "");
+  const fd = openSync(join(onnx, "model_uint8.onnx"), "w");
+  ftruncateSync(fd, 177_464_632); // full catalog size, sparse
+  closeSync(fd);
   const e = new KokoroEngine({ modelsDir, workerUrl: worker, isolation: "process", idleUnloadMs: 0 });
   engines.push(e);
   return e;
