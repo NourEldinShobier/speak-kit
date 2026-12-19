@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 // @ts-expect-error plain ESM script without types
-import { backupFiles, busyReason, classifyChanges, debounce, devDataDir, devMode, needsBackup, readPid, realDataDir, restartReason, runStartLine, sessionRunId, triggersRebuild, waitForExit } from "../scripts/dev-lib.mjs";
+import { backupFiles, busyReason, classifyChanges, debounce, devDataDir, devMode, needsBackup, readPid, realDataDir, restartReason, runStartLine, sessionRunId, sharedModelsDir, triggersRebuild, waitForExit } from "../scripts/dev-lib.mjs";
 
 describe("debounce", () => {
   it("runs once, 300 ms after the last of several calls", () => {
@@ -71,6 +71,11 @@ describe("devMode", () => {
     expect(realDataDir("C:\\Users\\a\\AppData\\Roaming")).toBe("C:\\Users\\a\\AppData\\Roaming\\@speakkit\\desktop");
     expect(realDataDir("/home/a/.config/")).toBe("/home/a/.config/@speakkit/desktop");
   });
+  it("sharedModelsDir sits in the main checkout's tmp, SPEAKKIT_MODELS_DIR wins", () => {
+    expect(sharedModelsDir("/main/.git", {}).replaceAll("\\", "/")).toBe("/main/tmp/shared-models");
+    expect(sharedModelsDir("/main/.git", { SPEAKKIT_MODELS_DIR: "/m" })).toBe("/m");
+  });
+
   it("devDataDir picks tmp/dev-data when isolated, else the real folder", () => {
     expect(devDataDir("isolated", "/r", {}).replaceAll("\\", "/")).toBe("/r/tmp/dev-data");
     expect(devDataDir("real", "/r", {})).toMatch(/[\\/]@speakkit[\\/]desktop$/);

@@ -35,6 +35,9 @@ Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**
 
 `pnpm dev` in `code/apps/desktop` runs on the owner's real data (same data folder, models, settings, port 47615); it refuses to start while another Speak Kit holds them and never kills it.
 `pnpm dev --isolated` (or `SPEAKKIT_DEV_ISOLATED=1`) uses `tmp/dev-data` and port 47700. Agents and tests must always start `pnpm dev --isolated`.
+Isolated runs share one models folder, `<main checkout>/tmp/shared-models` (override with `SPEAKKIT_MODELS_DIR`), so no worktree downloads models again.
+Packaged smoke (`--real`) and the real-server e2e helper read the main checkout's `code/.cache/models`, never a per-worktree copy.
+Never delete `%APPDATA%\@speakkit` to free space; remove `tmp/wt/*/tmp/dev-data` of old worktrees instead.
 Both modes open the loopback-only debug port 9333 (Vite on 5273), so `pnpm shot` attaches to whichever dev run is active.
 `pnpm shot --window index --click "Dictation"` writes a PNG, the visible text, banner spacing and console errors per window to `tmp/dev-data/shots/<timestamp>/`.
 Options: `--window all|index|mini|hud|recorder`, repeated `--click "<text>"`, `--wait <ms>`, `--out <dir>`.

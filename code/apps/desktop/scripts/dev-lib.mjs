@@ -44,6 +44,9 @@ export function devDataDir(mode, repo, env) {
   return realDataDir(byPlatform[process.platform] ?? env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"));
 }
 
+/** One models folder for every isolated run, outside every worktree: <main checkout>/tmp/shared-models. SPEAKKIT_MODELS_DIR wins; `commonDir` is `git rev-parse --git-common-dir` resolved against the worktree. */
+export const sharedModelsDir = (commonDir, env) => env.SPEAKKIT_MODELS_DIR || path.join(path.dirname(commonDir), "tmp", "shared-models");
+
 /** The folder the installed app uses (main/index.ts sets it explicitly, independent of the app name). */
 export const realDataDir = (appData) => `${appData.replace(/[\\/]+$/, "")}${appData.includes("\\") ? "\\" : "/"}@speakkit${appData.includes("\\") ? "\\" : "/"}desktop`;
 
