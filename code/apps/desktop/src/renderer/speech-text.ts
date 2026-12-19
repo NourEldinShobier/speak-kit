@@ -1,7 +1,9 @@
 import { SPOKEN_LANGUAGE_LABELS } from "../shared/speech-models/config";
 import type { AccuracyFigure, ModelCard, SpeechModelsView, WriterCard } from "../shared/speech-models/contract";
 
-export const languageName = (code: string): string => SPOKEN_LANGUAGE_LABELS[code] ?? code;
+export const KEYBOARD_LANGUAGE_LABEL = "Follow keyboard language";
+
+export const languageName = (code: string): string => (code === "keyboard" ? KEYBOARD_LANGUAGE_LABEL : SPOKEN_LANGUAGE_LABELS[code] ?? code);
 
 /** "574 MB", "1.2 GB". File size, never memory. */
 export function sizeText(bytes: number): string {

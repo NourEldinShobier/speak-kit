@@ -64,7 +64,7 @@ export function LanguageScreen({ view, onBack, onSkip, onContinue }: { view: Spe
       <fieldset className="sk-lang" aria-label="Language you dictate in">
         <legend>Language you dictate in</legend>
         <div className="lm-card">
-          {offered
+          {(offered.includes("auto") ? [...offered, "keyboard"] : offered)
             .filter((l) => shown.includes(l))
             .map((code) => (
               <LanguageRow key={code} code={code} choice={languageChoice(view, code)} checked={language === code} onPick={() => setLanguage(code)} />
