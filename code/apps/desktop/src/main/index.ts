@@ -24,6 +24,7 @@ import { setupLibrary } from "./library";
 import { initLog } from "./log";
 import { listenDevReload, loadState } from "./dev-state";
 import { devDir } from "./renderer-page";
+import { enableDevIcons } from "./icon";
 import { MainWindow } from "./main-window";
 import { emptyPairing } from "./pairing";
 import { watchPairingActivity, watchPower } from "./watchers";
@@ -59,7 +60,10 @@ const logsDir = path.join(dataDir, "logs");
 const sttWorker = await sttWorkerUrl(here);
 const writerWorker = await writerWorkerUrl(here);
 const devData = devDir();
-if (devData) app.setAppUserModelId("app.speakkit.desktop.dev"); // its own taskbar group, apart from the installed app
+if (devData) {
+  app.setAppUserModelId("app.speakkit.desktop.dev"); // its own taskbar group, apart from the installed app
+  enableDevIcons();
+}
 if (devData) await loadState(devData);
 const store = await openConfig(dataDir);
 const config = store.config;
