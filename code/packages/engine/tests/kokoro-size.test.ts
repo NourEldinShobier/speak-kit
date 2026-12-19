@@ -1,5 +1,5 @@
 import { closeSync, ftruncateSync, mkdirSync, mkdtempSync, openSync } from "node:fs";
-import { access } from "node:fs/promises";
+import { access, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vite-plus/test";
@@ -8,9 +8,11 @@ import { KokoroEngine } from "../src";
 const worker = join(import.meta.dirname, "fake-worker.mjs");
 const FULL = 177_464_632;
 const engines: KokoroEngine[] = [];
+const dirs: string[] = [];
 
 function make(bytes?: number) {
   const modelsDir = mkdtempSync(join(tmpdir(), "kk-size-"));
+  dirs.push(modelsDir);
   const file = join(modelsDir, "onnx-community/Kokoro-82M-v1.0-ONNX/onnx/model_uint8.onnx");
   mkdirSync(join(file, ".."), { recursive: true });
   if (bytes !== undefined) {
@@ -26,6 +28,13 @@ const exists = (p: string) => access(p).then(() => true, () => false);
 
 afterEach(async () => {
   await Promise.all(engines.splice(0).map((e) => e.close()));
+  await Promise.all(
+    dirs.splice(0).map((d) =>
+      rm(d, { recursive: true, force: true }).catch((err: NodeJS.ErrnoException) => {
+        if (err.code !== "EBUSY" && err.code !== "EPERM") throw err;
+      }),
+    ),
+  );
 });
 
 describe("kokoro model size check", () => {

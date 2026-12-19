@@ -1,4 +1,5 @@
 import { closeSync, ftruncateSync, mkdirSync, mkdtempSync, openSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -6,9 +7,11 @@ import { KokoroEngine } from "../src";
 
 const worker = join(import.meta.dirname, "fake-worker.mjs");
 const engines: KokoroEngine[] = [];
+const dirs: string[] = [];
 
 function make() {
   const modelsDir = mkdtempSync(join(tmpdir(), "kk-"));
+  dirs.push(modelsDir);
   const onnx = join(modelsDir, "onnx-community/Kokoro-82M-v1.0-ONNX/onnx");
   mkdirSync(onnx, { recursive: true });
   const fd = openSync(join(onnx, "model_uint8.onnx"), "w");
@@ -22,6 +25,13 @@ const speak = (e: KokoroEngine, text: string) => e.synthesize(text, { voice: "af
 
 afterEach(async () => {
   await Promise.all(engines.splice(0).map((e) => e.close()));
+  await Promise.all(
+    dirs.splice(0).map((d) =>
+      rm(d, { recursive: true, force: true }).catch((err: NodeJS.ErrnoException) => {
+        if (err.code !== "EBUSY" && err.code !== "EPERM") throw err;
+      }),
+    ),
+  );
 });
 
 describe("model host as a child process", () => {
