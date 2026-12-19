@@ -1,6 +1,7 @@
-import { PORT_KEY, SETTINGS_KEY } from "@speakkit/protocol";
+import { PORT_KEY, SETTINGS_KEY, TOKEN_KEY } from "@speakkit/protocol";
 import { localSet, syncGet, syncSet } from "./browser";
 import { parseSettings } from "./schema";
+import { PAIRED_KEY } from "./storage";
 import type { Settings } from "./types";
 
 const SETTINGS_VERSION_KEY = "speakkit.settingsVersion";
@@ -65,3 +66,6 @@ export { readToken as getToken } from "./storage";
 export { readPort as getPort } from "./storage";
 
 export const savePort = (port: number) => localSet({ [PORT_KEY]: port });
+
+/** Saves the token and port from the desktop app's pairing file and marks the token as paired. */
+export const savePairing = (token: string, port: number) => localSet({ [TOKEN_KEY]: token, [PORT_KEY]: port, [PAIRED_KEY]: true });

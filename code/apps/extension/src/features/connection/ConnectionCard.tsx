@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Icon } from "@speakkit/ui";
-import { maskToken, usePort } from "../settings";
+import { maskToken, usePaired, usePort } from "../settings";
 import { send, type HealthResult } from "../../shared/client";
 import { ConnAlert } from "./ConnAlert";
+import { usePairing } from "./auto-pair";
 import { engineText } from "./errors";
 import { connState } from "./hooks";
 import { LINKS, openUrl } from "../../shared/links";
@@ -111,6 +112,7 @@ function ConnStatus(p: StatusProps) {
 }
 
 function TokenField({ token, rejected, editor }: { token: string; rejected: boolean; editor: ReturnType<typeof useTokenEditor> }) {
+  const paired = usePaired() && !!token;
   return (
     <div className="op-field">
       <label className="lm-field__label" htmlFor="token">
@@ -136,6 +138,7 @@ function TokenField({ token, rejected, editor }: { token: string; rejected: bool
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           />
         </div>
+        {paired && !rejected && <div className="lm-field__hint">Paired automatically from the desktop app</div>}
         {rejected && <div className="lm-field__error">Token rejected. Copy a new one from Speak Kit &gt; Settings &gt; Browser integration.</div>}
       </div>
     </div>
@@ -145,6 +148,7 @@ function TokenField({ token, rejected, editor }: { token: string; rejected: bool
 /** Options "Desktop app connection": status, test, open/download the app and the pairing token. */
 export function ConnectionCard({ health, refresh, token, setToken }: Props) {
   const st = connState(health);
+  usePairing(health, refresh);
   const port = usePort();
   const [busy, setBusy] = useState(false);
   const test = async () => {

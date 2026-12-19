@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_PORT, PORT_KEY, SETTINGS_KEY, TOKEN_KEY } from "@speakkit/protocol";
 import { parseSettings } from "./schema";
-import { readPort, readSettings, readToken, watchKey, writeSettings, writeToken } from "./storage";
+import { PAIRED_KEY, readPaired, readPort, readSettings, readToken, watchKey, writeSettings, writeToken } from "./storage";
 import { defaultSettings, type Settings } from "./types";
 
 interface SettingsApi {
@@ -100,6 +100,21 @@ export function useToken(): { token: string; ready: boolean; set: (t: string) =>
     void writeToken(t);
   }, []);
   return { token, ready, set };
+}
+
+/** Whether the saved token came from the desktop app's pairing file. */
+export function usePaired(): boolean {
+  const [paired, setPaired] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void readPaired().then((p) => live && setPaired(p));
+    const off = watchKey("local", PAIRED_KEY, (v) => setPaired(v === true));
+    return () => {
+      live = false;
+      off();
+    };
+  }, []);
+  return paired;
 }
 
 /** The port the app answered on last, from chrome.storage.local. Read-only: the service worker finds it. */
