@@ -13,6 +13,11 @@ export const MODE_OPTIONS: { value: Mode; label: string }[] = [
   { value: "tap-or-hold", label: "Tap or hold" },
 ];
 
+export const MOUSE_MODE_OPTIONS: { value: DictationConfig["mouseMode"]; label: string }[] = [
+  { value: "toggle", label: "Press to toggle" },
+  { value: "hold", label: "Press and hold" },
+];
+
 /** The line under the page title, for the mode in use. */
 export const shortcutLead: Record<Mode, string> = {
   hold: "Hold the key to talk. Let go to insert the text.",

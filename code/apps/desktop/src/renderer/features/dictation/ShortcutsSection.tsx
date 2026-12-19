@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Banner, Button, Modal, Select, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
-import { hotkeyText } from "../../../shared/dictation/keys";
+import { hotkeyText, logiCid } from "../../../shared/dictation/keys";
 import { Advanced } from "../settings";
 import type { DictationPatch } from "../../../shared/dictation/settings";
 import { patchDictation } from "./api";
 import { HotkeyRecorder } from "./HotkeyRecorder";
-import { MODE_OPTIONS, resetNoticeText, shortcutLead } from "./shortcuts-model";
+import { MODE_OPTIONS, MOUSE_MODE_OPTIONS,resetNoticeText, shortcutLead } from "./shortcuts-model";
 
 const patch = (p: DictationPatch) => patchDictation(p);
 
@@ -66,6 +66,14 @@ function Primary({ s, confirm }: { s: DictationStatus; confirm: (hotkey: string)
         description="How the shortcut starts and stops a dictation."
         control={<Select label="Shortcut mode" value={c.mode} onChange={(m) => void patch({ mode: m as typeof c.mode })} options={MODE_OPTIONS} />}
       />
+      {logiCid(c.hotkey) !== undefined && (
+        <SettingRow
+          className="lm-row--control"
+          label="Mouse button mode"
+          description={c.mouseMode === "hold" ? "Record while the button is held; let go to insert the text." : "Click the button to start. Click it again to insert the text."}
+          control={<Select label="Mouse button mode" value={c.mouseMode} onChange={(m) => void patch({ mouseMode: m as typeof c.mouseMode })} options={MOUSE_MODE_OPTIONS} />}
+        />
+      )}
       {(c.mode === "toggle" || c.mode === "tap-or-hold") && <CancelKeyRow s={s} />}
     </SettingsSection>
   );

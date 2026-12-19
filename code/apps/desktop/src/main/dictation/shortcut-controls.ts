@@ -4,6 +4,7 @@ import type { HudPresenter } from "./hud-presenter";
 import type { ButtonLearn } from "../../shared/dictation/contract";
 import { at } from "../../shared/i18n";
 import "../../shared/i18n/packs/main";
+import { logEvent } from "../log";
 
 interface Deps {
   hotkeys(): SwitchableHotkeys | undefined;
@@ -37,6 +38,7 @@ export class ShortcutControls {
 
   async pasteLast(): Promise<"pasted" | "copied" | "empty" | "failed"> {
     const r = (await this.#d.core()?.pasteLast()) ?? "failed";
+    logEvent("info", "dictation.pasteLast", { ctx: { result: r } }); // the only source of "Nothing dictated yet"
     this.#d.presenter.toast(at(TOAST[r]), r === "failed" ? "error" : "ok");
     return r;
   }

@@ -8,7 +8,7 @@ export const DOUBLE_TAP_MS = 300;
 /** A recording ends by itself at this length: a lost key release or a forgotten toggle must not buffer audio and hold the microphone for hours. */
 export const MAX_RECORDING_MS = MAX_TAKE_MS;
 
-type Config = Pick<Settings, "hotkey" | "cancelKey" | "mode" | "duck"> & Partial<Pick<Settings, "keepReady">>;
+type Config = Pick<Settings, "hotkey" | "cancelKey" | "mode" | "duck"> & Partial<Pick<Settings, "keepReady" | "mouseMode">>;
 /** A press of one of the shortcuts: which, and when. */
 type Press = { key: string; at: number };
 
@@ -64,7 +64,10 @@ const finish = (c: { id: number }): Effect => ({ type: "finish-recording", id: c
 function begin(session: Session, cfg: Config, press: Press): Out {
   const id = session.seq + 1;
   const armed = session.capture.kind === "armed" && session.capture.key === press.key ? session.capture.until : -Infinity;
-  const capture: Capture = cfg.mode === "toggle" ? { kind: "toggle", id, down: true, key: press.key } : { kind: "hold", id, key: press.key, pressedAt: press.at, lockUntil: armed, mode: cfg.mode };
+  // A mouse button has its own mode: a quick click must keep recording (toggle), not read as a too-short hold.
+  const mouse = (cfg.mouseMode ?? "toggle") === "hold" ? "hold-only" : "toggle";
+  const mode = press.key.startsWith("logi:") ? mouse : cfg.mode;
+  const capture: Capture = mode === "toggle" ? { kind: "toggle", id, down: true, key: press.key } : { kind: "hold", id, key: press.key, pressedAt: press.at, lockUntil: armed, mode };
   return { session: { capture, seq: id }, effects: [{ type: "start-recording", id, prerollMs: prerollMs({ keepReady: cfg.keepReady === true, ducking: cfg.duck }) }] };
 }
 

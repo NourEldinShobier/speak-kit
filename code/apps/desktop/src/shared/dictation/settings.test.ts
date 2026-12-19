@@ -8,6 +8,7 @@ const DEFAULTS = {
   enabled: false,
   hotkey: process.platform === "darwin" ? "AltRight" : "ControlRight",
   mode: "hold",
+  mouseMode: "toggle",
   pasteLastHotkey: "ControlLeft+AltLeft+KeyV",
   learnHotkey: "",
   cancelKey: "Escape",
@@ -451,5 +452,13 @@ describe("mouse button shortcuts", () => {
   it("lets the settings page patch a mouse button, and not as the cancel key", () => {
     expect(v.safeParse(DictationPatchSchema, { hotkey: "logi:0x00c3" }).success).toBe(true);
     expect(v.safeParse(DictationPatchSchema, { cancelKey: "logi:0x00c3" }).success).toBe(false);
+  });
+});
+
+describe("mouseMode", () => {
+  it("a config without it toggles, a bad value falls back, a valid one is kept", () => {
+    expect(parseConfig({ dictation: { enabled: true } }).dictation.mouseMode).toBe("toggle");
+    expect(parseConfig({ dictation: { mouseMode: "sideways" } }).dictation.mouseMode).toBe("toggle");
+    expect(parseConfig({ dictation: { mouseMode: "hold" } }).dictation.mouseMode).toBe("hold");
   });
 });
