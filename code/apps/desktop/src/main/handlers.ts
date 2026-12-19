@@ -2,6 +2,7 @@ import { clipboard, shell } from "electron";
 import { mkdir } from "node:fs/promises";
 import { dirSize, measureDownloads } from "./downloads";
 import { setLaunchAtLogin } from "./login-item";
+import { rendererLog } from "./renderer-log";
 import type { AreaName } from "../shared/control/settings-registry";
 import type { Activity, Api, AppState, ExternalLink, Method, StorageInfo } from "../shared/ipc";
 import type { DictationStatus } from "../shared/dictation/contract";
@@ -125,6 +126,7 @@ export function createAppHandlers(d: HandlerDeps) {
     },
     ...voiceChatHandlers(d.voiceChat),
     ...createSettingsHandlers(d),
+    logEvent: async (entry) => rendererLog.entry(entry),
     hideWindow: async () => mainWindow.hide(),
     quit: async () => mainWindow.quit(),
   } satisfies Partial<{ [K in Method]: Api[K] }>;

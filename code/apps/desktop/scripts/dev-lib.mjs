@@ -28,3 +28,17 @@ export async function waitForExit({ isAlive, timeoutMs = 5000, intervalMs = 50, 
   }
   return true;
 }
+
+/** The id of one `pnpm dev` session; the app names its run file `run-<id>.ndjson` after it (src/main/log-files.ts). */
+export const sessionRunId = (now = new Date()) => now.toISOString().replace(/[:.]/g, "-");
+
+/** Why Electron restarts: the first changed file and how many more changed with it. */
+export function restartReason(changed) {
+  const list = [...changed];
+  return list.length === 0 ? "rebuild" : `changed ${list[0]}${list.length > 1 ? ` (+${list.length - 1})` : ""}`;
+}
+
+/** The `run.start` line the runner writes into the run file before each Electron (re)start (same record shape as src/shared/log-record.ts). */
+export function runStartLine({ id, restarts, reason, now = new Date() }) {
+  return JSON.stringify({ ts: now.toISOString(), level: "info", proc: "main", evt: "run.start", ctx: { run: id, restarts, reason } });
+}

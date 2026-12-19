@@ -6,6 +6,9 @@ import "./float.css";
 import { MiniPlayer } from "./MiniPlayer";
 import { ChunkPlayer, type AudioLike } from "./player";
 import { api, useAppState } from "./ui";
+import { installLogForwarding, reportBoundary } from "./log-forward";
+
+installLogForwarding();
 
 /** The mini player owns the audio output: main sends sentences here and follows the start and end events. */
 const player = new ChunkPlayer((rate) => new AudioContext({ sampleRate: rate }) as unknown as AudioLike, {
@@ -25,7 +28,7 @@ function Mini() {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <ErrorBoundary>
+  <ErrorBoundary onError={reportBoundary}>
     <Mini />
   </ErrorBoundary>,
 );

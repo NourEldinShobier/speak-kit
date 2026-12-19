@@ -1,13 +1,13 @@
 // `pnpm dev`: Vite dev server (React Fast Refresh) for the renderer; main and preload rebuild and Electron restarts on change.
 // Everything runs on its own data folder and ports, so the installed app's data, port 47615 and speakkit:// registration stay untouched.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, watch } from "node:fs";
+import { appendFileSync, mkdirSync, watch } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite-plus";
 import { nodeBuild } from "../node-build.ts";
-import { classifyChanges, debounce, triggersRebuild, waitForExit } from "./dev-lib.mjs";
+import { classifyChanges, debounce, restartReason, runStartLine, sessionRunId, triggersRebuild, waitForExit } from "./dev-lib.mjs";
 
 const desktop = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(desktop, "../../..");
@@ -15,6 +15,9 @@ const DEV_PORT = 5273;
 const APP_PORT = "47700";
 const DEBUG_PORT = 9333;
 const userData = path.join(repo, "tmp", "dev-data");
+// One id per dev session: every Electron start of it appends to the same logs/run-<id>.ndjson, so `pnpm logs` shows the restarts in one file.
+const RUN_ID = sessionRunId();
+let starts = 0;
 const watched = [
   ["main", path.join(desktop, "src/main")],
   ["preload", path.join(desktop, "src/preload")],
@@ -55,9 +58,11 @@ const stopElectron = async () => {
   const gone = await waitForExit({ isAlive: () => alive(pid), timeoutMs: 5000 });
   console.log(gone ? `[dev] previous Electron (pid ${pid}) exited` : `[dev] previous Electron (pid ${pid}) still alive after 5 s, starting the next copy anyway`);
 };
-const startElectron = () => {
+const startElectron = (reason = "first start") => {
+  mkdirSync(path.join(userData, "logs"), { recursive: true });
+  appendFileSync(path.join(userData, "logs", `run-${RUN_ID}.ndjson`), `${runStartLine({ id: RUN_ID, restarts: starts++, reason })}\n`);
   const exe = createRequire(import.meta.url)("electron");
-  const env = { ...process.env, SPEAKKIT_DEV_URL: `http://localhost:${DEV_PORT}`, SPEAKKIT_USER_DATA: userData, SPEAKKIT_PORT: APP_PORT };
+  const env = { ...process.env, SPEAKKIT_DEV_URL: `http://localhost:${DEV_PORT}`, SPEAKKIT_USER_DATA: userData, SPEAKKIT_PORT: APP_PORT, SPEAKKIT_RUN_ID: RUN_ID };
   // The fourth stdio entry is an IPC channel: the runner sends "reload" to the app (dev-state.listenDevReload).
   // Dev only: this runner is the sole place the flag appears, so shipped builds never open a debugging port.
   // Any local process could drive the app through it, hence loopback only (no --remote-debugging-address). `pnpm shot` reads it.
@@ -84,7 +89,7 @@ const rebuild = async () => {
     } else {
       await buildProcesses();
       await stopElectron();
-      startElectron();
+      startElectron(restartReason(changed));
     }
   } catch (e) {
     console.error("[dev] rebuild failed, keeping the running app:", e instanceof Error ? e.message : e);
