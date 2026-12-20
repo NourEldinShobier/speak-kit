@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite-plus";
 import { nodeBuild } from "../node-build.ts";
-import { backupFiles, busyReason, classifyChanges, debounce, devDataDir, devMode, needsBackup, readPid, restartReason, runStartLine, sessionRunId, sharedModelsDir, triggersRebuild, waitForExit } from "./dev-lib.mjs";
+import { backupFiles, busyReason, classifyChanges, createContentGate, debounce, devDataDir, devMode, needsBackup, readPid, restartReason, runStartLine, scanSources, sessionRunId, sharedModelsDir, shouldRestart, waitForExit } from "./dev-lib.mjs";
 
 const desktop = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(desktop, "../../..");
@@ -62,8 +62,16 @@ const watched = [
   ["main", path.join(desktop, "src/main")],
   ["preload", path.join(desktop, "src/preload")],
   ["shared", path.join(desktop, "src/shared")],
-  ["packages", path.resolve(desktop, "../../packages")],
+  // shortcut: packages and their src dirs are listed once at startup; a package added later needs a dev restart. Files outside src (package.json, tsconfig) do not trigger.
+  // Only each package's src: its node_modules, dist and caches never feed the main bundle.
+  ...readdirSync(path.resolve(desktop, "../../packages"), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(path.resolve(desktop, "../../packages", d.name, "src")))
+    .map((d) => [`packages/${d.name}`, path.resolve(desktop, "../../packages", d.name, "src")]),
 ];
+// shortcut: each event reads and hashes the whole file synchronously (no mtime/size precheck); fine for source files.
+// Baseline of every watched source file, so a read or an identical rewrite (both fire fs.watch on Windows) is not a change.
+const gate = createContentGate();
+for (const [label, dir] of watched) scanSources(gate, label, dir);
 
 const buildPreload = () => nodeBuild("src/preload/index.ts", "dist/preload", "cjs", "index.cjs");
 const buildProcesses = async () => {
@@ -139,8 +147,8 @@ const rebuild = async () => {
 const onChange = debounce(() => void rebuild(), 300);
 const watchers = watched.map(([label, dir]) =>
   watch(dir, { recursive: true }, (_event, file) => {
-    if (!file || !triggersRebuild(file)) return;
-    pending.add(`${label}/${file}`);
+    if (!shouldRestart(gate, label, dir, file)) return;
+    pending.add(`${label}/${file.replaceAll("\\", "/")}`);
     onChange();
   }),
 );

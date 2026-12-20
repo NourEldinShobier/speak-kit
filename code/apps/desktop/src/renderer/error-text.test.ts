@@ -18,6 +18,8 @@ const CASES: [DesktopError, string][] = [
   [{ code: "no-answer", args: { host: "slow.test", seconds: 15 } }, "slow.test did not answer in 15 seconds."],
   [{ code: "unreachable", args: { host: "gone.test" } }, "Could not reach gone.test. Check the address and your connection."],
   [{ code: "http-status", args: { host: "a.test", status: 404 } }, "a.test answered with HTTP 404."],
+  [{ code: "ipc-untrusted" }, "Something went wrong"],
+  [{ code: "ipc-invalid-args", args: { method: "x", issue: null } }, "Something went wrong"],
   [{ code: "not-a-web-page", args: { host: "a.test", type: "image/png" } }, "a.test is not a web page (image/png). Download the file and add it instead."],
   [{ code: "not-a-web-page", args: { host: "a.test", type: "" } }, "a.test is not a web page (unknown type). Download the file and add it instead."],
   [{ code: "page-has-no-text", args: { host: "a.test" } }, "No readable text was found on a.test."],

@@ -82,6 +82,9 @@
 
 /* One radius per container level, inner = max(2, outer - inset). macOS values by default; on Windows (data-platform="win32" on the document root,
    or on the in-page container inside a shadow root) the panel is 8 and the tray, window and dialog 10 */
+:root {
+  --float-pad: 24px; /* transparent room around a float window's card; FLOAT_PAD in src/float.ts */
+}
 :root,
 :host {
   --radius-dialog: 16px;
@@ -142,6 +145,17 @@
   --shadow-dialog: 0 0 0 1px rgb(0 0 0 / 0.1), 0 4px 12px rgb(0 0 0 / 0.07);
   --shadow-drawer: 0 0 0 1px rgb(0 0 0 / 0.1), -4px 0 12px rgb(0 0 0 / 0.07);
   --shadow-panel: var(--shadow-card);
+  /* Float v2: every floating surface (HUD, voice bar, toast, bubble, player, popover, card) has a real 1 px inside border and this one soft drop shadow */
+  --float-ring: var(--stroke-control);
+  --float-ring-dark: rgb(255 255 255 / 0.12);
+  --float-shadow: 0 2px 6px rgb(0 0 0 / 0.06);
+  --float-bar-h: 32px;
+  --float-player-h: 40px;
+  --float-radius: 8px;
+  --float-radius-card: 12px;
+  --float-inset-y: 4px;
+  --float-icon: 24px;
+  --float-icon-radius: 6px;
   /* motion: spring step responses as linear() easings, durations are settle times */
   --ease-spring: linear(0, 0.026, 0.092, 0.181, 0.282, 0.385, 0.484, 0.576, 0.659, 0.731, 0.792, 0.843, 0.885, 0.918, 0.943, 0.963, 0.977, 0.987, 0.994, 0.998, 1);
   --ease-layout: linear(0, 0.024, 0.084, 0.166, 0.259, 0.354, 0.447, 0.534, 0.614, 0.685, 0.747, 0.8, 0.845, 0.882, 0.913, 0.937, 0.957, 0.972, 0.984, 0.993, 1);
@@ -1433,20 +1447,53 @@
 }
 /* ---------- toast / banner / tooltip ---------- */
 
-.lm-toast {
+.lm-float {
+  box-sizing: border-box;
+  border: 1px solid var(--float-ring);
+  border-radius: var(--float-radius);
+  background: var(--surface-card);
+  box-shadow: var(--float-shadow);
+}
+.lm-float--dark {
+  border-color: var(--float-ring-dark);
+}
+.lm-float--bar,
+.lm-float--player {
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 356px;
-  max-width: 100%;
-  min-height: 52px;
-  padding: 8px 14px;
-  border-radius: var(--radius-window);
-  background: var(--surface-card);
+  gap: 8px;
+  height: var(--float-bar-h);
+  /* 1 px border + 3 px = the 4 px inset above and below a 24 px control */
+  padding-block: calc(var(--float-inset-y) - 1px);
+  padding-inline: 4px;
+}
+.lm-float--player {
+  height: var(--float-player-h);
+  padding-block: calc((var(--float-player-h) - var(--float-icon)) / 2 - 1px);
+}
+.lm-float--card {
+  border-radius: var(--float-radius-card);
+}
+/* 24 x 24 icon button inside a float surface */
+.lm-float .lm-btn--xs {
+  border-radius: var(--float-icon-radius);
+}
+.lm-float .lm-btn--icon.lm-btn--xs {
+  width: var(--float-icon);
+  height: var(--float-icon);
+  padding: 0;
+  border-radius: var(--float-icon-radius);
+}
+.lm-toast {
+  height: auto; /* long messages wrap: the bar grows from 32 px, border and shadow follow */
+  min-height: var(--float-bar-h);
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding-inline: 10px 4px;
   color: var(--text-primary);
-  box-shadow: var(--shadow-popover);
   font:
-    500 13.5px/20px "Inter Variable",
+    500 13px/20px "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
@@ -1463,8 +1510,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--radius-card);
+  padding: 9px 13px;
   background: var(--chip-blue);
   color: var(--text-primary);
   font:
@@ -1480,7 +1526,7 @@
 .lm-banner--error {
   --tone: var(--tag-red);
   gap: 12px;
-  padding: 12px 16px;
+  padding: 11px 15px;
   background: var(--chip-red);
 }
 .lm-banner .lm-icon {
@@ -2332,6 +2378,7 @@ button.lm-listrow {
 @media (prefers-contrast: more) {
   .lm {
     --stroke-control: var(--text-secondary);
+    --float-ring: var(--text-secondary);
     --stroke-divider: var(--text-secondary);
     --text-tertiary: var(--text-secondary);
   }

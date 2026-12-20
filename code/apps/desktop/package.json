@@ -25,6 +25,7 @@
     "@speakkit/server": "workspace:*",
     "@speakkit/transcripts": "workspace:*",
     "@speakkit/ui": "workspace:*",
+    "effect": "4.2.1",
     "electron-log": "catalog:",
     "electron-store": "catalog:",
     "electron-updater": "catalog:",

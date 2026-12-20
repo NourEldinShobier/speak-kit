@@ -177,18 +177,18 @@ export interface ToastProps {
   tone?: ToastTone;
   icon?: IconName;
   children: ReactNode;
-  /** Outline action button (28px), e.g. Undo. */
+  /** Outline action button (24px), e.g. Undo. */
   action?: { label: string; onClick?: () => void } | undefined;
   className?: string;
 }
 
 export function Toast({ tone = "neutral", icon, children, action, className }: ToastProps) {
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("lm-toast", className)}>
+    <div role={tone === "error" ? "alert" : "status"} className={cx("lm-float lm-float--bar lm-toast", className)}>
       <Icon name={icon ?? TOAST_ICON[tone]} />
       <div className="lm-toast__msg">{children}</div>
       {action ? (
-        <Button size="sm" onClick={action.onClick}>
+        <Button size="xs" onClick={action.onClick}>
           {action.label}
         </Button>
       ) : null}
@@ -211,7 +211,7 @@ const BANNER_ICON = { info: "info-circle", warning: "alert-triangle", error: "al
 
 export function Banner({ tone = "info", icon, title, children, action, className, role }: BannerProps) {
   return (
-    <div role={role ?? (tone === "info" ? "status" : "alert")} className={cx("lm-banner", tone !== "info" && `lm-banner--${tone}`, className)}>
+    <div role={role ?? (tone === "info" ? "status" : "alert")} className={cx("lm-float lm-float--card lm-banner", tone !== "info" && `lm-banner--${tone}`, className)}>
       <Icon name={icon ?? BANNER_ICON[tone]} />
       <div className="lm-banner__body">
         {title ? <div className="lm-banner__title">{title}</div> : null}

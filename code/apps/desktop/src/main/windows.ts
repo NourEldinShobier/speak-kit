@@ -2,12 +2,11 @@ import { type BrowserWindow, screen, type BrowserWindowConstructorOptions, type 
 import { devDir, loadRenderer } from "./renderer-page";
 import { fitBounds, savedWindow, trackWindow } from "./dev-state";
 import { createSecureWindow } from "./secure-window";
+import { FLOAT_PAD } from "@speakkit/ui/float";
 import { STATE_EVENT, UI_EVENT, type AppState, type UiEvent } from "../shared/ipc";
 
 type FloatPage = "mini";
 
-/** Transparent room around the card for its shadow (24 px). The renderer pads its page by the same amount (float.css `--float-pad`). */
-export const FLOAT_PAD = 24;
 
 /**
  * A small frameless window (mini player). It exists only while it is in use: opening creates it, closing destroys

@@ -15,6 +15,9 @@ export { StatusPill, Citation, Chip, Badge, Kbd, Avatar, Favicon, Skeleton, Load
 export type { Tone, StatusPillProps, CitationProps, AvatarProps, ProgressBarProps, ToastTone, ToastProps, BannerProps } from "./react/display";
 export { Menu, MenuItem, MenuSeparator, MenuGroupLabel, DropdownMenu, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel } from "./react/menu";
 export type { MenuProps, MenuItemProps, DropdownMenuProps, DropdownMenuItemProps } from "./react/menu";
+export { FLOAT_PAD } from "./float";
+export { Float } from "./react/float";
+export type { FloatProps } from "./react/float";
 export { Select, PopoverSurface, Popover, Dialog, Modal } from "./react/overlay";
 export type { SelectOption, SelectProps, PopoverProps, DialogProps, ModalProps } from "./react/overlay";
 export { Tabs, Segmented, SidebarNav, NavItem, NavSection, Stepper } from "./react/nav";

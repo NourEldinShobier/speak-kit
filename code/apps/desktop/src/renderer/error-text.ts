@@ -59,6 +59,8 @@ export const ERROR_TEXT: Table = {
   "update-failed": (a) => a.detail,
   "browser-not-found": () => at("err.browserNotFound"),
   "browser-open-failed": (a) => at("err.browserOpenFailed", a),
+  "ipc-untrusted": () => at("err.generic"),
+  "ipc-invalid-args": () => at("err.generic"),
 };
 
 /** The sentence for an error. A code from a newer main process that this table lacks falls back to its name. */

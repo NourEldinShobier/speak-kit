@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -10,11 +12,60 @@ export function debounce(fn, ms) {
   };
 }
 
+const IGNORED_DIRS = new Set(["node_modules", "dist", ".git"]);
+
 /** True for a changed path that can alter the main or preload bundle (source, not tests, build output or installed packages). */
 export function triggersRebuild(file) {
   const f = String(file).replaceAll("\\", "/");
-  if (/(^|\/)(node_modules|dist)\//.test(f) || /\.test\.tsx?$/.test(f)) return false;
+  if (/(^|\/)(node_modules|dist|\.git)\//.test(f) || /\.test\.tsx?$/.test(f)) return false;
   return /\.(ts|tsx|json|mjs|cjs|js)$/.test(f);
+}
+
+/**
+ * Remembers a content hash per key. `changed(key, content)` is true only when the content differs from the last seen one
+ * (content null = file gone, counts as a change once). Windows fs.watch also fires for reads and identical rewrites; those are dropped here.
+ */
+export function createContentGate() {
+  const seen = new Map();
+  const hash = (c) => (c == null ? null : createHash("sha256").update(c).digest("hex"));
+  return {
+    set: (key, content) => void (content !== undefined && seen.set(key, hash(content))),
+    changed(key, content) {
+      if (content === undefined) return false; // unreadable right now (locked, mid-write): keep the baseline, drop the event
+      const h = hash(content);
+      if (seen.get(key) === h && seen.has(key)) return false;
+      seen.set(key, h);
+      return true;
+    },
+  };
+}
+
+/** File bytes; null when the file is gone (ENOENT); undefined on any other error (EBUSY/EPERM from a scanner or editor), which the gate ignores. */
+export function readFileState(file) {
+  try {
+    return readFileSync(file);
+  } catch (e) {
+    return e?.code === "ENOENT" ? null : undefined;
+  }
+}
+
+/** Gate key for a watched file: "<label>/<forward-slash path>". */
+const gateKey = (label, rel) => `${label}/${String(rel).replaceAll("\\", "/")}`;
+
+/** Records the content of every rebuild-relevant source file under `dir` (skips node_modules, dist, .git, tests). */
+export function scanSources(gate, label, dir, read = readFileState, rel = "") {
+  for (const e of readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+    const r = path.join(rel, e.name);
+    if (e.isDirectory()) {
+      if (!IGNORED_DIRS.has(e.name)) scanSources(gate, label, dir, read, r);
+    } else if (triggersRebuild(r)) gate.set(gateKey(label, r), read(path.join(dir, r)));
+  }
+}
+
+/** The watcher's decision: true only when `file` (relative to `dir`) is a source file whose content really changed. */
+export function shouldRestart(gate, label, dir, file, read = readFileState) {
+  if (!file || !triggersRebuild(file)) return false;
+  return gate.changed(gateKey(label, file), read(path.join(dir, file)));
 }
 
 /** A preload-only change reloads the windows; anything else (main, shared, packages) needs a new process. Paths start with the watched folder's label. */

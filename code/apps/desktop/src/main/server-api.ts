@@ -7,13 +7,13 @@ import { APP_CLIENT_HEADER } from "./pairing";
 /** The server answered, but not with success: carries the code and message of its error body. */
 export class ServerError extends DesktopFault {
   readonly status: number;
-  readonly code: string;
+  readonly serverCode: string;
   /** `detail` is the diagnostic of the server's error body; without a body the renderer words the HTTP status itself. */
   constructor(status: number, code: string, detail: string | null) {
     super({ code: "server-error", args: { status, detail } });
     this.name = "ServerError";
     this.status = status;
-    this.code = code;
+    this.serverCode = code;
   }
 }
 

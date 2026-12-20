@@ -12,7 +12,8 @@
     "./vanilla": "./src/vanilla.ts",
     "./styles.css": "./src/styles.css",
     "./icons": "./src/icons.ts",
-    "./tokens": "./src/tokens.ts"
+    "./tokens": "./src/tokens.ts",
+    "./float": "./src/float.ts"
   },
   "scripts": {
     "gallery": "vp dev --config vite.config.ts",

@@ -1,7 +1,4 @@
-/* Floating window: a transparent OS window whose page is padded --float-pad (FLOAT_PAD in main/windows.ts) around a white card with a 1 px ring and the popover shadow. */
-:root {
-  --float-pad: 24px;
-}
+/* Floating window: a transparent OS window whose page is padded --float-pad (FLOAT_PAD in @speakkit/ui/float, defined in styles.css) around a white Float v2 card: real 1 px border, one soft shadow. */
 html,
 body,
 #root {
@@ -25,15 +22,16 @@ body {
   margin: var(--float-pad);
   height: calc(100% - 2 * var(--float-pad));
   box-sizing: border-box;
+  border: 1px solid var(--float-ring);
   background: var(--surface-card);
-  box-shadow: var(--shadow-popover, 0 0 0 1px rgb(0 0 0 / 0.1), 0 2px 6px rgb(0 0 0 / 0.06));
+  box-shadow: var(--float-shadow);
   overflow: hidden;
 }
 .mini {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto 1fr;
-  border-radius: var(--radius-window);
+  border-radius: var(--float-radius-card);
 }
 .mini__head {
   display: flex;

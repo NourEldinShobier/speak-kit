@@ -1,6 +1,9 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it, vi } from "vite-plus/test";
 // @ts-expect-error plain ESM script without types
-import { backupFiles, busyReason, classifyChanges, debounce, devDataDir, devMode, needsBackup, readPid, realDataDir, restartReason, runStartLine, sessionRunId, sharedModelsDir, triggersRebuild, waitForExit } from "../scripts/dev-lib.mjs";
+import { backupFiles, busyReason, classifyChanges, createContentGate, debounce, devDataDir, devMode, needsBackup, readPid, realDataDir, restartReason, runStartLine, scanSources, sessionRunId, shouldRestart, sharedModelsDir, triggersRebuild, waitForExit } from "../scripts/dev-lib.mjs";
 
 describe("debounce", () => {
   it("runs once, 300 ms after the last of several calls", () => {
@@ -120,5 +123,85 @@ describe("run.start", () => {
     const line = runStartLine({ id: "r1", restarts: 2, reason: "changed main/a.ts", now: new Date("2026-01-02T03:04:05.000Z") });
     expect(line).not.toContain("\n");
     expect(JSON.parse(line)).toEqual({ ts: "2026-01-02T03:04:05.000Z", level: "info", proc: "main", evt: "run.start", ctx: { run: "r1", restarts: 2, reason: "changed main/a.ts" } });
+  });
+});
+
+describe("createContentGate", () => {
+  it("drops events whose content is unchanged since the baseline (reads, identical rewrites)", () => {
+    const gate = createContentGate();
+    gate.set("main/a.ts", "x");
+    expect(gate.changed("main/a.ts", "x")).toBe(false);
+    expect(gate.changed("main/a.ts", Buffer.from("x"))).toBe(false);
+  });
+
+  it("reports a real edit once, then drops the repeat events of the same save", () => {
+    const gate = createContentGate();
+    gate.set("main/a.ts", "x");
+    expect(gate.changed("main/a.ts", "y")).toBe(true);
+    expect(gate.changed("main/a.ts", "y")).toBe(false);
+  });
+
+  it("treats a new file and a deleted file as one change each", () => {
+    const gate = createContentGate();
+    expect(gate.changed("main/new.ts", "x")).toBe(true);
+    gate.set("main/gone.ts", "x");
+    expect(gate.changed("main/gone.ts", null)).toBe(true);
+    expect(gate.changed("main/gone.ts", null)).toBe(false);
+  });
+});
+
+describe("watcher restart decision", () => {
+  const setup = () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "dev-watch-"));
+    mkdirSync(path.join(dir, "sub"));
+    mkdirSync(path.join(dir, "node_modules"));
+    writeFileSync(path.join(dir, "a.ts"), "a");
+    writeFileSync(path.join(dir, "sub", "b.ts"), "b");
+    writeFileSync(path.join(dir, "node_modules", "x.ts"), "x");
+    writeFileSync(path.join(dir, "a.test.ts"), "t");
+    const gate = createContentGate();
+    scanSources(gate, "main", dir);
+    return { dir, gate };
+  };
+
+  it("reading files or rewriting identical content never restarts", () => {
+    const { dir, gate } = setup();
+    for (const f of ["a.ts", "sub\\b.ts", "sub/b.ts"]) {
+      readFileSync(path.join(dir, f.replaceAll("\\", "/")));
+      expect(shouldRestart(gate, "main", dir, f)).toBe(false);
+    }
+    writeFileSync(path.join(dir, "a.ts"), "a");
+    expect(shouldRestart(gate, "main", dir, "a.ts")).toBe(false);
+    rmSync(dir, { recursive: true });
+  });
+
+  it("one edit restarts once; new and deleted files once each", () => {
+    const { dir, gate } = setup();
+    writeFileSync(path.join(dir, "a.ts"), "a2");
+    expect(shouldRestart(gate, "main", dir, "a.ts")).toBe(true);
+    expect(shouldRestart(gate, "main", dir, "a.ts")).toBe(false);
+    writeFileSync(path.join(dir, "new.ts"), "n");
+    expect(shouldRestart(gate, "main", dir, "new.ts")).toBe(true);
+    rmSync(path.join(dir, "sub", "b.ts"));
+    expect(shouldRestart(gate, "main", dir, "sub\\b.ts")).toBe(true);
+    expect(shouldRestart(gate, "main", dir, "sub\\b.ts")).toBe(false);
+    rmSync(dir, { recursive: true });
+  });
+
+  it("ignores node_modules, tests and non-source files", () => {
+    const { dir, gate } = setup();
+    writeFileSync(path.join(dir, "node_modules", "x.ts"), "x2");
+    writeFileSync(path.join(dir, "a.test.ts"), "t2");
+    expect(shouldRestart(gate, "main", dir, "node_modules/x.ts")).toBe(false);
+    expect(shouldRestart(gate, "main", dir, "a.test.ts")).toBe(false);
+    expect(shouldRestart(gate, "main", dir, "readme.md")).toBe(false);
+    rmSync(dir, { recursive: true });
+  });
+
+  it("a transient read error neither restarts nor loses the baseline", () => {
+    const { dir, gate } = setup();
+    expect(shouldRestart(gate, "main", dir, "a.ts", () => undefined)).toBe(false);
+    expect(shouldRestart(gate, "main", dir, "a.ts")).toBe(false);
+    rmSync(dir, { recursive: true });
   });
 });
