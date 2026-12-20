@@ -50,7 +50,7 @@ export class VoicePill {
 
   /** Esc and Alt+Shift+V end voice mode while a bar is up. */
   private readonly onKey = (e: KeyboardEvent) => {
-    if (!this.el || this.view.phase === "ended") return;
+    if (!this.el || this.view.phase === "ended" || e.isComposing) return; // IME composition keeps its own Esc
     if (e.key === "Escape" || (e.altKey && e.shiftKey && e.code === "KeyV")) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -129,17 +129,19 @@ export class VoicePill {
 
   private buildGrid(el: HTMLElement) {
     const cols = this.cols;
-    this.deaf = h(
-      "button",
-      { type: "button", class: "lm-btn lm-btn--icon lm-btn--ghost sk-vp-mute", "aria-label": "Mute the Speak Kit voice", "aria-pressed": String(this.deafened), "data-sk": "voice-deafen" },
-      icon("headphones", 16),
-    );
-    this.deaf.addEventListener("click", () => {
-      this.deafened = !this.deafened;
-      this.deaf?.setAttribute("aria-pressed", String(this.deafened));
-      this.deaf?.classList.toggle("is-muted", this.deafened);
-      this.hd.deafen?.(this.deafened);
-    });
+    if (this.hd.deafen) {
+      this.deaf = h(
+        "button",
+        { type: "button", class: "lm-btn lm-btn--icon lm-btn--ghost sk-vp-mute", "aria-label": "Mute the Speak Kit voice", "aria-pressed": String(this.deafened), "data-sk": "voice-deafen" },
+        icon("headphones", 16),
+      );
+      this.deaf.addEventListener("click", () => {
+        this.deafened = !this.deafened;
+        this.deaf?.setAttribute("aria-pressed", String(this.deafened));
+        this.deaf?.classList.toggle("is-muted", this.deafened);
+        this.hd.deafen?.(this.deafened);
+      });
+    }
     el.classList.toggle("is-narrow", cols === COLS_NARROW);
     this.mute = h(
       "button",
@@ -150,7 +152,7 @@ export class VoicePill {
     this.dots = Array.from({ length: ROWS * cols }, () => h("i"));
     this.tones = this.dots.map(() => -1);
     const grid = h("div", { class: "sk-vp-grid", "aria-hidden": "true", "data-sk": "voice-grid", style: `--cols:${cols}` }, ...this.dots);
-    el.append(this.mute, this.deaf, grid, this.endButton("End voice mode"));
+    el.append(...(this.deaf ? [this.mute, this.deaf] : [this.mute]), grid, this.endButton("End voice mode"));
     clearInterval(this.timer);
     this.timer = this.still.matches ? undefined : setInterval(() => this.step(), TICK_MS);
   }

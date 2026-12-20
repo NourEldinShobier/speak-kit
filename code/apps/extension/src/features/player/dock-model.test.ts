@@ -51,6 +51,7 @@ describe("dockText", () => {
     ["finished", { status: "finished" }, false, "Done · Read again"],
     ["with a paragraph", { status: "playing", paragraph: { n: 3, of: 12 }, totalMs: 600_000, elapsedMs: 60_000 }, false, "Paragraph 3 of 12 · 9 min left"],
     ["paused without a paragraph", { status: "paused", elapsedMs: 75_000 }, false, "Paused · 1:15"],
+    ["paused with a paragraph", { status: "paused", paragraph: { n: 3, of: 12 }, totalMs: 600_000, elapsedMs: 60_000 }, false, "Paused · 9 min left"],
     ["playing without a paragraph", { status: "playing", elapsedMs: 5_000 }, false, "Reading · 0:05"],
   ] as const)("%s", (...row) => {
     const [, over, waking, want] = row;

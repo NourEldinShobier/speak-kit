@@ -1,6 +1,6 @@
 import type { Placement } from "./ui-types";
 
-/** Popover above the dock (or above its anchor when there is no dock): right edges aligned, 26 px gap. */
+/** Popover above the dock (or above its anchor when there is no dock): right edges aligned, 8 px gap. */
 export const above =
   (getDock: () => HTMLElement | null): Placement =>
   (el, a, shell) => {
@@ -9,7 +9,7 @@ export const above =
     const w = el.offsetWidth;
     const ph = el.offsetHeight;
     const dock = getDock();
-    let top = (dock ? dock.getBoundingClientRect().top : a.top) - (dock ? 26 : 10) - ph;
+    let top = (dock ? dock.getBoundingClientRect().top : a.top) - (dock ? 8 : 10) - ph;
     if (top < 8 && !dock) top = Math.min(a.bottom + 8, H - ph - 8);
     el.style.top = `${Math.max(8, top)}px`;
     el.style.left = `${Math.min(Math.max(8, a.right - w), W - w - 8)}px`;

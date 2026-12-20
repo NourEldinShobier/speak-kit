@@ -44,6 +44,7 @@ export function idleSubtitle(m: UiModel): string {
 export function dockText(m: UiModel, waking: boolean): string {
   if (m.status === "preparing") return waking ? "Waking the voice engine..." : "Preparing voice...";
   if (m.status === "finished") return "Done · Read again";
+  if (m.status === "paused" && m.paragraph) return `Paused · ${minutesLeft(Math.max(0, m.totalMs - m.elapsedMs))}`;
   if (m.paragraph) return `Paragraph ${m.paragraph.n} of ${m.paragraph.of} · ${minutesLeft(Math.max(0, m.totalMs - m.elapsedMs))}`;
   return `${m.status === "paused" ? "Paused" : "Reading"} · ${clock(m.elapsedMs)}`;
 }

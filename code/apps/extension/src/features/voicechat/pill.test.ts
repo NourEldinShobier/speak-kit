@@ -92,3 +92,35 @@ describe("the usage line", () => {
     expect(text("voice-text")).toBe("Cost limit reached. Ended");
   });
 });
+
+describe("keys and the headphones button", () => {
+  // linkedom events ignore the key fields of the init dictionary
+  const key = (init: Partial<KeyboardEvent>) => document.dispatchEvent(Object.assign(new Event("keydown", { bubbles: true, cancelable: true }), init));
+  const make = (hd: Partial<ConstructorParameters<typeof VoicePill>[1]>) => {
+    const end = vi.fn();
+    const p = new VoicePill({ host: root, root, width: 1280, height: 720, popover: null, togglePopover: () => {}, closePopover: () => {}, placeHostAfter: () => {} }, { mute() {}, end, act() {}, ...hd });
+    p.render(view("listening"));
+    return { end, p };
+  };
+
+  test("Esc and Alt+Shift+V end voice mode, Esc during IME composition does not", () => {
+    const { end, p } = make({});
+    key({ key: "Escape", isComposing: true });
+    expect(end).not.toHaveBeenCalled();
+    key({ key: "Escape" });
+    key({ key: "V", code: "KeyV", altKey: true, shiftKey: true });
+    expect(end).toHaveBeenCalledTimes(2);
+    p.destroy();
+  });
+
+  test("the headphones button exists only with a handler, and reports its state", () => {
+    const none = make({});
+    expect(root.querySelector("[data-sk=voice-deafen]")).toBeNull();
+    none.p.destroy();
+    const deafen = vi.fn();
+    const { p } = make({ deafen });
+    root.querySelector<HTMLButtonElement>("[data-sk=voice-deafen]")?.click();
+    expect(deafen).toHaveBeenCalledWith(true);
+    p.destroy();
+  });
+});

@@ -203,7 +203,7 @@ export class Dock {
     } else {
       const { voice, av, label } = this.voiceChip();
       const speed = this.speedButton();
-      d.append(prev, back, toggle, fwd, next, mid, speed, voice, talk, stop);
+      d.append(prev, toggle, next, back, fwd, mid, talk, speed, voice, stop);
       this.parts = { text, speed, voice: label, av, bar };
     }
     d.append(this.moreButton(), close);

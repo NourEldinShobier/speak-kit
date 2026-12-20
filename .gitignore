@@ -18,3 +18,4 @@ code/apps/desktop/release/
 # mutation testing output
 code/reports/
 code/node_modules/.stryker-tmp/
+tmp-ui-review/
