@@ -16,7 +16,10 @@
   background: var(--surface-raised);
   box-shadow: var(--float-shadow, 0 2px 6px rgb(0 0 0 / 0.06));
   white-space: nowrap;
-  max-width: calc(100% - 24px);
+  width: min(917px, calc(100% - 24px));
+  /* N-EV8: the dock uses the design accent blue for play, progress and the voice avatar (local override, the kit keeps its dark cta). */
+  --cta: #2f62f4;
+  --text-on-cta: #fff;
   animation: lm-pop var(--dur-layout, 260ms) var(--ease-layout, ease);
 }
 .sk-dock.is-raised {
@@ -38,7 +41,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 200px;
+  flex: 1;
   margin-inline: 4px;
   min-width: 0;
 }
@@ -115,6 +118,9 @@
   line-height: 1.45;
   color: var(--text-secondary);
   word-break: break-word;
+}
+.sk-dock[data-state="idle"] {
+  width: auto;
 }
 /* Under 680 px of shell width the progress row goes on top and the controls wrap below it; under 480 px speed and voice live in More. The shell width observer sets data-size. */
 .sk-dock[data-size="narrow"],

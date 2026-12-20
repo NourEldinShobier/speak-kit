@@ -6,10 +6,12 @@ import { Effect, Exit, Fiber, Layer } from "effect";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { AppError } from "../../shared/errors";
 import { StorageError, toAppError } from "./errors";
-import { makeAppRuntime, runApp } from "./runtime";
+import { makeRootRuntime, runApp } from "./runtime";
+import type { ConfigStore } from "../config";
 import { DownloadsService, ExportService } from "./services";
 import { removeDownloads } from "../downloads";
 
+const makeAppRuntime = (exports: Parameters<typeof makeRootRuntime>[0]["exports"]) => makeRootRuntime({ config: {} as ConfigStore, log: { info() {}, warn() {}, error() {} }, exports });
 const roots: string[] = [];
 afterEach(() => roots.splice(0).forEach((r) => rmSync(r, { recursive: true, force: true })));
 function dataRoot() {

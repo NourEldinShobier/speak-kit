@@ -150,9 +150,12 @@ export class Dock {
     // The shell width, not the viewport, picks the layout (wide / narrow / compact); a change rebuilds the row.
     if (typeof ResizeObserver !== "undefined") {
       this.watch = new ResizeObserver(() => {
+        // The dock wraps or changes height on its own; the reader padding follows it.
+        this.shell.root.style.setProperty("--sk-dock-h", `${d.offsetHeight}px`);
         if (dockSize(this.shell.width) !== this.size) this.render(this.m);
       });
       this.watch.observe(this.shell.root);
+      this.watch.observe(d);
     }
     if (this.m.status === "error") return this.buildError(d);
     if (this.m.status === "idle") this.buildIdle(d);

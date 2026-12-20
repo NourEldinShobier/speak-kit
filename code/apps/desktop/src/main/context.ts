@@ -1,5 +1,5 @@
 import type { Activity, AppState, UiEvent } from "../shared/ipc";
-import type { Config } from "../shared/schemas";
+import type { Config, ConfigPatch } from "../shared/schemas";
 import type { ServerApi } from "./server-api";
 
 export interface Logger {
@@ -13,6 +13,8 @@ export interface Ctx {
   state: AppState;
   config: Config;
   saveConfig(): void;
+  /** A validated, atomic, rolled-back change of the renderer-editable settings (ConfigStore.patch). */
+  patchConfig(patch: ConfigPatch): void;
   /** Sends the state to every open window and returns it. */
   publish(): AppState;
   /** Extra windows (mini player) register here to get every published state. */

@@ -2,7 +2,8 @@ import { app, BrowserWindow, ipcMain, Menu, nativeTheme, safeStorage } from "ele
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { makeDownloadsRuntime } from "./effect";
+import { userDataDir } from "./user-data";
+import { ExportSlot, makeRootRuntime } from "./effect";
 import { channel, METHODS, type Activity, type AppState, type Method } from "../shared/ipc";
 import { ARGS } from "../shared/schemas";
 import { findDeepLink, handleDeepLink, type DeepLink } from "../shared/deeplink";
@@ -45,8 +46,8 @@ const test = testEnv();
 setProcessSpawner(utilityChannel);
 
 // Tests (and portable installs) isolate all state under one directory; this also scopes the single-instance lock.
-// Otherwise a fixed directory: a dev run and the installed app must share one userData, or each gets its own lock and two instances can run.
-app.setPath("userData", process.env.SPEAKKIT_USER_DATA ?? path.join(app.getPath("appData"), "@speakkit", "desktop"));
+// Otherwise a fixed directory per build: an unpackaged (dev) run has its own folder and never reads or writes the installed app's data.
+app.setPath("userData", userDataDir({ env: process.env, packaged: app.isPackaged, appData: app.getPath("appData") }));
 // The UI is plain CSS: skip the GPU process (about 100 MB private) and let Chromium rasterize in software.
 app.disableHardwareAcceleration();
 app.commandLine.appendSwitch("in-process-gpu");
@@ -139,9 +140,10 @@ const voiceChat = createVoiceChat({
   // Dictation waits while a conversation in the browser holds the microphone.
   ...micOwners.voiceChat(),
 });
-const downloads = makeDownloadsRuntime();
+const exportSlot = new ExportSlot();
+const root = makeRootRuntime({ config: store, log, exports: exportSlot });
 const runtime: ServerRuntime = new ServerRuntime({
-  downloads,
+  downloads: root,
   state,
   config,
   startPort: startPort(process.env),
@@ -184,9 +186,10 @@ function handlerDeps(): HandlerDeps {
     state,
     config,
     saveConfig: store.save,
+    patchStore: store.patch,
     publish,
     runtime,
-    downloads,
+    downloads: root,
     mainWindow,
     api: serverApi,
     voiceChat,
@@ -205,6 +208,7 @@ function startDesktop() {
       state,
       config,
       saveConfig: store.save,
+      patchConfig: (p) => store.patch(p),
       publish,
       sinks,
       showWindow: () => mainWindow.show(),
@@ -216,6 +220,8 @@ function startDesktop() {
     },
     {
       parent: () => mainWindow.window,
+      exportRuntime: root,
+      exportSlot,
       distDir: here,
       requestQuit: () => {
         mainWindow.show();
@@ -278,7 +284,7 @@ if (!instance.mayRun) {
     if (cleaned) return;
     cleaned = true;
     desktop?.dispose();
-    void runtime.shutdown().finally(() => downloads.dispose());
+    void runtime.shutdown().finally(() => root.dispose());
   });
 
   app.whenReady().then(async () => {

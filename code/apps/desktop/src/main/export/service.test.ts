@@ -16,6 +16,8 @@ vi.mock("electron", () => ({ dialog: { showOpenDialog: electron.showOpenDialog }
 vi.mock("./mp3-runner", () => ({ mp3InWorker: () => async () => new Uint8Array([0xff, 0xfb]) }));
 
 import { createExports } from "./service";
+import { ExportSlot, makeRootRuntime } from "../effect";
+import type { ConfigStore } from "../config";
 
 /** 1 s of 16-bit mono silence as WAV. */
 const wav = () => {
@@ -44,18 +46,21 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 function setup() {
   const done: ExportJob = { id: "srv", state: "done", done: 1, total: 1, durationMs: 1000 };
+  const config = parseConfig({});
   const ctx = {
     state: { exports: [], exportDir: dir },
-    config: parseConfig({}),
+    config,
     saveConfig: vi.fn(),
+    patchConfig: vi.fn((p: object) => void Object.assign(config, p)),
     publish: vi.fn(),
     addActivity: vi.fn(),
     server: { startExport: async () => done, exportStatus: async () => done, exportAudio: async () => wav(), cancelExport: async () => {} },
   } as unknown as Ctx;
+  const slot = new ExportSlot();
   const notify = vi.fn();
   const changed = vi.fn();
   const parent = vi.fn(() => null);
-  const ex = createExports(ctx, { notify } as unknown as ToastCenter, { parent, workerFile: new URL("file:///x/mp3-worker.js"), onChange: changed });
+  const ex = createExports(ctx, { notify } as unknown as ToastCenter, { parent, workerFile: new URL("file:///x/mp3-worker.js"), onChange: changed, runtime: makeRootRuntime({ config: {} as ConfigStore, log: { info() {}, warn() {}, error() {} }, exports: slot }), slot });
   return { ctx, ex, notify, changed, parent };
 }
 const until = async (f: () => boolean) => {
@@ -75,7 +80,7 @@ describe("createExports", () => {
     const view = await t.ex.handlers.exportStart(options({ format: "mp3", mp3Kbps: 256 }));
     expect(view).toMatchObject({ name: "note.mp3", stage: "rendering" });
     expect(t.ctx.config.exportPrefs).toEqual({ format: "mp3", mp3Kbps: 256, folder: "" });
-    expect(t.ctx.saveConfig).toHaveBeenCalledTimes(1);
+    expect(t.ctx.patchConfig).toHaveBeenCalledTimes(1);
     await until(() => readdirSync(dir).includes("note.mp3"));
   });
 

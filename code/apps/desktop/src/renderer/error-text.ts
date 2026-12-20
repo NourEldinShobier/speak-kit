@@ -61,6 +61,9 @@ export const ERROR_TEXT: Table = {
   "browser-open-failed": (a) => at("err.browserOpenFailed", a),
   "ipc-untrusted": () => at("err.generic"),
   "ipc-invalid-args": () => at("err.generic"),
+  "settings-invalid": () => at("err.generic"),
+  "settings-newer": () => at("err.generic"),
+  "settings-write-failed": () => at("err.generic"),
 };
 
 /** The sentence for an error. A code from a newer main process that this table lacks falls back to its name. */

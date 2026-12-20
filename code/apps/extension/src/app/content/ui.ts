@@ -37,6 +37,7 @@ export class Ui {
     this.shell.host.dataset.skStatus = m.status;
     this.shell.setTheme(m.dark);
     this.dock.render(m);
+    this.shell.root.style.setProperty("--sk-dock-h", `${this.dock.el?.offsetHeight ?? 0}px`);
     this.launcher.render(m);
   }
 

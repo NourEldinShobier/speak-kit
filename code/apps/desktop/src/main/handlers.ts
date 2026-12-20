@@ -22,6 +22,8 @@ export interface HandlerDeps {
   state: AppState;
   config: Config;
   saveConfig(): void;
+  /** The settings store's validated, atomic, rolled-back change (ConfigStore.patch). */
+  patchStore(patch: ConfigPatch, apply?: (patch: ConfigPatch) => void): void;
   publish(): AppState;
   runtime: ServerRuntime;
   mainWindow: MainWindow;
@@ -48,18 +50,16 @@ const EXTERNAL_URLS: Record<ExternalLink, string> = {
 };
 
 /** What a changed setting does besides being stored: the feature that owns it, the window mode. */
-function applyConfigChange(d: HandlerDeps, patch: ConfigPatch, setupWas: boolean) {
-  const { config, mainWindow } = d;
-  d.onConfigPatch(patch);
-  if (config.setupDone !== setupWas) mainWindow.applyMode();
+function applyConfigChange(d: HandlerDeps, setupWas: boolean) {
+  if (d.config.setupDone !== setupWas) d.mainWindow.applyMode();
   return d.publish();
 }
 
 async function patchConfig(d: HandlerDeps, patch: ConfigPatch) {
   const setupWas = d.config.setupDone;
-  Object.assign(d.config, patch);
-  d.saveConfig();
-  return applyConfigChange(d, patch, setupWas);
+  // Validated, written atomically, then the features react; a failure at any step restores the previous settings.
+  d.patchStore(patch, d.onConfigPatch);
+  return applyConfigChange(d, setupWas);
 }
 
 function applyLaunchAtLogin(d: HandlerDeps, on: boolean) {
@@ -81,7 +81,8 @@ const changeTargets = (d: HandlerDeps): ChangeTargets => ({
 export function applyExternalConfig(d: HandlerDeps, patch: Partial<Config>) {
   const setupWas = d.config.setupDone;
   Object.assign(d.config, patch);
-  return applyConfigChange(d, patch as ConfigPatch, setupWas);
+  d.onConfigPatch(patch as ConfigPatch);
+  return applyConfigChange(d, setupWas);
 }
 
 async function storageInfo(d: HandlerDeps): Promise<StorageInfo> {

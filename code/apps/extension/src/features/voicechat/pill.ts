@@ -10,6 +10,8 @@ export interface PillHandlers {
   mute(on: boolean): void;
   /** mute or unmute the voice of Speak Kit itself (the headphones button) */
   deafen?(on: boolean): void;
+  /** the current deafen state, owned by the page controller */
+  deafened?(): boolean;
   end(): void;
   /** the action button of a notice, or "keep-going" / "talk-again" */
   act(action: PillAction | "keep-going" | "talk-again"): void;
@@ -29,7 +31,6 @@ export class VoicePill {
   private tones: number[] = [];
   private mute: HTMLButtonElement | null = null;
   private deaf: HTMLButtonElement | null = null;
-  private deafened = false;
   private hint: HTMLElement | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
   private endedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -132,14 +133,14 @@ export class VoicePill {
     if (this.hd.deafen) {
       this.deaf = h(
         "button",
-        { type: "button", class: "lm-btn lm-btn--icon lm-btn--ghost sk-vp-mute", "aria-label": "Mute the Speak Kit voice", "aria-pressed": String(this.deafened), "data-sk": "voice-deafen" },
+        { type: "button", class: "lm-btn lm-btn--icon lm-btn--ghost sk-vp-mute", "aria-label": "Mute the Speak Kit voice", "aria-pressed": String(this.hd.deafened?.() ?? false), "data-sk": "voice-deafen" },
         icon("headphones", 16),
       );
       this.deaf.addEventListener("click", () => {
-        this.deafened = !this.deafened;
-        this.deaf?.setAttribute("aria-pressed", String(this.deafened));
-        this.deaf?.classList.toggle("is-muted", this.deafened);
-        this.hd.deafen?.(this.deafened);
+        const on = this.deaf?.getAttribute("aria-pressed") !== "true";
+        this.deaf?.setAttribute("aria-pressed", String(on));
+        this.deaf?.classList.toggle("is-muted", on);
+        this.hd.deafen?.(on);
       });
     }
     el.classList.toggle("is-narrow", cols === COLS_NARROW);

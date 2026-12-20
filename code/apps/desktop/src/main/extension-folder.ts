@@ -21,11 +21,12 @@ interface Where {
   platform?: string;
   home?: string;
   userData?: string;
+  packaged?: boolean;
 }
 
-/** The one per-user folder the browser loads the extension from, the same for a packaged run and a real-data dev run. Only an isolated run (SPEAKKIT_USER_DATA) keeps its own copy under its data folder, so it never overwrites the real one. */
-export function stableExtensionDir({ env = process.env, platform = process.platform, home = app.getPath("home"), userData = app.getPath("userData") }: Where = {}): string {
-  if (env.SPEAKKIT_USER_DATA) return path.join(userData, "extension");
+/** The one per-user folder the browser loads the extension from, for the installed app. An unpackaged (dev) run and an isolated run (SPEAKKIT_USER_DATA) keep their own copy under their data folder, so they never read or overwrite the installed app's. */
+export function stableExtensionDir({ env = process.env, platform = process.platform, home = app.getPath("home"), userData = app.getPath("userData"), packaged = app.isPackaged }: Where = {}): string {
+  if (env.SPEAKKIT_USER_DATA || !packaged) return path.join(userData, "extension");
   if (platform === "win32") return path.join(env.LOCALAPPDATA ?? path.join(home, "AppData", "Local"), "SpeakKit", "extension");
   return path.join(home, "Library", "Application Support", "SpeakKit", "extension");
 }

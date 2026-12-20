@@ -320,6 +320,11 @@ body {
   border: 0;
   background: var(--stroke-divider);
 }
+.pp section[role="alert"] {
+  padding: 12px;
+  border: 1px solid var(--stroke-divider);
+  border-radius: 12px;
+}
 .pp .lm-empty {
   padding: 4px 0;
   border: 0;
@@ -620,6 +625,20 @@ body {
   gap: 16px;
   padding: 16px;
   border-top: 1px solid var(--stroke-divider);
+}
+.op-pair summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.op-pair summary:focus-visible {
+  outline: 2px solid var(--stroke-focus, currentColor);
+  outline-offset: 2px;
+}
+.op-pair-why {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
 }
 .op-alert + .op-pair {
   border-top: 0;

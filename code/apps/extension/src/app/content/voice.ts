@@ -1,6 +1,7 @@
-import { VOICE_PORT, type ContentToBg, type VoiceDown, type VoicePage, type VoiceProblem, type VoiceUp, type VoiceView } from "@speakkit/protocol";
+import { VOICE_PORT, type ContentToBg, type VoiceDown, type VoicePage, type VoiceProblem, type VoiceView } from "@speakkit/protocol";
 import { VOICE_CSS, VoicePill, askConsent, mayHaveChangedContent, pageChanged, type PillAction } from "../../features/voicechat";
 import type { ExtraToBg } from "../../shared/internal";
+import type { VoiceUp } from "../../shared/schemas";
 import { giveVoiceConsent, hasVoiceConsent } from "../../shared/voice-consent";
 import { ShadowShell } from "./shell";
 import shellCss from "./shell.css?inline";
@@ -27,6 +28,8 @@ export class Voice {
   private shell: ShadowShell | null = null;
   private pill: VoicePill | null = null;
   private port: chrome.runtime.Port | null = null;
+  /** Speak Kit's own voice is muted (the headphones button); the mic stays live. */
+  private deaf = false;
   private view: VoiceView = { phase: "connecting", muted: false };
   private notice: VoiceProblem | undefined;
   private starting = false;
@@ -89,10 +92,11 @@ export class Voice {
     port.onDisconnect.addListener(() => {
       if (this.port === port) this.finished({ phase: "ended", muted: this.view.muted });
     });
+    this.deaf = false;
     this.view = { phase: "connecting", muted: false };
     this.startedAt = Date.now();
     this.notice = undefined;
-    this.pill = new VoicePill(this.ensureShell(), { mute: (on) => this.mute(on), end: () => this.end(), act: (a) => this.act(a) });
+    this.pill = new VoicePill(this.ensureShell(), { mute: (on) => this.mute(on), deafen: (on) => this.deafen(on), deafened: () => this.deaf, end: () => this.end(), act: (a) => this.act(a) });
     this.show();
     if (first) this.hint(HINT);
     this.send({ t: "start", page });
@@ -136,6 +140,11 @@ export class Voice {
     } catch {
       /* the port closed: onDisconnect ends the conversation */
     }
+  }
+
+  private deafen(on: boolean) {
+    this.deaf = on;
+    this.send({ t: "deafen", on });
   }
 
   private mute(on: boolean) {

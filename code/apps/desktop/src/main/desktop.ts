@@ -13,6 +13,7 @@ import { setupShortcuts } from "./desktop-shortcuts";
 import { desktopAutomation } from "./automation";
 import { desktopStreams } from "./automation/streams";
 import { createExports } from "./export/service";
+import type { ExportSlot, RootRuntime } from "./effect";
 import { createExtensionInstall } from "./extension-install";
 import { createReading } from "./reader/service";
 import { setupTray } from "./desktop-tray";
@@ -31,6 +32,9 @@ import { fakeUpdater } from "./updates-fake";
 
 interface DesktopOptions {
   parent: () => BrowserWindow | null;
+  /** The root runtime and the slot the exports bind their jobs to. */
+  exportRuntime: RootRuntime;
+  exportSlot: ExportSlot;
   /** Directory of the bundled main-process files (mp3-worker.js sits next to index.js). */
   distDir: string;
   requestQuit(): void;
@@ -133,7 +137,7 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
     tray.refresh();
     automation.onReader(r);
   });
-  const exports = createExports(ctx, toasts, { parent: o.parent, workerFile: new URL("./mp3-worker.js", `file://${path.resolve(o.distDir)}/`), onChange: () => tray.refresh() });
+  const exports = createExports(ctx, toasts, { parent: o.parent, workerFile: new URL("./mp3-worker.js", `file://${path.resolve(o.distDir)}/`), onChange: () => tray.refresh(), runtime: o.exportRuntime, slot: o.exportSlot });
   const automation = desktopAutomation(ctx, { reading, exports, dictation: () => dictation });
   let installedByTest = 0;
   const stopWork = () => stopForRestart(reading, exports);

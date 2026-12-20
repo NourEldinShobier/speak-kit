@@ -1,7 +1,7 @@
-import { VOICE_PORT, type VoiceUp } from "@speakkit/protocol";
+import { VOICE_PORT } from "@speakkit/protocol";
 import { getPort, getToken } from "../../features/settings";
 import { VOICE_DOC_PORT, type FromOffscreen, type VoiceCommand } from "../../shared/internal";
-import { parseVoiceUp } from "../../shared/schemas";
+import { parseVoiceUp, type VoiceUp } from "../../shared/schemas";
 import { OFFSCREEN_URL, closeOffscreen, createOffscreen, hasOffscreen, sendOffscreen } from "./offscreen";
 import { runPlayerCommand } from "./player";
 import { getState, publishState } from "./state";

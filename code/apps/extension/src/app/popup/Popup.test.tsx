@@ -1,4 +1,5 @@
 import type { PlayerState } from "@speakkit/protocol";
+import { act } from "react";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { byLabel, click, installDom, mount, text } from "../../testing/dom";
 import { PopupScreen } from "./Popup";
@@ -203,6 +204,10 @@ describe("speed and voice", () => {
     const m = await mount(<PopupScreen m={model()} a={a} />);
     expect(m.root.querySelector(".pp-speed")).toBeNull();
     await click(byLabel(m.root, "Speed 1.2x"));
+    await vi.dynamicImportSettled();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
     expect(m.root.querySelector(".pp-speed")).not.toBeNull();
     expect(byLabel(m.root, "Speed 1.2x")!.getAttribute("aria-expanded")).toBe("true");
     await click(button(m.root, "2x"));

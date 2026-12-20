@@ -146,9 +146,16 @@ function TokenField({ token, rejected, editor }: { token: string; rejected: bool
 }
 
 /** Options "Desktop app connection": status, test, open/download the app and the pairing token. */
+const PAIR_WHY = {
+  declined: "The desktop app declined the pairing request.",
+  "not-pairing": "Open Pair a browser in the desktop app, then check again.",
+  unavailable: "The desktop app did not answer. Enter the token below.",
+  "bad-reply": "The desktop app sent an unexpected reply. Enter the token below.",
+} as const;
+
 export function ConnectionCard({ health, refresh, token, setToken }: Props) {
   const st = connState(health);
-  usePairing(health, refresh);
+  const pairFail = usePairing(health, refresh);
   const port = usePort();
   const [busy, setBusy] = useState(false);
   const test = async () => {
@@ -166,9 +173,11 @@ export function ConnectionCard({ health, refresh, token, setToken }: Props) {
       <h2 id="conn-h">Desktop app connection</h2>
       <ConnStatus st={st} ok={st === "ok" && health?.ok ? health : null} busy={busy} onTest={test} refresh={refresh} />
       {(st === "offline" || st === "token") && <ConnAlert st={st} port={port} health={health} />}
-      <div className="op-pair">
+      <details className="op-pair" open={rejected || !token}>
+        <summary>Manual pairing</summary>
+        {pairFail && <p className="op-pair-why">{PAIR_WHY[pairFail]}</p>}
         <TokenField token={token} rejected={rejected} editor={editor} />
-      </div>
+      </details>
     </section>
   );
 }

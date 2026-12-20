@@ -1,4 +1,4 @@
-import type { ErrorCode, PlayerCommand, PlayerState, SentenceStart, VoiceDown, VoiceUp } from "@speakkit/protocol";
+import type { ErrorCode, PlayerCommand, PlayerState, SentenceStart, VoiceDown } from "@speakkit/protocol";
 import type { PlayerConfig, QueueItem } from "@speakkit/player";
 
 export type { PlayerConfig, QueueItem };
@@ -6,6 +6,7 @@ export type { PlayerConfig, QueueItem };
 /** Messages between the service worker and the offscreen player, plus extra worker requests beyond protocol/messages.ts. */
 
 /** A voice chat command for the voice session in the offscreen document: what the page asked, or the result of the microphone window. */
+import type { VoiceUp } from "./schemas";
 export type VoiceCommand = VoiceUp | { t: "mic"; ok: boolean };
 
 /** The port the voice document holds open to the worker: its heartbeat keeps the worker awake, and a closed port tells the document the worker is gone. */

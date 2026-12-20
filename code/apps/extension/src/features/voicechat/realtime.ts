@@ -179,6 +179,11 @@ export class Realtime {
     return rms(which === "mic" ? this.micLevel : this.outLevel, this.buf);
   }
 
+  /** Mute or unmute the assistant's voice; the microphone is untouched. */
+  deafen(on: boolean) {
+    this.audio.muted = on;
+  }
+
   /** Closes the connection and the audio plumbing. Does not stop the microphone stream. */
   close() {
     this.closed = true;

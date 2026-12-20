@@ -19,12 +19,15 @@ afterEach(() => rm(root, { recursive: true, force: true }));
 
 describe("stableExtensionDir", () => {
   it("is per user: LOCALAPPDATA on Windows, Application Support on macOS", () => {
-    expect(stableExtensionDir({ env: { LOCALAPPDATA: "C:\\L" }, platform: "win32", home: "C:\\H", userData: "C:\\U" })).toBe(path.join("C:\\L", "SpeakKit", "extension"));
-    expect(stableExtensionDir({ env: {}, platform: "darwin", home: "/Users/u", userData: "/U" })).toBe(path.join("/Users/u", "Library", "Application Support", "SpeakKit", "extension"));
+    expect(stableExtensionDir({ env: { LOCALAPPDATA: "C:\\L" }, platform: "win32", home: "C:\\H", userData: "C:\\U", packaged: true })).toBe(path.join("C:\\L", "SpeakKit", "extension"));
+    expect(stableExtensionDir({ env: {}, platform: "darwin", home: "/Users/u", userData: "/U", packaged: true })).toBe(path.join("/Users/u", "Library", "Application Support", "SpeakKit", "extension"));
   });
-  it("does not depend on the data folder or the run mode, so real-data dev and packaged share it", () => {
+  it("does not depend on the data folder", () => {
     const env = { LOCALAPPDATA: "C:\\L" };
-    expect(stableExtensionDir({ env, platform: "win32", home: "C:\\H", userData: "C:\\a" })).toBe(stableExtensionDir({ env, platform: "win32", home: "C:\\H", userData: "C:\\b" }));
+    expect(stableExtensionDir({ env, platform: "win32", home: "C:\\H", userData: "C:\\a", packaged: true })).toBe(stableExtensionDir({ env, platform: "win32", home: "C:\\H", userData: "C:\\b", packaged: true }));
+  });
+  it("an unpackaged run keeps its own copy, never the installed app's", () => {
+    expect(stableExtensionDir({ env: { LOCALAPPDATA: "C:\\L" }, platform: "win32", home: "C:\\H", userData: "C:\\dev", packaged: false })).toBe(path.join("C:\\dev", "extension"));
   });
   it("an isolated run keeps its own copy under its data folder", () => {
     expect(stableExtensionDir({ env: { SPEAKKIT_USER_DATA: "x", LOCALAPPDATA: "C:\\L" }, platform: "win32", home: "C:\\H", userData: "C:\\sandbox" })).toBe(path.join("C:\\sandbox", "extension"));

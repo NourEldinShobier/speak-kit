@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -140,5 +140,47 @@ describe("the Activity line for entries that were left out", () => {
       },
     ]);
     expect(droppedNotices({ count: 1, copy: null })[0]?.title).toBe("1 dictation entry could not be read");
+  });
+});
+
+describe("ConfigStore.patch", () => {
+  it("writes atomically, leaves no temp file and returns a frozen snapshot", async () => {
+    const c = await openConfig(dir);
+    c.patch({ speed: 1.5 });
+    expect(onDisk()).toMatchObject({ speed: 1.5 });
+    expect(readdirSync(dir).filter((f) => f.endsWith(".tmp"))).toEqual([]);
+    const snap = c.snapshot();
+    expect(Object.isFrozen(snap)).toBe(true);
+    c.patch({ speed: 2 });
+    expect(snap.speed).toBe(1.5);
+  });
+
+  it("refuses an invalid patch and changes nothing", async () => {
+    const c = await openConfig(dir);
+    expect(() => c.patch({ speed: 99 })).toThrowError(expect.objectContaining({ code: "settings-invalid" }));
+    expect(c.config.speed).toBe(1);
+  });
+
+  it("restores the settings and the file when the apply step fails", async () => {
+    const c = await openConfig(dir);
+    c.patch({ speed: 1.5 });
+    expect(() => c.patch({ speed: 2 }, () => { throw new Error("feature failed"); })).toThrowError(expect.objectContaining({ code: "settings-write-failed" }));
+    expect(c.config.speed).toBe(1.5);
+    expect(onDisk()).toMatchObject({ speed: 1.5 });
+  });
+
+  it("restores the settings when the write itself fails", async () => {
+    const c = await openConfig(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(() => c.patch({ speed: 2 })).toThrowError(expect.objectContaining({ code: "settings-write-failed" }));
+    expect(c.config.speed).toBe(1);
+  });
+
+  it("never rewrites a file from a newer app and says so", async () => {
+    const text = JSON.stringify({ configVersion: 99, speed: 1.2 });
+    writeFileSync(path.join(dir, "config.json"), text);
+    const c = await openConfig(dir);
+    expect(() => c.patch({ speed: 2 })).toThrowError(expect.objectContaining({ code: "settings-newer" }));
+    expect(readFileSync(path.join(dir, "config.json"), "utf8")).toBe(text);
   });
 });

@@ -123,4 +123,10 @@ describe("keys and the headphones button", () => {
     expect(deafen).toHaveBeenCalledWith(true);
     p.destroy();
   });
+
+  test("the headphones button starts from the controller's state", () => {
+    const { p } = make({ deafen() {}, deafened: () => true });
+    expect(root.querySelector("[data-sk=voice-deafen]")?.getAttribute("aria-pressed")).toBe("true");
+    p.destroy();
+  });
 });

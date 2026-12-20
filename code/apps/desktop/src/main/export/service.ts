@@ -7,7 +7,7 @@ import { DesktopFault } from "../../shared/errors";
 import { exportRunning } from "../../shared/export";
 import type { ToastCenter } from "../toasts";
 import { ExportJobs, targetFor } from "./jobs";
-import { ExportService, makeAppRuntime, runApp } from "../effect";
+import { ExportService, runApp, type ExportSlot, type RootRuntime } from "../effect";
 import { mp3InWorker } from "./mp3-runner";
 import { at } from "../../shared/i18n";
 import "../../shared/i18n/packs/main";
@@ -26,7 +26,7 @@ function automationJobs(ctx: Ctx, jobs: ExportJobs) {
 }
 
 /** Exports for the app: the job runner wired to the server, the state stream, toasts and the folder picker. */
-export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => BrowserWindow | null; workerFile: URL; onChange: () => void }) {
+export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => BrowserWindow | null; workerFile: URL; onChange: () => void; runtime: RootRuntime; slot: ExportSlot }) {
   const jobs = new ExportJobs({
     server: ctx.server,
     spoken: (s) => applyReadAs(s, ctx.config.dictation.readAs),
@@ -48,15 +48,15 @@ export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => 
     },
   });
 
-  const rt = makeAppRuntime(jobs); // the pilot runtime owns the jobs: disposing it cancels every running export
+  const rt = o.runtime; // the root runtime owns the jobs once bound: disposing it cancels every running export
+  o.slot.bind(jobs);
 
   const handlers: ExportHandlers = {
     exportCheck: (dir, name, format) => targetFor(dir || ctx.state.exportDir, name, format),
     exportStart: async (o) => {
       const dir = o.dir || ctx.state.exportDir;
       await mkdir(dir, { recursive: true });
-      ctx.config.exportPrefs = { format: o.format, mp3Kbps: o.mp3Kbps, folder: dir === ctx.state.exportDir ? "" : dir };
-      ctx.saveConfig();
+      ctx.patchConfig({ exportPrefs: { format: o.format, mp3Kbps: o.mp3Kbps, folder: dir === ctx.state.exportDir ? "" : dir } });
       return runApp(rt, ExportService.use((s) => s.start({ ...o, dir })));
     },
     exportCancel: (id) => runApp(rt, ExportService.use((s) => s.cancel(id))),
@@ -78,10 +78,7 @@ export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => 
     handlers,
     ...automationJobs(ctx, jobs),
     runningCount: () => ctx.state.exports.filter(exportRunning).length,
-    // cancelAll first: automation starts jobs without the runtime, and an unbuilt runtime never runs its layer finalizer
-    dispose: async () => {
-      jobs.cancelAll();
-      await rt.dispose();
-    },
+    // Automation starts jobs without the runtime; the runtime itself is disposed once, on quit.
+    dispose: async () => jobs.cancelAll(),
   };
 }

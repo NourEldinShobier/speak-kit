@@ -45,6 +45,8 @@ const post = (tabId: number, sid: number, msg: Extract<FromOffscreen, { kind: "v
 const quiet = testValue("idle")?.split(",").map(Number);
 
 class Session {
+  /** Speak Kit's voice is muted by the user; survives a reconnect. */
+  private deaf = false;
   view: VoiceView = initialView();
   /** The bill and the context of the conversation: usage metering with the soft cost cap, and the answers to the model's page searches. */
   private readonly turns = new Turns(Number(testValue("cap")) || SESSION_CAP_USD, {
@@ -177,6 +179,7 @@ class Session {
       },
     });
     this.rt = rt;
+    rt.deafen(this.deaf);
     try {
       await rt.connect();
     } catch (e) {
@@ -262,6 +265,9 @@ class Session {
     else if (c.t === "mute") {
       this.dispatch({ t: "mute", on: c.on });
       this.rt?.send(!c.on && isLive(this.view));
+    } else if (c.t === "deafen") {
+      this.deaf = c.on;
+      this.rt?.deafen(c.on);
     } else if (c.t === "keep-going") {
       this.dispatch({ t: "keep-going" });
       this.rt?.send(!this.view.muted);

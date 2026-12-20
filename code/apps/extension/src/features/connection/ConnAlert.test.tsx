@@ -24,7 +24,7 @@ describe("ConnAlert", () => {
     expect(buttons[0]!.className).toBe("lm-btn lm-btn--secondary");
     expect(m.root.querySelector("[aria-expanded]")).toBeNull();
     expect(m.root.querySelector("code")).toBeNull();
-    expect([...m.root.querySelectorAll("[role=alert]")].map((e) => e.className)).toEqual(["lm-banner lm-banner--warning"]); // Banner carries the alert role; a second one on the wrapper would announce twice
+    expect([...m.root.querySelectorAll("[role=alert]")].map((e) => e.className.replace("lm-float lm-float--card ", ""))).toEqual(["lm-banner lm-banner--warning"]); // Banner carries the alert role; a second one on the wrapper would announce twice
     await m.unmount();
   });
 

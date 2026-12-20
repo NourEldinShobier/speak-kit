@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PairingFile, autoPair, pairThenCheck, recheckConnection, type PairStore } from "./auto-pair";
 
 const good = { port: 47616, token: "test-token" };
@@ -104,5 +104,39 @@ describe("recheckConnection", () => {
     const check = vi.fn(async () => ({ ok: false }));
     expect(await recheckConnection(check, { file: f, store: d })).toBe(false);
     expect(check).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("readPairing", () => {
+  const stub = (file: unknown, loop: () => Response | Promise<Response>) =>
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => (u.endsWith("pairing.json") ? new Response(JSON.stringify(file)) : loop())));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("returns undefined and reports unavailable when neither the file nor the loopback app answers", async () => {
+    const { readPairing } = await import("./auto-pair");
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("refused"); }));
+    const onFail = vi.fn();
+    expect(await readPairing({ force: true, onFail })).toBeUndefined();
+    expect(onFail).toHaveBeenCalledWith("unavailable");
+  });
+
+  it("asks loopback when the file holds the rejected token or is invalid", async () => {
+    const { readPairing } = await import("./auto-pair");
+    const fresh = { port: 5, token: "new" };
+    stub({ port: 5, token: "old" }, () => new Response(JSON.stringify(fresh)));
+    expect(await readPairing({ staleToken: "old", force: true })).toEqual(fresh);
+    stub({ nope: 1 }, () => new Response(JSON.stringify(fresh)));
+    expect(await readPairing({ force: true })).toEqual(fresh);
+  });
+
+  it("throttles automatic loopback requests but not forced ones", async () => {
+    const { readPairing } = await import("./auto-pair");
+    const loop = vi.fn(() => new Response("", { status: 409 }));
+    stub({}, loop);
+    await readPairing({ force: true });
+    expect(await readPairing()).toBeUndefined();
+    expect(loop).toHaveBeenCalledTimes(1);
+    await readPairing({ force: true });
+    expect(loop).toHaveBeenCalledTimes(2);
   });
 });

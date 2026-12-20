@@ -64,6 +64,12 @@ export interface ErrorArgs {
   "ipc-untrusted": undefined;
   /** The IPC arguments failed validation; `issue` is the first valibot message (never the values). */
   "ipc-invalid-args": { method: string; issue: string | null };
+  /** A settings change failed validation; nothing was stored. */
+  "settings-invalid": { issue: string | null };
+  /** config.json was written by a newer app: it is kept as it is and not changed. */
+  "settings-newer": { version: number };
+  /** config.json could not be written; the settings in use are back to what they were. */
+  "settings-write-failed": { detail: string };
 }
 
 export type DesktopErrorCode = keyof ErrorArgs;

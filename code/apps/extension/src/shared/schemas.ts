@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import type { ContentToBg, VoiceUp } from "@speakkit/protocol";
+import type { ContentToBg, VoiceUp as ProtocolVoiceUp } from "@speakkit/protocol";
 import type { ExtraToBg } from "./internal";
 
 /**
@@ -78,10 +78,13 @@ const voicePage = v.object({
   text: v.pipe(v.string(), v.maxLength(1_000_000)),
   selection: v.optional(v.pipe(v.string(), v.maxLength(200_000))),
 });
+/** What the page sends on the voice port: the protocol set plus the extension-only deafen (mute Speak Kit's own voice, keep the mic). */
+export type VoiceUp = ProtocolVoiceUp | { t: "deafen"; on: boolean };
 const voiceUpSchema = v.variant("t", [
   v.object({ t: v.literal("start"), page: voicePage }),
   v.object({ t: v.literal("update"), page: voicePage }),
   v.object({ t: v.literal("mute"), on: v.boolean() }),
+  v.object({ t: v.literal("deafen"), on: v.boolean() }),
   v.object({ t: v.literal("keep-going") }),
   v.object({ t: v.literal("end") }),
 ]);
