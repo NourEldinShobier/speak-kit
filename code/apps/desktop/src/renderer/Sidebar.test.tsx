@@ -14,26 +14,26 @@ import { Sidebar } from "./Sidebar";
 beforeAll(() => Promise.all(LOCALES.map(loadLocale)));
 
 const render = (page: Page, sub: SettingsSub = "general") =>
-  renderToStaticMarkup(<Sidebar s={appState()} hidden={false} page={page} sub={sub} recent={[]} go={() => {}} onCloseSettings={() => {}} onOpenRecent={() => {}} onOpenExport={() => {}} />);
+  renderToStaticMarkup(<Sidebar s={appState()} hidden={false} page={page} sub={sub} go={() => {}} onCloseSettings={() => {}} onOpenExport={() => {}} />);
 
 describe("sidebar in Spanish", () => {
   it("names the groups, pages and settings in the chosen language", () => {
     const html = renderToStaticMarkup(
       <LocaleProvider choice="es">
-        <Sidebar s={appState()} hidden={false} page="dictation" sub="general" recent={[]} go={() => {}} onCloseSettings={() => {}} onOpenRecent={() => {}} onOpenExport={() => {}} />
+        <Sidebar s={appState()} hidden={false} page="dictation" sub="general" go={() => {}} onCloseSettings={() => {}} onOpenExport={() => {}} />
       </LocaleProvider>,
     );
     const text = html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
-    for (const w of ["Menú", "Leer", "Biblioteca", "Chat de voz", "Historial", "Recientes", "Ajustes"]) expect(text).toContain(`|${w}|`);
+    for (const w of ["Menú", "Leer", "Biblioteca", "Chat de voz", "Historial", "Ajustes"]) expect(text).toContain(`|${w}|`);
     expect(text).not.toContain("|Library|");
   });
 });
 
 describe("sidebar", () => {
-  it("shows the Menu title, groups, Recent and Settings in order, without New reading or Browser", () => {
+  it("shows the Menu title, groups and Settings in order, without New reading or Browser", () => {
     const html = render("dictation");
     const text = html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
-    const order = ["Menu", "Read", "Library", "Voice", "Voices", "Voice chat", "Dictation", "Dictation", "Modes", "Vocabulary", "History", "Recent", "Settings"];
+    const order = ["Menu", "Reading", "Library", "Voices", "Voice chat", "Dictation", "Dictation", "Apps", "Vocabulary", "History", "Settings"];
     let at = -1;
     for (const w of order) {
       const i = text.indexOf(`|${w}|`, at + 1);
@@ -43,27 +43,11 @@ describe("sidebar", () => {
     expect(html).not.toContain("New reading");
     expect(html).not.toContain("Browser");
     expect(html).not.toContain("Engines");
+    expect(html).not.toContain("Recent");
+    expect(html).not.toContain("settings-footer");
   });
-  it("lists recent readings by title in place of the empty hint", () => {
-    const html = renderToStaticMarkup(
-      <Sidebar
-        s={appState()}
-        hidden={false}
-        page="dictation"
-        sub="general"
-        recent={[{ id: "d1", title: "Chapter 4 draft" }]}
-        go={() => {}}
-        onCloseSettings={() => {}}
-        onOpenRecent={() => {}}
-        onOpenExport={() => {}}
-      />,
-    );
-    expect(html).toContain("Chapter 4 draft");
-    expect(html).not.toContain("appear here");
-    expect(render("dictation")).toContain("Readings you open appear here.");
-  });
-  it("has a Settings search field", () => {
-    expect(render("settings")).toContain('aria-label="Search settings"');
+  it("has no Settings search field", () => {
+    expect(render("settings")).not.toContain("Search settings");
   });
   it("marks only the open page", () => {
     expect(render("dictation").match(/aria-current="page"/g)).toHaveLength(1);

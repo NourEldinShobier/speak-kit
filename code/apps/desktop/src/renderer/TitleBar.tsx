@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Icon, IconButton, Kbd, Popover, onArrowKeys } from "@speakkit/ui";
 import type { AppState } from "../shared/ipc";
-import { engineView } from "../shared/engine-view";
 import { showAccelerator } from "../shared/shortcuts";
 import { useT } from "./i18n";
 import { UpdatePill } from "./UpdateCard";
@@ -50,10 +49,9 @@ export interface TitleBarProps {
   onSearch(): void;
 }
 
-/** The 38 px bar: sidebar toggle and history, the search box that opens the palette, the engine status while it is not ready, update pill and notifications. */
+/** The 38 px bar: sidebar toggle and history, the search box that opens the palette, update pill and notifications. */
 export function TitleBar(p: TitleBarProps) {
   const { t } = useT();
-  const v = engineView(p.s.health, p.s.serverError);
   return (
     <header className="sk-title">
       <div className="sk-title__l">
@@ -67,12 +65,6 @@ export function TitleBar(p: TitleBarProps) {
         <Kbd small>{showAccelerator("Ctrl+K", p.s.platform, "app").replace("+", " ")}</Kbd>
       </button>
       <div className="sk-title__r">
-        {v.key !== "ready" && (
-          <span className="sk-engstat" data-testid="title-engine-status">
-            {v.label}
-            {v.hint ? ` · ${v.hint}` : ""}
-          </span>
-        )}
         <UpdatePill s={p.s} />
         <Bell s={p.s} />
       </div>

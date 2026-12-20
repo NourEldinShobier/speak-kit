@@ -1,5 +1,6 @@
 .sk-page {
-  max-width: 760px;
+  /* one shared content column: 736 px of content on every page */
+  max-width: calc(736px + 2 * var(--page-pad-x));
   margin: 0 auto;
   padding: var(--page-pad-top) var(--page-pad-x) var(--page-pad-bottom);
   display: flex;
@@ -7,7 +8,7 @@
   gap: var(--page-gap);
 }
 .sk-page--wide {
-  max-width: 820px;
+  max-width: calc(736px + 2 * var(--page-pad-x));
 }
 .sk-page__bar {
   display: flex;

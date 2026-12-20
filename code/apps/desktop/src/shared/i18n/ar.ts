@@ -24,7 +24,7 @@ export const AR: Record<StringKey, string> = {
   "page.voices": "الأصوات",
   "page.voice-chat": "المحادثة الصوتية",
   "page.dictation": "الإملاء",
-  "page.modes": "الأنماط",
+  "page.modes": "التطبيقات",
   "page.vocabulary": "المفردات",
   "page.history": "السجل",
   "sub.general": "عام",

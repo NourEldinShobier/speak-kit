@@ -87,7 +87,7 @@ html[data-platform="darwin"] .sk-title__r {
   padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 140px)));
 }
 .sk-search {
-  --search-fill: #dcdcdc;
+  --search-fill: #fff;
   --search-ink: #3f4a5c;
   height: 30px;
   width: 420px;
@@ -96,7 +96,7 @@ html[data-platform="darwin"] .sk-title__r {
   align-items: center;
   gap: 8px;
   padding: 0 6px;
-  border: 0;
+  border: 1px solid var(--stroke-default, #d6d6d6);
   border-radius: var(--radius-control);
   background: var(--search-fill);
   color: var(--search-ink);
@@ -120,33 +120,13 @@ html[data-platform="darwin"] .sk-title__r {
   padding: 0 6px;
   border: 0;
   border-radius: var(--radius-xs);
-  background: #efefef;
+  background: #f0f0f0;
   color: var(--search-ink);
   font:
     500 12px/16px Inter,
     "Inter Variable",
     system-ui,
     sans-serif;
-}
-/* Shown only while the engine is not ready: a grey dot and one line of text, no pill. */
-.sk-engstat {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-secondary);
-  font:
-    500 13px/16px Inter,
-    "Inter Variable",
-    system-ui,
-    sans-serif;
-  white-space: nowrap;
-}
-.sk-engstat::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--disabled-thumb);
 }
 .sk-bell {
   position: relative;
@@ -212,6 +192,13 @@ html[data-platform="darwin"] .sk-title__r {
   font-size: 18px;
   font-weight: 600;
   margin-bottom: 4px;
+}
+/* Selected row: grey fill, accent icon, no white pill. */
+.sk-side .lm-nav__item:is([aria-current="page"], .is-selected) {
+  background: var(--surface-selected, #e2e2e2);
+}
+.sk-side .lm-nav__item:is([aria-current="page"], .is-selected) .lm-icon {
+  color: var(--accent-default);
 }
 .sk-side__find {
   height: 36px;

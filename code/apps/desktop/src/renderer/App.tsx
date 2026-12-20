@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type Dispatch } from "react";
+import { useEffect, useReducer, useRef, type Dispatch } from "react";
 import type { AppState, Page, SettingsSub, UiEvent } from "../shared/ipc";
 import { directionOf } from "../shared/i18n";
 import { ExportDialog } from "./features/export";
@@ -13,7 +13,7 @@ import { initDevShell, useSaveLoc } from "./dev-loc";
 import { LocaleProvider, useT } from "./i18n";
 import { PAGE_REGISTRY } from "./page-registry";
 import { PreviewCtx } from "./pages";
-import { currentLoc, navigate, shellReducer, recentReadings, type OpenDoc, type RecentReading, type ShellAction, type ShellState } from "./shell-model";
+import { currentLoc, navigate, shellReducer, type OpenDoc, type ShellAction, type ShellState } from "./shell-model";
 import { api, useAppState, usePreview, useVisible } from "./ui";
 
 export function App() {
@@ -28,22 +28,6 @@ export function App() {
       {s && (s.config.setupDone ? <Shell s={s} /> : <Wizard s={s} />)}
     </div>
   );
-}
-
-/** The readings opened most recently; read again when the open reading or the page changes. */
-function useRecent(refresh: unknown): RecentReading[] {
-  const [recent, setRecent] = useState<RecentReading[]>([]);
-  useEffect(() => {
-    let live = true;
-    window.speakkitLibrary?.list().then(
-      (docs) => live && setRecent(recentReadings(docs)),
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, [refresh]);
-  return recent;
 }
 
 /** The page for the current location, looked up in the page registries. */
@@ -107,7 +91,6 @@ function Shell({ s }: { s: AppState }) {
   const { page, sub } = currentLoc(st);
   useSaveLoc({ page, sub });
   useShellEvents(dispatch, player.halt);
-  const recent = useRecent(`${page}:${st.doc?.id ?? ""}`);
 
   return (
     <LocaleProvider choice={s.config.language}>
@@ -129,13 +112,8 @@ function Shell({ s }: { s: AppState }) {
               hidden={!st.side}
               page={page}
               sub={sub}
-              recent={recent}
               go={(p, sb) => dispatch({ type: "go", page: p, ...(sb ? { sub: sb } : {}) })}
               onCloseSettings={() => dispatch({ type: "close-settings" })}
-              onOpenRecent={(id) => {
-                dispatch({ type: "go", page: "library" });
-                dispatch({ type: "open-doc", doc: { id, autoplay: false } });
-              }}
               onOpenExport={(jobId) => dispatch({ type: "export", open: { text: "", jobId } })}
             />
             <main className="sk-main">

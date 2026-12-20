@@ -1,29 +1,17 @@
-import { h, icon, iconButton, logo } from "@speakkit/ui/vanilla";
-import { clock, speedLabel } from "../../shared/format";
-import { besideLeft } from "../../shared/placement";
-import { closeButton, focusedControl, talkButton, moreMenu, readerButton, restoreFocus, speedVoiceButtons } from "./edge-parts";
-import { ACTIVE, CLOSE_DELAY_MS, MARGIN, PLAY_VIEW, TAB_HEIGHT, pillTop, railTop, tabClass, tabTop, tooltipText } from "./edge-model";
+import { icon } from "@speakkit/ui/vanilla";
+import { MARGIN, TAB_HEIGHT, tabTop } from "./edge-model";
 import type { Surface } from "./types";
 
-/** The edge launcher: a thin tab at the page edge that opens into a vertical pill with play, progress, skip, speed, voice and stop. While reading, the tab is a slim progress rail centred on the viewport height. */
+/**
+ * The resting tab: a small tab on the right edge, shown only while idle (reading controls are the bottom player in player/dock.ts).
+ * Click or Enter starts reading; dragging moves it up and down and the height is persisted on release.
+ */
 export class EdgeLauncher {
   private tab: HTMLElement | null = null;
-  private pill: HTMLElement | null = null;
-  private ltip: HTMLElement | null = null;
-  private ltipPatch: (() => void) | null = null;
   private key = "";
-  private pillOpen = false;
-  private closeTimer = 0;
-  private openTimer = 0;
-  private awayOff: (() => void) | undefined;
   private tabY: number | null = null;
   private dragged = false;
-  private railFill: HTMLElement | null = null;
-  private pillTime: HTMLElement | null = null;
-  private pillSpeed: HTMLElement | null = null;
-  private pillVoice: HTMLElement | null = null;
   private readonly s: Surface;
-  private readonly tip = { show: (a: HTMLElement, label: string) => this.showLtip(a, () => ({ label, hint: "" })), hide: () => this.hideLtip() };
 
   constructor(s: Surface) {
     this.s = s;
@@ -32,116 +20,59 @@ export class EdgeLauncher {
   private get m() {
     return this.s.model();
   }
-  private get reading() {
-    return ACTIVE.includes(this.m.status);
-  }
 
-  /** Rebuilds the tab or pill when something that changes its shape did, then updates the live values. */
   render() {
-    const focused = focusedControl(this.s.shell.root, this.tab, this.pill);
-    this.renderLauncher();
-    restoreFocus(this.s.shell.root, focused, this.pill ? "launcher-play" : "launcher-tab");
-    this.patch();
-  }
-
-  destroy() {
-    clearTimeout(this.closeTimer);
-    clearTimeout(this.openTimer);
-    this.awayOff?.();
-    for (const e of [this.tab, this.pill, this.ltip]) e?.remove();
-  }
-
-  /** Re-place the tab and pill after a window resize. */
-  reposition() {
-    if (this.tab) this.tab.style.top = `${this.tabTop()}px`;
-    if (this.pill) this.pill.style.top = `${this.pillTop(this.pill)}px`;
-  }
-
-  /** Reading: the tab is the progress rail, which stays centred and is not dragged. */
-  private get rail() {
-    return this.reading;
-  }
-
-  private tabTop(): number {
-    if (this.rail) return railTop(this.s.shell.height);
-    return tabTop(this.tabY ?? this.m.launcher!.y, this.s.shell.height);
-  }
-
-  private pillTop(p: HTMLElement): number {
-    return pillTop(this.s.shell.height, p.offsetHeight);
-  }
-
-  private renderLauncher() {
     const m = this.m;
-    const l = m.launcher;
-    const reading = this.reading;
-    const open = !!l && !m.readerOpen && this.pillOpen;
-    const key = l ? `${open}|${reading}|${m.status}|${m.dark}|${m.readerOpen}|${m.voiceOpen}` : "";
+    const show = !!m.launcher && !m.readerOpen && m.status === "idle";
+    const key = `${show}|${m.dark}`;
     if (key === this.key) return;
     this.key = key;
     this.tab?.remove();
-    this.pill?.remove();
-    this.ltip?.remove();
-    this.tab = this.pill = this.ltip = this.railFill = this.pillTime = null;
-    if (!l) this.pillOpen = false; // closed for this tab: it comes back as the quiet tab
-    if (!l || m.readerOpen) return;
-    if (open) this.buildPill(reading);
-    else this.buildTab(reading);
+    this.tab = null;
+    if (show) this.buildTab();
   }
 
-  private buildTab(reading: boolean) {
-    const t = h("div", {
-      class: tabClass(reading),
-      "data-sk": "launcher-tab",
-      "data-state": this.m.status,
-      role: "button",
-      tabindex: 0,
-      "aria-label": reading ? "Open reading controls" : "Open Speak Kit controls",
-    });
-    t.style.top = `${this.tabTop()}px`;
-    if (reading) t.append(this.tabRail());
-    else t.append(icon("chevron-left", 10));
-    if (!reading) this.drag(t);
-    this.openOnIntent(t);
-    this.s.shell.root.append(t);
-    this.tab = t;
+  destroy() {
+    this.tab?.remove();
   }
 
-  /** The collapsed reading state: a thin track with a dark fill that shows how far the reading has got. */
-  private tabRail(): HTMLElement {
-    const rail = h("div", { class: "sk-rail" }, h("i"));
-    this.railFill = rail.firstElementChild as HTMLElement;
-    return rail;
+  reposition() {
+    if (this.tab) this.tab.style.top = `${this.top()}px`;
   }
 
-  /** Hover intent: a short dwell opens the pill (and wakes the model); pressing first (to drag) cancels it. */
-  private openOnIntent(t: HTMLElement) {
-    t.addEventListener("pointerenter", () => {
-      clearTimeout(this.closeTimer);
-      clearTimeout(this.openTimer);
-      this.s.hd.warm("hover");
-      this.openTimer = window.setTimeout(() => this.setPill(true), 90);
-    });
-    t.addEventListener("pointerleave", () => clearTimeout(this.openTimer));
-    t.addEventListener("pointerdown", () => clearTimeout(this.openTimer));
+  private top(): number {
+    return tabTop(this.tabY ?? this.m.launcher!.y, this.s.shell.height);
+  }
+
+  private buildTab() {
+    const t = document.createElement("div");
+    t.className = "sk-tab";
+    t.dataset.sk = "launcher-tab";
+    t.setAttribute("role", "button");
+    t.tabIndex = 0;
+    t.setAttribute("aria-label", "Listen to this page");
+    t.style.top = `${this.top()}px`;
+    t.append(icon("chevron-left", 10));
+    this.drag(t);
+    t.addEventListener("pointerenter", () => this.s.hd.warm("hover"));
     t.addEventListener("click", () => {
-      if (!this.dragged) this.setPill(true);
+      if (!this.dragged) this.s.hd.listen();
     });
     t.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
       e.stopPropagation();
-      this.setPill(true);
-      this.pill?.querySelector<HTMLElement>("[data-sk=launcher-play]")?.focus({ preventScroll: true });
+      this.s.hd.listen();
     });
+    this.s.shell.root.append(t);
+    this.tab = t;
   }
 
-  /** Drag the tab up/down; the new height is persisted on release. */
   private drag(el: HTMLElement) {
     let start: { y: number; tab: number } | null = null;
     el.addEventListener("pointerdown", (e) => {
-      if ((e.target as Element).closest("button") || e.button !== 0 || this.rail) return;
-      start = { y: e.clientY, tab: this.tabTop() };
+      if (e.button !== 0) return;
+      start = { y: e.clientY, tab: this.top() };
       this.dragged = false;
       el.setPointerCapture(e.pointerId);
     });
@@ -164,167 +95,5 @@ export class EdgeLauncher {
     };
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
-  }
-
-  private buildPill(reading: boolean) {
-    const p = h("div", { class: "sk-pill", "data-sk": "launcher-pill", "data-state": this.m.status });
-    const collapse = iconButton({
-      name: "chevron-right",
-      label: "Collapse",
-      size: 28,
-      data: { sk: "launcher-collapse" },
-      onClick: () => this.setPill(false, true),
-    });
-    p.append(collapse, logo(32), this.pillPlay(reading), talkButton(this.s, this.tip), ...(reading ? this.pillProgress() : this.pillReader()));
-    const { speed, voice, avatar } = speedVoiceButtons(this.s);
-    this.pillSpeed = speed;
-    this.pillVoice = avatar;
-    p.append(speed, voice, this.pillLast(reading), closeButton(this.s.hd, this.tip));
-    this.closeWhenAway(p);
-    p.classList.add("is-out");
-    this.s.shell.root.append(p);
-    p.style.top = `${this.pillTop(p)}px`;
-    requestAnimationFrame(() => p.classList.remove("is-out"));
-    this.pill = p;
-  }
-
-  private pillPlay(reading: boolean): HTMLElement {
-    const { hd } = this.s;
-    const view = PLAY_VIEW[this.m.status];
-    const big = h(
-      "button",
-      { type: "button", class: "lm-btn lm-btn--primary lm-btn--icon lm-btn--round sk-big", "aria-label": view.label, "data-sk": "launcher-play" },
-      icon(view.icon, 18, view.icon === "loader-2" ? "lm-spin" : undefined),
-    );
-    big.addEventListener("click", () => (reading ? hd.toggle() : hd.listen()));
-    big.addEventListener("pointerenter", () => {
-      hd.warm("hover");
-      this.showLtip(big, () => tooltipText(this.m, reading));
-    });
-    big.addEventListener("pointerleave", () => this.hideLtip());
-    return big;
-  }
-
-  private sep = () => h("div", { class: "sk-sep" });
-
-  /** Reading: a seekable rail, the time left and the 10 second skips. */
-  private pillProgress(): HTMLElement[] {
-    const { hd } = this.s;
-    const rail = h("div", { class: "sk-vrail", "data-sk": "launcher-rail" }, h("i"));
-    this.railFill = rail.firstElementChild as HTMLElement;
-    rail.addEventListener("click", (e) => {
-      const r = rail.getBoundingClientRect();
-      hd.seekFrac(Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)));
-    });
-    this.pillTime = h("span", { class: "sk-time" });
-    return [
-      rail,
-      this.pillTime,
-      this.sep(),
-      iconButton({ name: "rewind-backward-10", label: "Back 10 seconds", size: 28, data: { sk: "launcher-back" }, onClick: () => hd.skip(-10000) }),
-      iconButton({ name: "rewind-forward-10", label: "Forward 10 seconds", size: 28, data: { sk: "launcher-fwd" }, onClick: () => hd.skip(10000) }),
-    ];
-  }
-
-  /** Idle: the reader view button. */
-  private pillReader(): HTMLElement[] {
-    return [this.sep(), readerButton(this.s.hd, () => this.setPill(false, true))];
-  }
-
-  /** The last button: stop while reading, else the "More" menu. */
-  private pillLast(reading: boolean): HTMLElement {
-    const { shell, hd } = this.s;
-    if (reading) return iconButton({ name: "player-stop", label: "Stop", size: 32, data: { sk: "launcher-stop" }, onClick: () => hd.stop() });
-    const more: HTMLElement = iconButton({
-      name: "dots-vertical",
-      label: "More",
-      size: 32,
-      data: { sk: "launcher-more" },
-      onClick: () => shell.togglePopover({ kind: "menu", anchor: more, build: () => moreMenu(shell, hd), place: besideLeft }),
-    });
-    return more;
-  }
-
-  /** The pill closes shortly after the pointer leaves it. */
-  private closeWhenAway(p: HTMLElement) {
-    let entered = false;
-    p.addEventListener("pointerenter", () => {
-      entered = true;
-      clearTimeout(this.closeTimer);
-    });
-    p.addEventListener("pointerleave", () => this.scheduleClose());
-    // A pill rebuilt under a resting pointer (state change after clicking Listen) never gets pointerenter,
-    // so moving away would not close it. The first move outside does.
-    this.awayOff?.();
-    const away = (e: PointerEvent) => {
-      if (this.pill !== p || e.composedPath().includes(p)) return;
-      this.awayOff?.();
-      if (!entered) this.scheduleClose();
-    };
-    document.addEventListener("pointermove", away, true);
-    this.awayOff = () => {
-      document.removeEventListener("pointermove", away, true);
-      this.awayOff = undefined;
-    };
-  }
-
-  private patch() {
-    const m = this.m;
-    if (this.railFill) this.railFill.style.height = `${(m.totalMs > 0 ? Math.min(1, Math.max(0, m.elapsedMs / m.totalMs)) : 0) * 100}%`;
-    if (this.pillTime) this.pillTime.textContent = clock(Math.max(0, m.totalMs - m.elapsedMs));
-    if (this.pillSpeed) {
-      this.pillSpeed.textContent = speedLabel(m.speed);
-      this.pillSpeed.setAttribute("aria-label", `Speed ${speedLabel(m.speed)}`);
-    }
-    if (this.pillVoice) this.pillVoice.textContent = (m.voiceName || "?").slice(0, 1).toUpperCase();
-    if (this.pill) this.pill.style.top = `${this.pillTop(this.pill)}px`; // the time text changes the height
-    this.ltipPatch?.();
-  }
-
-  private hideLtip() {
-    this.ltip?.remove();
-    this.ltip = null;
-  }
-
-  private showLtip(anchor: HTMLElement, text: () => { label: string; hint: string }) {
-    this.ltip?.remove();
-    const label = h("span");
-    const hint = h("kbd", { class: "lm-kbd lm-kbd--sm" });
-    const t = h("div", { class: "lm-tooltip sk-ltip", "data-sk": "launcher-tooltip" }, label, hint);
-    this.ltipPatch = () => {
-      const t = text();
-      label.textContent = t.label;
-      hint.textContent = t.hint;
-      hint.style.display = t.hint ? "" : "none"; // the kit sets display on .lm-kbd, which overrides the hidden attribute
-    };
-    this.ltipPatch();
-    this.s.shell.root.append(t);
-    const r = anchor.getBoundingClientRect();
-    const pr = this.pill!.getBoundingClientRect();
-    t.style.top = `${r.top + r.height / 2 - 15}px`;
-    t.style.right = `${this.s.shell.width - pr.left + 8}px`;
-    this.ltip = t;
-  }
-
-  private setPill(open: boolean, force = false) {
-    if (open === this.pillOpen && !force) return;
-    clearTimeout(this.closeTimer);
-    this.pillOpen = open;
-    if (!open) this.s.shell.closePopover();
-    this.key = "";
-    this.render();
-  }
-
-  private scheduleClose() {
-    clearTimeout(this.closeTimer);
-    if (!this.m.launcher) return;
-    this.closeTimer = window.setTimeout(() => {
-      const pop = this.s.shell.popover;
-      if (pop && this.pill?.contains(pop.anchor)) {
-        this.scheduleClose();
-        return;
-      }
-      this.setPill(false);
-    }, CLOSE_DELAY_MS);
   }
 }

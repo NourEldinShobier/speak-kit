@@ -5,9 +5,8 @@ import { filterSettingsNav, MENU, menuItem, SETTINGS_NAV, settingsItem } from ".
 describe("routes", () => {
   it("the menu groups and rows are in the designed order", () => {
     expect(MENU.map((g) => [g.group, g.items.map((i) => i.label)])).toEqual([
-      ["Read", ["Library"]],
-      ["Voice", ["Voices", "Voice chat"]],
-      ["Dictation", ["Dictation", "Modes", "Vocabulary", "History"]],
+      ["Read", ["Library", "Voices", "Voice chat"]],
+      ["Dictation", ["Dictation", "Apps", "Vocabulary", "History"]],
     ]);
   });
   it("Engines and Browser are not pages, and Dictation answers to the model keywords", () => {

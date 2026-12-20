@@ -22,7 +22,7 @@ export const TOGGLE: Record<"preparing" | "playing" | "paused" | "finished", { l
 };
 
 /**
- * The dock is shown for errors, for the always-dock site rule, when finished, and while reading if no launcher exists.
+ * The dock is shown for errors, for the always-dock site rule, when finished, and while reading (the launcher is only the resting tab).
  * `dismissed` is the status the user closed it in; it stays closed until the status changes (an error can be dismissed once).
  */
 export function dockVisible(m: UiModel, dismissed: PlayerStatus | null): boolean {
@@ -30,7 +30,7 @@ export function dockVisible(m: UiModel, dismissed: PlayerStatus | null): boolean
   if (dismissed === m.status) return false;
   if (m.alwaysDock) return true;
   if (!m.showDock || m.status === "idle") return false;
-  return !m.launcher || m.status === "finished";
+  return true;
 }
 
 /** The line under the idle dock: engine state or the reading-time estimate. */
@@ -46,4 +46,10 @@ export function dockText(m: UiModel, waking: boolean): string {
   if (m.status === "finished") return "Done · Read again";
   if (m.paragraph) return `Paragraph ${m.paragraph.n} of ${m.paragraph.of} · ${minutesLeft(Math.max(0, m.totalMs - m.elapsedMs))}`;
   return `${m.status === "paused" ? "Paused" : "Reading"} · ${clock(m.elapsedMs)}`;
+}
+
+export type DockSize = "wide" | "narrow" | "compact";
+/** Layout by shell width: progress row on top under 680 px, speed and voice folded into More under 480 px. */
+export function dockSize(width: number): DockSize {
+  return width < 480 ? "compact" : width < 680 ? "narrow" : "wide";
 }

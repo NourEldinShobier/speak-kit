@@ -7,6 +7,7 @@ import { DesktopFault } from "../../shared/errors";
 import { exportRunning } from "../../shared/export";
 import type { ToastCenter } from "../toasts";
 import { ExportJobs, targetFor } from "./jobs";
+import { ExportService, makeAppRuntime, runApp } from "../effect";
 import { mp3InWorker } from "./mp3-runner";
 import { at } from "../../shared/i18n";
 import "../../shared/i18n/packs/main";
@@ -47,6 +48,8 @@ export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => 
     },
   });
 
+  const rt = makeAppRuntime(jobs); // the pilot runtime owns the jobs: disposing it cancels every running export
+
   const handlers: ExportHandlers = {
     exportCheck: (dir, name, format) => targetFor(dir || ctx.state.exportDir, name, format),
     exportStart: async (o) => {
@@ -54,9 +57,9 @@ export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => 
       await mkdir(dir, { recursive: true });
       ctx.config.exportPrefs = { format: o.format, mp3Kbps: o.mp3Kbps, folder: dir === ctx.state.exportDir ? "" : dir };
       ctx.saveConfig();
-      return jobs.start({ ...o, dir });
+      return runApp(rt, ExportService.use((s) => s.start({ ...o, dir })));
     },
-    exportCancel: (id) => jobs.cancel(id),
+    exportCancel: (id) => runApp(rt, ExportService.use((s) => s.cancel(id))),
     exportReveal: async (path, open) => {
       // Only files this session exported: the renderer cannot make the main process open arbitrary paths.
       if (!ctx.state.exports.some((e) => e.path === path)) throw new DesktopFault({ code: "not-exported" });
@@ -75,6 +78,10 @@ export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => 
     handlers,
     ...automationJobs(ctx, jobs),
     runningCount: () => ctx.state.exports.filter(exportRunning).length,
-    dispose: () => jobs.cancelAll(),
+    // cancelAll first: automation starts jobs without the runtime, and an unbuilt runtime never runs its layer finalizer
+    dispose: async () => {
+      jobs.cancelAll();
+      await rt.dispose();
+    },
   };
 }

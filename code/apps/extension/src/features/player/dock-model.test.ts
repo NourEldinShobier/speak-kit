@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 import type { UiModel } from "../../shared/ui-types";
-import { dockText, dockVisible, fmtLong, idleSubtitle } from "./dock-model";
+import { dockSize, dockText, dockVisible, fmtLong, idleSubtitle } from "./dock-model";
 
 const model = (over: Partial<UiModel> = {}): UiModel => ({
   status: "idle",
@@ -30,7 +30,7 @@ describe("dockVisible", () => {
     ["idle without a rule stays hidden", { status: "idle" }, null, false],
     ["idle with the always-dock rule shows", { status: "idle", alwaysDock: true }, null, true],
     ["playing with no launcher shows", { status: "playing" }, null, true],
-    ["playing with a launcher hides", { status: "playing", launcher }, null, false],
+    ["playing with a launcher shows", { status: "playing", launcher }, null, true],
     ["finished with a launcher shows", { status: "finished", launcher }, null, true],
     ["dock turned off hides playing", { status: "playing", showDock: false }, null, false],
     ["dismissed in this status hides", { status: "playing" }, "playing", false],
@@ -66,4 +66,8 @@ test("idleSubtitle says the engine is asleep, else the reading time at the speed
 
 test("fmtLong switches to minutes at 60 s", () => {
   expect([fmtLong(59_400), fmtLong(60_000), fmtLong(125_000)]).toEqual(["59 s", "1 min 0 s", "2 min 5 s"]);
+});
+
+test("dockSize: compact under 480, narrow under 680, wide otherwise", () => {
+  expect([dockSize(479), dockSize(480), dockSize(679), dockSize(680)]).toEqual(["compact", "narrow", "narrow", "wide"]);
 });

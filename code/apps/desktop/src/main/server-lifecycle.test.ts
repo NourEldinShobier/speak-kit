@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { AppState } from "../shared/ipc";
 import type { Config } from "../shared/schemas";
+import { makeDownloadsRuntime } from "./effect";
 
 // The real server is covered by its own package tests; here createServer is a stand-in that hands out the onError the runtime passes it.
 type ServerOptions = { onError?: (e: Error) => void };
@@ -36,6 +37,7 @@ function runtime(dataDir = "d") {
     log,
     api,
     publish,
+    downloads: makeDownloadsRuntime(),
     isVisible: () => false,
     onEngineState: vi.fn(),
   };

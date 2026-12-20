@@ -24,7 +24,7 @@ export const FR: Record<StringKey, string> = {
   "page.voices": "Voix",
   "page.voice-chat": "Discussion vocale",
   "page.dictation": "Dictée",
-  "page.modes": "Modes",
+  "page.modes": "Applications",
   "page.vocabulary": "Vocabulaire",
   "page.history": "Historique",
   "sub.general": "Général",

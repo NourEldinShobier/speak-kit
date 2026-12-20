@@ -1,4 +1,4 @@
-/* The read-aloud pill. */
+/* The read-aloud player: one horizontal bar, 40 px high, radius 8, 1px ring and the light float shadow (Float v2). */
 .sk-dock {
   position: absolute;
   z-index: 2;
@@ -7,12 +7,14 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 6px 10px 6px 12px;
-  border-radius: 12px;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--float-ring, #e5e5e5);
+  border-radius: 8px;
   background: var(--surface-raised);
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--float-shadow, 0 2px 6px rgb(0 0 0 / 0.06));
   white-space: nowrap;
   max-width: calc(100% - 24px);
   animation: lm-pop var(--dur-layout, 260ms) var(--ease-layout, ease);
@@ -20,15 +22,24 @@
 .sk-dock.is-raised {
   bottom: 36px;
 }
-.sk .sk-play {
-  width: 40px;
-  height: 40px;
+.sk .sk-dock .sk-play {
+  width: 32px;
+  height: 32px;
+}
+.sk .sk-dock .lm-btn--icon:not(.sk-play) {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.sk-dock .is-on {
+  background: var(--surface-selected, #ececec);
 }
 .sk-dock-mid {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: 220px;
+  gap: 4px;
+  width: 200px;
+  margin-inline: 4px;
   min-width: 0;
 }
 .sk-dock-text {
@@ -105,19 +116,23 @@
   color: var(--text-secondary);
   word-break: break-word;
 }
-/* Narrow viewports (200% zoom of a laptop screen, phones): the progress row goes on top and the controls wrap below it instead of running off the screen. */
-@media (max-width: 680px) {
-  .sk-dock {
-    flex-wrap: wrap;
-    justify-content: center;
-    width: calc(100% - 24px);
-  }
-  .sk-dock-mid {
-    order: -1;
-    flex: 1 1 100%;
-    width: 100%;
-  }
-  .sk-voice-txt {
-    max-width: 72px;
-  }
+/* Under 680 px of shell width the progress row goes on top and the controls wrap below it; under 480 px speed and voice live in More. The shell width observer sets data-size. */
+.sk-dock[data-size="narrow"],
+.sk-dock[data-size="compact"] {
+  flex-wrap: wrap;
+  justify-content: center;
+  height: auto;
+  min-height: 40px;
+  padding-block: 4px;
+  width: calc(100% - 24px);
+}
+.sk-dock[data-size="narrow"] .sk-dock-mid,
+.sk-dock[data-size="compact"] .sk-dock-mid {
+  order: -1;
+  flex: 1 1 100%;
+  width: 100%;
+  margin-inline: 0;
+}
+.sk-dock[data-size="narrow"] .sk-voice-txt {
+  max-width: 72px;
 }

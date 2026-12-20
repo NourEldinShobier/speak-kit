@@ -1,4 +1,4 @@
-/* Voice pill: 206 x 44 (156 wide in a window under 400 px), radius 12, white with the kit ring and shadow, padding 6, gap 8. Dots: 4 px round, 8 px pitch. Light only. */
+/* Voice bar: 32 px high, radius 8, white with the 1px float ring and shadow; mic, headphones, dot grid, x (narrower grid in a window under 400 px). Dots: 4 px round, 8 px pitch. Light only. */
 .sk-vp {
   --vp-off: #e5e5e5;
   --vp-dim: #c9c9cf;
@@ -8,16 +8,18 @@
   inset-block-start: 12px;
   inset-inline: 0;
   margin-inline: auto;
-  width: 206px;
-  height: 44px;
-  padding: 6px 13px 6px 6px;
+  box-sizing: border-box;
+  width: 214px;
+  height: 32px;
+  padding: 0 4px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  border-radius: 12px;
+  gap: 2px;
+  border: 1px solid var(--float-ring, #e5e5e5);
+  border-radius: 8px;
   background: #fff;
   color: #201e25;
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--float-shadow, 0 2px 6px rgb(0 0 0 / 0.06));
   font:
     500 13px/16px Inter,
     "Inter Variable",
@@ -25,13 +27,13 @@
     sans-serif;
 }
 .sk-vp.is-narrow {
-  width: 156px;
+  width: 168px;
 }
 .sk-vp-mute.lm-btn--icon {
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   flex: none;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 .sk-vp-mute.is-muted {
   background: #ececec;
@@ -60,7 +62,7 @@
 .sk-vp-grid i.t3 {
   background: var(--vp-on);
 }
-/* The end button is a 32 x 32 target holding a solid red square; on hover the square grows to 20 px and darkens. */
+/* The end button: a 24 x 24 Tabler x. */
 .sk-vp-end {
   all: unset;
   box-sizing: border-box;
@@ -68,25 +70,14 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-inline-end: -7px;
-  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   cursor: pointer;
 }
-.sk-vp-end span {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  background: #c62828;
-  transition:
-    transform 120ms ease-out,
-    background-color 120ms ease-out;
-}
 @media (hover: hover) and (pointer: fine) {
-  .sk-vp-end:hover span {
-    transform: scale(1.1);
-    background: #b71c1c;
+  .sk-vp-end:hover {
+    background: #ececec;
   }
 }
 .sk-vp-end:focus-visible,
@@ -94,15 +85,12 @@
   outline: 2px solid var(--stroke-focus-field, #0069cc);
   outline-offset: 1px;
 }
-/* Error and notice pills hug their content: 44 high, 14 left, 13 right, gap 12. */
+/* Problem and ended bars hug their content on one line: 32 high, one action. */
 .sk-vp.sk-vp--notice {
   width: fit-content;
   max-width: calc(100vw - 24px);
-  padding: 6px 13px 6px 14px;
-  gap: 12px;
-}
-.sk-vp--notice .sk-vp-end {
-  margin-inline-end: -7px;
+  padding: 0 4px 0 10px;
+  gap: 8px;
 }
 .sk-vp-alert {
   display: flex;
@@ -112,6 +100,9 @@
 .sk-vp-usage {
   white-space: nowrap;
   opacity: 0.7;
+}
+.sk-vp-usage::before {
+  content: "\00b7  ";
 }
 .sk-vp-text {
   white-space: nowrap;
@@ -123,8 +114,8 @@
   .sk-vp.sk-vp--notice {
     flex-wrap: wrap;
     height: auto;
-    min-height: 44px;
-    row-gap: 8px;
+    min-height: 32px;
+    row-gap: 4px;
   }
   .sk-vp--notice .lm-btn {
     order: 3;
@@ -133,7 +124,7 @@
 }
 .sk-vp-hint {
   position: absolute;
-  inset-block-start: 62px;
+  inset-block-start: 52px;
   inset-inline: 0;
   margin-inline: auto;
   width: max-content;
@@ -160,13 +151,13 @@
   .sk-vp-grid i.t3 {
     background: CanvasText;
   }
-  .sk-vp-end span {
-    background: Mark;
+  .sk-vp-end {
+    color: CanvasText;
   }
 }
 /* First-use consent card, under the pill position, centred. */
 .sk .lm-popover.sk-vc-card {
-  inset-block-start: 68px;
+  inset-block-start: 56px;
   inset-inline: 0;
   margin-inline: auto;
   width: min(440px, calc(100vw - 24px));

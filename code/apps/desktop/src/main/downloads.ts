@@ -47,10 +47,11 @@ export async function measureDownloads(root: string, modelsDir?: string) {
  * Deletes the downloaded and generated folders under `root`, nothing else. A folder outside `root` (a models folder set by an
  * environment variable) is refused. A folder that cannot be removed (a file in use) is reported, not thrown.
  */
-export async function removeDownloads(root: string, modelsDir?: string, remove: typeof rm = rm): Promise<DownloadsReport> {
+export async function removeDownloads(root: string, modelsDir?: string, remove: typeof rm = rm, signal?: AbortSignal): Promise<DownloadsReport> {
   const report: DownloadsReport = { removed: [], failed: [], freedBytes: 0 };
   const dirs = downloadDirs(root, modelsDir);
   for (const kind of Object.keys(dirs) as DownloadKind[]) {
+    signal?.throwIfAborted(); // a cancelled run stops between folders
     const dir = dirs[kind];
     if (!inside(root, dir)) {
       report.failed.push({ kind, reason: "outside" });

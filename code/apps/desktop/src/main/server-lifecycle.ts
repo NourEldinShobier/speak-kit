@@ -12,7 +12,7 @@ import type { Config } from "../shared/schemas";
 import { lateAutomation, lateStreams } from "./automation";
 import { createActivePage } from "./page-context";
 import type { Logger } from "./context";
-import { removeDownloads } from "./downloads";
+import { DownloadsService, runApp, type DownloadsRuntime } from "./effect";
 import { listenWithFallback } from "./ports";
 import type { ServerApi } from "./server-api";
 
@@ -20,6 +20,8 @@ type Srv = Awaited<ReturnType<typeof listenWithFallback<ReturnType<typeof create
 type EngineState = Health["engine"]["state"];
 
 interface RuntimeDeps {
+  /** Runs the downloads service (the Effect pilot); disposed by the owner on quit. */
+  downloads: DownloadsRuntime;
   state: AppState;
   config: Config;
   /** The first port the server tries; it moves up to the next free one while that is busy. */
@@ -161,7 +163,7 @@ export class ServerRuntime {
     await this.stop();
     await this.#engine?.close().catch((e) => this.#d.log.warn("engine close failed", e instanceof Error ? e.message : e));
     this.#engine = null;
-    const report = await removeDownloads(this.#d.dataDir, this.#d.modelsDir);
+    const report = await runApp(this.#d.downloads, DownloadsService.use((s) => s.remove(this.#d.dataDir, this.#d.modelsDir)));
     this.#keepMissing = true;
     await this.start(this.#d.state.token || undefined);
     this.#d.publish();

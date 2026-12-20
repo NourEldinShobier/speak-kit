@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, Menu, nativeTheme, safeStorage } from "ele
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { makeDownloadsRuntime } from "./effect";
 import { channel, METHODS, type Activity, type AppState, type Method } from "../shared/ipc";
 import { ARGS } from "../shared/schemas";
 import { findDeepLink, handleDeepLink, type DeepLink } from "../shared/deeplink";
@@ -138,7 +139,9 @@ const voiceChat = createVoiceChat({
   // Dictation waits while a conversation in the browser holds the microphone.
   ...micOwners.voiceChat(),
 });
+const downloads = makeDownloadsRuntime();
 const runtime: ServerRuntime = new ServerRuntime({
+  downloads,
   state,
   config,
   startPort: startPort(process.env),
@@ -183,6 +186,7 @@ function handlerDeps(): HandlerDeps {
     saveConfig: store.save,
     publish,
     runtime,
+    downloads,
     mainWindow,
     api: serverApi,
     voiceChat,
@@ -274,7 +278,7 @@ if (!instance.mayRun) {
     if (cleaned) return;
     cleaned = true;
     desktop?.dispose();
-    void runtime.shutdown();
+    void runtime.shutdown().finally(() => downloads.dispose());
   });
 
   app.whenReady().then(async () => {

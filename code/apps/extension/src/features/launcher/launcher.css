@@ -4,14 +4,15 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 44px;
-  padding: 6px;
-  border-radius: 12px;
+  height: 32px;
+  padding: 0 4px;
+  border: 1px solid var(--float-ring);
+  border-radius: 8px;
   background: var(--surface-raised);
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--float-shadow);
 }
 .sk-bubble .sk-listen {
-  height: 32px;
+  height: 24px;
   padding-inline: 14px;
 }
 /* settings and copy: 32 x 32, radius 8 */
@@ -177,9 +178,10 @@
   left: 50%;
   top: 16px;
   transform: translateX(-50%);
-  height: 36px;
-  border-radius: 12px;
-  box-shadow: var(--shadow-popover);
+  height: 32px;
+  border: 1px solid var(--float-ring);
+  border-radius: 8px;
+  box-shadow: var(--float-shadow);
 }
 .sk-back.is-down .lm-icon {
   transform: rotate(180deg);

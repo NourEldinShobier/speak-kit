@@ -57,8 +57,6 @@ export function navigate(dispatch: Dispatch<ShellAction>, e: NavRequest): void {
   dispatch({ type: "go", page: t.page, ...(t.sub ? { sub: t.sub } : {}) });
 }
 
-export const MAX_RECENT = 5;
-
 export const initShell = (): ShellState => ({
   hist: [{ page: "dictation", sub: "general" }],
   at: 0,
@@ -84,20 +82,6 @@ function go(s: ShellState, page: Page, sub?: SettingsSub): ShellState {
   // Moving between settings sections replaces the entry: Back/Forward only walk main pages.
   if (cur.page === "settings" && next.page === "settings") return { ...s, hist: s.hist.map((l, i) => (i === s.at ? next : l)) };
   return moveTo(s, s.at + 1, [...s.hist.slice(0, s.at + 1), next]);
-}
-
-export interface RecentReading {
-  id: string;
-  title: string;
-}
-
-/** The readings opened most recently, newest first, at most five; a reading never opened is not listed. */
-export function recentReadings(docs: { id: string; title: string; openedAt?: number }[]): RecentReading[] {
-  return docs
-    .filter((d): d is typeof d & { openedAt: number } => d.openedAt !== undefined)
-    .sort((a, b) => b.openedAt - a.openedAt)
-    .slice(0, MAX_RECENT)
-    .map(({ id, title }) => ({ id, title }));
 }
 
 /** Leaves Settings for the page that was open before it (the entry just before it; sections never add entries), dropping the Settings entry. */

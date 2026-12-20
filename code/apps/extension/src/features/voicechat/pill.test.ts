@@ -62,7 +62,7 @@ describe("the live region", () => {
       expect(live()).toBe(region);
       said.push(region?.textContent ?? "");
     }
-    expect(said).toEqual(["Still there?", "Reconnecting, 1 of 5", "No credit left", "Conversation ended", "Page changed"]);
+    expect(said).toEqual(["Still there?", "Reconnecting, 1 of 5", "No credit left", "Ended", "Page changed"]);
   });
 
   test("goes away with the pill", () => {
@@ -77,7 +77,7 @@ describe("the usage line", () => {
 
   test("is a second line of the ended pill, said by the live region, and absent without usage or after a problem", () => {
     pill.render(view("ended", { usage: { costUsd: 0.1234, seconds: 250 } }));
-    expect([text("voice-text"), text("voice-usage"), live()?.textContent]).toEqual(["Conversation ended", "about $0.12 · 4 min", "Conversation ended. about $0.12 · 4 min"]);
+    expect([text("voice-text"), text("voice-usage"), live()?.textContent]).toEqual(["Ended", "about $0.12 · 4 min", "Ended. about $0.12 · 4 min"]);
     pill.render(view("ended"));
     expect(root.querySelector("[data-sk=voice-usage]")).toBeNull();
     pill.render(view("ended", { problem: "offline", usage: { costUsd: 1 } }));
@@ -89,6 +89,6 @@ describe("the usage line", () => {
     expect([shown(), text("voice-text")]).toEqual(["cost-warning", "Cost limit reached. Ending soon"]);
     expect(root.querySelector("[data-sk=voice-end]")).not.toBeNull();
     pill.render(view("ended", { usage: { costUsd: 0.5, capped: true } }));
-    expect(text("voice-text")).toBe("Cost limit reached. Conversation ended");
+    expect(text("voice-text")).toBe("Cost limit reached. Ended");
   });
 });

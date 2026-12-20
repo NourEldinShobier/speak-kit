@@ -1,6 +1,7 @@
 import { clipboard, shell } from "electron";
 import { mkdir } from "node:fs/promises";
-import { dirSize, measureDownloads } from "./downloads";
+import { dirSize } from "./downloads";
+import { DownloadsService, runApp, type DownloadsRuntime } from "./effect";
 import { setLaunchAtLogin } from "./login-item";
 import { rendererLog } from "./renderer-log";
 import type { AreaName } from "../shared/control/settings-registry";
@@ -17,6 +18,7 @@ import { voiceChatHandlers } from "./voice-chat/handlers";
 import type { VoiceChat } from "./voice-chat/service";
 
 export interface HandlerDeps {
+  downloads: DownloadsRuntime;
   state: AppState;
   config: Config;
   saveConfig(): void;
@@ -83,7 +85,7 @@ export function applyExternalConfig(d: HandlerDeps, patch: Partial<Config>) {
 }
 
 async function storageInfo(d: HandlerDeps): Promise<StorageInfo> {
-  const [sizes, logsBytes, all] = await Promise.all([measureDownloads(d.dataDir, d.modelsDir), dirSize(d.logsDir), dirSize(d.dataDir)]);
+  const [sizes, logsBytes, all] = await Promise.all([runApp(d.downloads, DownloadsService.use((s) => s.measure(d.dataDir, d.modelsDir))), dirSize(d.logsDir), dirSize(d.dataDir)]);
   const { modelsBytes, cacheBytes } = sizes;
   // A models folder set by SPEAKKIT_MODELS_DIR lies outside the data folder and is not part of its total.
   const inside = (d.modelsDir.startsWith(d.dataDir) ? modelsBytes : 0) + cacheBytes;

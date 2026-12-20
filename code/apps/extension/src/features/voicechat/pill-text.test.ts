@@ -5,7 +5,7 @@ describe("pillText", () => {
   it("has the line of each notice and none for the grid pill", () => {
     expect(pillText({ phase: "reconnecting", muted: false, attempt: 2 })).toBe("Reconnecting, 2 of 5");
     expect(pillText({ phase: "idle-warning", muted: false, secondsLeft: 17 })).toBe("Still there? 17 s");
-    expect(pillText({ phase: "ended", muted: false })).toBe("Conversation ended");
+    expect(pillText({ phase: "ended", muted: false })).toBe("Ended");
     expect(pillText({ phase: "ended", muted: false, problem: "no-key" }, "no-key")).toBe("Add your API key");
     expect(pillText({ phase: "idle", muted: false })).toBe("");
   });
@@ -24,9 +24,9 @@ describe("usage line", () => {
     expect(usageLine({ ...ended({ costUsd: 1 }), problem: "offline" })).toBe("");
   });
   it("says when the cost cap ended the conversation, and warns before", () => {
-    expect(pillText(ended({ costUsd: 0.5, capped: true }))).toBe("Cost limit reached. Conversation ended");
+    expect(pillText(ended({ costUsd: 0.5, capped: true }))).toBe("Cost limit reached. Ended");
     expect(pillText({ phase: "cost-warning", muted: false })).toBe("Cost limit reached. Ending soon");
-    expect(announcement(ended({ costUsd: 0.12, seconds: 250 }), undefined, false)).toBe("Conversation ended. about $0.12 · 4 min");
+    expect(announcement(ended({ costUsd: 0.12, seconds: 250 }), undefined, false)).toBe("Ended. about $0.12 · 4 min");
   });
 });
 

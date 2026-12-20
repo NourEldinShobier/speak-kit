@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { takeDictationTab } from "./dictation-tab";
-import { currentLoc, initShell, navigate, recentReadings, resolveNav, shellReducer, type ShellAction, type ShellState } from "./shell-model";
+import { currentLoc, initShell, navigate, resolveNav, shellReducer, type ShellAction, type ShellState } from "./shell-model";
 
 const run = (actions: ShellAction[], from: ShellState = initShell()) => actions.reduce(shellReducer, from);
 
@@ -104,22 +104,5 @@ describe("overlays", () => {
   it("opens the quit and export dialogs", () => {
     expect(run([{ type: "quit", open: true }]).quit).toBe(true);
     expect(run([{ type: "export", open: { text: "x", jobId: "j1" } }]).exporting).toEqual({ text: "x", jobId: "j1" });
-  });
-});
-
-describe("recentReadings", () => {
-  const doc = (id: string, openedAt?: number) => ({ id, title: `T${id}`, ...(openedAt === undefined ? {} : { openedAt }) });
-
-  it("lists opened readings newest first and skips never-opened ones", () => {
-    expect(recentReadings([doc("a", 1), doc("b"), doc("c", 3), doc("d", 2)])).toEqual([
-      { id: "c", title: "Tc" },
-      { id: "d", title: "Td" },
-      { id: "a", title: "Ta" },
-    ]);
-  });
-
-  it("keeps at most five and handles an empty library", () => {
-    expect(recentReadings([1, 2, 3, 4, 5, 6, 7].map((n) => doc(String(n), n))).map((r) => r.id)).toEqual(["7", "6", "5", "4", "3"]);
-    expect(recentReadings([])).toEqual([]);
   });
 });
