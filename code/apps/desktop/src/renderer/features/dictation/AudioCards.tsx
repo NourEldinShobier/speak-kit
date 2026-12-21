@@ -171,11 +171,7 @@ export function FeedbackCard({ s }: { s: DictationStatus }) {
         description="Where the small recording bar appears, on the screen the pointer is on. Hidden still shows failures that need you."
         control={<Select label="Recording indicator" value={c.indicator} onChange={(indicator) => void patchDictation({ indicator: indicator as typeof c.indicator })} options={INDICATOR_OPTIONS} />}
       />
-      <SettingRow
-        label="Sounds"
-        description="A short tone when a recording starts, stops, is cancelled or fails."
-        control={<Toggle aria-label="Sounds" checked={c.sounds.enabled} onChange={(enabled) => void patchDictation({ sounds: { ...c.sounds, enabled } })} />}
-      />
+      {/* The Sounds switch is on the front page; only the volume lives here. */}
       {c.sounds.enabled && (
         <SettingRow
           className="lm-row--control"

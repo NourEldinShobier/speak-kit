@@ -34,6 +34,14 @@ export function assertBuilt(dir: string) {
   if (!existsSync(main)) throw new Error(`Desktop app not built: run \`pnpm --filter ./apps/desktop build\` first (missing ${main})`);
 }
 
+/**
+ * Test files whose windows stay visible because they prove focus, foreground, window position or real key handling. Every other file runs its windows
+ * transparent, inactive and off the taskbar (main/secure-window.ts, switched on by SPEAKKIT_HIDE_WINDOWS). SHOW_TEST_WINDOWS=1 shows all of them for debugging.
+ * dictation-os.test.ts starts its own Electron processes (real key hook, injected keys, foreground control), so the harness never hides them.
+ */
+export const VISIBLE_TEST_FILES = ["dictation-os.test.ts"];
+const keepVisible = () => VISIBLE_TEST_FILES.some((f) => (expect.getState().testPath ?? "").endsWith(f));
+
 export interface Launched {
   app: import("@playwright/test").ElectronApplication;
   page: import("@playwright/test").Page;
@@ -54,6 +62,7 @@ export async function launch(opts: { env?: Record<string, string>; config?: obje
     SPEAKKIT_USER_DATA: userData,
     SPEAKKIT_PORT: String(port),
     SPEAKKIT_QUIET_NOTIFY: "1",
+    ...(keepVisible() ? {} : { SPEAKKIT_HIDE_WINDOWS: "1" }),
     ...opts.env,
   });
   const app = await _electron.launch({ executablePath: electronPath, args: [appDir, ...(opts.args ?? [])], env });
@@ -63,7 +72,8 @@ export async function launch(opts: { env?: Record<string, string>; config?: obje
   // The app window opens at 1280x800 unless the screen's work area is smaller (a hosted runner is 1024x768): it is then clamped to the screen
   // and the layout shrinks to the screen. Resizing after it opened is not clamped. The setup window is not resizable and fits any screen.
   await app.evaluate(({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows()[0]!;
+    // Hidden helper pages (recorder, audio) open after the app window and are listed first: pick the app window by its page.
+    const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().endsWith("/index.html")) ?? BrowserWindow.getAllWindows()[0]!;
     if (w.isResizable()) w.setContentSize(1280, 800);
   });
   return {
@@ -94,6 +104,16 @@ export const endApp = async (app: { close(): Promise<void> }, proc: { kill(): un
     proc.kill();
   }
 };
+
+/** Runs `fn` in the main process on the app window: `getAllWindows()[0]` can be a hidden helper page (recorder, audio) that opened later. `fn` must not use outside variables. */
+export const onMain = <R>(l: { app: import("@playwright/test").ElectronApplication }, fn: (w: import("electron").BrowserWindow) => R) =>
+  l.app.evaluate(
+    ({ BrowserWindow }, src) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().endsWith("/index.html"))!;
+      return (0, eval)(src)(w) as R;
+    },
+    fn.toString(),
+  );
 
 export const health = (port: number) => fetch(`http://127.0.0.1:${port}/v1/health`).then((r) => r.json() as Promise<{ app: string; engine: { state: string } }>);
 

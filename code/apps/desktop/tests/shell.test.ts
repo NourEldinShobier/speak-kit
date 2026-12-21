@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { launch, unloadEngine, type Launched } from "./harness";
+import { health, launch, unloadEngine, type Launched } from "./harness";
 
 const running: Launched[] = [];
 const start = async (o: Parameters<typeof launch>[0] = {}) => {
@@ -14,6 +14,7 @@ afterEach(async () => {
 });
 
 const DONE = { setupDone: true, setupSkipped: false };
+const shown = (l: Launched) => expect.poll(() => l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isVisible()))).toBe(true);
 const box = async (l: Launched, sel: string) => (await l.page.locator(sel).first().boundingBox())!;
 
 describe("shell", () => {
@@ -31,11 +32,11 @@ describe("shell", () => {
     expect(main.y + main.height).toBe(inner[1]! - 8);
     // Panel: no stroke, a card shadow instead.
     expect(await l.page.locator(".sk-main").evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe("0px");
-    // Sidebar: Menu title, the four groups, Recent and Settings; no New reading and no Browser.
+    // Sidebar: Menu title, Reading and Dictation groups and Settings at the foot; no New reading, Recent, Modes or Browser.
     const nav = l.page.getByRole("navigation", { name: "Main" });
-    for (const n of ["Library", "Voices", "Voice chat", "Dictation", "Modes", "Vocabulary", "History", "Settings"]) expect(await nav.getByRole("link", { name: n }).count()).toBe(1);
-    for (const n of ["New reading", "Browser", "Engines"]) expect(await nav.getByText(n, { exact: true }).count()).toBe(0);
-    expect(await nav.getByText("Recent").count()).toBe(1);
+    for (const n of ["Library", "Voices", "Voice chat", "Dictation", "Apps", "Vocabulary", "History", "Settings"]) expect(await nav.getByRole("link", { name: n }).count()).toBe(1);
+    for (const n of ["New reading", "Browser", "Engines", "Modes"]) expect(await nav.getByText(n, { exact: true }).count()).toBe(0);
+    expect(await nav.getByText("Recent").count()).toBe(0);
     // A ready engine shows nothing in the title bar; the bell lives there.
     await l.page.getByTestId("title-engine-status").waitFor({ state: "detached" });
     expect(await l.page.getByRole("button", { name: "Notifications" }).count()).toBe(1);
@@ -44,58 +45,60 @@ describe("shell", () => {
     expect((await box(l, ".sk-main")).x).toBe(4);
   });
 
-  it("first run opens the 960x680 setup window with a 32 px title, 52 px stepper, 720 px column and 64 px footer", async () => {
+  it("first run opens the 960x660 setup window with a 32 px title, three step chips, a 640 px column and a 64 px footer", async () => {
     const l = await start();
-    await l.page.getByRole("heading", { name: "Read anything out loud." }).waitFor();
-    expect(await l.page.evaluate(() => [innerWidth, innerHeight])).toEqual([960, 680]);
-    expect((await box(l, ".sk-setup__title")).height).toBe(32);
-    expect((await box(l, ".sk-setup__stepper")).height).toBe(52);
-    expect((await box(l, ".sk-setup__col")).width).toBe(720);
+    await l.page.getByRole("heading", { name: "Welcome to Speak Kit" }).waitFor();
+    expect(await l.page.evaluate(() => [innerWidth, innerHeight])).toEqual([960, 660]);
+    expect((await box(l, ".sk-setup__head")).height).toBe(32);
+    expect((await box(l, ".sk-setup__col")).width).toBe(640);
     expect((await box(l, ".sk-setup__foot")).height).toBe(64);
-    expect(await l.page.locator(".lm-step").count()).toBe(5);
+    expect(await l.page.locator(".sk-chip").count()).toBe(3);
+    expect(await l.page.locator(".sk-chip__label").allTextContents()).toEqual(["Welcome", "Speech model", "Browser"]);
   });
 
-  it("setup window: white page, 20 px under the stepper, unclipped card rings, 16 px footer buttons", async () => {
+  it("setup window: white page, unclipped card rings, a blue primary button of 36 px", async () => {
     const l = await start();
-    await l.page.getByRole("heading", { name: "Read anything out loud." }).waitFor();
+    await l.page.getByRole("heading", { name: "Welcome to Speak Kit" }).waitFor();
     const style = (sel: string, props: string[]) =>
       l.page
         .locator(sel)
         .first()
         .evaluate((e, ps) => ps.map((p) => getComputedStyle(e).getPropertyValue(p)), props);
     expect(await style(".sk-setup", ["background-color"])).toEqual(["rgb(255, 255, 255)"]);
-    await l.page.getByRole("button", { name: /Get started/ }).click();
-    await l.page.getByRole("heading", { name: /Kokoro-82M/ }).waitFor();
-    // Headline 20 px under the stepper (stepper ends at 84).
-    expect((await box(l, ".sk-setup__col h1")).y).toBe(104);
+    await l.page.getByRole("button", { name: "Continue" }).click();
+    await l.page.getByRole("heading", { name: "Get the speech model" }).waitFor();
     // The scroller spans the window and the column does not clip, so the ring of a card (1 px outside it) shows at both sides.
     expect(await style(".sk-setup__scroll", ["overflow-y"])).toEqual(["auto"]);
     expect(await style(".sk-setup__col", ["overflow-x", "overflow-y"])).toEqual(["visible", "visible"]);
     const [scroll, card] = [await box(l, ".sk-setup__scroll"), await box(l, ".sk-setup .lm-card")];
-    expect([scroll.x < card.x - 1, scroll.x + scroll.width > card.x + card.width + 1, card.width]).toEqual([true, true, 720]);
-    // Footer: Back's box 12 from the left, the primary 20 from the right, both 16 from the bottom.
-    const [h, w] = await l.page.evaluate(() => [innerHeight, innerWidth] as const);
-    const back = await box(l, ".sk-setup__foot .lm-btn--ghost");
+    expect([scroll.x < card.x - 1, scroll.x + scroll.width > card.x + card.width + 1, card.width]).toEqual([true, true, 640]);
     const next = await box(l, ".sk-setup__foot .lm-btn--primary");
-    expect([back.x, w - (next.x + next.width), h - (back.y + back.height), h - (next.y + next.height), next.height]).toEqual([12, 20, 16, 16, 36]);
+    expect(next.height).toBe(36);
+    // Blue: the colour may be serialised as rgb, srgb or oklab, so read the pixel it paints.
+    const [r, g, b] = await l.page.locator(".sk-setup__foot .lm-btn--primary").evaluate((e) => {
+      const c = document.createElement("canvas").getContext("2d")!;
+      c.fillStyle = getComputedStyle(e).backgroundColor;
+      c.fillRect(0, 0, 1, 1);
+      return [...c.getImageData(0, 0, 1, 1).data];
+    });
+    expect(b! > 200 && r! < 90 && g! < 130).toBe(true);
   });
 
-  it("test connection waits for the extension's first authenticated call", async () => {
+  it("the browser step connects by itself: only an authenticated call from the extension counts", async () => {
     const l = await start();
-    await l.page.getByRole("button", { name: /Get started/ }).click();
-    await l.page.getByRole("button", { name: /^Continue/ }).click();
-    await l.page.getByRole("button", { name: "Skip dictation" }).click();
+    await l.page.getByRole("button", { name: "Continue" }).click();
+    await l.page.getByRole("button", { name: "Continue" }).click();
     await l.page.getByRole("heading", { name: "Connect your browser" }).waitFor();
-    await l.page.getByRole("button", { name: "Test connection" }).click();
-    await l.page.getByText("Waiting for the extension's first call").waitFor();
+    expect(await l.page.getByRole("button", { name: "Test connection" }).count()).toBe(0);
+    expect(await l.page.getByText("Connects by itself.").count()).toBe(1);
     // A call without the token does not count.
     await fetch(`http://127.0.0.1:${l.port}/v1/auth/check`);
-    await new Promise((r) => setTimeout(r, 300));
-    expect(await l.page.getByText("Waiting for the extension's first call").count()).toBe(1);
+    await new Promise((r) => setTimeout(r, 500));
+    expect(await l.page.getByText("Connected", { exact: true }).count()).toBe(0);
     const token = readFileSync(path.join(l.userData, "token"), "utf8").trim();
     await fetch(`http://127.0.0.1:${l.port}/v1/auth/check`, { headers: { Authorization: `Bearer ${token}`, Origin: "chrome-extension://abcdef" } });
     await l.page.getByText("Connected", { exact: true }).first().waitFor();
-    expect(await l.page.getByRole("button", { name: /^Continue/ }).isEnabled()).toBe(true);
+    expect(await l.page.getByRole("button", { name: "Finish" }).isEnabled()).toBe(true);
   });
 });
 
@@ -113,7 +116,7 @@ describe("command palette", () => {
     await l.page.getByRole("heading", { name: "Accessibility" }).waitFor();
     expect(await input.count()).toBe(0);
     // The title-bar search opens it too; voices are searchable; Escape closes.
-    await l.page.getByRole("button", { name: "Search readings, voices and commands" }).click();
+    await l.page.getByRole("button", { name: "Search readings, voices, commands and settings" }).click();
     await input.fill("bella");
     await l.page.getByRole("option", { name: /Bella/ }).waitFor();
     await l.page.keyboard.press("Escape");
@@ -178,26 +181,14 @@ describe("command palette states", () => {
   });
 });
 
-describe("settings sidebar search and Recent", () => {
-  it("the search field filters the Settings rows and shows an empty state", async () => {
+describe("settings sidebar", () => {
+  it("lists the five pages with no search field; settings are found from the palette", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
     await l.page.getByRole("link", { name: "Settings" }).click();
     const nav = l.page.getByRole("navigation", { name: "Settings" });
-    const find = nav.getByRole("searchbox", { name: "Search settings" });
-    await find.fill("shortcuts");
-    await nav.getByRole("group", { name: "Shortcuts" }).waitFor();
-    expect(await nav.getByRole("link").count()).toBe(0);
-    await find.fill("zzzz");
-    await nav.getByText("No settings match").waitFor();
-    await find.fill("");
-    expect(await nav.getByRole("link").count()).toBe(8);
-  });
-
-  it("Recent shows its empty hint when no reading was opened", async () => {
-    const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
-    await l.page.getByText("Readings you open appear here.").waitFor();
+    expect(await nav.getByRole("link").allTextContents()).toEqual(["General", "Shortcuts", "Privacy and storage", "Browser", "About"]);
+    expect(await nav.getByRole("searchbox").count()).toBe(0);
   });
 });
 
@@ -233,7 +224,7 @@ describe("settings", () => {
     await l.page.getByRole("link", { name: "Voices" }).click();
     await l.page.getByRole("heading", { name: "Voices", exact: true }).waitFor();
     await l.page.getByRole("link", { name: "Settings" }).click();
-    await l.page.getByRole("link", { name: "Accessibility" }).click();
+    await l.page.getByRole("link", { name: "Privacy and storage" }).click();
     await l.page.getByRole("link", { name: "Shortcuts" }).click();
     await l.page.getByRole("button", { name: "Close settings" }).click();
     await l.page.getByRole("heading", { name: "Voices", exact: true }).waitFor();
@@ -245,48 +236,42 @@ describe("settings", () => {
     await l.page.getByRole("heading", { name: "Voices", exact: true }).waitFor();
   });
 
-  it("every settings page opens; Browser integration pairs with one Copy button", async () => {
+  it("every settings page opens; Browser pairs by itself with no token to copy", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("link", { name: "Settings" }).click();
     for (const [link, heading] of [
       ["General", "General"],
-      ["Storage", "Storage"],
+      ["Shortcuts", "Shortcuts"],
+      ["Privacy and storage", "Privacy"],
       ["About", "About"],
-      ["Browser integration", "Browser integration"],
+      ["Browser", "Browser"],
     ] as const) {
-      await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: link }).click();
+      await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: link, exact: true }).click();
       await l.page.getByRole("heading", { name: heading, level: 1 }).waitFor();
     }
-    await l.page.getByRole("button", { name: "Copy", exact: true }).click();
-    await l.page.getByRole("button", { name: "Copied" }).waitFor();
-    for (const gone of ["Reveal", "Regenerate"]) expect(await l.page.getByRole("button", { name: gone }).count()).toBe(0);
+    for (const gone of ["Copy", "Reveal", "Regenerate"]) expect(await l.page.getByRole("button", { name: gone, exact: true }).count()).toBe(0);
     expect(await l.page.getByLabel("Server port").count()).toBe(0);
-    // Storage shows the models folder and a size bar.
-    await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Storage" }).click();
+    await l.page.getByRole("button", { name: "Copy folder path" }).click();
+    // Storage lives on Privacy and storage and shows a size bar.
+    await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Privacy and storage" }).click();
     await l.page.getByTestId("storage-bar").waitFor();
     // The General toggle is reachable by name.
     await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "General" }).click();
     expect(await l.page.getByRole("switch", { name: "Launch at login" }).count()).toBe(1);
   });
 
-  it("the title bar says the voice engine is unloaded and wakes on play", async () => {
+  it("the title bar shows no engine text: an unloaded voice engine wakes on play and only the tray tooltip says so", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Dictation", level: 1 }).waitFor();
     await unloadEngine(l);
-    expect(await l.page.locator("[data-engine=kokoro]").count()).toBe(0);
-    expect(await l.page.getByTestId("title-engine-status").textContent()).toBe("Unloaded · Wakes on play");
-    // Not ready: a grey 8 px dot and one line of text, no pill and no fill.
-    const look = await l.page.getByTestId("title-engine-status").evaluate((e) => {
-      const c = getComputedStyle(e);
-      const d = getComputedStyle(e, "::before");
-      return [c.backgroundColor, c.color, c.fontSize, c.fontWeight, c.columnGap, d.width, d.height, d.backgroundColor];
-    });
-    expect(look).toEqual(["rgba(0, 0, 0, 0)", "rgb(71, 84, 103)", "13px", "500", "6px", "8px", "8px", "rgb(201, 204, 210)"]);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(await l.page.getByTestId("title-engine-status").count()).toBe(0);
+    expect(await l.page.locator("[data-engine]").count()).toBe(0);
   });
 });
 
 describe("tray and lifecycle", () => {
-  it("native tray menu is short, the icon follows engine state, Quit asks what stops", async () => {
+  it("native tray menu is short, the icon follows engine state, Quit asks nothing while idle", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
     await unloadEngine(l);
@@ -296,43 +281,39 @@ describe("tray and lifecycle", () => {
     const items = await hook<{ label: string; enabled: boolean; type: string }[]>("trayItems");
     // Dictation rows come and go with the OS and the dictation setting; the rest of the menu is fixed.
     const labels = items.filter((i) => i.type !== "separator").map((i) => i.label);
-    expect(labels.filter((n) => !/^(Dictation|Hold |Paste last|Pause all shortcuts|Speech model)/.test(n))).toEqual([
+    expect(labels.filter((n) => !/^(Dictation|Hold |Paste last|Copy recent|Pause all shortcuts|Speech model)/.test(n))).toEqual([
       "Open Speak Kit",
-      "Load the voice engine now",
       "Settings",
       "Check for updates",
       "Quit Speak Kit",
     ]);
     expect(await hook<string>("trayState")).toMatch(/^asleep\|Speak Kit - Unloaded \(wakes on play\)$/);
 
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
-    await hook("clickTray", "Quit Speak Kit");
-    await l.page.getByRole("dialog", { name: "Quit Speak Kit?" }).waitFor();
-    expect(await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isVisible())).toBe(true);
-    expect(await l.page.getByTestId("quit-list").textContent()).toContain(`127.0.0.1:${l.port}`);
-    await l.page.getByRole("button", { name: "Keep running in tray" }).click();
-    await l.page.getByRole("dialog").waitFor({ state: "detached" });
-    // Settings from the tray navigates.
+    // Settings from the tray navigates, also while the window is hidden.
+    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.hide());
     await hook("clickTray", "Settings");
     await l.page.getByRole("heading", { name: "General", level: 1 }).waitFor();
-    await hook("clickTray", "Quit Speak Kit");
+    expect(await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.isVisible())).toBe(true);
+    // Nothing is recording or exporting: Quit asks nothing and ends the app and its server.
     const proc = l.app.process();
-    await l.page.getByRole("button", { name: "Quit", exact: true }).click();
+    await hook("clickTray", "Quit Speak Kit");
     await new Promise<void>((r) => (proc.exitCode !== null ? r() : proc.once("exit", () => r())));
+    expect(await l.page.getByRole("dialog").count().catch(() => 0)).toBe(0);
     await expect(fetch(`http://127.0.0.1:${l.port}/v1/health`)).rejects.toThrow();
   });
 
   it("speakkit://pair from a second launch focuses the hidden first instance on the Browser page", async () => {
     const first = await start({ config: DONE });
     await first.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
-    await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+    await shown(first); // a close before the window was shown is ignored
+    await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.close());
     const visible = () => first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isVisible()));
     expect(await visible()).toBe(false);
     const second = await launch({ userData: first.userData, port: first.port, args: ["speakkit://pair"] }).catch(() => null);
     await expect.poll(visible, { timeout: 10_000 }).toBe(true);
-    await first.page.getByRole("heading", { name: "Browser integration", level: 1 }).waitFor();
+    await first.page.getByRole("heading", { name: "Browser", exact: true, level: 1 }).waitFor();
     // An unknown link only focuses.
-    await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
+    await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.hide());
     await launch({ userData: first.userData, port: first.port, args: ["speakkit://evil"] }).catch(() => null);
     await expect.poll(visible, { timeout: 10_000 }).toBe(true);
     await second?.cleanup();
@@ -341,6 +322,10 @@ describe("tray and lifecycle", () => {
   it("a hidden window stops polling health; showing it resumes", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await shown(l);
+    // The engine's own load events fetch health once; wait for them to end.
+    await expect.poll(async () => (await health(l.port)).engine.state).toBe("ready");
+    await new Promise((r) => setTimeout(r, 1500));
     // Count /v1/health requests seen by the server through node's request channel.
     await l.app.evaluate(() => {
       const dc = process.getBuiltinModule("node:diagnostics_channel");
@@ -351,12 +336,12 @@ describe("tray and lifecycle", () => {
       });
     });
     const count = () => l.app.evaluate(() => (globalThis as any).__hits as number);
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
+    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.hide());
     await new Promise((r) => setTimeout(r, 300));
     const a = await count();
     await new Promise((r) => setTimeout(r, 6500));
     expect(await count()).toBe(a);
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.show());
+    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.show());
     await expect.poll(count, { timeout: 5000 }).toBeGreaterThan(a);
     expect(await l.page.evaluate(() => document.hidden)).toBe(false);
   }, 30_000);

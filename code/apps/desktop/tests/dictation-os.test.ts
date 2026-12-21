@@ -98,7 +98,9 @@ if (process.platform !== "win32")
   it("needs Windows: key hook, key injection and foreground control are not implemented elsewhere", () => {
     expect(process.platform).not.toBe("win32");
   });
-else dictationOsSpec();
+// It injects real key presses, takes the foreground and writes the real clipboard: it runs only when someone asks for it on a machine nobody is using.
+else if (process.env.SPEAKKIT_REAL_INPUT === "1") dictationOsSpec();
+else describe.skip("dictation OS layer on Windows (real key injection: set SPEAKKIT_REAL_INPUT=1 to run)", dictationOsSpec);
 
 function dictationOsSpec() {
   describe("dictation OS layer on Windows", () => {
@@ -341,9 +343,10 @@ function dictationOsSpec() {
       });
 
       it("types instead of pasting when files are copied, and leaves the files on the clipboard", async () => {
-        await focusTarget();
+        // Set-Clipboard runs in a child PowerShell that can take the foreground: copy the files first, then raise the target.
         await call.setClipboardFiles(process.execPath);
         expect(await call.clipboardHasFiles()).toBe(true);
+        await focusTarget();
         expect(await call.insert("typed over files")).toEqual({ status: "typed" });
         await until(async () => (await typed()) === "typed over files");
         await call.settled();

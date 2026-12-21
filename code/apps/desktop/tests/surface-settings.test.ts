@@ -17,6 +17,7 @@ afterEach(async () => {
 const DONE = { setupDone: true, setupSkipped: false };
 const configFile = (l: Launched) => path.join(l.userData, "config.json");
 const configOf = (l: Launched) => JSON.parse(readFileSync(configFile(l), "utf8"));
+const PAGE_HEADING: Record<string, string> = { "Privacy and storage": "Privacy" };
 const openSettings = async (l: Launched, page = "General") => {
   const nav = l.page.getByRole("navigation", { name: "Settings" });
   if (!(await nav.isVisible())) {
@@ -24,7 +25,7 @@ const openSettings = async (l: Launched, page = "General") => {
     await l.page.getByRole("link", { name: "Settings" }).click();
   }
   await nav.getByRole("link", { name: page, exact: true }).click();
-  await l.page.getByRole("heading", { name: page, exact: true, level: 1 }).waitFor();
+  await l.page.getByRole("heading", { name: PAGE_HEADING[page] ?? page, exact: true, level: 1 }).waitFor();
 };
 
 describe("settings edited outside the app", () => {
@@ -52,17 +53,17 @@ describe("settings edited outside the app", () => {
 });
 
 describe("What is new", () => {
-  it("shows the notes kept for the running version, and says so when there are none", async () => {
-    const l = await start({ config: DONE });
-    await openSettings(l, "What is new");
-    await l.page.getByText("No notes kept for this version").waitFor();
-    await l.page.getByRole("button", { name: "Open the release notes", exact: true }).waitFor();
+  it("What is new is a dialog on About: it lists the notes kept for the running version and is absent when none were kept", async () => {
+    const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
+    await openSettings(l, "About");
+    expect(await l.page.getByRole("button", { name: "What's new" }).count()).toBe(0);
+    expect(await l.page.getByRole("button", { name: "Release notes" }).count()).toBe(1);
     const version = await l.app.evaluate(({ app }) => app.getVersion());
 
-    const withNotes = await start({ config: { ...DONE, whatsNew: { version, notes: ["fix(tray): keep the menu open", "feat: a new page"] } } });
-    await openSettings(withNotes, "What is new");
+    const withNotes = await start({ config: { ...DONE, whatsNew: { version, notes: ["fix(tray): keep the menu open", "feat: a new page"] } }, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
+    await openSettings(withNotes, "About");
+    await withNotes.page.getByRole("button", { name: "What's new" }).click();
     await expect.poll(() => withNotes.page.getByTestId("whatsnew-notes").innerText()).toContain("fix(tray): keep the menu open");
-    expect(await withNotes.page.getByRole("heading", { name: "What is new", level: 1 }).count()).toBe(1);
   }, 60_000);
 
   it("an update that downloads brings its notes into the card and keeps them for the next start", async () => {

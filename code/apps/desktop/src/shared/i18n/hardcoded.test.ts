@@ -34,10 +34,8 @@ const PAGES = [
   "features/settings/GeneralPage.tsx",
   "features/settings/PrivacyPage.tsx",
   "features/settings/SettingsFrame.tsx",
-  "features/settings/SettingsSearch.tsx",
   "features/settings/ShortcutsPage.tsx",
   "features/settings/StoragePage.tsx",
-  "features/settings/WhatsNewPage.tsx",
 ];
 
 /** Names of keys and commands, which are the same in every language. */

@@ -44,3 +44,15 @@ describe("clientOf", () => {
     expect(clientOf({})).toBeNull();
   });
 });
+
+describe("a nameless extension next to a named one", () => {
+  const two = { ...base, browsers: [{ id: "chrome", name: "Google Chrome" }, { id: "edge", name: "Microsoft Edge" }] };
+  it("adds no second row when a named browser already reports in", () => {
+    const clients = { "Google Chrome": { version: "0.8.0", lastSeenMs: 1 }, Chromium: { version: "0.7.0", lastSeenMs: 1 } };
+    expect(browserStatuses({ ...two, clients }).map((s) => [s.id, s.state])).toEqual([["chrome", "up-to-date"], ["edge", "not-installed"]]);
+  });
+  it("belongs to the only detected browser", () => {
+    const one = { ...base, browsers: [{ id: "chrome", name: "Google Chrome" }] };
+    expect(browserStatuses({ ...one, clients: { Chromium: { version: "0.8.0", lastSeenMs: 1 } } })).toEqual([{ id: "chrome", state: "up-to-date" }]);
+  });
+});

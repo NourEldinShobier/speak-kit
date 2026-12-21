@@ -1,15 +1,11 @@
 import {
-  buildPrompt,
   FILLER_LANGUAGES,
   FORMATTING_LANGUAGES,
-  isSwapOnly,
   MAX_TERMS,
   MAX_WORD,
   SYMBOL_LANGUAGES,
-  supportsPrompt,
   validateWord,
   type ImportResult,
-  type PromptPlan,
   type Term,
 } from "@speakkit/dictation";
 import type { StringKey } from "../../../shared/i18n";
@@ -18,7 +14,6 @@ import type { Cleanup } from "../../../shared/dictation/settings";
 const LANGUAGE_NAMES: Record<string, string> = { en: "English", de: "German", es: "Spanish", ar: "Arabic" };
 const names = (codes: readonly string[]) => codes.map((c) => LANGUAGE_NAMES[c] ?? c).join(", ");
 
-export const wordCount = (n: number) => `${n} of ${MAX_TERMS} words`;
 export const pronunciationCount = (n: number, max = 200) => `${n} of ${max} entries`;
 
 export interface Draft {
@@ -69,42 +64,6 @@ export const savedTerms = (terms: readonly Term[]): Term[] => terms.filter((t) =
 
 /** Fixes that were learned and wait for "Use" or "Dismiss". */
 export const suggestedTerms = (terms: readonly Term[]): Term[] => terms.filter((t) => t.suggested);
-
-export const seenText = (t: Pick<Term, "learned">): string => ((t.learned?.count ?? 1) === 1 ? "Seen once" : `Seen ${t.learned?.count} times`);
-
-export const filterTerms = (terms: readonly Term[], query: string): Term[] => {
-  const q = query.trim().toLowerCase();
-  return q ? terms.filter((t) => t.word.toLowerCase().includes(q) || t.soundsLike.some((s) => s.toLowerCase().includes(q))) : [...terms];
-};
-
-/** The short notes shown under a word: where it applies and the options that are set. */
-export const termNotes = (t: Term): string[] =>
-  [t.app && `Only in ${t.app}.exe`, t.matchCase && "Matches capitals", t.remove && "Removes the phrase", !t.remove && isSwapOnly(t) && "Not sent to the speech model"].filter((x): x is string => !!x);
-
-export interface PromptSummary {
-  state: "off" | "empty" | "unsupported" | "on";
-  plan: PromptPlan;
-  line: string;
-  note?: string;
-}
-
-/** The speech-model prompt card: what is sent, how much of the budget it uses and what happens to the rest. */
-export function promptSummary(terms: readonly Term[], o: { model: string; on: boolean; modelName: string }): PromptSummary {
-  const { model, on, modelName } = o;
-  const plan = buildPrompt(terms);
-  const total = plan.included + plan.dropped;
-  if (!supportsPrompt(model))
-    return {
-      state: "unsupported",
-      plan,
-      line: "Not used with this speech model.",
-      note: `${modelName} cannot read a word list. Words you gave a "Heard as" spelling still work, and nothing is blocked.`,
-    };
-  if (!total) return { state: "empty", plan, line: "Nothing to send yet." };
-  const line = `${plan.included} of ${total} ${total === 1 ? "word" : "words"} read by the model, ${plan.used} of ${plan.budget} characters.`;
-  const note = plan.dropped ? `The other ${plan.dropped} still work: they are fixed after the model has heard you.` : undefined;
-  return { state: on ? "on" : "off", plan, line, ...(note && { note }) };
-}
 
 export interface CleanupRow {
   key: keyof Cleanup;

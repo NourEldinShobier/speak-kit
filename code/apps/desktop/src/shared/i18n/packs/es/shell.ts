@@ -216,7 +216,7 @@ export const ES_SHELL: Record<keyof typeof SHELL, string> = {
   "ext.missing": "Falta la carpeta de la extensión o está incompleta. Recompila la extensión y reinicia la app.",
   "ext.copied": "Ruta copiada",
   "ext.browsers": "Navegadores",
-  "ext.row.other": "Chrome o un navegador similar",
+  "ext.row.other": "Otro navegador",
   "ext.state.up-to-date": "Actualizado",
   "ext.state.updating": "Actualizando",
   "ext.state.needs-click": "Requiere un clic",

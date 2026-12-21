@@ -6,5 +6,4 @@ export { VocabularyPage } from "./VocabularyPage";
 export { Pronunciations } from "./Pronunciations";
 import "./vocabulary.css";
 export { Cleanup } from "./Cleanup";
-export { WordDialog } from "./WordDialog";
 export { cleanupRows } from "./model";

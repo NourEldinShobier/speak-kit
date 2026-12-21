@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { appIcon } from "./icon";
 import { devDir, shownName } from "./renderer-page";
+import { testEnv } from "./test-env";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -43,6 +44,14 @@ export function createSecureWindow(options: BrowserWindowConstructorOptions, onL
       e.preventDefault();
       w.setTitle(shownName(t));
     });
+  }
+  if (testEnv().hideWindows) {
+    // Test runs: the window still exists, is shown and counts as visible, but is invisible, never active and has no taskbar button.
+    w.setOpacity(0);
+    w.setSkipTaskbar(true);
+    w.show = () => w.showInactive();
+    w.focus = () => {};
+    w.webContents.setBackgroundThrottling(false);
   }
   const { session } = w.webContents;
   guardSession(session);

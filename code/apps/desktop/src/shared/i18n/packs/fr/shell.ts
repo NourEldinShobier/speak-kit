@@ -216,7 +216,7 @@ export const FR_SHELL: Record<keyof typeof SHELL, string> = {
   "ext.missing": "Le dossier de l’extension est absent ou incomplet. Reconstruisez l’extension et relancez l’app.",
   "ext.copied": "Chemin copié",
   "ext.browsers": "Navigateurs",
-  "ext.row.other": "Chrome ou un navigateur similaire",
+  "ext.row.other": "Un autre navigateur",
   "ext.state.up-to-date": "À jour",
   "ext.state.updating": "Mise à jour",
   "ext.state.needs-click": "Un clic nécessaire",

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
-import { launch, type Launched } from "./harness";
+import { launch, onMain, type Launched } from "./harness";
 
 const running: Launched[] = [];
 const start = async (o: Parameters<typeof launch>[0] = {}) => {
@@ -23,7 +23,8 @@ const CPU_ONLY = { SPEAKKIT_HARDWARE: JSON.stringify({ platform: "win32", arch: 
 const configOf = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "config.json"), "utf8"));
 const open = async (l: Launched) => {
   await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dictation" }).click();
-  await l.page.getByRole("radio", { name: "Models" }).click();
+  // Speech models live under "More options" on the Dictation page; it stays closed until asked.
+  await l.page.getByRole("button", { name: /^More options/ }).click();
   await l.page.getByRole("heading", { name: "Speech models" }).waitFor();
 };
 const shot = (l: Launched, name: string) => (process.env.SPEAKKIT_SHOTS ? l.page.screenshot({ path: path.join(process.env.SPEAKKIT_SHOTS, `${name}.png`) }) : Promise.resolve(undefined));
@@ -109,8 +110,10 @@ describe("Dictation, Models tab", () => {
     const l = await start({ config: DONE });
     await open(l);
     expect(await l.page.getByRole("radiogroup", { name: "Show models" }).count()).toBe(0);
-    expect(await l.page.getByRole("combobox", { name: "Language" }).count()).toBe(0);
-    expect(await l.page.getByRole("combobox", { name: "Sort" }).count()).toBe(0);
+    // the Dictation page has its own Language choice: only the models section must have none
+    const models = l.page.getByRole("region", { name: "Speech models" });
+    expect(await models.getByRole("combobox", { name: "Language" }).count()).toBe(0);
+    expect(await models.getByRole("combobox", { name: "Sort" }).count()).toBe(0);
     expect(await l.page.locator("[data-testid^=model-card-]").count()).toBe(17);
   });
 
@@ -138,19 +141,33 @@ describe("Dictation, Models tab", () => {
     expect(await dialog.getByText(/This frees 356 MB of disk space/).count()).toBe(1);
     await dialog.getByRole("button", { name: "Cancel" }).click();
     expect(await l.page.getByRole("dialog").count()).toBe(0);
+    // confirming removes it: the card offers the download again, and the model that was in use stays in use
+    await l.page.getByRole("button", { name: "Delete Parakeet v3" }).first().click();
+    await l.page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+    await l.page.getByRole("article", { name: "Parakeet v3" }).getByRole("button", { name: /^Download / }).waitFor();
+    expect(await l.page.locator("[data-testid^=model-card-]").first().getByText("In use").count()).toBe(1);
+  });
+
+  it("Use this model switches the model in use", async () => {
+    const l = await start({ config: DONE });
+    await open(l);
+    const parakeet = l.page.getByRole("article", { name: "Parakeet v3" });
+    await parakeet.getByRole("button", { name: "Use this model" }).click();
+    await parakeet.getByText("In use").waitFor();
+    await expect.poll(() => l.page.locator("[data-testid^=model-card-]", { hasText: "In use" }).count()).toBe(1); // the old one gives the badge up
   });
 
   it("Advanced shows the detected hardware and the device choice", async () => {
     const l = await start({ config: DONE });
     await open(l);
-    await l.page.getByRole("button", { name: /Advanced/ }).click();
+    await l.page.getByRole("button", { name: /^Advanced Graphics card or CPU/ }).click();
     expect(await l.page.getByRole("combobox", { name: "Run speech on" }).count()).toBe(1);
     await shot(l, "engines-advanced");
   });
 
   it("holds at the 960 px narrow window: the cards stack and nothing scrolls sideways", async () => {
     const l = await start({ config: DONE });
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(960, 800));
+    await onMain(l, (w) => w.setContentSize(960, 800));
     await open(l);
     const overflow = await l.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
@@ -158,73 +175,56 @@ describe("Dictation, Models tab", () => {
   });
 });
 
-describe("Setup: dictation step", () => {
-  it("opens again on the dictation step with a live checklist, then asks for a language and picks the model that fits", async () => {
+describe("Setup: speech model step", () => {
+  it("opens again on a checklist of what is in place, and Try it goes to the model step with the practice field", async () => {
     const l = await start({ config: { setupDone: false, setupStep: 2 } });
     await l.page.getByRole("heading", { name: "Welcome back" }).waitFor();
-    const list = l.page.getByRole("region", { name: "Setup checklist" });
-    expect(await list.getByText("Microphone", { exact: true }).count()).toBe(1);
-    expect(await list.getByText("Hotkey", { exact: true }).count()).toBe(1);
-    expect(await list.getByText("Speech model", { exact: true }).count()).toBe(1);
+    for (const row of ["Microphone", "Speech model", "Try your shortcut", "Browser"]) expect(await l.page.locator(".sk-row__text strong", { hasText: new RegExp(`^${row}$`) }).count()).toBe(1); // the step chips repeat two of the names
     await shot(l, "setup-welcome-back");
-    await l.page.getByRole("button", { name: "Continue" }).click();
-    await l.page.getByRole("heading", { name: "Try dictation here" }).waitFor(); // the model is installed: on to the practice
+    await l.page.getByRole("button", { name: "Try it" }).click();
+    await l.page.getByRole("heading", { name: "Get the speech model" }).waitFor();
     await shot(l, "setup-practice");
-    expect(await l.page.getByRole("textbox", { name: "Practice field" }).count()).toBe(1);
-    expect(await l.page.getByRole("button", { name: "Continue" }).isDisabled()).toBe(true); // until something was dictated
-    await l.page.getByRole("heading", { name: "Try dictation here" }).waitFor();
-    // Practice does not say it is the person's turn before the hotkey listener is live: either the wait line shows or the pill hint does, never both.
-    const waiting = await l.page.getByText("Getting the hotkey ready").count();
-    const hint = await l.page.getByText("This pill appears near the bottom of your screen").count();
-    expect(waiting + hint).toBe(1);
-    await expect.poll(() => configOf(l).setupStep).toBe(2);
+    expect(await l.page.getByRole("textbox", { name: "Try it" }).count()).toBe(1);
+    expect(await l.page.getByRole("button", { name: "Continue" }).isEnabled()).toBe(true); // nothing has to be dictated to go on
+    await expect.poll(() => configOf(l).setupStep).toBe(1);
   });
 
-  it("asks for a language first, pre-selects the system language and downloads nothing when it is chosen", async () => {
-    const l = await start({ config: { setupDone: false, setupStep: 1 }, env: WITH_CARD });
-    await l.page
-      .getByRole("button", { name: /Continue/ })
-      .first()
-      .click();
-    await l.page.getByRole("heading", { name: "Choose your language" }).waitFor();
-    expect(await l.page.getByRole("radio", { name: "English" }).isChecked()).toBe(true);
-    expect(await l.page.getByText("Uses Whisper Large v3 (5-bit), 1.1 GB. Very fast. 1 wrong word in 11 (English test).").count()).toBe(1);
-    expect(await l.page.getByText(/Uses Whisper Large v3 Turbo, 574 MB/).count()).toBeGreaterThan(0);
-    await shot(l, "setup-language");
-    await l.page.locator("label", { hasText: "German" }).first().click();
-    expect(await l.page.getByRole("radio", { name: "German" }).isChecked()).toBe(true);
+  it("Continue on the checklist goes to the step that was open before", async () => {
+    const l = await start({ config: { setupDone: false, setupStep: 2 } });
+    await l.page.getByRole("heading", { name: "Welcome back" }).waitFor();
     await l.page.getByRole("button", { name: "Continue" }).click();
-    await l.page.getByRole("heading", { name: "Try dictation here" }).waitFor();
-    await expect.poll(() => configOf(l).dictation.language).toBe("de");
+    await l.page.getByRole("heading", { name: "Connect your browser" }).waitFor();
+    expect(configOf(l).setupStep).toBe(2);
   });
 
-  it("Skip dictation goes on to the browser step and remembers that no model was chosen", async () => {
+  it("Welcome asks for the language, with the keyboard language first, and saves the choice before the model step", async () => {
+    const l = await start({ config: { setupDone: false, setupStep: 0 }, env: WITH_CARD });
+    await l.page.getByRole("heading", { name: "Welcome to Speak Kit" }).waitFor();
+    await l.page.getByRole("combobox", { name: "Language" }).click();
+    await l.page.getByRole("option", { name: "German" }).click();
+    await expect.poll(() => configOf(l).dictation.language).toBe("de");
+    await shot(l, "setup-language");
+    await l.page.getByRole("button", { name: "Continue" }).click();
+    await l.page.getByRole("heading", { name: "Get the speech model" }).waitFor();
+  });
+
+  it("goes from the model step on to the browser step", async () => {
     const l = await start({ config: { setupDone: false, setupStep: 0 } });
-    await l.page
-      .getByRole("button", { name: /Get started|Continue/ })
-      .first()
-      .click();
-    await l.page
-      .getByRole("button", { name: /Continue/ })
-      .first()
-      .click();
-    await l.page.getByRole("heading", { name: "Choose your language" }).waitFor();
-    await l.page.getByRole("button", { name: "Skip dictation" }).click();
-    await l.page.getByRole("heading", { name: /Connect/ }).waitFor();
-    expect(configOf(l).engines.skippedModel).toBe(true);
+    await l.page.getByRole("button", { name: "Continue" }).click();
+    await l.page.getByRole("heading", { name: "Get the speech model" }).waitFor();
+    await l.page.getByRole("button", { name: "Continue" }).click();
+    await l.page.getByRole("heading", { name: "Connect your browser" }).waitFor();
+    await expect.poll(() => configOf(l).setupStep).toBe(2);
   });
 });
 
-describe("About: Run setup again", () => {
-  it("shows the setup window again from the model step and keeps downloaded models and settings", async () => {
+describe("General: Run setup", () => {
+  it("shows the setup window again from Welcome and keeps downloaded models and settings", async () => {
     const l = await start({ config: { ...DONE, dictation: { language: "de" } } });
     await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
-    await l.page.getByRole("link", { name: "About" }).click();
-    await l.page.getByRole("button", { name: "Run setup again" }).click();
-    await l.page
-      .getByRole("heading", { name: /Download|Kokoro/ })
-      .first()
-      .waitFor();
+    await l.page.getByRole("link", { name: "General" }).click();
+    await l.page.getByRole("button", { name: "Run setup", exact: true }).click();
+    await l.page.getByRole("heading", { name: "Welcome to Speak Kit" }).waitFor();
     await expect.poll(() => configOf(l).setupDone).toBe(false);
     await expect.poll(() => configOf(l).dictation.language).toBe("de");
   });

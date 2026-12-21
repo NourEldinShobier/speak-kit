@@ -144,26 +144,11 @@ describe("settings pages of the surface package", () => {
 });
 
 describe("What is new", () => {
-  const withNotes = (version: string, appVersion: string) =>
-    renderToStaticMarkup(
-      <Settings s={appState({ version: appVersion, config: parseConfig({ setupDone: true, whatsNew: { version, notes: ["fix(tray): keep the menu open", "feat: new page"] } }) })} sub="whatsnew" />,
-    );
-
-  it("lists the kept notes of the running version", () => {
-    const html = withNotes("0.4.0", "0.4.0");
-    expect(html).toContain("fix(tray): keep the menu open");
-    expect(html).toContain("feat: new page");
-    expect(html).toContain("Speak Kit 0.4.0");
-  });
-
-  it("does not show the notes of another version, and offers the release page instead", () => {
-    const html = withNotes("0.3.0", "0.4.0");
-    expect(html).not.toContain("keep the menu open");
-    expect(html).toContain("No notes kept for this version");
-    expect(html).toContain("Open the release notes");
-  });
-
-  it("shows the empty state with nothing kept", () => {
-    expect(page("whatsnew")).toContain("No notes kept for this version");
+  it("is a dialog opened from the About hero, not a second page below it", () => {
+    for (const sub of ["about", "whatsnew"] as const) {
+      const html = page(sub);
+      expect(html.match(/Release notes/g)).toHaveLength(1);
+      expect(html).not.toContain("No notes kept for this version");
+    }
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { importVocabulary, type Term } from "@speakkit/dictation";
-import { checkDraft, cleanupRows, filterTerms, importView, promptSummary, savedTerms, seenText, suggestedTerms, termNotes, wordCount } from "./model";
+import { checkDraft, cleanupRows, importView, savedTerms, suggestedTerms } from "./model";
 
 const say = (k: string, p?: Record<string, string | number>) => (p ? `${k}:${Object.values(p).join(",")}` : k);
 const t = (id: string, word: string, soundsLike: string[] = []): Term => ({ id, word, soundsLike });
@@ -52,56 +52,10 @@ describe("add word dialog", () => {
 
 describe("list", () => {
   const terms = [t("a", "Kubernetes", ["cooper netties"]), t("b", "Grafana", ["gruh fan ah"])];
-  it("filters by word or sounds-like, ignoring case", () => {
-    expect(filterTerms(terms, "GRAF").map((x) => x.id)).toEqual(["b"]);
-    expect(filterTerms(terms, "netties").map((x) => x.id)).toEqual(["a"]);
-    expect(filterTerms(terms, "  ").length).toBe(2);
-    expect(filterTerms(terms, "zzz")).toEqual([]);
-  });
-  it("shows the count against 500", () => expect(wordCount(42)).toBe("42 of 500 words"));
-
-  it("keeps suggestions out of the words and says how often one was seen", () => {
+  it("keeps suggestions out of the words", () => {
     const suggestion = { ...t("s", "Claude Code", ["cloud code"]), suggested: true, learned: { heard: "cloud code", count: 1, createdAt: 1 } };
     expect(savedTerms([...terms, suggestion]).map((x) => x.id)).toEqual(["a", "b"]);
     expect(suggestedTerms([...terms, suggestion]).map((x) => x.id)).toEqual(["s"]);
-    expect(seenText(suggestion)).toBe("Seen once");
-    expect(seenText({ learned: { heard: "x", count: 3, createdAt: 1 } })).toBe("Seen 3 times");
-  });
-
-  it("notes where a word applies and the options that are set", () => {
-    expect(termNotes(t("a", "Kubernetes"))).toEqual([]);
-    expect(termNotes({ ...t("a", "Kubernetes"), app: "code", matchCase: true })).toEqual(["Only in code.exe", "Matches capitals"]);
-    expect(termNotes({ ...t("a", "me@example.com", ["me at example dot com"]) })).toEqual(["Not sent to the speech model"]);
-    expect(termNotes({ ...t("a", "um", ["er"]), remove: true })).toEqual(["Removes the phrase"]);
-  });
-});
-
-describe("speech model prompt card", () => {
-  const terms = Array.from({ length: 60 }, (_, i) => t(`i${i}`, `Longword${i}`));
-
-  it("says how many words and characters the model reads and that the rest still work", () => {
-    const s = promptSummary(terms, { model: "large-v3-turbo-q5_0", on: true, modelName: "Whisper" });
-    expect(s.state).toBe("on");
-    expect(s.line).toMatch(/^\d+ of 60 words read by the model, \d+ of 500 characters\.$/);
-    expect(s.plan.included).toBeLessThan(60);
-    expect(s.note).toBe(`The other ${s.plan.dropped} still work: they are fixed after the model has heard you.`);
-  });
-
-  it("is off when the switch is off, empty with no words, and has no note when everything fits", () => {
-    expect(promptSummary(terms, { model: "large-v3-turbo-q5_0", on: false, modelName: "W" }).state).toBe("off");
-    expect(promptSummary([], { model: "large-v3-turbo-q5_0", on: true, modelName: "W" }).state).toBe("empty");
-    expect(promptSummary([t("a", "One")], { model: "large-v3-turbo-q5_0", on: true, modelName: "W" })).toMatchObject({ line: "1 of 1 word read by the model, 3 of 500 characters." });
-    expect(promptSummary([t("a", "One")], { model: "large-v3-turbo-q5_0", on: true, modelName: "W" }).note).toBeUndefined();
-  });
-
-  it("is not used by a model that cannot read it, and says nothing is blocked", () => {
-    const s = promptSummary(terms, { model: "parakeet-tdt-0.6b-v3-q4_0", on: true, modelName: "Parakeet v3" });
-    expect(s).toMatchObject({ state: "unsupported", note: 'Parakeet v3 cannot read a word list. Words you gave a "Heard as" spelling still work, and nothing is blocked.' });
-  });
-
-  it("counts only the words the model is told, not entries that are only swapped", () => {
-    const list = [t("a", "Grafana"), t("b", "me@example.com", ["me at example dot com"]), { ...t("c", "um"), remove: true }];
-    expect(promptSummary(list, { model: "large-v3-turbo-q5_0", on: true, modelName: "W" }).line).toBe("1 of 1 word read by the model, 7 of 500 characters.");
   });
 });
 

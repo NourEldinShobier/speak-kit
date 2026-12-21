@@ -68,8 +68,8 @@ export function UpdateHero({ s }: { s: AppState }) {
     case "available":
     case "manual":
       tone = "blue";
+      // The banner below carries the sentence ("Speak Kit x is available"): the hero says it once, with the pill.
       pill = t("update.pillAvailable");
-      line = t("update.available", { version: u.version });
       break;
     case "downloading":
       tone = "blue";
@@ -80,7 +80,6 @@ export function UpdateHero({ s }: { s: AppState }) {
     case "ready":
       tone = "green";
       pill = t("update.pillReady");
-      line = t("update.ready", { version: u.version });
       break;
     case "restarting":
       tone = "blue";
@@ -114,7 +113,7 @@ export function UpdateHero({ s }: { s: AppState }) {
           <b>Speak Kit {s.version}</b>
           {tone && pill && <StatusPill tone={tone}>{pill}</StatusPill>}
         </div>
-        <span role={u.kind === "downloading" ? undefined : "status"}>{line}</span>
+        {line && <span role={u.kind === "downloading" ? undefined : "status"}>{line}</span>}
         {installed && <WhatsNew s={s} />}
       </div>
       {progress !== undefined && (

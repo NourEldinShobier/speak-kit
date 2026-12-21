@@ -87,25 +87,6 @@ function Versions({ s }: { s: AppState }) {
   );
 }
 
-/** Run setup again: downloaded models and settings stay, the first-run steps are shown again from the model step. */
-function SetupSection() {
-  const { t } = useT();
-  return (
-    <SettingsSection title={t("s.about.setup")} description={t("s.about.setupLead")}>
-      <SettingRow
-        className="lm-row--control"
-        label={t("s.about.runSetup")}
-        description={t("s.about.runSetupHint")}
-        control={
-          <Button aria-label={t("s.about.runSetup")} onClick={() => void change({ setupDone: false, setupSkipped: false, setupStep: 1 })}>
-            {t("s.about.runSetup")}
-          </Button>
-        }
-      />
-    </SettingsSection>
-  );
-}
-
 function Support() {
   const { t } = useT();
   return (
@@ -132,10 +113,12 @@ function UpdatesSection({ s }: { s: AppState }) {
   const { t } = useT();
   return (
     <SettingsSection title={t("s.about.updates")} description={t(s.platform === "darwin" ? "s.about.updatesMac" : "s.about.updatesWin")}>
-      <div {...rowAttr("about/updates")} className="sk-pad" data-testid="update-section">
-        {/* the hero shows checking, progress and restarting; the ready banner sits above it */}
-        {s.update.kind !== "checking" && s.update.kind !== "ready" && s.update.kind !== "downloading" && s.update.kind !== "restarting" && s.update.kind !== "unsupported" && <UpdateCard s={s} />}
-      </div>
+      {/* the hero shows checking, progress and restarting; the ready banner sits above it. No card, no padded empty box. */}
+      {(s.update.kind === "idle" || s.update.kind === "available" || s.update.kind === "manual" || s.update.kind === "error") && (
+        <div {...rowAttr("about/updates")} className="sk-pad" data-testid="update-section">
+          <UpdateCard s={s} />
+        </div>
+      )}
       <Channel s={s} />
     </SettingsSection>
   );
@@ -230,7 +213,6 @@ export function AboutPage({ s }: { s: AppState }) {
       {s.update.kind === "ready" && <UpdateCard s={s} />}
       <UpdateHero s={s} />
       <Versions s={s} />
-      <SetupSection />
       <UpdatesSection s={s} />
       <SettingsSection title={t("s.about.network")} description={t("s.about.networkLead")}>
         <div {...rowAttr("about/network")} className="sk-pad">

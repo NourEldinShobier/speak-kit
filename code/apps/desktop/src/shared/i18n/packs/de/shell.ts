@@ -216,7 +216,7 @@ export const DE_SHELL: Record<keyof typeof SHELL, string> = {
   "ext.missing": "Der Erweiterungsordner fehlt oder ist unvollständig. Erweiterung neu bauen und die App neu starten.",
   "ext.copied": "Pfad kopiert",
   "ext.browsers": "Browser",
-  "ext.row.other": "Chrome oder ein ähnlicher Browser",
+  "ext.row.other": "Ein anderer Browser",
   "ext.state.up-to-date": "Aktuell",
   "ext.state.updating": "Wird aktualisiert",
   "ext.state.needs-click": "Ein Klick nötig",

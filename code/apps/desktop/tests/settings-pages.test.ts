@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { launch, type Launched } from "./harness";
+import { launch, onMain, type Launched } from "./harness";
 
 const running: Launched[] = [];
 const start = async (o: Parameters<typeof launch>[0] = {}) => {
@@ -15,6 +15,7 @@ afterEach(async () => {
 
 const DONE = { setupDone: true, setupSkipped: false };
 const configOf = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "config.json"), "utf8"));
+const PAGE_HEADING: Record<string, string> = { "Privacy and storage": "Privacy" };
 const openSettings = async (l: Launched, page = "General") => {
   const nav = l.page.getByRole("navigation", { name: "Settings" });
   if (!(await nav.isVisible())) {
@@ -22,25 +23,15 @@ const openSettings = async (l: Launched, page = "General") => {
     await l.page.getByRole("link", { name: "Settings" }).click();
   }
   await nav.getByRole("link", { name: page, exact: true }).click();
-  await l.page.getByRole("heading", { name: page, exact: true, level: 1 }).waitFor();
+  await l.page.getByRole("heading", { name: PAGE_HEADING[page] ?? page, exact: true, level: 1 }).waitFor();
 };
 
-describe("settings search and the Advanced fold", () => {
-  it("a search result inside a closed fold opens the fold and rings the row", async () => {
-    const l = await start({ config: DONE });
-    await openSettings(l, "About");
-    expect(await l.page.getByRole("button", { name: "Advanced" }).getAttribute("aria-expanded")).toBe("false");
-    await l.page.getByRole("searchbox", { name: "Search settings" }).fill("models folder");
-    await l.page.keyboard.press("Enter");
-    await l.page.locator('[data-setting-row="about/models-folder"][data-focus-ring]').waitFor();
-    expect(await l.page.getByRole("button", { name: "Advanced" }).getAttribute("aria-expanded")).toBe("true");
-  });
-
+describe("the Advanced fold", () => {
   it("the fold is closed again on the next visit", async () => {
     const l = await start({ config: DONE });
     await openSettings(l, "About");
     await l.page.getByRole("button", { name: "Advanced" }).click();
-    await openSettings(l, "Privacy");
+    await openSettings(l, "Privacy and storage");
     await openSettings(l, "About");
     expect(await l.page.getByRole("button", { name: "Advanced" }).getAttribute("aria-expanded")).toBe("false");
   });
@@ -100,7 +91,7 @@ describe("about and privacy", () => {
     const l = await start({ config: { ...DONE, updateChannel: "early" } });
     await openSettings(l, "About");
     expect(await l.page.getByTestId("about-channel").textContent()).toBe("Early");
-    await l.page.getByRole("main").getByRole("button", { name: "Release notes" }).waitFor();
+    expect(await l.page.getByRole("main").getByRole("button", { name: "Release notes" }).count()).toBe(1); // once: What is new is a dialog, not a second page
     await l.page.getByTestId("network-table").waitFor();
     await l.page.getByRole("combobox", { name: "Update channel" }).click();
     await l.page.getByRole("option", { name: "Stable" }).click();
@@ -109,9 +100,9 @@ describe("about and privacy", () => {
     expect(configOf(l).updateChannel).toBe("stable");
   });
 
-  it("Privacy shows the microphone state and the network table", async () => {
+  it("Privacy and storage shows the microphone state and the network table", async () => {
     const l = await start({ config: DONE });
-    await openSettings(l, "Privacy");
+    await openSettings(l, "Privacy and storage");
     await l.page.getByTestId("network-table").waitFor();
     await l.page.waitForFunction(() => document.querySelector('[data-testid="mic-status"]')?.textContent !== "Checking...");
   });
@@ -120,8 +111,8 @@ describe("about and privacy", () => {
 describe("the 960 px window", () => {
   it("every page of this package fits the narrow window without a horizontal scrollbar", async () => {
     const l = await start({ config: DONE });
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(960, 700));
-    for (const name of ["General", "Accessibility", "Storage", "Privacy", "About"]) {
+    await onMain(l, (w) => w.setContentSize(960, 700));
+    for (const name of ["General", "Shortcuts", "Privacy and storage", "Browser", "About"]) {
       await openSettings(l, name);
       const over = await l.page.evaluate(() => {
         const m = document.querySelector("main")!;

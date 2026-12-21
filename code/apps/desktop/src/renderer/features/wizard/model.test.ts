@@ -12,7 +12,7 @@ describe("wizardReducer", () => {
 
 describe("setup step migration", () => {
   it("maps the five old steps onto three", () => {
-    expect([0, 1, 2, 3, 4].map((n) => parseConfig({ setupStep: n }).setupStep)).toEqual([0, 1, 1, 2, 2]);
+    expect([0, 1, 2, 3, 4].map((n) => parseConfig({ setupStep: n }).setupStep)).toEqual([0, 1, 2, 2, 2]);
     expect(parseConfig({ setupStep: 9 }).setupStep).toBe(0);
   });
 });

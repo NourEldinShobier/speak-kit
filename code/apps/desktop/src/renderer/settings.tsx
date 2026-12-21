@@ -4,7 +4,7 @@
  */
 import { Suspense, type ComponentType } from "react";
 import type { AppState, SettingsSub } from "../shared/ipc";
-import { AboutPage, AccessibilityPage, BrowserPage, GeneralPage, PrivacyPage, SettingsFrame, ShortcutsPage, StoragePage, WhatsNewPage } from "./features/settings";
+import { AboutPage, AccessibilityPage, BrowserPage, GeneralPage, PrivacyPage, SettingsFrame, ShortcutsPage, StoragePage } from "./features/settings";
 import { SubPage } from "./ui";
 import "./settings.css";
 
@@ -23,7 +23,6 @@ const Stack = (First: ComponentType<{ s: AppState }>, Second: ComponentType<{ s:
   };
 const Shortcuts = Stack(ShortcutsPage, AccessibilityPage);
 const Privacy = Stack(PrivacyPage, StoragePage);
-const About = Stack(AboutPage, WhatsNewPage);
 
 const SETTINGS_PAGES: Record<SettingsSub, ComponentType<{ s: AppState }>> = {
   general: GeneralPage,
@@ -32,8 +31,8 @@ const SETTINGS_PAGES: Record<SettingsSub, ComponentType<{ s: AppState }>> = {
   storage: Privacy,
   privacy: Privacy,
   browser: BrowserPage,
-  whatsnew: About,
-  about: About,
+  whatsnew: AboutPage,
+  about: AboutPage,
 };
 
 export function Settings({ s, sub }: { s: AppState; sub: SettingsSub }) {

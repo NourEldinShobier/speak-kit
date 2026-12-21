@@ -1,4 +1,4 @@
-import { SETTING_ROWS } from "../../../shared/settings/search-index";
+import { SETTING_ROWS } from "../../../shared/settings/search-rows";
 
 /** The row a search result or a deep link asked for; the page it lives on reads it once after it mounts. */
 let pending: string | null = null;

@@ -215,7 +215,7 @@ export const SHELL = definePack({
   "ext.missing": "The extension folder is missing or incomplete. Rebuild the extension and restart the app.",
   "ext.copied": "Path copied",
   "ext.browsers": "Browsers",
-  "ext.row.other": "Chrome or a similar browser",
+  "ext.row.other": "Another browser",
   "ext.state.up-to-date": "Up to date",
   "ext.state.updating": "Updating",
   "ext.state.needs-click": "Needs one click",

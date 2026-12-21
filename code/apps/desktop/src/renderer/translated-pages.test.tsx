@@ -12,7 +12,6 @@ import { loadLocale, LOCALES } from "../shared/i18n";
 import { LocaleProvider } from "./i18n";
 import { Settings } from "./settings";
 import { BrowserPage } from "./features/settings/BrowserPage";
-import { QuickTopics, SettingsResults } from "./features/settings";
 import type { ReactNode } from "react";
 import { SETTINGS_SUBS } from "../shared/ipc";
 
@@ -33,22 +32,22 @@ const settings = (sub: Parameters<typeof Settings>[0]["sub"], config = {}, over 
   es(<Settings s={appState({ config: parseConfig({ setupDone: true, language: "es", ...config }), ...over })} sub={sub} />);
 
 describe("language choice", () => {
-  it("shows the Browser integration page in French and Arabic", () => {
+  it("shows the Browser page in French and Arabic", () => {
     const browser = (choice: string) =>
       renderToStaticMarkup(
         <LocaleProvider choice={choice}>
           <BrowserPage s={appState()} />
         </LocaleProvider>,
       );
-    expect(browser("fr")).toContain("Intégration au navigateur");
-    expect(browser("ar")).toContain("التكامل مع المتصفح");
+    expect(browser("fr")).toContain("Navigateur");
+    expect(browser("ar")).toContain("المتصفح");
   });
 });
 
 describe("pages in Spanish", () => {
   it("Browser integration, with no pairing token (the extension pairs itself)", () => {
     const html = es(<BrowserPage s={appState()} />);
-    for (const text of ["Integración con el navegador", "Navegador vinculado", "Instalar la extensión"]) expect(html).toContain(text);
+    for (const text of ["Navegador vinculado", "Instalar la extensión"]) expect(html).toContain(text);
     for (const text of ["Pairing token", "Token de vinculación", "Server port", "Regenerate"]) expect(html).not.toContain(text);
   });
 
@@ -74,12 +73,5 @@ describe("pages in Spanish", () => {
     const html = settings("general");
     for (const text of ["Abrir al iniciar sesión", "Idioma"]) expect(html).toContain(text);
     expect(html).not.toContain("Launch at login");
-  });
-
-  it("the settings search", () => {
-    const none = es(<SettingsResults q="zzz" groups={[]} onOpen={() => {}} onClear={() => {}} />);
-    expect(none).toContain("Ningún ajuste coincide con “zzz”.");
-    expect(none).toContain("Borrar la búsqueda");
-    expect(es(<QuickTopics onPick={() => {}} />)).toContain("Temas rápidos");
   });
 });

@@ -9,7 +9,7 @@ export interface BrowserStatus {
   step?: "load-folder" | "reload-extension";
 }
 
-/** The row for a connected extension whose browser reports no usable name (Brave, Comet and others call themselves "Chromium"): shown as "Chrome or a similar browser". */
+/** The row for a connected extension whose browser reports no usable name (Brave, Comet and others call themselves "Chromium"): shown as "Another browser". */
 export const OTHER_BROWSER = "other";
 
 /** Window in which an older extension that is still connected counts as "updating": it reloads itself at its next health check once idle. */
@@ -52,5 +52,10 @@ export function browserStatuses(o: {
   });
   const matched = new Set(o.browsers.flatMap(({ name }) => named(name)));
   const rest = clients.map(([, v]) => v).filter((v) => !matched.has(v));
-  return rest.length ? [...rows, { id: OTHER_BROWSER, ...stateOf(oldest(rest)) }] : rows;
+  if (!rest.length) return rows;
+  // A browser already reports in under its own name: the nameless calls are that browser's earlier reports, not another browser.
+  if (rows.some((r) => r.state !== "not-installed")) return rows;
+  // One detected browser: the nameless extension can only be in that one.
+  if (rows.length === 1) return [{ id: rows[0]!.id, ...stateOf(oldest(rest)) }];
+  return [...rows, { id: OTHER_BROWSER, ...stateOf(oldest(rest)) }];
 }

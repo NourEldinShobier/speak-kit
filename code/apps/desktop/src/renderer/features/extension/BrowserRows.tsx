@@ -12,6 +12,7 @@ export function BrowserRows({ info, onOpen }: { info: ExtensionInfo; onOpen(id: 
   const { t } = useT();
   const rows = info.statuses;
   if (!rows?.some((r) => r.state !== "not-installed")) return null;
+  const opens = info.selected ?? info.browsers[0]?.id ?? null;
   const name = (r: Row) => (r.id === OTHER ? t("ext.row.other") : (info.browsers.find((b) => b.id === r.id)?.name ?? r.id));
   return (
     <div className="sk-browsers" data-testid="browser-rows" role="list" aria-label={t("ext.browsers")}>
@@ -23,8 +24,9 @@ export function BrowserRows({ info, onOpen }: { info: ExtensionInfo; onOpen(id: 
             {r.state === "updating" && <span>{t("ext.wait")}</span>}
           </div>
           <StatusPill tone={TONE[r.state]}>{t(`ext.state.${r.state}`)}</StatusPill>
-          {r.state === "needs-click" && r.id !== OTHER && (
-            <Button size="sm" variant="primary" onClick={() => onOpen(r.id)}>
+          {r.state === "needs-click" && (r.id !== OTHER || opens) && (
+            // The generic row names no browser: its button opens the extensions page of the browser picked below.
+            <Button size="sm" variant="primary" onClick={() => onOpen(r.id === OTHER ? opens! : r.id)}>
               {t("ext.open")}
             </Button>
           )}

@@ -48,6 +48,7 @@ function SettingsNav(p: SidebarProps) {
             ))}
           </div>
         ))}
+      <div className="sk-side__spacer" />
     </SidebarNav>
   );
 }

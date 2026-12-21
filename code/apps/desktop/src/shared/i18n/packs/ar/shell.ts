@@ -215,7 +215,7 @@ export const AR_SHELL: Record<keyof typeof SHELL, string> = {
   "ext.missing": "مجلد الإضافة مفقود أو ناقص. أعد بناء الإضافة ثم أعد تشغيل التطبيق.",
   "ext.copied": "تم نسخ المسار",
   "ext.browsers": "المتصفحات",
-  "ext.row.other": "Chrome أو متصفح مشابه",
+  "ext.row.other": "متصفح آخر",
   "ext.state.up-to-date": "محدّثة",
   "ext.state.updating": "قيد التحديث",
   "ext.state.needs-click": "تحتاج نقرة واحدة",

@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { launch, type Launched } from "./harness";
+import { launch, onMain, type Launched } from "./harness";
 
 const running: Launched[] = [];
 const start = async (dictation: object = {}) => {
   const l = await launch({ config: { setupDone: true, setupSkipped: false, dictation }, env: { SPEAKKIT_TEST: "1" } });
   running.push(l);
   await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dictation" }).click();
+  await l.page.getByRole("button", { name: "All shortcuts" }).click(); // the shortcuts sit under More options
   await l.page.getByRole("heading", { name: "Dictation shortcut" }).waitFor();
   return l;
 };
@@ -115,7 +116,7 @@ describe("Dictation shortcuts page", () => {
 
   it("holds its layout at 960 px: no horizontal scroll, and every button stays inside its row", async () => {
     const l = await start({ pasteLastHotkey: "AltRight" });
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(960, 680));
+    await onMain(l, (w) => w.setContentSize(960, 680));
     await l.page.waitForFunction(() => innerWidth === 960);
     expect(await l.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const overflow = await l.page.evaluate(

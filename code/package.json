@@ -9,6 +9,7 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "test": "vp test run",
+    "test:changed": "node scripts/test-changed.mjs",
     "e2e": "node e2e/run.mjs",
     "e2e:full": "node e2e/run.mjs --full",
     "knip": "node scripts/check-knip.mjs",

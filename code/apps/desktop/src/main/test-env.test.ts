@@ -64,3 +64,15 @@ describe("testEnv devUrl", () => {
     expect(testEnv().devUrl).toBeUndefined();
   });
 });
+
+describe("testEnv hideWindows", () => {
+  it("is on when the harness asks, off with SHOW_TEST_WINDOWS or in a packaged build", () => {
+    vi.stubEnv("SPEAKKIT_HIDE_WINDOWS", "1");
+    expect(testEnv().hideWindows).toBe(true);
+    vi.stubEnv("SHOW_TEST_WINDOWS", "1");
+    expect(testEnv().hideWindows).toBe(false);
+    vi.stubEnv("SHOW_TEST_WINDOWS", "");
+    app.isPackaged = true;
+    expect(testEnv().hideWindows).toBe(false);
+  });
+});

@@ -21,6 +21,8 @@ export const testEnv = () => {
     allowLocalUrls: testing,
     /** Fake OpenAI address for the voice chat end-to-end run; the key is sent there, so a normal or packaged build never reads it. */
     openaiBaseUrl: testing ? e.SPEAKKIT_OPENAI_BASE_URL || undefined : undefined,
+    /** Test windows are fully transparent, inactive and off the taskbar (set by the test harness; SHOW_TEST_WINDOWS=1 shows them). */
+    hideWindows: on && e.SPEAKKIT_HIDE_WINDOWS === "1" && !e.SHOW_TEST_WINDOWS,
     /** Vite dev server for the renderer (pnpm dev); only an unpackaged run reads it, and a shipped build also drops the code that uses it. */
     devUrl: on ? parseDevUrl(e.SPEAKKIT_DEV_URL) : undefined,
     /** Feed address that replaces GitHub Releases; never read by a packaged build on the user's own data. */

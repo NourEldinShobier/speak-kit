@@ -20,36 +20,31 @@ describe("desktop app", () => {
   it("first run: wizard, title, health at the port, token copy, quit", async () => {
     const { app, page, port, userData } = await start();
     expect(await page.title()).toBe("Speak Kit");
-    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getTitle())).toBe("Speak Kit");
+    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.getTitle())).toBe("Speak Kit");
 
-    await page.getByRole("heading", { name: "Read anything out loud." }).waitFor();
-    await page.getByRole("button", { name: /Get started/ }).click();
-    await page.getByRole("heading", { name: "Kokoro-82M is ready" }).waitFor();
-    await page.getByRole("button", { name: /^Continue/ }).click();
-    await page.getByRole("button", { name: "Skip dictation" }).click();
+    await page.getByRole("heading", { name: "Welcome to Speak Kit" }).waitFor();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("heading", { name: "Get the speech model" }).waitFor();
+    await page.getByRole("button", { name: "Continue" }).click();
 
+    // The browser step: the extension pairs by itself, there is no token to copy.
     await page.getByRole("heading", { name: "Connect your browser" }).waitFor();
-    const cont = page.getByRole("button", { name: /^Continue/ });
-    expect(await cont.isDisabled()).toBe(true);
+    expect(await page.getByRole("button", { name: "Copy", exact: true }).count()).toBe(0);
     const token = readFileSync(path.join(userData, "token"), "utf8").trim();
     expect(token).toMatch(/^[0-9a-f]{64}$/);
-    await page.getByRole("button", { name: "Copy" }).click();
-    expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe(token);
-    await expect.poll(() => cont.isDisabled()).toBe(false);
 
     const h = await health(port);
     expect(h.app).toBe("speakkit");
     expect(h.engine.state).toBe("ready");
     const auth = (t?: string) =>
       fetch(`http://127.0.0.1:${port}/v1/auth/check`, {
-        headers: t ? { Authorization: `Bearer ${t}` } : {},
+        headers: t ? { Authorization: `Bearer ${t}`, Origin: "chrome-extension://abcdef" } : {},
       }).then((r) => r.status);
     expect(await auth(token)).toBe(204);
     expect(await auth("wrong")).toBe(404);
 
-    await cont.click();
-    await page.getByRole("heading", { name: "You're all set" }).waitFor();
-    await page.getByRole("button", { name: /Open Speak Kit/ }).click();
+    await page.getByText("Connected", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Finish" }).click();
     await page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
 
     const proc = app.process();
@@ -78,10 +73,10 @@ describe("desktop app", () => {
   it("closing the window hides it to the tray; a second launch focuses the first", async () => {
     const first = await start({ config: SETUP_DONE });
     await first.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
-    await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+    await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.close());
     const visible = () => first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isVisible()));
     expect(await visible()).toBe(false);
-    expect(await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1);
+    expect(await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.getTitle() === "Speak Kit").length)).toBe(1);
     expect((await health(first.port)).app).toBe("speakkit");
 
     // Same userData -> same single-instance lock: the second process quits and the first shows its window.
@@ -106,12 +101,11 @@ describe("desktop app", () => {
     }
   });
 
-  it("download failure shows the paused screen and retry recovers", async () => {
-    const { page } = await start({ env: { SPEAKKIT_FAKE_STATE: "error" } });
-    await page.getByRole("button", { name: /Get started/ }).click();
-    await page.getByRole("heading", { name: "Download paused" }).waitFor();
-    expect(await page.getByRole("alert").textContent()).toContain("ECONNRESET");
-    await page.getByRole("button", { name: /Retry download/ }).click();
-    await page.getByRole("heading", { name: "Kokoro-82M is ready" }).waitFor();
+  it("a voice engine that failed to start does not trap the user: the app still opens", async () => {
+    const { page, port } = await start({ config: SETUP_DONE, env: { SPEAKKIT_FAKE_STATE: "error" } });
+    await page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    expect((await health(port)).engine.state).toBe("error");
+    await page.getByRole("link", { name: "Voices" }).click();
+    await page.getByRole("heading", { name: "Voices", exact: true }).waitFor();
   });
 });

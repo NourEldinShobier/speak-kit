@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { appDir, launch, type Launched } from "./harness";
+import { appDir, launch, onMain, type Launched } from "./harness";
 
 let l: Launched | undefined;
 afterEach(async () => {
@@ -37,7 +37,7 @@ describe("desktop resource budget", () => {
     await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
     await new Promise((r) => setTimeout(r, 2000));
     const visible = await procs(l);
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
+    await onMain(l, (w) => w.hide());
     await new Promise((r) => setTimeout(r, 5000));
     const hidden = await procs(l);
     const out = {

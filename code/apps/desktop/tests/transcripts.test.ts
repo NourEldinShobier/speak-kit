@@ -309,8 +309,7 @@ describe("settings and storage", () => {
   it("the Transcripts card in Storage has the notes switch and what is in use, and no retention or folder rows", async () => {
     const { l } = await app();
     await l.page.getByRole("link", { name: "Settings" }).click();
-    await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Storage" }).click();
-    await l.page.getByRole("heading", { name: "Storage", level: 1 }).waitFor();
+    await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Privacy and storage" }).click(); // Storage is the lower half of this page
     await l.page.getByText("In use now").waitFor();
     for (const gone of ["Keep transcripts for", "Keep audio for", "Trash keeps deleted transcripts for", "Save transcripts in"]) expect(await l.page.getByText(gone, { exact: true }).count()).toBe(0);
     await l.page.getByRole("switch", { name: "Write notes with OpenAI" }).click();

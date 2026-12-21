@@ -1,22 +1,15 @@
 import { useState } from "react";
 import {
-  copyOf,
   MAX_STYLE_LINE,
   MAX_STYLE_NAME,
   MAX_STYLE_PROMPT,
-  MAX_STYLES,
-  removeStyle,
   saveStyle,
   styleDraftError,
-  styleUsers,
-  TEMPLATE_IDS,
-  TEMPLATES,
   type CustomStyle,
   type StyleDraft,
   type StyleError,
 } from "@speakkit/dictation";
-import { Button, Checkbox, Modal, SettingRow, TextInput } from "@speakkit/ui";
-import type { DictationStatus } from "../../../shared/dictation/contract";
+import { Button, Checkbox, Modal, TextInput } from "@speakkit/ui";
 import { patchDictation } from "../dictation-bridge";
 import { wordCount } from "./model";
 
@@ -94,100 +87,5 @@ export function StyleDialog({ editing, styles, onClose }: { editing: CustomStyle
         <button type="submit" hidden />
       </form>
     </Modal>
-  );
-}
-
-function DeleteStyleDialog({ style, styles, users, onClose }: { style: CustomStyle; styles: readonly CustomStyle[]; users: string[]; onClose(): void }) {
-  const confirm = () => {
-    void patchDictation({ styles: removeStyle(styles, style.id) });
-    onClose();
-  };
-  const footer = (
-    <>
-      <Button onClick={onClose}>Cancel</Button>
-      <Button variant="danger" onClick={confirm}>
-        Delete style
-      </Button>
-    </>
-  );
-  return (
-    <Modal open onClose={onClose} title={`Delete ${style.name}?`} width={420} footer={footer}>
-      <p className="sk-modal-text" style={{ margin: 0 }}>
-        {users.length ? `Used by ${users.join(", ")}. They go back to Tidy. ` : "No mode uses it. "}You cannot undo it.
-      </p>
-    </Modal>
-  );
-}
-
-type Dialog = { kind: "edit"; style?: CustomStyle } | { kind: "delete"; style: CustomStyle };
-
-interface StyleListProps {
-  styles: readonly CustomStyle[];
-  full: boolean;
-  onDuplicate(from: Parameters<typeof copyOf>[0]): void;
-  onOpen(dialog: Dialog): void;
-}
-
-function StyleList({ styles, full, onDuplicate, onOpen }: StyleListProps) {
-  return (
-    <ul className="vocab-list modes-styles" aria-label="Writing styles">
-      {TEMPLATE_IDS.map((id) => (
-        <li key={id}>
-          <SettingRow
-            label={TEMPLATES[id].name}
-            description={TEMPLATES[id].line}
-            control={
-              <Button disabled={full} onClick={() => onDuplicate(TEMPLATES[id])}>
-                Duplicate
-              </Button>
-            }
-          />
-        </li>
-      ))}
-      {styles.map((c) => (
-        <li key={c.id}>
-          <SettingRow
-            label={c.name}
-            description={c.line || undefined}
-            control={
-              <div className="modes-acts">
-                <Button onClick={() => onOpen({ kind: "edit", style: c })}>Edit</Button>
-                <Button variant="danger" onClick={() => onOpen({ kind: "delete", style: c })}>
-                  Delete
-                </Button>
-              </div>
-            }
-          />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Every writing style: the built-in ones to copy, and the person's own to edit or delete. */
-export function StylesCard({ s }: { s: DictationStatus }) {
-  const [dialog, setDialog] = useState<Dialog | null>(null);
-  const { styles, modes, rewriteDefault } = s.settings;
-  const full = styles.length >= MAX_STYLES;
-  const duplicate = (from: Parameters<typeof copyOf>[0]) => {
-    const next = saveStyle(styles, copyOf(from));
-    if (next) void patchDictation({ styles: next });
-  };
-  return (
-    <>
-      <SettingRow
-        className="lm-row--control"
-        label="Writing styles"
-        description={`The built-in styles can be copied and changed. You can add up to ${MAX_STYLES} of your own.`}
-        control={
-          <Button iconLeft="plus" disabled={full} onClick={() => setDialog({ kind: "edit" })}>
-            Add style
-          </Button>
-        }
-      />
-      <StyleList styles={styles} full={full} onDuplicate={duplicate} onOpen={setDialog} />
-      {dialog?.kind === "edit" ? <StyleDialog key={dialog.style?.id ?? "new"} editing={dialog.style} styles={styles} onClose={() => setDialog(null)} /> : null}
-      {dialog?.kind === "delete" ? <DeleteStyleDialog style={dialog.style} styles={styles} users={styleUsers(dialog.style.id, modes, rewriteDefault)} onClose={() => setDialog(null)} /> : null}
-    </>
   );
 }

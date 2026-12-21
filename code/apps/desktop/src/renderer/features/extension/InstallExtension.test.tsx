@@ -61,13 +61,21 @@ describe("browser rows", () => {
     for (const text of ["Google Chrome", "Up to date", "Microsoft Edge", "Needs one click", "click the reload icon on Speak Kit"]) expect(html).toContain(text);
     expect(html.match(/Open extensions page/g)).toHaveLength(2); // the install section and Edge's row
   });
-  it("updating and not installed need no button; an unnamed browser reads Chrome or a similar browser", () => {
+  it("updating and not installed need no button; an unnamed browser reads Another browser", () => {
     const html = view(info({ ...two, statuses: [{ id: "chrome", state: "updating" }, { id: "edge", state: "not-installed" }, { id: "other", state: "up-to-date" }] }));
-    for (const text of ["Updating", "Updating by itself", "Not installed", "Chrome or a similar browser"]) expect(html).toContain(text);
+    for (const text of ["Updating", "Updating by itself", "Not installed", "Another browser"]) expect(html).toContain(text);
     expect(html.match(/Open extensions page/g)).toHaveLength(1);
   });
   it("shows no rows before any browser has the extension, and says when the folder could not be replaced", () => {
     expect(view(info({ ...two, statuses: [{ id: "chrome", state: "not-installed" }] }))).not.toContain("browser-rows");
     expect(view(info({ stale: "EBUSY" }))).toContain("could not be updated");
+  });
+});
+
+describe("the generic browser row", () => {
+  it("that needs a click has its own button, opening the picked browser's extensions page", () => {
+    const html = view(info({ browsers: [{ id: "chrome", name: "Google Chrome" }, { id: "edge", name: "Microsoft Edge" }], statuses: [{ id: "chrome", state: "not-installed" }, { id: "edge", state: "not-installed" }, { id: "other", state: "needs-click", step: "reload-extension" }] }));
+    expect(html).toContain("Another browser");
+    expect(html.match(/Open extensions page/g)).toHaveLength(2);
   });
 });

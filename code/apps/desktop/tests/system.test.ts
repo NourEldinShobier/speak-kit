@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { launch, removeDir, unloadEngine, type Launched } from "./harness";
+import { launch, onMain, removeDir, unloadEngine, type Launched } from "./harness";
 
 const running: Launched[] = [];
 const tmpDirs: string[] = [];
@@ -24,7 +24,7 @@ const outDir = () => {
 const DONE = { setupDone: true, setupSkipped: false };
 const configOf = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "config.json"), "utf8"));
 const hook = <T>(l: Launched, fn: string, ...a: unknown[]) => l.app.evaluate((_, [f, args]) => (globalThis as any).__speakkit[f as string](...(args as unknown[])) as T, [fn, a] as const);
-const hide = (l: Launched) => l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
+const hide = (l: Launched) => onMain(l, (w) => w.hide());
 const settings = async (l: Launched, link: string, heading = link) => {
   await l.page.getByRole("link", { name: "Settings" }).click();
   await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: link }).click();
@@ -134,20 +134,25 @@ describe("reading without a player card, and the tray", () => {
     await until(async () => (await windows(l)).every((w) => !w.url.includes("audio.html")));
   }, 60_000);
 
-  it("the tray menu has the short model: wake appears when the engine sleeps", async () => {
-    const l = await start({ config: DONE });
+  it("the tray menu stays short when the engine sleeps: the icon follows it, no engine row (owner decision D28), and reading wakes it", async () => {
+    const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_LATENCY_MS: "150" } });
     await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
     await unloadEngine(l);
-    const labels = async () => (await hook<{ label: string }[]>(l, "trayItems")).filter((i) => i.label);
     // The tray follows the engine a moment later, once the app has read the server's health again.
-    await expect.poll(async () => (await labels()).map((i) => i.label)).toContain("Load the voice engine now");
+    await expect.poll(() => hook<string>(l, "trayState")).toMatch(/^asleep\|/);
+    const labels = (await hook<{ label: string }[]>(l, "trayItems")).map((i) => i.label);
+    expect(labels).toEqual(expect.arrayContaining(["Open Speak Kit", "Settings", "Quit Speak Kit"]));
+    expect(labels.filter((n) => /engine/i.test(n))).toEqual([]);
+    // The engine wakes by itself when something is read.
+    await hook(l, "readText", TEXT);
+    await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
   });
 });
 
 describe("export audio", () => {
   /** Opens the export dialog the way the app shell is told to by the main process, then types the text to export. */
   const writeNote = async (l: Launched) => {
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.send("speakkit:ui", { type: "export", text: "" }));
+    await onMain(l, (w) => w.webContents.send("speakkit:ui", { type: "export", text: "" }));
     await l.page.getByRole("dialog", { name: "Export audio" }).waitFor();
     await l.page.getByRole("textbox", { name: "Text to export" }).fill("Exporting is simple. Each sentence is rendered once. Then the file is saved.");
   };
@@ -236,8 +241,8 @@ describe("export audio", () => {
     await l.page.getByRole("button", { name: "Run in background" }).click();
     await hook(l, "clickTray", "Quit Speak Kit");
     const list = l.page.getByRole("dialog", { name: "Quit Speak Kit?" });
-    await list.getByText("1 export is rendering. Quitting stops:").waitFor();
-    await list.getByText("The export is cancelled").waitFor();
+    await list.getByText("An export is running.").waitFor();
+    await list.getByText("Cancelled, no file is kept").waitFor();
   }, 60_000);
 });
 
@@ -249,7 +254,7 @@ describe("updates (electron-updater is replaced by a fake that reports a new ver
     await settings(l, "About");
     await l.page.getByRole("button", { name: "Check for updates" }).click();
     await l.page.getByTestId("update-ready").waitFor();
-    await l.page.getByText("Speak Kit 0.2.0 is ready").waitFor();
+    await l.page.getByTestId("update-ready").getByText("Speak Kit 0.2.0 is ready").waitFor();
     expect(await hook<number>(l, "installs")).toBe(0);
 
     await l.page.getByTestId("update-pill").click();
@@ -267,19 +272,22 @@ describe("updates (electron-updater is replaced by a fake that reports a new ver
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
     await settings(l, "About");
-    await l.page.getByText(/runs from a folder, so it does not update itself/).waitFor();
+    await l.page.getByText(/does not update itself/).first().waitFor();
   });
 });
 
 describe("the extension", () => {
-  it("Install the extension reveals the folder and shows the three steps", async () => {
+  it("Show folder reveals the extension folder (nothing opens under test) and the three steps name it", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("link", { name: "Settings" }).click();
-    await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Browser integration" }).click();
-    await l.page.getByRole("button", { name: "Install from this app" }).click();
+    await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Browser", exact: true }).click();
     const guide = l.page.getByTestId("install-guide");
     await guide.getByText("Load unpacked").waitFor();
-    expect(await guide.locator("code").textContent()).toMatch(/extension[\\/]dist$/);
+    expect(await guide.locator("code").textContent()).toBe(path.join(l.userData, "extension")); // the stable copy, not the build folder
+    await l.page.getByRole("button", { name: "Show folder" }).click();
+    // A missing folder would show the error banner; a drag and drop is gone (owner decision).
+    await l.page.getByTestId("install-extension").waitFor();
+    expect(await l.page.getByText(/folder is missing or incomplete/).count()).toBe(0);
   });
 });
 
@@ -298,11 +306,11 @@ describe("permissions bridge", () => {
     expect(status.platform).toBe(process.platform === "darwin" ? "darwin" : "win32");
     if (process.platform === "win32") {
       expect(status.states).toMatchObject({ accessibility: "not-needed", "input-monitoring": "not-needed" });
-      expect(status.states.microphone).toMatch(/^(granted|denied|not-determined|restricted|unknown)$/);
+      expect(status.states.microphone).toMatch(/^(granted|not-asked|denied|restricted|no-device|device-busy|unknown)$/); // no-device: a machine without a microphone
       expect(await bridge(l, "openSettings", "accessibility")).toBe(false);
     }
     expect(status.guides.dictation.steps.map((x: { id: string }) => x.id)).toEqual(["microphone", "input-monitoring", "accessibility"]);
-    await expect(bridge(l, "request", "camera")).rejects.toThrow(/Invalid arguments/);
+    await expect(bridge(l, "request", "camera")).rejects.toThrow(/ipc-invalid-args/);
   }, 60_000);
 });
 
