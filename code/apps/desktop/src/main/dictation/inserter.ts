@@ -102,8 +102,11 @@ export class Inserter {
   async #send(text: string, fg: ForegroundInfo, opts: InsertOptions): Promise<InsertResult> {
     const profile = profileFor(fg, this.#overrides());
     // A clipboard that cannot be put back (copied files) is left alone: the text is typed instead of pasted.
-    const typing = opts.mode === "type" || profile.shortcut === "type" || (opts.mode !== "keep" && (await this.#clip.restorable?.()) === false);
-    if (!(await this.#releaseModifiers())) return this.#copyOnly(text, "modifiers-held");
+    const forced = opts.mode === "type" || profile.shortcut === "type";
+    // The clipboard check and the wait for released modifiers do not depend on each other, so they run together.
+    const [restorable, released] = await Promise.all([forced || opts.mode === "keep" ? undefined : this.#clip.restorable?.(), this.#releaseModifiers()]);
+    const typing = forced || restorable === false;
+    if (!released) return this.#copyOnly(text, "modifiers-held");
     if (!typing && !(await this.#stage(text))) return clipboardFailed;
     if (profile.preDelayMs) await this.#sleep(profile.preDelayMs);
     if (this.#input.foreground()?.hwnd !== fg.hwnd) return this.#keepCopy(text, typing, "foreground-changed");

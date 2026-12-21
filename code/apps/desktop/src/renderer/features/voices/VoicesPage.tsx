@@ -8,6 +8,7 @@ import { filterVoices, genderLabel, initVoices, langLabel, previewText, voicesRe
 import { GRADE_TONE } from "./grade";
 import { useT } from "../../i18n";
 import "../../../shared/i18n/packs/voices";
+import "./voices.css";
 
 const AVATAR_TONES: Tone[] = ["blue", "orange", "green", "purple", "red", "yellow"];
 

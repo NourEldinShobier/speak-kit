@@ -1,0 +1,6 @@
+/* Float v2 cards for the Voices grid; higher specificity beats legacy .sk-voice in pages.css regardless of CSS order. */
+.sk-voices .sk-voice {
+  box-shadow: var(--float-shadow);
+  border: 1px solid var(--float-ring);
+  border-radius: var(--float-radius-card);
+}

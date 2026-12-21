@@ -1,4 +1,5 @@
-import { statSync } from "node:fs";
+import { createReadStream, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { DEFAULT_VOICE, SAMPLE_RATE, type Voice } from "@speakkit/protocol";
@@ -28,6 +29,34 @@ export interface KokoroOptions extends LifecycleOptions {
   isolation?: "process" | "thread";
   /** Max chars per model call; longer sentences are split at clause boundaries. Default 300. */
   maxChunk?: number;
+  /** Max chars of the first streamed chunk, kept short so audio starts early. Default 120. */
+  firstChunk?: number;
+  /** Expected SHA-256 (hex) of the model file. When set, a mismatch of a file of the right size triggers a repair download. */
+  sha256?: string;
+}
+
+/** The model host is gone and a restart did not bring it back. */
+export class KokoroWorkerError extends Error {
+  readonly _tag = "KokoroWorkerError";
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "KokoroWorkerError";
+  }
+}
+
+const sha256Of = (file: string) =>
+  new Promise<string>((resolve, reject) => {
+    const h = createHash("sha256");
+    createReadStream(file).on("data", (c) => h.update(c)).on("error", reject).on("end", () => resolve(h.digest("hex")));
+  });
+
+/** First chunk is short (time-to-first-audio), the rest use the normal window. */
+export function streamChunks(text: string, first: number, max: number): string[] {
+  const t = text.trim();
+  // Prefer a whole first sentence up to 1.6x the window over a mid-sentence cut.
+  const sentence = /^.*?[.!?。！？](?=\s|$)/s.exec(t)?.[0];
+  const head = sentence && sentence.length <= first * 1.6 ? sentence : (splitLong(t, first)[0] ?? "");
+  return head ? [head, ...splitLong(t.slice(head.length).trim(), max)] : [];
 }
 
 const GAP_SAMPLES = Math.round(SAMPLE_RATE * 0.08);
@@ -62,9 +91,10 @@ function modelPresent(o: KokoroOptions): boolean {
   }
 }
 
-type Resolved = Required<Omit<KokoroOptions, "workerUrl" | "isolation" | keyof LifecycleOptions>> & {
+type Resolved = Required<Omit<KokoroOptions, "sha256" | "workerUrl" | "isolation" | keyof LifecycleOptions>> & {
   workerUrl?: URL | string;
   isolation: "process" | "thread";
+  sha256?: string;
 };
 
 /**
@@ -87,6 +117,7 @@ export class KokoroEngine extends LifecycleEngine {
       threads: 6,
       warmup: true,
       maxChunk: 300,
+      firstChunk: 120,
       isolation: "process",
       ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)),
     } as Resolved;
@@ -126,10 +157,14 @@ export class KokoroEngine extends LifecycleEngine {
   }
 
   protected async doLoad(): Promise<void> {
-    // A truncated file would be loaded as is ("Protobuf parsing failed"); removing it makes the loader download it again.
+    // Repair only on proof: a stat failure says nothing about the file, so it never deletes. A readable file of the wrong size, or with a wrong checksum, is deleted so the loader downloads it again.
+    const file = modelPath(this.#o);
     const want = expectedBytes(this.#o);
-    const have = await stat(modelPath(this.#o)).then((s) => s.size, () => -1);
-    if (want !== undefined && have !== want) await rm(modelPath(this.#o), { force: true });
+    const info = await stat(file).catch(() => undefined);
+    if (info) {
+      const bad = (want !== undefined && info.size !== want) || (this.#o.sha256 !== undefined && (await sha256Of(file)) !== this.#o.sha256.toLowerCase());
+      if (bad) await rm(file, { force: true });
+    }
     const w = (this.#worker = this.#channel());
     return new Promise<void>((resolve, reject) => {
       let loaded = false;
@@ -165,8 +200,17 @@ export class KokoroEngine extends LifecycleEngine {
     if (w) await w.terminate();
   }
 
-  #job(text: string, { voice, speed, signal }: SynthOptions): Promise<Synthesized> {
-    const w = this.#worker!;
+  async #job(text: string, o: SynthOptions): Promise<Synthesized> {
+    // The host died between the ready check and now: restart once, but only from "unloaded" so a tripped crash-loop guard stays tripped.
+    if (!this.#worker && this.status().state === "unloaded") {
+      await this.start().catch((cause) => {
+        throw new KokoroWorkerError("model host failed to restart", { cause });
+      });
+    }
+    const w = this.#worker;
+    if (!w) throw new KokoroWorkerError("model host is not running after a restart");
+    const { voice, speed, signal } = o;
+    signal?.throwIfAborted();
     const id = this.#next++;
     return new Promise((resolve, reject) => {
       const onAbort = () => {
@@ -190,23 +234,32 @@ export class KokoroEngine extends LifecycleEngine {
     });
   }
 
-  protected async doSynthesize(text: string, opts: SynthOptions): Promise<Synthesized> {
+  protected override async *doSynthesizeStream(text: string, opts: SynthOptions): AsyncGenerator<Synthesized> {
     const { voice, signal } = opts;
     if (!KOKORO_VOICES.some((v) => v.id === voice)) throw new Error(`unknown voice "${voice}"`);
-    const pieces = splitLong(text, this.#o.maxChunk);
-    const parts: Int16Array[] = [];
-    for (const p of pieces) {
+    let first = true;
+    for (const p of streamChunks(text, this.#o.firstChunk, this.#o.maxChunk)) {
       signal?.throwIfAborted();
-      if (parts.length) parts.push(new Int16Array(GAP_SAMPLES));
-      parts.push((await this.#job(p, opts)).pcm);
+      const { pcm } = await this.#job(p, opts);
+      yield { pcm: first ? pcm : concat([new Int16Array(GAP_SAMPLES), pcm]), sampleRate: SAMPLE_RATE };
+      first = false;
     }
-    if (parts.length === 1) return { pcm: parts[0]!, sampleRate: SAMPLE_RATE };
-    const pcm = new Int16Array(parts.reduce((n, a) => n + a.length, 0));
-    let at = 0;
-    for (const a of parts) {
-      pcm.set(a, at);
-      at += a.length;
-    }
-    return { pcm, sampleRate: SAMPLE_RATE };
   }
+
+  protected async doSynthesize(text: string, opts: SynthOptions): Promise<Synthesized> {
+    const parts: Int16Array[] = [];
+    for await (const c of this.doSynthesizeStream(text, opts)) parts.push(c.pcm);
+    return { pcm: concat(parts), sampleRate: SAMPLE_RATE };
+  }
+}
+
+function concat(parts: Int16Array[]): Int16Array {
+  if (parts.length === 1) return parts[0]!;
+  const pcm = new Int16Array(parts.reduce((n, a) => n + a.length, 0));
+  let at = 0;
+  for (const a of parts) {
+    pcm.set(a, at);
+    at += a.length;
+  }
+  return pcm;
 }

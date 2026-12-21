@@ -1,5 +1,5 @@
 .lib {
-  max-width: 760px;
+  max-width: calc(736px + 2 * var(--page-pad-x)); /* the shared page column */
   min-height: 100%;
   margin: 0 auto;
   padding: var(--page-pad-top) var(--page-pad-x) var(--page-pad-bottom);
@@ -89,8 +89,9 @@
   align-items: center;
   gap: 16px;
   padding: 16px;
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card-ring);
+  border: 1px solid var(--float-ring);
+  border-radius: var(--float-radius-card);
+  box-shadow: var(--float-shadow);
   background: var(--surface-card);
 }
 .lib-resume__tile {
@@ -168,8 +169,9 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  box-shadow: var(--shadow-card-ring);
-  border-radius: var(--radius-card);
+  border: 1px solid var(--float-ring);
+  border-radius: var(--float-radius-card);
+  box-shadow: var(--float-shadow);
   background: var(--surface-card);
   overflow: hidden;
 }

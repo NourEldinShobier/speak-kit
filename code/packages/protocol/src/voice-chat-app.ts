@@ -10,6 +10,9 @@ import * as v from "valibot";
  * Error HTTP status per code: no-key 409, key-rejected 424, no-credit 402, rate-limited 429, offline 503, unavailable 502 (503 when the app has no voice chat service).
  */
 export const VOICE_CHAT_MODEL = "gpt-realtime-2.1";
+/** Selectable voice chat models; the first is the default. The mini model is cheaper and a little less capable. */
+export const VOICE_CHAT_MODELS = [VOICE_CHAT_MODEL, "gpt-realtime-2.1-mini"] as const;
+export type VoiceChatModel = (typeof VOICE_CHAT_MODELS)[number];
 /** Built-in voices of the Realtime API (GA). */
 export const VOICE_CHAT_VOICES = ["marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse"] as const;
 export type VoiceChatVoice = (typeof VOICE_CHAT_VOICES)[number];

@@ -3,7 +3,7 @@ import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { KokoroEngine } from "../src";
+import { KokoroEngine, streamChunks } from "../src";
 
 const worker = join(import.meta.dirname, "fake-worker.mjs");
 const engines: KokoroEngine[] = [];
@@ -68,5 +68,25 @@ describe("model host as a child process", () => {
     }
     await vi.waitFor(() => expect(e.status().state).toBe("error"));
     await expect(speak(e, "no")).rejects.toThrow("engine is error");
+  });
+});
+
+describe("streaming", () => {
+  it("yields a short first chunk before the rest and joins to the same audio as synthesize", async () => {
+    const e = make();
+    await speak(e, "warm up");
+    const text = `${"First sentence goes here. ".repeat(8)}${"Second part is longer. ".repeat(30)}`;
+    const chunks: Int16Array[] = [];
+    for await (const c of e.synthesizeStream(text, { voice: "af_heart", speed: 1 })) chunks.push(c.pcm);
+    expect(chunks.length).toBeGreaterThan(2);
+    expect(chunks[0]).toHaveLength(100);
+    expect((await e.synthesize(text, { voice: "af_heart", speed: 1 })).pcm).toHaveLength(chunks.reduce((n, c) => n + c.length, 0));
+  });
+
+  it("streamChunks keeps the first chunk under the first limit", () => {
+    const [head, ...rest] = streamChunks("One. ".repeat(100), 120, 300);
+    expect(head!.length).toBeLessThanOrEqual(120);
+    expect(rest.every((r) => r.length <= 300)).toBe(true);
+    expect(streamChunks("  ", 120, 300)).toEqual([]);
   });
 });

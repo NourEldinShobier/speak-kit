@@ -26,6 +26,7 @@ class Runtime implements Dictation {
   private readonly failedStarts = new Set<number>();
   private readonly targets = new Map<number, Promise<Target | undefined>>();
   private pending = 0;
+  private readonly writes = new Set<Promise<void>>();
   private phase: "transcribing" | "pasting" = "transcribing";
   /** Ends the wait for the writer while one is running. */
   private skip: AbortController | undefined;
@@ -233,7 +234,13 @@ class Runtime implements Dictation {
     this.emit();
   }
 
-  pasteLast(): Promise<"pasted" | "copied" | "empty" | "failed"> {
+  /** Resolves when every history write started after a paste has finished; call before quitting. */
+  flush(): Promise<void> {
+    return Promise.allSettled([...this.writes]).then(() => undefined);
+  }
+
+  async pasteLast(): Promise<"pasted" | "copied" | "empty" | "failed"> {
+    await this.flush(); // the newest dictation may still be being saved
     return pasteLast({ deps: this.deps, history: this.store, settings: this.settings });
   }
 
@@ -278,7 +285,7 @@ class Runtime implements Dictation {
 
   private async process(job: Job): Promise<void> {
     this.phase = "transcribing";
-    const ctx = { deps: this.deps, history: this.store, settings: this.settings, inserting: () => this.insertingNow(), rewriting: () => this.rewritingNow() };
+    const ctx = { deps: this.deps, history: this.store, settings: this.settings, inserting: () => this.insertingNow(), rewriting: () => this.rewritingNow(), background: (work: Promise<void>) => this.track(work) };
     let outcome: Outcome | undefined;
     try {
       outcome = await runJob(ctx, job);
@@ -313,6 +320,11 @@ class Runtime implements Dictation {
         this.emit();
       },
     };
+  }
+
+  private track(work: Promise<void>): void {
+    const done = work.catch((e: unknown) => this.deps.log?.("history", `background failed: ${e instanceof Error ? e.name : "error"}`)).finally(() => this.writes.delete(done));
+    this.writes.add(done);
   }
 
   private insertingNow(): void {

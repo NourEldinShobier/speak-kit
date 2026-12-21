@@ -30,6 +30,7 @@ describe("protocol runtime surface", () => {
       "VOICE_CHAT_ERROR_CODES",
       "VOICE_CHAT_LIMITS",
       "VOICE_CHAT_MODEL",
+      "VOICE_CHAT_MODELS",
       "VOICE_CHAT_VOICES",
       "VOICE_MIC_BEAT_MS",
       "VOICE_PORT",

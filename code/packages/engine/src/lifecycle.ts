@@ -81,6 +81,10 @@ export abstract class LifecycleEngine implements TtsEngine {
   /** Must be safe to call when nothing is loaded. */
   protected abstract doUnload(): Promise<void>;
   protected abstract doSynthesize(text: string, opts: SynthOptions): Promise<Synthesized>;
+  /** Chunks as they are ready (the first one early); engines that cannot stream yield the whole result. */
+  protected async *doSynthesizeStream(text: string, opts: SynthOptions): AsyncGenerator<Synthesized> {
+    yield await this.doSynthesize(text, opts);
+  }
   abstract voices(): Voice[];
 
   status(): EngineStatus {
@@ -263,6 +267,18 @@ export abstract class LifecycleEngine implements TtsEngine {
     try {
       await this.#ensureReady(opts.signal);
       return await this.doSynthesize(text, opts);
+    } finally {
+      this.#inflight--;
+      this.#touch();
+    }
+  }
+
+  async *synthesizeStream(text: string, opts: SynthOptions): AsyncGenerator<Synthesized> {
+    this.#inflight++;
+    this.#reschedule();
+    try {
+      await this.#ensureReady(opts.signal);
+      yield* this.doSynthesizeStream(text, opts);
     } finally {
       this.#inflight--;
       this.#touch();

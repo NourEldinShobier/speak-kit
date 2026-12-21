@@ -7,7 +7,7 @@
 export { EngineNotReadyError, StatusEmitter, type EngineStatus, type SynthOptions, type Synthesized, type TtsEngine } from "./types";
 export { LifecycleEngine, DEFAULT_IDLE_MS, type LifecycleOptions } from "./lifecycle";
 export { FakeEngine, type FakeEngineOptions } from "./fake";
-export { KokoroEngine, type KokoroOptions } from "./kokoro";
+export { KokoroEngine, KokoroWorkerError, streamChunks, type KokoroOptions } from "./kokoro";
 export { KOKORO_VOICES } from "./voices";
 export { splitLong } from "./split";
 export { parseWav, wavHeader, type Wav } from "./wav";

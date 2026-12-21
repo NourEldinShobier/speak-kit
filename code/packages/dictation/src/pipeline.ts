@@ -36,6 +36,8 @@ export interface Context {
   inserting(): void;
   /** Called when the rewrite starts: the signal fires when the person skips it; `end` is called when it is over. */
   rewriting(): { signal: AbortSignal; end(): void };
+  /** Takes work that must not hold the paste up (the history write, the kept recording); without it the job waits for it before it ends. */
+  background?(work: Promise<void>): void;
 }
 
 type Heard = Extract<TranscribeResult, { ok: true }>;
@@ -43,7 +45,9 @@ type Heard = Extract<TranscribeResult, { ok: true }>;
 /** Longest an optional step (a window read, the history write, bringing a window back) may hold the text up before it is passed on without it. */
 export const STAGE_MS = 2000;
 /** Reading the character before the caret is a nicety: when it takes longer the text goes in unchanged. */
-const CARET_MS = 700;
+const CARET_MS = 300;
+/** Longest the rewrite pass may hold the text up: after it the corrected, un-rewritten text goes in. */
+export const REWRITE_MS = 4000;
 
 /**
  * Runs one optional stage with a deadline. When it fails or runs out of time the caller gets `fallback` (the input it already had) and one log line
@@ -103,6 +107,7 @@ async function hearAll(ctx: Context, clip: Clip, { prompt, layout }: Ask): Promi
   const texts: string[] = [];
   let language: string | undefined;
   let model: string | undefined;
+  // One piece at a time: each piece's deadline starts when it is sent, and a failure stops the rest.
   for (const pcm of pieces) {
     const peak = peakOf(pcm);
     if (peak < QUIET_PEAK) continue;
@@ -116,20 +121,21 @@ async function hearAll(ctx: Context, clip: Clip, { prompt, layout }: Ask): Promi
 }
 
 /** The foreground window, or undefined when it cannot be read. */
-export async function foreground(inserter: DictationDeps["inserter"]): Promise<Target | undefined> {
+export async function foreground(inserter: DictationDeps["inserter"], log?: DictationDeps["log"]): Promise<Target | undefined> {
   try {
     return await inserter.target();
-  } catch {
+  } catch (e) {
+    log?.("window", `unreadable: ${e instanceof Error ? e.name : "error"}`);
     return undefined; // an unreadable window is treated as "unknown", which copies instead of pasting
   }
 }
 
-const windowNow = (ctx: Context) => within(ctx, { name: "window", ms: STAGE_MS, fallback: undefined }, () => foreground(ctx.deps.inserter));
+const windowNow = (ctx: Context) => within(ctx, { name: "window", ms: STAGE_MS, fallback: undefined }, () => foreground(ctx.deps.inserter, ctx.deps.log));
 
 /** The window the key was pressed in and the one in front now. A different window in front is replaced by the first; `lost` says that did not work. */
 async function windows(ctx: Context, job: Job): Promise<{ target: Target | undefined; current: Target | undefined; lost: boolean }> {
-  const target = await within(ctx, { name: "window", ms: STAGE_MS, fallback: undefined }, () => job.target);
-  const current = await windowNow(ctx);
+  // Both reads start together, so one deadline covers them.
+  const [target, current] = await Promise.all([within(ctx, { name: "window", ms: STAGE_MS, fallback: undefined }, () => job.target), windowNow(ctx)]);
   const focus = ctx.deps.inserter.focus;
   const moved = !!target && !!current && current.id !== target.id && !current.passwordField;
   if (!moved || !focus) return { target, current, lost: false };
@@ -150,37 +156,44 @@ async function insert(ctx: Context, job: Job, said: Said & { settings: Settings;
   const { target, current, lost } = await windows(ctx, job);
   const plan = planPaste({ target, current, settings: said.settings, interrupted: clip.interrupted === true });
   if (plan.method === "refuse") return { error: plan.reason };
-  // The text is in History before anything is sent, so an insertion that fails or a window that cannot be reached loses nothing.
   const app = (current ?? target)?.exe;
-  // Saved before inserting, so the text survives an insertion that fails.
   const name = (current ?? target)?.name;
   const kind = kindOf(clip, job);
-  const entryId = await within(ctx, { name: "history", ms: STAGE_MS, fallback: undefined }, () =>
-    ctx.history.add({
-      at: ctx.deps.clock.now(),
-      text,
-      raw: heard.text,
-      durationMs: Math.round((clip.pcm.length / clip.sampleRate) * 1000),
-      ...(app !== undefined && { app }),
-      ...(heard.language !== undefined && { language: heard.language }),
-      ...(heard.model !== undefined && { model: heard.model }),
-      ...(kind && { kind }),
-      ...(name !== undefined && { displayName: name }),
-      timings: { transcribeMs, ...(droppedMs && { pausesDroppedMs: droppedMs }) },
-      outcome: plan.method === "copy" ? ("copied" as const) : ("sent" as const),
-      ...(said.rewrite && { rewrite: said.rewrite }),
-      ...(said.corrected?.length && { corrected: said.corrected }),
-    }),
-  );
-  if (entryId && ctx.settings.keepRecordings && ctx.deps.audio) await keepRecording(ctx, entryId, clip);
-  const failed = (error: "focus-failed" | "insert-failed"): Outcome => {
-    if (entryId) void ctx.history.update(entryId, { outcome: "failed" });
-    return { error };
-  };
-  if (lost) return failed("focus-failed");
-  const done = await ctx.deps.inserter.insert({ text: await spaced(ctx, text, plan), plan });
-  if (!done.ok) return failed("insert-failed");
-  return { notice: plan.method === "copy" ? { kind: "copied", reason: plan.reason } : { kind: "inserted" } };
+  let outcome: Outcome;
+  if (lost) outcome = { error: "focus-failed" };
+  else {
+    let ok = false;
+    try {
+      ok = (await ctx.deps.inserter.insert({ text: await spaced(ctx, text, plan), plan })).ok;
+    } catch (e) {
+      ctx.deps.log?.("insert", `failed: ${e instanceof Error ? e.name : "error"}`);
+    }
+    outcome = ok ? { notice: plan.method === "copy" ? { kind: "copied", reason: plan.reason } : { kind: "inserted" } } : { error: "insert-failed" };
+  }
+  // The history write comes after the paste and off its path; it runs even when the paste failed, so the text is never lost.
+  const record = (async () => {
+    const entryId = await within(ctx, { name: "history", ms: STAGE_MS, fallback: undefined }, () =>
+      ctx.history.add({
+        at: ctx.deps.clock.now(),
+        text,
+        raw: heard.text,
+        durationMs: Math.round((clip.pcm.length / clip.sampleRate) * 1000),
+        ...(app !== undefined && { app }),
+        ...(heard.language !== undefined && { language: heard.language }),
+        ...(heard.model !== undefined && { model: heard.model }),
+        ...(kind && { kind }),
+        ...(name !== undefined && { displayName: name }),
+        timings: { transcribeMs, ...(droppedMs && { pausesDroppedMs: droppedMs }) },
+        outcome: "error" in outcome ? ("failed" as const) : plan.method === "copy" ? ("copied" as const) : ("sent" as const),
+        ...(said.rewrite && { rewrite: said.rewrite }),
+        ...(said.corrected?.length && { corrected: said.corrected }),
+      }),
+    );
+    if (entryId && ctx.settings.keepRecordings && ctx.deps.audio) await keepRecording(ctx, entryId, clip);
+  })();
+  if (ctx.background) ctx.background(record);
+  else await record;
+  return outcome;
 }
 
 /** The text with a space in front when smart spacing is on and the character before the caret asks for one; the history keeps the text without it. */
@@ -212,8 +225,8 @@ async function keepRecording(ctx: Context, id: string, clip: Clip): Promise<void
   try {
     const audio = await ctx.deps.audio?.save(id, clip);
     if (audio) await ctx.history.patch(id, { audio });
-  } catch {
-    // no recording for this entry
+  } catch (e) {
+    ctx.deps.log?.("recording", `not kept: ${e instanceof Error ? e.name : "error"}`); // the entry stays without audio
   }
 }
 
@@ -255,8 +268,16 @@ async function transcribe(ctx: Context, clip: Clip, ask: Ask): Promise<{ heard: 
 async function rewriteStep(ctx: Context, eff: Settings & { template: string }, spoken: { text: string; hints: Hint[] }): Promise<{ text: string; outcome: RewriteOutcome } | undefined> {
   if (!eff.rewrite || !ctx.settings.rewrite.enabled || !ctx.deps.rewriter) return undefined;
   const wait = ctx.rewriting();
+  const rewriter = ctx.deps.rewriter;
+  // Skipping by the person and the timeout both stop the pass, so a stale rewrite never holds up the next job.
+  const stop = new AbortController();
+  if (wait.signal.aborted) stop.abort();
+  else wait.signal.addEventListener("abort", () => stop.abort(), { once: true });
   try {
-    return await rewritePass({ ...spoken, rewriter: ctx.deps.rewriter, skip: wait.signal, style: rewriteStyle(eff) });
+    // A rewrite that stalls or fails leaves the corrected text as it is.
+    const r = await within(ctx, { name: "rewrite", ms: REWRITE_MS, fallback: undefined }, () => rewritePass({ ...spoken, rewriter, skip: stop.signal, style: rewriteStyle(eff) }));
+    if (!r) stop.abort();
+    return r;
   } finally {
     wait.end();
   }
@@ -318,11 +339,11 @@ export function failureOf(outcome: Outcome | undefined): CaptureResult {
   return { ok: false, code: outcome ? "no-speech" : "mic-failed" };
 }
 
-/** Types the newest non-empty history entry into the window in front. The entry was saved before the dictation was inserted, so it is never older text. */
+/** Types the newest non-empty history entry into the window in front. The history write after a paste is awaited by the caller first (`Dictation.flush`), so it is never older text. */
 export async function pasteLast(ctx: Pick<Context, "deps" | "history" | "settings">): Promise<"pasted" | "copied" | "empty" | "failed"> {
   const entry = (await ctx.history.list()).find((e) => e.text.trim());
   if (!entry) return "empty";
-  const current = await foreground(ctx.deps.inserter);
+  const current = await foreground(ctx.deps.inserter, ctx.deps.log);
   const plan = planPaste({ target: current, current, settings: ctx.settings, interrupted: false });
   if (plan.method === "refuse") return "failed";
   try {

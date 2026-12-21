@@ -289,18 +289,19 @@ describe("dictation with modes, words and rewrite", () => {
     expect((await r.dictation.history.list())[0]?.rewrite).toBeUndefined();
   });
 
-  it("waits for a slow writer without any time limit, and shows the person can skip", async () => {
+  it("waits for a slow writer up to the rewrite limit, then pastes the text as said, and shows the person can skip", async () => {
     let answer: (t: string) => void = () => {};
     const chat = mode({ id: "chat", apps: ["notepad"], rewrite: true });
     const r = await rig({ modes: [chat], rewrite: { enabled: true } }, undefined, { rewriter: { rewrite: () => new Promise<string>((res) => (answer = res)) } });
     await r.hold(1000);
     await r.time.advance(200);
     expect(r.dictation.state()).toEqual({ status: "transcribing", rewriting: true });
-    await r.time.advance(10 * 60_000);
+    await r.time.advance(3_000);
     expect(r.ins.inserted).toHaveLength(0);
-    answer("Polished");
+    await r.time.advance(2_000);
     await flush();
-    expect(r.ins.inserted[0]?.text).toBe("Polished ");
+    expect(r.ins.inserted[0]?.text).toBe("Hello world ");
+    answer("Polished");
     expect(r.dictation.state()).toEqual({ status: "idle", notice: { kind: "inserted" } });
   });
 
