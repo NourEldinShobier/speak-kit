@@ -18,9 +18,12 @@ export function QuitDialog({ s, open, playing, onClose }: { s: AppState; open: b
       icon={<Icon name="alert-triangle" size={20} />}
       footer={
         <>
-          <Button onClick={() => api.quit()}>{t("quit.quit")}</Button>
-          <Button variant="primary" data-autofocus onClick={onClose}>
+          <Button data-autofocus onClick={onClose}>
             {t("quit.keep")}
+          </Button>
+          <span style={{ flex: 1 }} />
+          <Button variant="danger" onClick={() => api.quit()}>
+            {t("quit.quit")}
           </Button>
         </>
       }

@@ -51,7 +51,7 @@ export interface ChecklistRow {
 }
 
 export interface ChecklistInput {
-  mic: "granted" | "denied" | "prompt" | "unknown";
+  mic: "granted" | "denied" | "prompt" | "unknown" | "none";
   hotkeyLabel: string;
   hotkeyReady: boolean;
   hotkeyFailed: boolean;
@@ -71,8 +71,8 @@ export function checklist(i: ChecklistInput): ChecklistRow[] {
     {
       id: "microphone",
       title: "Microphone",
-      ok: i.mic !== "denied",
-      detail: i.mic === "denied" ? "Blocked. Allow microphone access for Speak Kit in your system settings." : "Allowed. Speak Kit can hear your default microphone.",
+      ok: i.mic !== "denied" && i.mic !== "none",
+      detail: i.mic === "denied" ? "Blocked. Allow microphone access for Speak Kit in your system settings." : i.mic === "none" ? "No microphone found. Plug one in or choose one in your system sound settings." : "Allowed. Speak Kit can hear your default microphone.",
       ...(i.mic === "denied" && { fix: "open-mic-settings" as const }),
     },
     {

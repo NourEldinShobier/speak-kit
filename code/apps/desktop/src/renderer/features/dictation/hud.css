@@ -79,8 +79,10 @@
   background: var(--hud-blue);
   color: #fff;
 }
-.hud__act--primary:hover {
-  background: #1d4ed8;
+@media (hover: hover) and (pointer: fine) {
+  .hud__act--primary:hover {
+    background: #1d4ed8;
+  }
 }
 .hud__chip {
   flex: none;
@@ -96,11 +98,15 @@
   background: #fde8e8;
   color: #b42318;
 }
-.hud__act:hover {
-  background: #dbe6fb;
+@media (hover: hover) and (pointer: fine) {
+  .hud__act:hover {
+    background: #dbe6fb;
+  }
 }
-.hud[data-kind="error"] .hud__act:hover {
-  background: #fbd9d6;
+@media (hover: hover) and (pointer: fine) {
+  .hud[data-kind="error"] .hud__act:hover {
+    background: #fbd9d6;
+  }
 }
 
 /* An error's action button is tinted red like its icon; spinners are blue. */

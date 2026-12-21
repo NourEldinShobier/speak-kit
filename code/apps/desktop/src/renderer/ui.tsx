@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AppState, PreviewAudio } from "../shared/ipc";
 import { toDesktopError } from "../shared/errors";
 import { errorText } from "./error-text";
@@ -48,10 +48,14 @@ export function playButton(status: string): { name: "refresh" | "player-pause" |
   return { name: "player-play", label: "Play" };
 }
 
+/** Pages stacked under another page (Settings) set this so only the first keeps the h1. */
+export const SubPage = createContext(false);
+
 export function Page({ title, lead, wide, action, children }: { title: string; lead?: ReactNode; wide?: boolean; action?: ReactNode; children: ReactNode }) {
+  const H = useContext(SubPage) ? "h2" : "h1";
   const head = (
     <div className="sk-page__head">
-      <h1>{title}</h1>
+      <H>{title}</H>
       {lead ? <p>{lead}</p> : null}
     </div>
   );

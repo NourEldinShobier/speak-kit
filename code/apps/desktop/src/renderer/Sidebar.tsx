@@ -26,6 +26,9 @@ const Link = ({ href, onActivate, ...rest }: { href: string; onActivate(): void 
   />
 );
 
+// Ids whose content now lives inside another page keep that page highlighted.
+const MERGED: Record<string, string> = { accessibility: "shortcuts", storage: "privacy", whatsnew: "about" };
+
 function SettingsNav(p: SidebarProps) {
   const { t, label } = useT();
   const groups = filterSettingsNav("");
@@ -37,9 +40,9 @@ function SettingsNav(p: SidebarProps) {
       </div>
       {groups.map((g) => (
           <div key={g.group} style={{ display: "contents" }}>
-            <NavSection>{label(`group.${g.group}`, g.group)}</NavSection>
+            {g.group && <NavSection>{label(`group.${g.group}`, g.group)}</NavSection>}
             {g.items.map((it) => (
-              <Link key={it.id} icon={it.icon} href={`#settings-${it.id}`} selected={p.sub === it.id} onActivate={() => p.go("settings", it.id)}>
+              <Link key={it.id} icon={it.icon} href={`#settings-${it.id}`} selected={(MERGED[p.sub as string] ?? p.sub) === it.id} onActivate={() => p.go("settings", it.id)}>
                 {label(`sub.${it.id}`, it.label)}
               </Link>
             ))}

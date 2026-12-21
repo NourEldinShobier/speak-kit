@@ -35,6 +35,15 @@ describe("WelcomeStep", () => {
     expect(h).not.toContain("Microphone blocked");
   });
 
+  it("shows the no-microphone and checking rows, with Continue still enabled", () => {
+    for (const m of ["none", "checking"]) {
+      mic.state = m;
+      const h = html();
+      expect(h).not.toContain("Microphone blocked");
+      expect(h).not.toMatch(/<button[^>]*disabled[^>]*>Continue/);
+    }
+  });
+
   it("marks Welcome as the active chip", () => {
     expect(html()).toMatch(/aria-current="step"[^>]*>(?:(?!<\/li>).)*Welcome/);
   });

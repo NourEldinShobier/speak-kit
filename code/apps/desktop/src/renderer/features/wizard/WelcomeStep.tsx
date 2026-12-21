@@ -1,13 +1,21 @@
 import { useState } from "react";
-import { Banner, Button, Icon, SettingRow } from "@speakkit/ui";
-import { SPOKEN_LANGUAGE_LABELS } from "../../../shared/speech-models/config";
-import { dictation, useDictation } from "../dictation";
+import { Banner, Button, Icon } from "@speakkit/ui";
+import { dictation, patchDictation, useDictation } from "../dictation";
 import { useT } from "../../i18n";
 import { api } from "../../ui";
 import { Foot, Frame } from "./Frame";
+import { LanguageSelect } from "./LanguageSelect";
 import { useMic, type Mic } from "./mic";
 
-const MIC_KEY = { granted: "setup.micAllowed", prompt: "setup.micPrompt", denied: "setup.micDenied", unknown: "setup.micUnknown" } as const satisfies Record<Mic, string>;
+const MIC_KEY = { granted: "setup.micAllowed", checking: "setup.micChecking", none: "setup.micNone", silent: "setup.micSilent", prompt: "setup.micPrompt", denied: "setup.micDenied", unknown: "setup.micUnknown" } as const satisfies Record<Mic, string>;
+
+function TileIcon({ d }: { d: string }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
 
 /** Welcome: the hero, the two things setup depends on (language and microphone), and the start of the model download. */
 export function WelcomeStep({ onNext }: { onNext(): void }) {
@@ -53,12 +61,22 @@ export function WelcomeStep({ onNext }: { onNext(): void }) {
         </Banner>
       )}
       <div className="lm-card sk-card">
-        <SettingRow
-          label={t("setup.language")}
-          description={language === "keyboard" ? t("setup.langKeyboard") : undefined}
-          control={<span className="sk-card__value">{language ? (SPOKEN_LANGUAGE_LABELS[language] ?? language) : ""}</span>}
-        />
-        <SettingRow label={t("setup.microphone")} description={t(MIC_KEY[mic])} control={mic === "granted" ? <Icon name="check" size={16} /> : undefined} />
+        <div className="sk-row">
+          <span className="sk-tile sk-tile--blue"><TileIcon d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9" /></span>
+          <div className="sk-row__text">
+            <strong>{t("setup.language")}</strong>
+            <span>{t("setup.langKeyboard")}</span>
+          </div>
+          {language && <LanguageSelect value={language} onChange={(l) => void patchDictation({ language: l as typeof language })} />}
+        </div>
+        <div className="sk-row">
+          <span className="sk-tile sk-tile--amber"><TileIcon d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3" /></span>
+          <div className="sk-row__text">
+            <strong>{t("setup.microphone")}</strong>
+            <span>{t(MIC_KEY[mic])}</span>
+          </div>
+          {mic === "granted" && <Icon name="check" size={16} />}
+        </div>
       </div>
     </Frame>
   );

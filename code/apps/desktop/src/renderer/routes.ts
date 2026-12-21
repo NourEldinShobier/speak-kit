@@ -44,26 +44,14 @@ export interface SettingsItemDef {
 /** The Settings sidebar, top to bottom. */
 export const SETTINGS_NAV: { group: string; items: SettingsItemDef[] }[] = [
   {
-    group: "General",
+    // One unlabelled group. Accessibility lives on Shortcuts, Storage on Privacy and storage, What is new on About.
+    group: "",
     items: [
-      { id: "general", label: "General", icon: "settings", lead: "Startup and language.", keywords: "launch login language" },
-      { id: "shortcuts", label: "Shortcuts", icon: "keyboard", lead: "Global keys and in-app keys.", keywords: "global keys hotkey record ctrl alt" },
-      { id: "accessibility", label: "Accessibility", icon: "accessible", lead: "Make Speak Kit easier to see and hear.", keywords: "keyboard contrast screen reader text size" },
-    ],
-  },
-  {
-    group: "Device",
-    items: [
-      { id: "storage", label: "Storage", icon: "folder", lead: "Models, audio and data on this computer.", keywords: "models disk" },
-      { id: "privacy", label: "Privacy", icon: "lock", lead: "What stays on this computer.", keywords: "data local permissions" },
-    ],
-  },
-  {
-    group: "App",
-    items: [
-      { id: "browser", label: "Browser integration", icon: "world", lead: "Pair the browser extension.", keywords: "token pair extension chrome" },
-      { id: "whatsnew", label: "What is new", icon: "sparkles", lead: "What changed in the version that is running.", keywords: "release notes changelog update version" },
-      { id: "about", label: "About", icon: "info-circle", lead: "Speak Kit reads text out loud on your own computer.", keywords: "version update" },
+      { id: "general", label: "General", icon: "settings", lead: "Startup, language and comfort.", keywords: "launch login language setup" },
+      { id: "shortcuts", label: "Shortcuts", icon: "keyboard", lead: "Global keys and in-app keys.", keywords: "global keys hotkey record ctrl alt keyboard contrast screen reader" },
+      { id: "privacy", label: "Privacy and storage", icon: "lock", lead: "What stays on this computer.", keywords: "data local permissions storage models disk" },
+      { id: "browser", label: "Browser", icon: "world", lead: "Pair the browser extension.", keywords: "token pair extension chrome" },
+      { id: "about", label: "About", icon: "info-circle", lead: "Speak Kit reads text out loud on your own computer.", keywords: "version update release notes changelog what is new" },
     ],
   },
 ];

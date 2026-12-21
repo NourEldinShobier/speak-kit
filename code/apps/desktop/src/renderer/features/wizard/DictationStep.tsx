@@ -57,7 +57,7 @@ function Resume({ onContinue, onSkip }: { onContinue(): void; onSkip(): void }) 
   const { view } = useSpeechModels();
   const card = view?.models.find((m) => m.inUse) ?? view?.models[0];
   const rows = checklist({
-    mic: useMic(),
+    mic: ((m) => (m === "checking" || m === "silent" ? "unknown" : m))(useMic()),
     hotkeyLabel: d ? hotkeyText(d.settings.hotkey) : "The hotkey",
     hotkeyReady: !!d?.hotkeyReady,
     hotkeyFailed: !!d?.hotkeyFailed,

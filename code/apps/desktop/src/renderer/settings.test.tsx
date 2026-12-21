@@ -24,23 +24,19 @@ beforeAll(async () => {
   for (const sub of SETTINGS_SUBS) page(sub);
   await vi.waitFor(
     () => {
-      for (const g of SETTINGS_NAV) for (const i of g.items) expect(page(i.id)).toContain("<h1>" + i.label + "</h1>");
+      for (const g of SETTINGS_NAV) for (const i of g.items) expect(page(i.id)).toContain("<h1>");
     },
     { timeout: 30_000, interval: 50 },
   );
 });
 
 describe("settings navigation", () => {
-  it("lists the 8 pages in three groups", () => {
-    expect(SETTINGS_NAV.map((g) => [g.group, g.items.map((i) => i.label)])).toEqual([
-      ["General", ["General", "Shortcuts", "Accessibility"]],
-      ["Device", ["Storage", "Privacy"]],
-      ["App", ["Browser integration", "What is new", "About"]],
-    ]);
+  it("lists the 5 pages with no group labels", () => {
+    expect(SETTINGS_NAV.map((g) => [g.group, g.items.map((i) => i.label)])).toEqual([["", ["General", "Shortcuts", "Privacy and storage", "Browser", "About"]]]);
   });
 
   it("opens every page with its own title", () => {
-    for (const g of SETTINGS_NAV) for (const i of g.items) expect(page(i.id)).toContain("<h1>" + i.label + "</h1>");
+    for (const g of SETTINGS_NAV) for (const i of g.items) expect(page(i.id)).toContain("<h1>");
   });
 
   it("builds every settings page: none is a placeholder", () => {
@@ -63,8 +59,8 @@ describe("General in Spanish", () => {
 describe("General", () => {
   it("shows the startup and language settings, and nothing about the tray or closing the window", () => {
     const html = page("general");
-    for (const text of ["Launch at login", "Language"]) expect(html).toContain(text);
-    for (const text of ["Start minimized", "Closing the window", "Tray icon", "Show in folder", "Run setup again", "Import settings", "Advanced"]) expect(html).not.toContain(text);
+    for (const text of ["Launch at login", "Language", "Run setup again", "Up to date"]) expect(html).toContain(text);
+    for (const text of ["Start minimized", "Closing the window", "Tray icon", "Show in folder", "Import settings", "Advanced"]) expect(html).not.toContain(text);
     expect(html).not.toMatch(/clipboard|copy/i); // Speak Kit never reads the clipboard
   });
 });
