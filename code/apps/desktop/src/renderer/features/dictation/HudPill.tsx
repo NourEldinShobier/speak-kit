@@ -32,33 +32,35 @@ const Bars = ({ level }: { level: number }) => (
   </span>
 );
 
-const Lead = ({ name, tone }: { name: IconName; tone?: "error" }) => <Icon name={name} size={14} className={tone ? "hud__icon hud__icon--error" : "hud__icon"} />;
+/** The leading icon sits in a 24px round chip: grey for state, red for a failure. */
+const Lead = ({ name, tone }: { name: IconName; tone?: "error" }) => (
+  <span className={tone ? "hud__chip hud__chip--error" : "hud__chip"}>
+    <Icon name={name} size={14} />
+  </span>
+);
 const Hint = ({ children }: { children: ReactNode }) => <span className="hud__hint">{children}</span>;
 
-function recordingHint(view: Extract<HudView, { kind: "recording" }>, t: ReturnType<typeof useT>["t"]): string {
-  if (view.cancel) return t("hud.stopHint", { cancel: view.cancel });
-  return view.locked ? t("hud.lockedHint", { key: view.hotkey }) : t("hud.release");
-}
-
+/** Hold mode ends on key release: no button. A locked recording is ended by the key or the blue Done button. */
 function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) {
   const { t } = useT();
+  const hint = view.locked ? t("hud.tapToFinish") : view.cancel ? t("hud.stopHint", { cancel: view.cancel }) : t("hud.release");
   return (
     <>
-      {view.locked ? <Lead name="lock" /> : <i className="hud__dot" />}
+      {view.locked ? <Icon name="lock" size={14} /> : <i className="hud__dot" />}
       <Bars level={view.level} />
-      <span>{recordingHint(view, t)}</span>
+      <span>{hint}</span>
       <Elapsed since={view.startedAt} />
-      <button
-        type="button"
-        className="hud__close"
-        aria-label={t("hud.cancelRecording")}
-        title={t("hud.cancelRecording")}
-        onClick={() => dictation.hudAction("cancel-recording")}
-        onPointerEnter={() => dictation.hudPointer(true)}
-        onPointerLeave={() => dictation.hudPointer(false)}
-      >
-        <Icon name="x" size={12} />
-      </button>
+      {view.locked && (
+        <button
+          type="button"
+          className="hud__act hud__act--primary"
+          onClick={() => dictation.hudAction("finish-recording")}
+          onPointerEnter={() => dictation.hudPointer(true)}
+          onPointerLeave={() => dictation.hudPointer(false)}
+        >
+          {t("hud.done")}
+        </button>
+      )}
     </>
   );
 }
@@ -96,7 +98,7 @@ function Transcribing({ view }: { view: Extract<HudView, { kind: "transcribing" 
   const waiting = view.loading ? t("hud.loadingModel") : t("hud.transcribing");
   return (
     <>
-      <Spinner size={14} />
+      {skip || view.loading ? <Spinner size={14} /> : <Bars level={0.6} />}
       <b>{skip ? t("hud.tidying") : waiting}</b>
       {skip && <Act action={skip} />}
     </>
@@ -125,7 +127,8 @@ function Content({ view }: { view: HudView }) {
     case "notice":
       return (
         <>
-          <b>{view.text}</b>
+          <Lead name="info-circle" />
+          <b className={view.action?.id === "undo-cancel" ? "hud__muted" : undefined}>{view.text}</b>
           {view.action && <Act action={view.action} />}
         </>
       );

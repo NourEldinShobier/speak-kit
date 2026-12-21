@@ -61,6 +61,7 @@ export function createActions(h: Host) {
     "sound-settings": () => void openSoundSettings(),
     "undo-cancel": () => void h.undoCancel(),
     "cancel-recording": () => h.core()?.cancel(),
+    "finish-recording": () => h.core()?.stop(),
     "skip-rewrite": () => h.core()?.cancel(),
     "copy-last": () => void h.copyLast(),
     "paste-again": () => void h.pasteAgain(),
@@ -68,7 +69,7 @@ export function createActions(h: Host) {
     "learn-undo": () => h.learnUndo(),
   };
   const hudAction = (a: HudAction): void => {
-    if (a !== "cancel-recording" && a !== "skip-rewrite") h.presenter.dismiss();
+    if (a !== "cancel-recording" && a !== "finish-recording" && a !== "skip-rewrite") h.presenter.dismiss();
     if (a === "dismiss" && h.failure.last) {
       h.failure.last = undefined;
       h.changed?.();

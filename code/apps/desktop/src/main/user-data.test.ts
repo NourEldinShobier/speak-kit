@@ -1,6 +1,6 @@
 import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { modelsDirFor, userDataDir } from "./user-data";
+import { installedModelsDir, modelsDirFor, modelsReadOnly, userDataDir } from "./user-data";
 
 describe("userDataDir", () => {
   const appData = path.join("x", "AppData");
@@ -27,5 +27,15 @@ describe("modelsDirFor", () => {
     expect(modelsDirFor({ ...base, packaged: true })).toBe(path.join("d", "models"));
     expect(modelsDirFor({ ...base, packaged: false, env: { SPEAKKIT_MODELS_DIR: "m" } })).toBe("m");  // dev.mjs isolated mode sets it: it wins over the installed folder // dev.mjs isolated mode sets it: it wins
     expect(modelsDirFor({ ...base, packaged: true, env: { SPEAKKIT_MODELS_DIR: "m" } })).toBe("m");
+  });
+});
+
+describe("modelsReadOnly", () => {
+  const appData = path.join("a", "AppData");
+  it("is set for a dev run on the installed folder, not for packaged or own folders", () => {
+    const installed = installedModelsDir(appData);
+    expect(modelsReadOnly({ packaged: false, appData, modelsDir: installed })).toBe(true);
+    expect(modelsReadOnly({ packaged: true, appData, modelsDir: installed })).toBe(false);
+    expect(modelsReadOnly({ packaged: false, appData, modelsDir: path.join("d", "models") })).toBe(false);
   });
 });

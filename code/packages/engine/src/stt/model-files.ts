@@ -1,3 +1,4 @@
+import { assertModelsWritable, isModelsReadOnly } from "./read-only";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { copyFile, mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -95,6 +96,7 @@ export async function loadImported(modelsDir: string): Promise<ImportedModel[]> 
   } catch {
     // Unreadable: set it aside so the next save cannot wipe the person's list for good.
     try {
+      if (isModelsReadOnly(path)) throw new Error("read-only models folder");
       await rename(path, `${path}.bak`);
     } catch {
       // cannot be set aside (read-only folder): the list is still read as empty and the next save reports its own error
@@ -120,6 +122,7 @@ function serialized<T>(modelsDir: string, work: () => Promise<T>): Promise<T> {
 }
 
 async function saveImported(modelsDir: string, list: readonly ImportedModel[]): Promise<void> {
+  assertModelsWritable(modelsDir);
   await mkdir(sttDir(modelsDir), { recursive: true });
   const tmp = join(sttDir(modelsDir), `${REGISTRY}.tmp`);
   await writeFile(tmp, JSON.stringify(list, null, 2));
@@ -190,6 +193,7 @@ function registryEntry(check: Extract<Inspection, { ok: true }>, known: Imported
 
 /** Validates then copies. Nothing is copied unless the header is right; copying goes through a .part file so a half copy never counts. */
 export async function importModelFile(o: ImportOptions): Promise<ImportResult> {
+  assertModelsWritable(o.modelsDir);
   const check = await inspectModelFile(o.source);
   if (!check.ok) return check;
   if (o.expectSha256 && check.sha256 !== o.expectSha256) return { ok: false, reason: "different-file", message: "That is not the same file: its fingerprint is different." };
@@ -254,6 +258,7 @@ export async function findModelsOnDisk(dirs: readonly string[], catalog: readonl
 
 /** Copies a found file into our folder under the catalog name, so it is used like a download that already finished. */
 export async function adoptFound(modelsDir: string, found: FoundModel, m: ModelFile): Promise<void> {
+  assertModelsWritable(modelsDir);
   const dest = join(sttDir(modelsDir), m.file);
   if (resolve(found.path) === resolve(dest)) return;
   await mkdir(dirname(dest), { recursive: true });
@@ -293,6 +298,7 @@ const inside = (root: string, p: string) => {
 
 /** Removes the model file and its partial download, only when they sit inside our folder. Returns the bytes freed. */
 export async function deleteModelFiles(modelsDir: string, m: Pick<ModelFile, "file">): Promise<number> {
+  assertModelsWritable(modelsDir);
   const base = join(sttDir(modelsDir), m.file);
   if (!inside(sttDir(modelsDir), base)) throw new Error("refusing to delete a file outside the models folder");
   let freed = 0;

@@ -28,22 +28,26 @@ describe("HUD pill", () => {
     expect(h).toMatch(/0:0[34]/);
   });
 
-  it("shows a lock and the stop hint when locked", () => {
-    const h = html({ kind: "recording", locked: true, startedAt: Date.now(), level: 0, hotkey: "x" });
-    expect(h).not.toContain("hud__dot");
-    expect(h).toContain("Recording locked. Press x to finish.");
-    expect(h).toContain('aria-label="Cancel recording"');
+  it("locked: Tap to finish, the time and a Done button, no X", () => {
+    const h = html({ kind: "recording", locked: true, startedAt: Date.now(), level: 0, hotkey: "x", cancel: "Esc" });
+    expect(text({ kind: "recording", locked: true, startedAt: Date.now(), level: 0, hotkey: "x" })).toBe("Tap to finish 0:00 Done");
+    expect(h).toContain("hud__act");
+    expect(h).not.toContain("hud__close");
+    expect(h).not.toContain("Cancel recording");
   });
 
-  it("puts a round Cancel recording button on a held recording too", () => {
+  it("held: no button at all, hold mode ends on key release", () => {
     const h = html({ kind: "recording", locked: false, startedAt: 0, level: 0, hotkey: "x" });
-    expect(h).toContain('class="hud__close" aria-label="Cancel recording"');
+    expect(h).not.toContain("<button");
   });
 
-  it("shows the cancel key next to the button while a toggled recording runs", () => {
-    const h = html({ kind: "recording", locked: true, startedAt: 0, level: 0, hotkey: "x", cancel: "Esc" });
-    expect(h).toContain("Press the hotkey to stop, Esc cancels");
-    expect(h).toContain('aria-label="Cancel recording"');
+  it("puts a chip with an info icon on a notice and a red chip on an error", () => {
+    expect(html({ kind: "notice", text: "Zoom is using the microphone" })).toContain("hud__chip");
+    expect(html({ kind: "error", text: "x", icon: "download" })).toContain("hud__chip hud__chip--error");
+  });
+
+  it("shows seven level bars while transcribing", () => {
+    expect(html({ kind: "transcribing" }).match(/<i style=/g)).toHaveLength(7);
   });
 
   it("offers Undo on a cancelled notice", () => {

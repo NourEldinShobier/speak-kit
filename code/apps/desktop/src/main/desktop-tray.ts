@@ -19,14 +19,6 @@ interface TrayParts {
   retryEngine(): Promise<unknown>;
 }
 
-/** The downloaded speech models for the tray quick switch; nothing when none is downloaded. */
-function speechModelsContext(dictation: DictationService): Pick<TrayContext, "speechModels"> {
-  const v = dictation.speech.view();
-  const models = v.models.filter((m) => m.installed).map((m) => ({ id: m.id, name: m.name, inUse: m.inUse }));
-  if (models.length === 0) return {};
-  return { speechModels: { models, recording: v.recording, ...(v.switching && { switching: { name: v.names[v.switching] ?? v.switching } }) } };
-}
-
 type TrayStateParts = Pick<TrayParts, "exports" | "dictation" | "notice">;
 
 /** What the menu is built from: the shared state plus the live counts of the features. */
@@ -43,9 +35,8 @@ function trayContext(ctx: Ctx, { exports, dictation, notice }: TrayStateParts): 
     platform: process.platform,
     darkTaskbar: nativeTheme.shouldUseDarkColorsForSystemIntegratedUI,
     ...(dictation.status().supported && {
-      dictation: { enabled: ctx.config.dictation.enabled, hotkey: ctx.config.dictation.hotkey, paused: dictation.controls.paused, recent: dictation.history.recent() },
+      dictation: { enabled: ctx.config.dictation.enabled, hotkey: ctx.config.dictation.hotkey, paused: dictation.controls.paused, recent: dictation.history.recent(), recording: dictation.speech.view().recording },
     }),
-    ...speechModelsContext(dictation),
   };
 }
 
@@ -68,22 +59,18 @@ export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, noti
     pause: () => reading.controller.command({ type: "pause" }),
     resume: () => reading.controller.command({ type: "resume" }),
     stop: () => reading.controller.command({ type: "stop" }),
+    "cancel-export": () => void exports.cancelAll(),
     wake: () => void ctx.server.warm().catch(() => {}), // a failed warm-up shows as the engine state
     "restart-engine": () => void retryEngine(),
     settings: () => {
       ctx.showWindow();
       ctx.sendUi({ type: "nav", page: "settings", sub: "general" });
     },
-    "cancel-switch": () => void dictation.speech.cancelSwitch(),
-    "get-models": () => {
-      ctx.showWindow();
-      ctx.sendUi({ type: "nav", page: "dictation", tab: "models" });
-    },
     "check-updates": () => void updates.updates.checkAndDownload(),
     "restart-update": () => void updates.updates.installNow(),
     quit: requestQuit,
   };
-  const tray = createTray(context, actions, (id) => void dictation.speech.use(id));
+  const tray = createTray(context, actions);
   void applyLanguage(ctx.config.language, app.getPreferredSystemLanguages()).then(tray.refresh); // the menu is rebuilt in the chosen language once its table has loaded
   ctx.sinks.add(() => tray.refresh());
   nativeTheme.on("updated", tray.refresh); // the taskbar theme changed

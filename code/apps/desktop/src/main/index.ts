@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { modelsDirFor, userDataDir } from "./user-data";
+import { modelsDirFor, modelsReadOnly, userDataDir } from "./user-data";
 import { ExportSlot, makeRootRuntime } from "./effect";
 import { channel, METHODS, type Activity, type AppState, type Method } from "../shared/ipc";
 import { ARGS } from "../shared/schemas";
@@ -12,7 +12,7 @@ import { IDLE_READER } from "../shared/reader";
 import { UPDATE_UNSUPPORTED } from "../shared/updates";
 import { DEFAULT_SHORTCUTS } from "../shared/shortcuts";
 import { appMenuTemplate } from "./app-menu";
-import { setProcessSpawner } from "@speakkit/engine";
+import { setModelsReadOnly, setProcessSpawner } from "@speakkit/engine";
 import { utilityChannel } from "./utility-host";
 import { droppedNotices, openConfig } from "./config";
 import { setupDesktop } from "./desktop";
@@ -61,6 +61,7 @@ const log = initLog(dataDir);
 watchCrashes(app);
 logEvent("info", "app.start", { ctx: { version: app.getVersion(), packaged: app.isPackaged, platform: process.platform, electron: process.versions.electron } });
 const modelsDir = modelsDirFor({ env: process.env, packaged: app.isPackaged, appData: app.getPath("appData"), dataDir, hasModels: (d) => existsSync(path.join(d, "stt")) && readdirSync(d).length > 0 });
+setModelsReadOnly(modelsDir, modelsReadOnly({ packaged: app.isPackaged, appData: app.getPath("appData"), modelsDir }));
 const logsDir = path.join(dataDir, "logs");
 
 const sttWorker = await sttWorkerUrl(here);
@@ -225,6 +226,7 @@ function startDesktop() {
       exportSlot,
       distDir: here,
       requestQuit: () => {
+        if (!desktop?.busy()) return mainWindow.quit();
         mainWindow.show();
         mainWindow.sendUi({ type: "confirm-quit" });
       },

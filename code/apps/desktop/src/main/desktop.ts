@@ -168,8 +168,8 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
     dictation,
     onEngineState: engineAnnouncer(ctx, toasts),
     onWindowHidden: () => void dictation.mic.setMeter(false), // hidden or minimized: the level meter lets go of the microphone at once
-    /** A reading or an export is running: a quit would lose it. */
-    busy: () => ctx.state.reader.status === "playing" || ctx.state.reader.status === "preparing" || exports.runningCount() > 0,
+    /** A dictation is recording or an export is running: a quit would lose it (owner ruling K13; a reading alone does not ask). */
+    busy: () => dictation.speech.view().recording || exports.runningCount() > 0,
     refreshTray: () => tray.refresh(),
     /** The system would not create the tray icon. */
     trayMissing: () => tray.failed(),

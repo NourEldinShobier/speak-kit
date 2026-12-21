@@ -25,12 +25,6 @@
   font-size: 12px;
   line-height: 15px;
 }
-.hud__icon {
-  flex: none;
-}
-.hud__icon--error {
-  color: #d92d20;
-}
 .hud__dot {
   flex: none;
   inline-size: 8px;
@@ -72,33 +66,41 @@
 
 /* A button at the end of the pill: its text (or the 12px X glyph in a 24px button) sits 12px from the edge, as the leading ink does on the other side. */
 .hud:has(.hud__act) {
-  padding-inline-end: 3px;
+  padding-inline: 6px 5px; /* ink 7 / 6 */
 }
-.hud:has(.hud__close) {
-  padding-inline-end: 5px;
+/* The chip sits 6px from the edge; its 14px glyph then starts 12px in, like the dot. */
+.hud:has(> .hud__chip:first-child) {
+  padding-inline: 5px; /* chip edge 6 / 6; with a button the end padding is the same */
 }
-.hud__close {
-  all: unset;
+.hud__muted {
+  color: #6b6b6b;
+}
+.hud__act--primary {
+  background: var(--hud-blue);
+  color: #fff;
+}
+.hud__act--primary:hover {
+  background: #1d4ed8;
+}
+.hud__chip {
   flex: none;
-  box-sizing: border-box;
   display: grid;
   place-items: center;
   inline-size: 24px;
   block-size: 24px;
-  border-radius: 6px;
-  background: transparent;
-  color: #1a1a1a;
-  cursor: pointer;
-  transition: background-color 120ms ease;
+  border-radius: 12px;
+  background: #f3f4f6;
+  color: #374151;
 }
-@media (hover: hover) and (pointer: fine) {
-  .hud__close:hover {
-    background: rgb(0 0 0 / 0.12);
-  }
+.hud__chip--error {
+  background: #fde8e8;
+  color: #b42318;
 }
-.hud__close:focus-visible {
-  outline: 2px solid #d92d20;
-  outline-offset: 2px;
+.hud__act:hover {
+  background: #dbe6fb;
+}
+.hud[data-kind="error"] .hud__act:hover {
+  background: #fbd9d6;
 }
 
 /* An error's action button is tinted red like its icon; spinners are blue. */
@@ -112,8 +114,7 @@
 
 /* Reduce motion (the system setting): the level bars jump instead of gliding and the spinner stands still. */
 @media (prefers-reduced-motion: reduce) {
-  .hud__bars i,
-  .hud__close {
+  .hud__bars i {
     transition: none;
   }
   .hud .lm-spin {

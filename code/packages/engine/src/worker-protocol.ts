@@ -1,5 +1,7 @@
 export interface WorkerInit {
   modelsDir: string;
+  /** The folder belongs to another app: never fetch or cache anything into it. */
+  readOnly?: boolean;
   modelId: string;
   dtype: "fp32" | "fp16" | "q8" | "uint8" | "q4" | "q4f16";
   device: "cpu" | "dml";

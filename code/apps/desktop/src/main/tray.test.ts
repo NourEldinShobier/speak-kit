@@ -70,7 +70,7 @@ const reading = (status: ReaderState["status"]): ReaderState => ({ ...IDLE_READE
 
 function setup(initial: TrayContext = base()) {
   let context = initial;
-  const run = Object.fromEntries(["open", "pause", "resume", "stop", "wake", "restart-engine", "settings", "check-updates", "restart-update", "quit"].map((a) => [a, vi.fn()])) as never as Record<
+  const run = Object.fromEntries(["open", "pause", "resume", "stop", "wake", "restart-engine", "cancel-export", "settings", "check-updates", "restart-update", "quit"].map((a) => [a, vi.fn()])) as never as Record<
     string,
     ReturnType<typeof vi.fn>
   >;
@@ -120,6 +120,12 @@ describe("tray wiring", () => {
     expect(t.run.settings).toHaveBeenCalledTimes(1);
     expect(t.run.quit).toHaveBeenCalledTimes(1);
     expect(t.run.open).not.toHaveBeenCalled();
+  });
+
+  it("Cancel export shows while an export runs and its click runs the cancel-export handler", () => {
+    const t = setup(base({ exportsRunning: 1 }));
+    (t.fake.menu!.items.find((i) => i.label === "Cancel export")!.click as () => void)();
+    expect(t.run["cancel-export"]).toHaveBeenCalledTimes(1);
   });
 
   it("refresh follows reading state: working icon with the position, Pause and Stop appear, Resume when paused", () => {

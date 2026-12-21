@@ -19,14 +19,15 @@ export interface HudWindowOptions {
 // Logical properties only (check-css); colours stay literal because this page is outside the app's stylesheet.
 const PAGE = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <style>
-html{--hud-level:0;background:transparent;font:600 14px system-ui,sans-serif;color:rgb(255 255 255)}
-body{margin:0;box-sizing:border-box;block-size:100vh;display:flex;align-items:center;justify-content:center;gap:12px;padding-inline:20px;border-radius:28px;background:rgb(24 24 27 / .9)}
-body::before{content:"";display:block;inline-size:calc(16px + 140px * var(--hud-level));block-size:8px;border-radius:4px;background:rgb(255 255 255);transition:inline-size 60ms linear}
+html{--hud-level:0;background:transparent;font:500 13px/16px system-ui,sans-serif;color:#1a1a1a}
+body{margin:0;box-sizing:border-box;block-size:100vh;display:flex;align-items:center;justify-content:center;gap:10px;padding-inline:11px;border:1px solid #e5e5e5;border-radius:8px;background:#fff;box-shadow:0 2px 6px rgb(0 0 0 / .06)}
+body::before{content:"";display:block;inline-size:calc(16px + 140px * var(--hud-level));block-size:8px;border-radius:4px;background:#2563eb;transition:inline-size 60ms linear}
 body[data-kind=transcribing]::before{inline-size:64px;animation:wait 1s ease-in-out infinite}
-body[data-kind=notice]::before{inline-size:8px;background:rgb(120 200 140)}
-body[data-kind=notice][data-tone=error]::before{background:rgb(240 110 110)}
+body[data-kind=notice]::before{inline-size:8px;background:#6b7280}
+body[data-kind=notice][data-tone=error]::before{background:#d92d20}
 body[data-kind=notice]::after{content:attr(data-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes wait{50%{opacity:.35}}
+@media(prefers-color-scheme:dark){html{color:#f5f5f5}body{background:#1f1f1f;border-color:#333;box-shadow:0 2px 8px rgb(0 0 0 / .4)}}
 </style><body></body>`;
 
 export const HUD_PAGE_URL = `data:text/html;charset=utf-8,${encodeURIComponent(PAGE)}`;

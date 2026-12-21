@@ -1,8 +1,9 @@
-import { availableParallelism } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { processChannel, type Channel } from "../channel";
 import { EngineNotReadyError, StatusEmitter, type EngineStatus } from "../types";
+import { isModelsReadOnly } from "./read-only";
 import { downloadModel, modelPresent, type DownloadOptions } from "./download";
 import { STT_MODELS, STT_VAD, type ModelFile, type SttLanguage, type SttModel, type SttModelId } from "./catalog";
 import type { SttFromWorker, SttToWorker, SttWorkerInit } from "./worker-protocol";
@@ -183,7 +184,8 @@ export class WhisperStt implements SpeechToText {
   }
 
   #shaderCache(): string {
-    return join(this.#o.modelsDir, "gpu-cache");
+    // A read-only folder (the installed app's) must not get a cache; the OS temp folder takes it instead.
+    return isModelsReadOnly(this.#o.modelsDir) ? join(tmpdir(), "speakkit-gpu-cache") : join(this.#o.modelsDir, "gpu-cache");
   }
 
   #serial(f: () => Promise<void>): Promise<void> {

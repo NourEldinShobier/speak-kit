@@ -78,6 +78,7 @@ export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => 
     handlers,
     ...automationJobs(ctx, jobs),
     runningCount: () => ctx.state.exports.filter(exportRunning).length,
+    cancelAll: async () => jobs.cancelAll(),
     // Automation starts jobs without the runtime; the runtime itself is disposed once, on quit.
     dispose: async () => jobs.cancelAll(),
   };
