@@ -26,22 +26,21 @@ const cssFiles = (dir: string): string[] =>
 
 const noop = () => {};
 
-describe("Quit dialog", () => {
-  it("'Keep running in tray' takes the initial focus (data-autofocus), the safe action", () => {
-    const modal = QuitDialog({ s: appState(), open: true, playing: false, onClose: noop }) as ReactElement<{ footer: ReactNode }>;
-    const footer = modal.props.footer as ReactElement<{ children: ReactNode[] }>;
-    const first = footer.props.children[0] as ReactElement<Record<string, unknown>>;
-    expect(isValidElement(first)).toBe(true);
-    expect(first.props["data-autofocus"]).toBe(true);
-    expect(first.props.children).toBe("Keep running in tray");
-    expect(footer.props.children.slice(1).some((c) => isValidElement(c) && (c.props as Record<string, unknown>)["data-autofocus"])).toBe(false);
+describe("Quit dialog (K13)", () => {
+  const footer = () => {
+    const modal = QuitDialog({ s: appState(), open: true, playing: false, recording: false, onClose: noop }) as ReactElement<{ footer: ReactNode }>;
+    return (modal.props.footer as ReactElement<{ children: ReactElement<Record<string, unknown>>[] }>).props.children;
+  };
+
+  it("'Keep working' is the primary button and takes the initial focus (data-autofocus), the safe action", () => {
+    const [, keep] = footer();
+    expect(isValidElement(keep)).toBe(true);
+    expect([keep!.props["variant"], keep!.props["data-autofocus"], keep!.props.children]).toEqual(["primary", true, "Keep working"]);
   });
 
-  it("'Quit' is the destructive button and 'Keep running in tray' the plain secondary one", () => {
-    const modal = QuitDialog({ s: appState(), open: true, playing: false, onClose: noop }) as ReactElement<{ footer: ReactNode }>;
-    const [keep, , quit] = (modal.props.footer as ReactElement<{ children: ReactElement<Record<string, unknown>>[] }>).props.children;
-    expect([keep!.props["variant"], keep!.props["solid"], keep!.props.children]).toEqual([undefined, undefined, "Keep running in tray"]);
-    expect([quit!.props["variant"], quit!.props["solid"], quit!.props.children]).toEqual(["danger", undefined, "Quit"]);
+  it("'Quit' comes first and is the plain neutral button", () => {
+    const [quit] = footer();
+    expect([quit!.props["variant"], quit!.props["data-autofocus"], quit!.props.children]).toEqual([undefined, undefined, "Quit"]);
   });
 });
 

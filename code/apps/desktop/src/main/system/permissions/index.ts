@@ -2,7 +2,7 @@ import { ipcMain, shell, systemPreferences, type WebContents } from "electron";
 import { PERMISSION_METHODS, PERMISSIONS_EVENT, permissionChannel, type PermissionMethod } from "../../../shared/permissions/channels";
 import { PERMISSION_ARGS, type PermissionsBridge, type PermissionsStatus } from "../../../shared/permissions/contract";
 import { registerValidatedIpc } from "../../ipc-register";
-import { loadMacNative } from "../../dictation/macos/native";
+import { loadMacNative } from "../../dictation";
 import { macAdapter, noPermissionsAdapter, windowsAdapter } from "./adapters";
 import { createPermissions, type Permissions } from "./service";
 

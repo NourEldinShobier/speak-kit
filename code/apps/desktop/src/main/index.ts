@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, safeStorage } from "electron";
 import { mkdir } from "node:fs/promises";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { setSystemDialogSink } from "./system-dialogs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { modelsDirFor, modelsReadOnly, userDataDir } from "./user-data";
@@ -35,7 +36,7 @@ import { watchPairingActivity, watchPower } from "./watchers";
 import { startPort } from "./ports";
 import { ServerApi } from "./server-api";
 import { settingsChangeDeps } from "./settings-deps";
-import { sttWorkerUrl, writerWorkerUrl } from "./dictation/service-support";
+import { flushBeforeQuit, sttWorkerUrl, writerWorkerUrl } from "./dictation";
 import { engineWorkerUrl, ServerRuntime } from "./server-lifecycle";
 import { testEnv, fakeMicSwitches } from "./test-env";
 import { createMicOwners } from "./mic-owners";
@@ -60,7 +61,17 @@ await mkdir(dataDir, { recursive: true });
 const log = initLog(dataDir);
 watchCrashes(app);
 logEvent("info", "app.start", { ctx: { version: app.getVersion(), packaged: app.isPackaged, platform: process.platform, electron: process.versions.electron } });
-const modelsDir = modelsDirFor({ env: process.env, packaged: app.isPackaged, appData: app.getPath("appData"), dataDir, hasModels: (d) => existsSync(path.join(d, "stt")) && readdirSync(d).length > 0 });
+// The folder chosen in the disk-full dialog, read straight from config.json because the config loads later than the models folder is needed.
+const savedModelsFolder = (() => {
+  try {
+    const j = JSON.parse(readFileSync(path.join(dataDir, "config.json"), "utf8")) as { modelsFolder?: unknown; config?: { modelsFolder?: unknown } };
+    const f = j.modelsFolder ?? j.config?.modelsFolder;
+    return typeof f === "string" ? f : "";
+  } catch {
+    return ""; // no config yet, or one the loader will repair: the default folder
+  }
+})();
+const modelsDir = modelsDirFor({ env: savedModelsFolder && !process.env.SPEAKKIT_MODELS_DIR ? { ...process.env, SPEAKKIT_MODELS_DIR: savedModelsFolder } : process.env, packaged: app.isPackaged, appData: app.getPath("appData"), dataDir, hasModels: (d) => existsSync(path.join(d, "stt")) && readdirSync(d).length > 0 });
 setModelsReadOnly(modelsDir, modelsReadOnly({ packaged: app.isPackaged, appData: app.getPath("appData"), modelsDir }));
 const logsDir = path.join(dataDir, "logs");
 
@@ -119,6 +130,10 @@ const serverApi = new ServerApi(
   () => `http://127.0.0.1:${state.port}`,
   () => state.token,
 );
+setSystemDialogSink((dialog) => {
+  if (dialog.kind !== "model-repair-progress") mainWindow.show(); // progress must not pull the window forward on every tick
+  mainWindow.sendUi({ type: "system-dialog", dialog });
+});
 const mainWindow: MainWindow = new MainWindow(config, {
   onVisible: () => {
     trayNotices.clear();
@@ -128,6 +143,7 @@ const mainWindow: MainWindow = new MainWindow(config, {
   },
   onHidden: () => (runtime.stopPolling(), desktop?.onWindowHidden()),
   busy: () => desktop?.busy() ?? false,
+  busyDetail: () => desktop?.busyDetail() ?? { recording: false, exporting: false },
   trayMissing: () => desktop?.trayMissing() ?? false,
 });
 windowVisible = () => mainWindow.isVisible();
@@ -228,7 +244,7 @@ function startDesktop() {
       requestQuit: () => {
         if (!desktop?.busy()) return mainWindow.quit();
         mainWindow.show();
-        mainWindow.sendUi({ type: "confirm-quit" });
+        mainWindow.sendUi({ type: "confirm-quit", ...desktop.busyDetail() });
       },
       retryEngine: () => runtime.retry(),
       unloadEngine: async () => (await runtime.engine?.unload?.()) ?? false,
@@ -283,7 +299,13 @@ if (!instance.mayRun) {
     /* stay alive in the tray */
   });
   let cleaned = false;
-  app.on("will-quit", () => {
+  let flushed = false;
+  app.on("will-quit", (e) => {
+    // The last dictation may still be being saved: hold the quit for it (at most 3 s), then quit again.
+    if (!flushed && desktop) {
+      flushed = true;
+      return flushBeforeQuit(e, { flush: () => desktop!.flushDictation(), resume: () => app.quit(), warn: (t, d) => log.warn(t, d) });
+    }
     if (cleaned) return;
     cleaned = true;
     desktop?.dispose();

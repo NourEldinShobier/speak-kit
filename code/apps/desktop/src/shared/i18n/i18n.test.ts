@@ -8,7 +8,9 @@ import "./packs/voices";
 import "./packs/settings";
 import "./packs/main";
 import "./packs/export";
+import "./packs/dictpages";
 import "./packs/library";
+import "./packs/apps";
 import { directionOf, languageOptions, listOf, loadLocale, LOCALES, NATIVE_NAMES, resolveLocale, TABLES, translate, translateOr, type StringKey } from "./index";
 
 beforeAll(() => Promise.all(LOCALES.map(loadLocale)));
@@ -30,7 +32,7 @@ describe("string tables", () => {
   });
 
   it("has a name for every menu group and page and every settings group and section", () => {
-    const wanted = [...MENU.flatMap((g) => [`group.${g.group}`, ...g.items.map((i) => `page.${i.page}`)]), ...SETTINGS_NAV.flatMap((g) => [`group.${g.group}`, ...g.items.map((i) => `sub.${i.id}`)])];
+    const wanted = [...MENU.flatMap((g) => [...(g.group ? [`group.${g.group}`] : []), ...g.items.map((i) => `page.${i.page}`)]), ...SETTINGS_NAV.flatMap((g) => [...(g.group ? [`group.${g.group}`] : []), ...g.items.map((i) => `sub.${i.id}`)])];
     expect(wanted.filter((k) => !(k in EN))).toEqual([]);
   });
 

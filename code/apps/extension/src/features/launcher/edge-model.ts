@@ -4,9 +4,6 @@ import type { UiModel } from "../../shared/ui-types";
 
 /** What the edge launcher shows for each player status, and where its tab and pill sit: tables and pure functions. edge.ts builds the elements. */
 
-export const ACTIVE: PlayerStatus[] = ["preparing", "playing", "paused"];
-/** The pill closes this long after the pointer leaves it. */
-export const CLOSE_DELAY_MS = 1500;
 export const TAB_HEIGHT = 76;
 export const MARGIN = 8;
 /** The collapsed reading state: a 12 px wide tab (width set in launcher.css) that holds only a progress rail, centred on the viewport height. */

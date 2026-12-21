@@ -1,7 +1,7 @@
 import type { BrowserWindow } from "electron";
 import type { Rewriter } from "@speakkit/dictation";
 import type { FilePickers } from "./history-api";
-import type { DictationOs } from "./index";
+import type { DictationOs } from "./os";
 import type { Stt } from "./stt";
 
 export interface DictationServiceOptions {

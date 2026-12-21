@@ -5,7 +5,7 @@ import type { RecorderEvent } from "../../shared/dictation/contract";
 import type { Ctx } from "../context";
 import type { DictationService, DictationServiceOptions } from "./service";
 import type { SwitchableHotkeys } from "./hotkey-source";
-import type { DictationOs, InsertResult } from "./index";
+import type { DictationOs, InsertResult } from "./os";
 import path from "node:path";
 import { createFixtureRecorder } from "./fixture-recorder";
 import { createInserterPort, ReplayRecorder } from "./ports";

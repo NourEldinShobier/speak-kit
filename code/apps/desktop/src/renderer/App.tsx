@@ -4,6 +4,7 @@ import { directionOf } from "../shared/i18n";
 import { ExportDialog } from "./features/export";
 import { Palette, runCommand } from "./features/palette";
 import { QuitDialog } from "./QuitDialog";
+import { SystemDialogHost } from "./features/system-dialogs";
 import { Settings } from "./settings";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
@@ -21,6 +22,7 @@ export function App() {
   useVisible();
   useEffect(() => {
     if (s?.platform) document.documentElement.dataset.platform = s.platform;
+    document.documentElement.dataset.reduceMotion = s?.config.reduceMotion ? "1" : "0";
   }, [s?.platform]);
   return (
     <div className="lm" style={{ height: "100%" }}>
@@ -44,7 +46,7 @@ function useShellEvents(dispatch: Dispatch<ShellAction>, halt: () => void) {
     () =>
       api.onUi((e: UiEvent) => {
         if (e.type === "nav") navigate(dispatch, e);
-        else if (e.type === "confirm-quit") dispatch({ type: "quit", open: true });
+        else if (e.type === "confirm-quit") dispatch({ type: "quit", open: true, recording: !!e.recording });
         else if (e.type === "export") dispatch({ type: "export", open: { text: e.text ?? "" } });
         else if (e.type === "pause") haltRef.current();
       }),
@@ -71,7 +73,8 @@ function Overlays({ s, st, dispatch, player }: { s: AppState; st: ShellState; di
     <>
       {st.palette && <Palette onRun={(c) => runCommand(c, { dispatch, preview: (v, t) => void player.toggle(v, t) })} onClose={() => dispatch({ type: "palette", open: false })} />}
       {st.exporting && <ExportDialog s={s} open={st.exporting} onClose={() => dispatch({ type: "export", open: null })} />}
-      <QuitDialog s={s} open={st.quit} playing={!!player.playing} onClose={() => dispatch({ type: "quit", open: false })} />
+      <SystemDialogHost s={s} onOpenVoices={() => dispatch({ type: "go", page: "voices" })} onOpenStorage={() => dispatch({ type: "go", page: "settings", sub: "storage" })} />
+      <QuitDialog s={s} open={st.quit} recording={st.quitRecording} playing={!!player.playing} onClose={() => dispatch({ type: "quit", open: false })} />
     </>
   );
 }

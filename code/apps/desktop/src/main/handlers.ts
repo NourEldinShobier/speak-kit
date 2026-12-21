@@ -1,4 +1,6 @@
-import { clipboard, shell } from "electron";
+import { clipboard, dialog, shell } from "electron";
+import { isModelsReadOnly } from "@speakkit/engine";
+import { checkModelsFolder, createSystemDialogHandlers } from "./system-dialogs";
 import { mkdir } from "node:fs/promises";
 import { dirSize } from "./downloads";
 import { DownloadsService, runApp, type DownloadsRuntime } from "./effect";
@@ -129,6 +131,14 @@ export function createAppHandlers(d: HandlerDeps) {
     },
     ...voiceChatHandlers(d.voiceChat),
     ...createSettingsHandlers(d),
+    ...createSystemDialogHandlers({
+      pickFolder: async () => {
+        const r = await dialog.showOpenDialog({ properties: ["openDirectory", "createDirectory"] });
+        return r.canceled ? null : (r.filePaths[0] ?? null);
+      },
+      checkFolder: (dir) => checkModelsFolder(dir, { readOnly: isModelsReadOnly }),
+      saveModelsFolder: (dir) => patchConfig(d, { modelsFolder: dir }),
+    }),
     logEvent: async (entry) => rendererLog.entry(entry),
     hideWindow: async () => mainWindow.hide(),
     quit: async () => mainWindow.quit(),

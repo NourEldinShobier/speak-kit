@@ -48,9 +48,9 @@ export const SETTINGS_NAV: { group: string; items: SettingsItemDef[] }[] = [
     group: "",
     items: [
       { id: "general", label: "General", icon: "settings", lead: "Startup, language and comfort.", keywords: "launch login language setup" },
-      { id: "shortcuts", label: "Shortcuts", icon: "keyboard", lead: "Global keys and in-app keys.", keywords: "global keys hotkey record ctrl alt keyboard contrast screen reader" },
+      { id: "shortcuts", label: "Shortcuts", icon: "keyboard", lead: "Global keys and in-app keys.", keywords: "global keys hotkey record ctrl alt keyboard accessibility contrast screen reader" },
       { id: "privacy", label: "Privacy and storage", icon: "lock", lead: "What stays on this computer.", keywords: "data local permissions storage models disk" },
-      { id: "browser", label: "Browser", icon: "world", lead: "Pair the browser extension.", keywords: "token pair extension chrome" },
+      { id: "browser", label: "Browser", icon: "world", lead: "Pair the browser extension.", keywords: "integration token pair extension chrome" },
       { id: "about", label: "About", icon: "info-circle", lead: "Speak Kit reads text out loud on your own computer.", keywords: "version update release notes changelog what is new" },
     ],
   },

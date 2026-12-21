@@ -19,6 +19,8 @@
         "src/renderer/*.html",
         "src/renderer/*.tsx",
         "src/renderer/features/dictation/{hud-main.tsx,recorder-main.ts}",
+        "src/preload/tray-panel.ts",
+        "src/renderer/features/tray-panel/main.tsx",
         "src/renderer/features/transcripts/decoder-main.ts",
         "scripts/*.mjs",
         "tests/*.ts",

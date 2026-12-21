@@ -8,10 +8,10 @@ import { micLine, OUTPUT_HELP, OUTPUT_OPTIONS } from "./mic-model";
 
 const BARS = 24;
 /** Auto means "no saved device". The select cannot hold an empty value, so it is stored as this word and mapped back. */
-const AUTO = "auto";
+export const AUTO = "auto";
 
 /** Live input level, drawn only while the page is visible: the microphone is open for the meter and let go when the person leaves. */
-function Meter() {
+export function Meter() {
   const [level, setLevel] = useState(0);
   useEffect(() => {
     const off = dictation.onMicLevel(setLevel);
@@ -32,7 +32,7 @@ function Meter() {
 }
 
 /** Automatic first, then what is plugged in. A saved device that is not plugged in stays listed, so the choice is not lost silently. */
-function micOptions(devices: DictationStatus["devices"], saved: string) {
+export function micOptions(devices: DictationStatus["devices"], saved: string) {
   const options = [{ value: AUTO, label: "Automatic" }, ...devices.map((d) => ({ value: d.id, label: d.label || "Microphone" }))];
   if (saved && !devices.some((d) => d.id === saved)) options.push({ value: saved, label: "Saved microphone (not connected)" });
   return options;

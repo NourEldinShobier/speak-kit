@@ -22,3 +22,21 @@
   color: var(--text-secondary);
   font-size: 12px;
 }
+
+.corr-fix__label { display: grid; gap: var(--sp-2, 6px); color: var(--text-2); font-weight: 500; }
+.corr-fix__heard { margin: 0; padding: 10px 12px; border-radius: var(--radius-md, 8px); background: var(--surface-2); color: var(--text-2); font-weight: 400; }
+.corr-fix__more > summary { cursor: pointer; color: var(--text-2); }
+
+.corr-fix__learned {
+  margin: 0;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border-radius: var(--radius-md, 10px);
+  background: var(--color-success-soft, var(--color-surface-sunken));
+  color: var(--color-text);
+  font-weight: 600;
+}
+.corr-fix__options {
+  display: grid;
+  gap: var(--space-3, 12px);
+  margin-top: var(--space-2, 8px);
+}

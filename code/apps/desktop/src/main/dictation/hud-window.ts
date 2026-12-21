@@ -7,6 +7,10 @@ import { hudPosition, mouseMode } from "./hud-place";
 import type { HudState, HudWindow } from "./hud";
 import { activeLocale } from "../../shared/i18n";
 
+let reduceMotion = false;
+/** Settings > Reduce motion also governs the HUD window, which has its own page. */
+export const setHudReduceMotion = (on: boolean): void => void (reduceMotion = on);
+
 export interface HudWindowOptions {
   /** Page to load. The built-in page draws the states; a custom page reads `data-kind`, `data-tone` and `data-text` on <body> and `--hud-level` on <html>. */
   page?: string | undefined;
@@ -118,7 +122,7 @@ export function openHudWindow({ page = HUD_PAGE_URL, width = 240, height = 56, b
       if (state.kind === "view") {
         // Buttons in the pill need the mouse; everything else lets clicks fall through to the app underneath.
         mouse.view(state.view);
-        w.webContents.send(HUD_EVENT, { ...state.view, locale: activeLocale() });
+        w.webContents.send(HUD_EVENT, { ...state.view, locale: activeLocale(), reduceMotion });
         return;
       }
       w.webContents.executeJavaScript(stateScript(state)).catch(() => {

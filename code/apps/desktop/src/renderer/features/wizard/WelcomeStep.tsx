@@ -1,13 +1,11 @@
-import { useState } from "react";
-import { Banner, Button, Icon } from "@speakkit/ui";
+import { Banner, Button } from "@speakkit/ui";
 import { dictation, patchDictation, useDictation } from "../dictation";
 import { useT } from "../../i18n";
-import { api } from "../../ui";
 import { Foot, Frame } from "./Frame";
 import { LanguageSelect } from "./LanguageSelect";
-import { useMic, type Mic } from "./mic";
+import { useMic, useMicLevel, type Mic } from "./mic";
 
-const MIC_KEY = { granted: "setup.micAllowed", checking: "setup.micChecking", none: "setup.micNone", silent: "setup.micSilent", prompt: "setup.micPrompt", denied: "setup.micDenied", unknown: "setup.micUnknown" } as const satisfies Record<Mic, string>;
+const MIC_KEY = { granted: "setup.micAllowed", checking: "setup.micChecking", none: "setup.micNone", silent: "setup.micSilentRow", prompt: "setup.micPrompt", denied: "setup.micDenied", unknown: "setup.micUnknown" } as const satisfies Record<Mic, string>;
 
 function TileIcon({ d }: { d: string }) {
   return (
@@ -17,26 +15,29 @@ function TileIcon({ d }: { d: string }) {
   );
 }
 
-/** Welcome: the hero, the two things setup depends on (language and microphone), and the start of the model download. */
+function Meter({ levels, flat }: { levels: number[]; flat: boolean }) {
+  return (
+    <span className={`sk-meter${flat ? " is-flat" : ""}`} aria-hidden="true">
+      {levels.map((l, i) => (
+        <i key={i} style={{ height: `${4 + Math.round(l * 16)}px` }} />
+      ))}
+    </span>
+  );
+}
+
+/** Welcome: the hero, the two things setup depends on (language and microphone, with a live level), and Continue. */
 export function WelcomeStep({ onNext }: { onNext(): void }) {
   const { t } = useT();
-  const mic = useMic();
+  const micState = useMic();
+  const level = useMicLevel(micState === "granted");
+  const mic: Mic = micState === "granted" && level.silent ? "silent" : micState;
   const d = useDictation();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
   const language = d?.settings.language;
-  const start = async () => {
-    setBusy(true);
-    setFailed(false);
-    try {
-      await api.downloadModel();
-      onNext();
-    } catch (e) {
-      console.error("model download did not start", e);
-      setFailed(true);
-      setBusy(false);
-    }
+  const checkAgain = () => {
+    level.recheck();
+    window.dispatchEvent(new Event("focus")); // useMic reads again on focus
   };
+  const again = <Button onClick={checkAgain}>{t("setup.checkAgain")}</Button>;
   return (
     <Frame
       at={0}
@@ -44,20 +45,25 @@ export function WelcomeStep({ onNext }: { onNext(): void }) {
       sub={t("setup.welcomeSub")}
       foot={
         <Foot>
-          <Button variant="primary" size="lg" disabled={busy} onClick={() => void start()}>
+          <Button variant="primary" size="lg" onClick={onNext}>
             {t("setup.continue")}
           </Button>
         </Foot>
       }
     >
-      {failed && <Banner tone="error">{t("setup.startFailed")}</Banner>}
       {mic === "denied" && (
-        <Banner
-          tone="error"
-          title={t("setup.micBlockedTitle")}
-          action={<Button onClick={() => void dictation.openMicrophoneSettings()}>{t("setup.openSettings")}</Button>}
-        >
+        <Banner tone="error" title={t("setup.micBlockedTitle")} action={<Button onClick={() => void dictation.openMicrophoneSettings()}>{t("setup.openSettings")}</Button>}>
           {t("setup.micBlockedBody")}
+        </Banner>
+      )}
+      {mic === "none" && (
+        <Banner tone="warning" title={t("setup.micNoneTitle")} action={again}>
+          {t("setup.micNoneBody")}
+        </Banner>
+      )}
+      {mic === "silent" && (
+        <Banner tone="warning" title={t("setup.micSilentTitle")} action={again}>
+          {t("setup.micSilentBody")}
         </Banner>
       )}
       <div className="lm-card sk-card">
@@ -70,12 +76,13 @@ export function WelcomeStep({ onNext }: { onNext(): void }) {
           {language && <LanguageSelect value={language} onChange={(l) => void patchDictation({ language: l as typeof language })} />}
         </div>
         <div className="sk-row">
-          <span className="sk-tile sk-tile--amber"><TileIcon d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3" /></span>
+          <span className={`sk-tile ${mic === "granted" ? "sk-tile--green" : mic === "checking" ? "sk-tile--blue" : "sk-tile--amber"}`}><TileIcon d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3" /></span>
           <div className="sk-row__text">
             <strong>{t("setup.microphone")}</strong>
             <span>{t(MIC_KEY[mic])}</span>
           </div>
-          {mic === "granted" && <Icon name="check" size={16} />}
+          {(mic === "granted" || mic === "silent") && <Meter levels={level.levels} flat={mic === "silent"} />}
+          {mic === "checking" && <span className="sk-chip-tag sk-chip-tag--blue">{t("setup.checking")}</span>}
         </div>
       </div>
     </Frame>

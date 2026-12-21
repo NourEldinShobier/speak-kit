@@ -133,8 +133,8 @@ function UpdatesSection({ s }: { s: AppState }) {
   return (
     <SettingsSection title={t("s.about.updates")} description={t(s.platform === "darwin" ? "s.about.updatesMac" : "s.about.updatesWin")}>
       <div {...rowAttr("about/updates")} className="sk-pad" data-testid="update-section">
-        {/* the hero above already shows checking, progress and restarting */}
-        {s.update.kind !== "checking" && s.update.kind !== "downloading" && s.update.kind !== "restarting" && <UpdateCard s={s} />}
+        {/* the hero shows checking, progress and restarting; the ready banner sits above it */}
+        {s.update.kind !== "checking" && s.update.kind !== "ready" && s.update.kind !== "downloading" && s.update.kind !== "restarting" && s.update.kind !== "unsupported" && <UpdateCard s={s} />}
       </div>
       <Channel s={s} />
     </SettingsSection>
@@ -227,6 +227,7 @@ export function AboutPage({ s }: { s: AppState }) {
         </Button>
       }
     >
+      {s.update.kind === "ready" && <UpdateCard s={s} />}
       <UpdateHero s={s} />
       <Versions s={s} />
       <SetupSection />

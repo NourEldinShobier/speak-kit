@@ -57,6 +57,14 @@ export interface ErrorArgs {
   "update-checksum": undefined;
   "update-interrupted": undefined;
   "update-failed": { detail: string };
+  /** A model download needs more room than the drive has (K3). */
+  "disk-full": { model: string; needBytes: number; freeBytes: number };
+  /** The folder chosen for the models cannot be used: a dev run on the installed app's models, a folder that cannot be written, or one with too little room. */
+  "models-folder-invalid": { reason: "read-only" | "not-writable" | "no-space"; needBytes: number; freeBytes: number };
+  /** A downloaded model file does not match its checksum (K4). */
+  "model-checksum": { model: string };
+  /** The system blocks the microphone for the app (K6). */
+  "mic-blocked": undefined;
   /** The browser chosen for the extension install is not one of the detected ones. */
   "browser-not-found": undefined;
   "browser-open-failed": { name: string };

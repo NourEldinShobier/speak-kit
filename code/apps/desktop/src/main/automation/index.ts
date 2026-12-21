@@ -5,7 +5,7 @@ import { estimateMs, splitSentences } from "../../shared/reader";
 import type { Ctx } from "../context";
 import type { createExports } from "../export/service";
 import type { createReading } from "../reader/service";
-import type { DictationService } from "../dictation/service";
+import type { DictationService } from "../dictation";
 import { createAutomationHost } from "./host";
 
 interface Parts {

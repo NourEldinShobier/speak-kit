@@ -1,4 +1,4 @@
-import { Button, Icon, onArrowKeys } from "@speakkit/ui";
+import { Button, onArrowKeys } from "@speakkit/ui";
 import { QUICK_TOPICS, splitMatch, type SearchGroup, type SettingRowDef } from "../../../shared/settings/search-index";
 import { useT } from "../../i18n";
 import { settingsItem } from "../../routes";
@@ -45,26 +45,6 @@ export function QuickTopics({ onPick }: { onPick(topic: string): void }) {
           {t}
         </button>
       ))}
-    </div>
-  );
-}
-
-/** The field under the Settings title. Enter opens the first result. */
-export function SettingsSearchField({ q, setQ, setFocus, onEnter }: { q: string; setQ(q: string): void; setFocus(on: boolean): void; onEnter(): void }) {
-  const { t } = useT();
-  return (
-    <div className="sk-side__find">
-      <Icon name="search" size={16} />
-      <input
-        type="search"
-        aria-label={t("search.label")}
-        placeholder={t("search.label")}
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        onFocus={() => setFocus(true)}
-        onBlur={() => setFocus(false)}
-        onKeyDown={(e) => e.key === "Enter" && onEnter()}
-      />
     </div>
   );
 }

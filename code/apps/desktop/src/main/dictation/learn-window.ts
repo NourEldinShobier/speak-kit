@@ -2,7 +2,7 @@ import type { Dictation } from "@speakkit/dictation";
 import { electronClipboard } from "../system/clipboard";
 import { sendCopyKeys } from "../system/keys";
 import { captureSelection } from "../system/selection";
-import type { DictationOs } from "./index";
+import type { DictationOs } from "./os";
 import type { WindowPorts } from "./learn-correction";
 import { isTerminal } from "./terminals";
 

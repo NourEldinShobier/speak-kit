@@ -21,6 +21,8 @@ export interface ShellState {
   side: boolean;
   palette: boolean;
   quit: boolean;
+  /** A dictation was recording when the quit dialog opened. */
+  quitRecording: boolean;
   exporting: ExportOpen | null;
   doc: OpenDoc | null;
 }
@@ -33,7 +35,7 @@ export type ShellAction =
   | { type: "toggle-side" }
   | { type: "palette"; open: boolean }
   | { type: "toggle-palette" }
-  | { type: "quit"; open: boolean }
+  | { type: "quit"; open: boolean; recording?: boolean }
   | { type: "export"; open: ExportOpen | null }
   | { type: "open-doc"; doc: OpenDoc | null };
 
@@ -63,6 +65,7 @@ export const initShell = (): ShellState => ({
   side: true,
   palette: false,
   quit: false,
+  quitRecording: false,
   exporting: null,
   doc: null,
 });
@@ -103,7 +106,7 @@ function flagReducer(s: ShellState, a: Exclude<ShellAction, NavAction>): ShellSt
     case "toggle-palette":
       return { ...s, palette: !s.palette };
     case "quit":
-      return { ...s, quit: a.open };
+      return { ...s, quit: a.open, quitRecording: a.open && !!a.recording };
     case "export":
       return { ...s, exporting: a.open };
     case "open-doc":

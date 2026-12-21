@@ -18,11 +18,12 @@ import { createExtensionInstall } from "./extension-install";
 import { createReading } from "./reader/service";
 import { setupTray } from "./desktop-tray";
 import { createUpdates } from "./updates-service";
-import { registerDictationIpc } from "./dictation/ipc";
+import { setHudReduceMotion } from "./dictation";
+import { registerDictationIpc } from "./dictation";
 import { hotkeyPermissionsReady } from "../shared/permissions/guide";
 import { setupPermissions } from "./system/permissions";
 import { registerSpeechModelsIpc } from "./speech-models/ipc";
-import { DictationService, type DictationServiceOptions } from "./dictation/service";
+import { DictationService, type DictationServiceOptions } from "./dictation";
 import { setupTranscripts } from "./transcripts";
 import { transcriptNotes } from "./transcripts/notes";
 import { NOTES_MODEL } from "./voice-chat/service";
@@ -145,6 +146,7 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
   const shortcuts = setupShortcuts(ctx, shortcutActions(reading), o.test);
   // The dictation service reaches the tray only through this callback, so the tray can be built after it.
   const dictation = new DictationService(ctx, { ...o.dictation, distDir: o.distDir, parent: o.parent, test: o.test }, () => tray.refresh());
+  setHudReduceMotion(ctx.config.reduceMotion);
   const notes = transcriptNotes({ on: () => ctx.config.transcripts.notes, writer: `OpenAI ${NOTES_MODEL}`, complete: (s, u, sig) => o.voiceChat.complete(s, u, sig) });
   const transcripts = setupTranscripts(ctx, { distDir: o.distDir, parent: o.parent, dictation, test: o.test, notes });
   const tray = setupTray(ctx, { reading, exports, updates, dictation, notice: o.trayNotice, requestQuit: o.requestQuit, retryEngine: o.retryEngine });
@@ -163,6 +165,7 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
     patchArea: areaPatcher({ speech: dictation.speech, transcripts }),
     /** Reacts to a Settings change. */
     onConfigPatch: (patch: ConfigPatch) => {
+      if (patch.reduceMotion !== undefined) setHudReduceMotion(patch.reduceMotion);
       if (patch.language !== undefined) void applyLanguage(patch.language, app.getPreferredSystemLanguages()).then(() => tray.refresh());
     },
     dictation,
@@ -170,9 +173,12 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
     onWindowHidden: () => void dictation.mic.setMeter(false), // hidden or minimized: the level meter lets go of the microphone at once
     /** A dictation is recording or an export is running: a quit would lose it (owner ruling K13; a reading alone does not ask). */
     busy: () => dictation.speech.view().recording || exports.runningCount() > 0,
+    /** Which of the two is running, for the rows of the quit dialog (K13). */
+    busyDetail: () => ({ recording: dictation.speech.view().recording, exporting: exports.runningCount() > 0 }),
     refreshTray: () => tray.refresh(),
     /** The system would not create the tray icon. */
     trayMissing: () => tray.failed(),
+    flushDictation: () => dictation.flush(),
     dispose: () => disposeAll({ shortcuts, reading, exports, updates, tray, dictation, transcripts }),
     testHook: () => desktopTestHook({ shortcuts, shownToasts, tray, reading, dictation, transcripts, installs: () => installedByTest, unloadEngine: o.unloadEngine }),
   };

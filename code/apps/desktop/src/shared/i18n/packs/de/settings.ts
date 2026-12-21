@@ -77,8 +77,6 @@ export const DE_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.browser.install": "Erweiterung installieren",
   "s.browser.installLead": "Lade Speak Kit mit den Schritten unten aus dieser App in deinen Browser. Es funktioniert auch in Edge, Brave und anderen Chromium-Browsern.",
   "s.browser.openStore": "Web Store öffnen",
-  "s.browser.token": "Kopplungs-Token",
-  "s.browser.tokenLead": "Kopiere es hier und füge es in den Optionen der Erweiterung unter Allgemein ein.",
 
   "s.store.title": "Speicher",
   "s.store.lead": "Auf diesem Computer: {size}",

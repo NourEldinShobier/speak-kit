@@ -73,9 +73,9 @@ describe("history text", () => {
   });
 
   it("says how long entries are kept", () => {
-    expect(historyLead("7d")).toBe("What you dictated, saved on this computer for 7 days.");
-    expect(historyLead("24h")).toBe("What you dictated, saved on this computer for 24 hours.");
-    expect(historyLead("forever")).toBe("What you dictated, saved on this computer until you delete it.");
+    expect(historyLead("7d")).toBe("What you dictated recently.");
+    expect(historyLead("24h")).toBe("What you dictated recently.");
+    expect(historyLead("forever")).toBe("What you dictated recently.");
     expect(historyLead("off")).toBe("History is off. New dictations are not saved.");
   });
 

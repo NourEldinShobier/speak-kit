@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { addTerm, swapOnlyByDefault, updateTerm, type Term } from "@speakkit/dictation";
 import { Button, Checkbox, Modal, TextInput } from "@speakkit/ui";
+import "../../../shared/i18n/packs/dictpages";
+import { useT } from "../../i18n";
 import { checkDraft, parseSounds, type DraftCheck } from "./model";
 
 export interface WordDialogProps {
@@ -49,13 +51,14 @@ interface FieldsProps {
 
 /** The word itself, with what is wrong with it, a way to the entry it collides with and its length. */
 function WordInput({ word, check, change, onShow }: Pick<FieldsProps, "check" | "change" | "onShow"> & { word: string }) {
+  const { t } = useT();
   const over = check.counter?.over === true;
   return (
     <>
       <TextInput
-        label="Word or name"
-        hint="The text to write."
-        placeholder="Claude Code"
+        label={t("wd.write")}
+        hint={t("wd.writeHint")}
+        placeholder={t("wd.writePh")}
         value={word}
         onChange={(e) => change({ word: e.target.value })}
         error={check.message}
@@ -66,14 +69,14 @@ function WordInput({ word, check, change, onShow }: Pick<FieldsProps, "check" | 
       <div className="vocab-form__meta">
         {check.existing && onShow ? (
           <Button size="sm" onClick={onShow}>
-            Show entry
+            {t("wd.showEntry")}
           </Button>
         ) : (
           <span />
         )}
         {check.counter && (word.trim() || over) ? (
           <span className={`vocab-count${over ? " is-over" : ""}`} aria-live="polite">
-            {check.counter.length} of {check.counter.max}
+            {t("wd.count", { n: check.counter.length, max: check.counter.max })}
           </span>
         ) : null}
       </div>
@@ -82,21 +85,22 @@ function WordInput({ word, check, change, onShow }: Pick<FieldsProps, "check" | 
 }
 
 function WordFields({ draft, check, overrides, change, onShow }: FieldsProps) {
+  const { t } = useT();
   return (
     <>
-      <WordInput word={draft.word} check={check} change={change} onShow={onShow} />
       <TextInput
-        label="Heard as"
-        hint="How the speech model tends to write it, separated by commas. Optional."
-        placeholder="cloud code, clawd code"
+        label={t("wd.say")}
+        hint={t("wd.sayHint")}
+        placeholder={t("wd.sayPh")}
         value={draft.sounds}
         onChange={(e) => change({ sounds: e.target.value })}
         autoComplete="off"
         spellCheck={false}
       />
+      <WordInput word={draft.word} check={check} change={change} onShow={onShow} />
       <TextInput
-        label="Only in this app"
-        hint="The program file name, such as code.exe. Leave empty for every app."
+        label={t("wd.app")}
+        hint={t("wd.appHint")}
         placeholder="code.exe"
         value={draft.app}
         onChange={(e) => change({ app: e.target.value })}
@@ -105,7 +109,7 @@ function WordFields({ draft, check, overrides, change, onShow }: FieldsProps) {
       />
       {overrides ? (
         <p className="vocab-note vocab-note--warn" role="status">
-          The shared list has the same word. This mode&apos;s spelling is used here.
+          {t("wd.override")}
         </p>
       ) : null}
     </>
@@ -113,14 +117,15 @@ function WordFields({ draft, check, overrides, change, onShow }: FieldsProps) {
 }
 
 function MoreOptions({ draft, change }: Pick<FieldsProps, "draft" | "change">) {
+  const { t } = useT();
   const swapOnly = draft.swapOnly ?? swapOnlyByDefault(draft.word);
   return (
     <details className="vocab-more">
-      <summary>More options</summary>
+      <summary>{t("wd.more")}</summary>
       <div className="vocab-more__body">
-        <Checkbox label="Match capital letters" checked={draft.matchCase} onChange={(e) => change({ matchCase: e.target.checked })} />
-        <Checkbox label="Remove this phrase instead of writing the word" checked={draft.remove} onChange={(e) => change({ remove: e.target.checked })} />
-        <Checkbox label="Only swap, do not tell the speech model" checked={swapOnly || draft.remove} disabled={draft.remove} onChange={(e) => change({ swapOnly: e.target.checked })} />
+        <Checkbox label={t("wd.matchCase")} checked={draft.matchCase} onChange={(e) => change({ matchCase: e.target.checked })} />
+        <Checkbox label={t("wd.remove")} checked={draft.remove} onChange={(e) => change({ remove: e.target.checked })} />
+        <Checkbox label={t("wd.swapOnly")} checked={swapOnly || draft.remove} disabled={draft.remove} onChange={(e) => change({ swapOnly: e.target.checked })} />
       </div>
     </details>
   );
@@ -128,6 +133,7 @@ function MoreOptions({ draft, change }: Pick<FieldsProps, "draft" | "change">) {
 
 /** Add or edit a word: the word or name, how the speech model tends to hear it, where it applies and how it is swapped. Add stays disabled until a word is typed and the checks pass. */
 export function WordDialog({ open, onClose, terms, editing, title, onSave, shared, onShow }: WordDialogProps) {
+  const { t } = useT();
   const [draft, setDraft] = useState<Draft>(draftOf(undefined));
   useEffect(() => {
     if (open) setDraft(draftOf(editing));
@@ -148,13 +154,13 @@ export function WordDialog({ open, onClose, terms, editing, title, onSave, share
     <Modal
       open={open}
       onClose={onClose}
-      title={title ?? (editing ? "Edit word" : "Add a word")}
+      title={title ?? (editing ? t("wd.editTitle") : t("wd.addTitle"))}
       width={440}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t("vp.cancel")}</Button>
           <Button variant="primary" disabled={check.blocked} onClick={submit}>
-            {editing ? "Save" : "Add word"}
+            {editing ? t("wd.save") : t("wd.addBtn")}
           </Button>
         </>
       }

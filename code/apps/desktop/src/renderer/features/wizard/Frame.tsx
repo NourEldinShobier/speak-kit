@@ -3,12 +3,10 @@ import { Button, Icon, Logo } from "@speakkit/ui";
 import { useT } from "../../i18n";
 
 const CHIPS = ["setup.chipWelcome", "setup.chipModel", "setup.chipBrowser"] as const;
-/** The five setup screens show under three chips: welcome, speech model (download and dictation), browser (connect and done). */
-const chipAt = (at: number) => (at <= 0 ? 0 : at <= 2 ? 1 : 2);
 
 function Chips({ at }: { at: number }) {
   const { t } = useT();
-  const cur = chipAt(at);
+  const cur = at;
   return (
     <ol className="sk-chips">
       {CHIPS.map((c, i) => (

@@ -16,6 +16,8 @@ describe("defaults", () => {
       keepOnClipboard: false,
       insertMode: "paste",
       appModes: {},
+      appTones: {},
+      mouseMode: "toggle",
       fillers: true,
       spokenSymbols: true,
       spokenFormatting: true,

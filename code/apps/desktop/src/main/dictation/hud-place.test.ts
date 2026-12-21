@@ -62,6 +62,7 @@ describe("mouseMode", () => {
     expect(mouseMode({ kind: "recording", locked: false, startedAt: 0, level: 0, hotkey: "x" })).toBe("forward");
   });
   it("lets the mouse through everywhere else", () => {
-    expect([{ kind: "transcribing" }, { kind: "error", text: "e", icon: "alert-triangle" }, { kind: "pasted" }].map((v) => mouseMode(v as HudView))).toEqual(["ignore", "ignore", "ignore"]);
+    expect([{ kind: "transcribing" }, { kind: "error", text: "e", icon: "alert-triangle" }, ].map((v) => mouseMode(v as HudView))).toEqual(["ignore", "ignore"]);
+    expect(["pasted", "copied"].map((kind) => mouseMode({ kind } as HudView))).toEqual(["forward", "forward"]);
   });
 });

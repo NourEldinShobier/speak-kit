@@ -1,9 +1,9 @@
 import { applyMode, applyRules, defaultSettings, resolveMode, swapRules, type Settings } from "@speakkit/dictation";
 import type { Heard, StreamsHost } from "@speakkit/server";
 import type { Ctx } from "../context";
-import { coreSettings } from "../dictation/service-support";
-import type { Stt } from "../dictation/stt";
-import type { DictationService } from "../dictation/service";
+import { coreSettings } from "../dictation";
+import type { Stt } from "../dictation";
+import type { DictationService } from "../dictation";
 import { chunkEngine } from "../transcripts/engine";
 
 const WHY = { "engine-missing": "model_missing", "engine-loading": "busy", failed: "failed" } as const;

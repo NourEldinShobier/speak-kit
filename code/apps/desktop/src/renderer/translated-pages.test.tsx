@@ -14,8 +14,19 @@ import { Settings } from "./settings";
 import { BrowserPage } from "./features/settings/BrowserPage";
 import { QuickTopics, SettingsResults } from "./features/settings";
 import type { ReactNode } from "react";
+import { SETTINGS_SUBS } from "../shared/ipc";
 
-beforeAll(() => Promise.all(LOCALES.map(loadLocale)));
+// The rarely opened pages load on first use: rendering each one starts its load, and the pass repeats until every page shows its title.
+beforeAll(async () => {
+  await Promise.all(LOCALES.map(loadLocale));
+  for (const sub of SETTINGS_SUBS) settings(sub);
+  await vi.waitFor(
+    () => {
+      for (const sub of SETTINGS_SUBS) expect(settings(sub)).toContain("<h1>");
+    },
+    { timeout: 30_000, interval: 50 },
+  );
+});
 
 const es = (node: ReactNode) => renderToStaticMarkup(<LocaleProvider choice="es">{node}</LocaleProvider>);
 const settings = (sub: Parameters<typeof Settings>[0]["sub"], config = {}, over = {}) =>
@@ -29,16 +40,16 @@ describe("language choice", () => {
           <BrowserPage s={appState()} />
         </LocaleProvider>,
       );
-    expect(browser("fr")).toContain("Jeton d’association");
-    expect(browser("ar")).toContain("رمز الاقتران");
+    expect(browser("fr")).toContain("Intégration au navigateur");
+    expect(browser("ar")).toContain("التكامل مع المتصفح");
   });
 });
 
 describe("pages in Spanish", () => {
-  it("Browser integration, with its single pairing step", () => {
+  it("Browser integration, with no pairing token (the extension pairs itself)", () => {
     const html = es(<BrowserPage s={appState()} />);
-    for (const text of ["Token de vinculación", "Cópialo aquí y pégalo en las opciones de la extensión, en General."]) expect(html).toContain(text);
-    for (const text of ["Pairing token", "Server port", "Regenerate"]) expect(html).not.toContain(text);
+    for (const text of ["Integración con el navegador", "Navegador vinculado", "Instalar la extensión"]) expect(html).toContain(text);
+    for (const text of ["Pairing token", "Token de vinculación", "Server port", "Regenerate"]) expect(html).not.toContain(text);
   });
 
   it("Shortcuts, with the names of the actions", () => {

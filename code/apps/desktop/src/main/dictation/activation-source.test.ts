@@ -228,8 +228,8 @@ describe("settings to the hook and the core", () => {
 
 describe("pills for activation", () => {
   it("names the feature that holds the microphone", () => {
-    expect(errorView("mic-in-use", false, "Voice chat")).toMatchObject({ kind: "error", text: "Voice chat is using the microphone" });
-    expect(errorView("mic-in-use", false)).toMatchObject({ text: "Another feature is using the microphone" });
+    expect(errorView("mic-in-use", false, "Voice chat")).toMatchObject({ kind: "notice", text: "Voice chat is using the microphone" });
+    expect(errorView("mic-in-use", false)).toMatchObject({ text: "Another app is using the microphone" });
     expect(
       hudViewFor({ state: { status: "error", code: "mic-in-use", owner: "Voice chat" }, hotkey: "F9", platform: "win32" as const, startedAt: 0, level: 0, insertedAsCopy: false, canRetry: false }),
     ).toMatchObject({

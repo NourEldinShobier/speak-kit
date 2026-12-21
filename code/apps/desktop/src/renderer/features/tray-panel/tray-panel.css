@@ -1,0 +1,44 @@
+/* A transparent window padded around one card; the card carries the border and the shadow. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: transparent;
+  color: var(--text-primary);
+  font: 13px/1.4 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+.tp {
+  box-sizing: border-box;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  margin: 8px;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+  background: var(--surface-raised);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
+.tp-head { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.tp-head b { flex: 1 1 auto; font-weight: 600; }
+.tp-status { display: flex; gap: 12px; padding: 12px; border-radius: 12px; background: var(--surface-well); }
+.tp-status--green { background: color-mix(in srgb, var(--chip-green) 70%, var(--surface-raised)); }
+.tp-status--blue { background: color-mix(in srgb, var(--tag-blue) 8%, transparent); }
+.tp-status__tile { display: grid; place-items: center; flex: 0 0 36px; height: 36px; border-radius: 10px; background: var(--surface-raised); }
+.tp-status--green .tp-status__tile { color: var(--tag-green); }
+.tp-status--blue .tp-status__tile { color: var(--tag-blue); }
+.tp-status__text { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; color: var(--text-secondary); }
+.tp-status__text b { color: var(--text-primary); font-size: 15px; font-weight: 500; }
+.tp-status__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-status__eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.tp-status--green .tp-status__eyebrow { color: var(--tag-green); }
+.tp-status--blue .tp-status__eyebrow { color: var(--tag-blue); }
+.tp-status__row { display: flex; justify-content: space-between; gap: 8px; }
+.tp-foot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.tp-foot .lm-btn { height: 36px; }

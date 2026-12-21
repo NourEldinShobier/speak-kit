@@ -23,7 +23,7 @@ const handlersOf = (d: DictationService): Handlers => ({
   micMeter: async (on) => (await d.ready, d.mic.setMeter(on)),
   retry: () => d.actions.retry(),
   setPaused: async (on) => (await d.ready, d.controls.setPaused(on), d.status()),
-  pasteLast: async () => (await d.ready, d.controls.pasteLast()),
+  pasteLast: async (id) => (await d.ready, d.controls.pasteLast(id)),
   undoCancel: async () => (await d.ready, d.controls.undoCancel()),
   openSoundSettings: () => d.actions.openSoundSettings(),
   openMicrophoneSettings: () => openMicrophoneSettings(),
@@ -56,6 +56,8 @@ export function registerDictationIpc(d: DictationService, isAppWindow: (contents
     if (parsed.success && d.hudOf(e.sender)) d.actions.hudAction(parsed.output);
   });
   ipcMain.on(HUD_POINTER, (e, over) => {
-    d.hudOf(e.sender)?.pointerOver?.(over === true);
+    const w = d.hudOf(e.sender);
+    w?.pointerOver?.(over === true);
+    if (w) d.presenter.hover(over === true);
   });
 }

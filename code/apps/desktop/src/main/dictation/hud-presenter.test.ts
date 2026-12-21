@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { DictationState } from "@speakkit/dictation";
 import type { HudView } from "../../shared/dictation/contract";
 import type { Hud, HudState } from "./hud";
-import { HudPresenter } from "./hud-presenter";
+import { HudPresenter, modelProblem } from "./hud-presenter";
 
-function setup(over: { canRetry?: boolean; copied?: boolean; indicator?: "top" | "bottom" | "off"; platform?: NodeJS.Platform; speechLoading?: () => boolean } = {}) {
+function setup(over: { canRetry?: boolean; copied?: boolean; indicator?: "top" | "bottom" | "off"; platform?: NodeJS.Platform; speechLoading?: () => boolean; why?: () => { offline?: boolean; modelsReadOnly?: boolean } } = {}) {
   const shown: (HudView | "hide")[] = [];
   const updates: HudView[] = [];
   const hud = {
@@ -20,6 +20,7 @@ function setup(over: { canRetry?: boolean; copied?: boolean; indicator?: "top" |
     insertedAsCopy: () => over.copied ?? false,
     indicator: () => over.indicator ?? "bottom",
     ...(over.speechLoading && { speechLoading: over.speechLoading }),
+    ...(over.why && { why: over.why }),
   });
   return { p, shown, updates };
 }
@@ -174,5 +175,35 @@ describe("HUD presenter", () => {
     expect(shown.at(-1)).toBe("hide");
     p.toast("Nothing was pasted, the text stays on the clipboard", "error");
     expect(shown.at(-1)).toMatchObject({ kind: "error", text: "Nothing was pasted, the text stays on the clipboard" });
+  });
+
+  it("keeps a Pasted pill while the pointer is over it and drops it a second after it leaves", () => {
+    const { p, shown } = setup();
+    p.onState(state({ status: "idle", notice: { kind: "inserted" } }));
+    expect(shown.at(-1)).toEqual({ kind: "pasted" });
+    p.hover(true);
+    p.onState(state({ status: "idle" }));
+    expect(shown.at(-1)).toEqual({ kind: "pasted" });
+    p.hover(false);
+    vi.advanceTimersByTime(900);
+    expect(shown.at(-1)).toEqual({ kind: "pasted" });
+    vi.advanceTimersByTime(200);
+    expect(shown.at(-1)).toBe("hide");
+  });
+
+  it("tells a missing model with no connection or a read-only folder from a plain missing one", () => {
+    const a = setup({ why: () => ({ offline: true }) });
+    a.p.onState(state({ status: "error", code: "model-missing" }));
+    expect(a.shown.at(-1)).toMatchObject({ kind: "error", action: { id: "download" } });
+    const b = setup({ why: () => ({ modelsReadOnly: true }) });
+    b.p.onState(state({ status: "error", code: "model-missing" }));
+    expect(b.shown.at(-1)).toMatchObject({ kind: "error", text: "Speech model missing. Install it from the installed Speak Kit app." });
+  });
+
+  it("reads the failure of a download", () => {
+    expect(modelProblem(undefined)).toEqual({});
+    expect(modelProblem({ error: { kind: "unreachable", message: "x" } })).toEqual({ offline: true });
+    expect(modelProblem({ error: { kind: "disk", message: "EROFS: read-only file system" } })).toEqual({ modelsReadOnly: true });
+    expect(modelProblem({ error: { kind: "disk", message: "ENOSPC" } })).toEqual({});
   });
 });

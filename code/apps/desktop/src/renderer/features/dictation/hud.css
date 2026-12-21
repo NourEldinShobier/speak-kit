@@ -9,15 +9,19 @@
   border-radius: 8px;
   border: 1px solid #e5e5e5;
   background: #fff;
-  --hud-blue: #2563eb;
+  --hud-blue: var(--cta);
   color: #1a1a1a;
   font: 500 13px/16px var(--font-sans, Inter, system-ui, sans-serif);
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.06);
   white-space: nowrap;
   user-select: none;
+  max-inline-size: calc(100% - 8px); /* the 560px window keeps room for the shadow */
 }
 .hud b {
   font-weight: 500;
+  min-inline-size: 0; /* a long app name or translation is cut with an ellipsis, not off the window */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hud__hint {
   color: #6b6b6b;
@@ -44,6 +48,40 @@
   background: var(--hud-blue);
   transition: block-size 80ms linear;
 }
+/* Transcribing (RV04): five short 2px bars, a gentle wave on transform only (no layout, no main-thread work). */
+.hud__wave {
+  gap: 2px;
+  block-size: 12px;
+}
+.hud__wave i {
+  inline-size: 2px;
+  border-radius: 1px;
+  transition: none;
+  animation: hud-wave 1.2s ease-in-out infinite;
+}
+.hud__wave i:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.hud__wave i:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.hud__wave i:nth-child(4) {
+  animation-delay: 0.36s;
+}
+.hud__wave i:nth-child(5) {
+  animation-delay: 0.48s;
+}
+@keyframes hud-wave {
+  0%,
+  100% {
+    transform: scaleY(0.6);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scaleY(1.25);
+    opacity: 1;
+  }
+}
 .hud__time {
   color: #6b6b6b;
   font-variant-numeric: tabular-nums;
@@ -52,10 +90,10 @@
   all: unset;
   box-sizing: border-box;
   block-size: 24px;
-  padding-inline: 8px;
+  padding-inline: 12px; /* RV05: Skip, Undo, Retry, Done all measure 12px each side */
   border-radius: 6px;
-  background: #e8effd;
-  color: var(--hud-blue);
+  background: #eaf0ff;
+  color: #1f3fd1; /* RV05 Skip / Undo ink */
   font: 600 12px/24px var(--font-sans, Inter, system-ui, sans-serif);
   cursor: pointer;
 }
@@ -66,22 +104,62 @@
 
 /* A button at the end of the pill: its text (or the 12px X glyph in a 24px button) sits 12px from the edge, as the leading ink does on the other side. */
 .hud:has(.hud__act) {
-  padding-inline: 6px 5px; /* ink 7 / 6 */
+  padding-inline: 5.5px 6.5px; /* spinner glyph ink 7.5 / button edge 7.5 (RV05) */
+}
+.hud[data-kind="recording"]:has(.hud__act) {
+  padding-inline-start: 4.5px; /* lock glyph ink 7.5 (RV02) */
+}
+.hud:has(.hud__x) {
+  padding-inline: 11px 3px; /* dot ink 12 / X glyph ink 12 (RV01) */
+}
+.hud[data-kind="transcribing"]:has(.hud__wave) {
+  padding-inline: 7px 6.5px; /* RV04: bar ink 8 / ellipsis ink 8 */
+}
+.hud[data-kind="transcribing"]:has(> .lm-spin:first-child):not(:has(.hud__act)) {
+  padding-inline: 6.5px; /* RV03: spinner ink 8.5 / ellipsis ink 8.5 */
+}
+.hud__x {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 6px;
+  color: #1a1a1a;
+  cursor: pointer;
+}
+.hud__x:focus-visible {
+  outline: 2px solid #d92d20;
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hud__x:hover {
+    background: #efefef;
+  }
 }
 /* The chip sits 6px from the edge; its 14px glyph then starts 12px in, like the dot. */
 .hud:has(> .hud__chip:first-child) {
-  padding-inline: 5px; /* chip edge 6 / 6; with a button the end padding is the same */
+  padding-inline: 7px; /* chip edge 8 / text edge 8 (RV10) */
+}
+.hud[data-kind="pasted"]:has(> .hud__chip),
+.hud[data-kind="error"]:not(:has(.hud__act)) {
+  padding-inline-end: 6px; /* the last letter or full stop has a wider side bearing */
+}
+.hud:has(> .hud__chip:first-child):has(.hud__act) {
+  padding-inline: 5.5px; /* chip edge 6.5 / button edge 6.5 (RV09) */
 }
 .hud__muted {
   color: #6b6b6b;
 }
 .hud__act--primary {
   background: var(--hud-blue);
-  color: #fff;
+  color: var(--text-on-cta);
 }
 @media (hover: hover) and (pointer: fine) {
   .hud__act--primary:hover {
-    background: #1d4ed8;
+    background: color-mix(in srgb, var(--cta) 90%, black);
   }
 }
 .hud__chip {
@@ -94,13 +172,17 @@
   background: #f3f4f6;
   color: #374151;
 }
+.hud__chip--ok {
+  background: #d5f3e0;
+  color: #17693d;
+}
 .hud__chip--error {
   background: #fde8e8;
   color: #b42318;
 }
 @media (hover: hover) and (pointer: fine) {
   .hud__act:hover {
-    background: #dbe6fb;
+    background: #dde6fc;
   }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -123,7 +205,19 @@
   .hud__bars i {
     transition: none;
   }
+  .hud__wave i {
+    animation: none;
+  }
   .hud .lm-spin {
     animation: none;
   }
+}
+
+/* Settings > Reduce motion: the same rules, forced on. */
+.hud[data-reduce-motion="1"] .hud__bars i {
+  transition: none;
+}
+.hud[data-reduce-motion="1"] .hud__wave i,
+.hud[data-reduce-motion="1"] .lm-spin {
+  animation: none;
 }

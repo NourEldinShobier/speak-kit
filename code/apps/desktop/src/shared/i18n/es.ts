@@ -1,9 +1,11 @@
 import type { StringKey } from "./en";
 import { ES_SHELL } from "./packs/es/shell";
 import { ES_VOICES } from "./packs/es/voices";
+import { ES_DICTPAGES } from "./packs/es/dictpages";
 import { ES_SETTINGS } from "./packs/es/settings";
 import { ES_MAIN } from "./packs/es/main";
 import { ES_LIBRARY } from "./packs/es/library";
+import { ES_APPS } from "./packs/es/apps";
 import { ES_EXPORT } from "./packs/es/export";
 
 export const ES: Record<StringKey, string> = {
@@ -42,6 +44,12 @@ export const ES: Record<StringKey, string> = {
   "general.startup": "Inicio",
   "general.launch": "Abrir al iniciar sesión",
   "general.launchHint": "Inicia Speak Kit al iniciar sesión para que el dictado esté listo.",
+  "general.startTray": "Iniciar en la bandeja",
+  "general.startTrayHint": "Al iniciarse con Windows, se queda en la bandeja en lugar de abrir una ventana.",
+  "general.dnd": "No molestar",
+  "general.dndHint": "Sin avisos ni sonidos de Speak Kit. La campana sigue guardando una línea por evento.",
+  "general.reduceMotion": "Reducir movimiento",
+  "general.reduceMotionHint": "Desactiva las animaciones, incluida la onda del indicador de dictado.",
   "general.appearance": "Apariencia",
   "general.language": "Idioma",
   "general.languageHint": "El idioma de Speak Kit.",
@@ -53,6 +61,8 @@ export const ES: Record<StringKey, string> = {
   "general.preferences": "Preferencias",
   "general.heroBody": "Versión {v}. El dictado y la lectura están listos.",
   "general.upToDate": "Al día",
+  "general.updateAvailable": "Actualización disponible",
+  "general.updateReady": "Actualización lista",
   "general.heroTitle": "Speak Kit está listo cuando tú lo estés",
   "search.label": "Buscar ajustes",
   "search.none": "Ningún ajuste coincide con “{q}”.",
@@ -105,8 +115,10 @@ export const ES: Record<StringKey, string> = {
   "title.caughtUp": "Todo al día.",
   ...ES_SHELL,
   ...ES_LIBRARY,
+  ...ES_APPS,
   ...ES_EXPORT,
   ...ES_MAIN,
   ...ES_SETTINGS,
   ...ES_VOICES,
+  ...ES_DICTPAGES,
 };

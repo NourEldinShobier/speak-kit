@@ -48,7 +48,7 @@ export function repairLoginItem(): boolean {
 }
 
 /** A launch at login starts in the tray, but only after setup and when something can bring the window back (a missing tray icon cannot). A normal launch shows the window. */
-export function startsHidden(c: { setupDone: boolean }, argv: readonly string[], trayMissing: boolean): boolean {
-  if (!c.setupDone || trayMissing) return false;
+export function startsHidden(c: { setupDone: boolean; startInTray: boolean }, argv: readonly string[], trayMissing: boolean): boolean {
+  if (!c.setupDone || !c.startInTray || trayMissing) return false;
   return argv.includes("--hidden") || openedAtLogin();
 }

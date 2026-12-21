@@ -145,7 +145,7 @@ describe("tray wiring", () => {
   it("shows the update row that matches the update state", () => {
     const t = setup(base({ update: { kind: "ready", version: "0.3.0" } as never }));
     expect(t.fake.image).toBe("icon:attention");
-    expect(labels(t)).toContain("Restart to update to 0.3.0");
+    expect(labels(t)).toContain("Restart to update");
   });
 
   it("rebuilds the native menu only when something it shows changed", () => {

@@ -1,9 +1,11 @@
 import type { StringKey } from "./en";
 import { FR_SHELL } from "./packs/fr/shell";
 import { FR_VOICES } from "./packs/fr/voices";
+import { FR_DICTPAGES } from "./packs/fr/dictpages";
 import { FR_SETTINGS } from "./packs/fr/settings";
 import { FR_MAIN } from "./packs/fr/main";
 import { FR_LIBRARY } from "./packs/fr/library";
+import { FR_APPS } from "./packs/fr/apps";
 import { FR_EXPORT } from "./packs/fr/export";
 
 export const FR: Record<StringKey, string> = {
@@ -42,6 +44,12 @@ export const FR: Record<StringKey, string> = {
   "general.startup": "Démarrage",
   "general.launch": "Lancer à l’ouverture de session",
   "general.launchHint": "Lance Speak Kit à l'ouverture de session pour que la dictée soit prête.",
+  "general.startTray": "Démarrer dans la zone de notification",
+  "general.startTrayHint": "Au démarrage avec Windows, reste dans la zone de notification au lieu d'ouvrir une fenêtre.",
+  "general.dnd": "Ne pas déranger",
+  "general.dndHint": "Aucune notification ni aucun son de Speak Kit. La cloche garde une ligne par événement.",
+  "general.reduceMotion": "Réduire les animations",
+  "general.reduceMotionHint": "Désactive les animations, y compris l'onde de l'indicateur de dictée.",
   "general.appearance": "Apparence",
   "general.language": "Langue",
   "general.languageHint": "La langue de Speak Kit lui-même.",
@@ -53,6 +61,8 @@ export const FR: Record<StringKey, string> = {
   "general.preferences": "Préférences",
   "general.heroBody": "Version {v}. La dictée et la lecture sont prêtes.",
   "general.upToDate": "À jour",
+  "general.updateAvailable": "Mise à jour disponible",
+  "general.updateReady": "Mise à jour prête",
   "general.heroTitle": "Speak Kit est prêt quand vous l'êtes",
   "search.label": "Rechercher dans les paramètres",
   "search.none": "Aucun paramètre ne correspond à « {q} ».",
@@ -105,8 +115,10 @@ export const FR: Record<StringKey, string> = {
   "title.caughtUp": "Tout est à jour.",
   ...FR_SHELL,
   ...FR_LIBRARY,
+  ...FR_APPS,
   ...FR_EXPORT,
   ...FR_MAIN,
   ...FR_SETTINGS,
   ...FR_VOICES,
+  ...FR_DICTPAGES,
 };

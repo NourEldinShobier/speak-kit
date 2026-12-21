@@ -41,10 +41,10 @@
   --icon: #667085;
   --icon-quiet: #737373;
   --accent-default: #0069cc;
-  --accent-button: #201e25;
+  --accent-button: #2d69fc;
   --accent-subtle: rgb(0 105 204 / 0.122);
-  --cta: #201e25;
-  --text-on-cta: #fafafa;
+  --cta: #2d69fc;
+  --text-on-cta: #ffffff;
   --destructive: #c62828;
   --destructive-fill-hover: #fef2f2;
   --destructive-ring-hover: #f2b8b8;
@@ -71,6 +71,7 @@
   --divider-strong: #d0d0d0;
   --disabled-line: #d5d7db;
   --disabled-track: #ecedef;
+  --toggle-off: #8b93a5;
   --disabled-fill: #b7b9bf;
   --disabled-text: #a3a9b5;
   --disabled-seg: #9aa0ab;
@@ -370,15 +371,15 @@
   border-color: transparent;
 }
 .lm-btn--primary:is(.is-hover) {
-  background: color-mix(in srgb, var(--cta) 90%, transparent);
+  background: color-mix(in srgb, var(--cta) 90%, black);
 }
 @media (hover: hover) and (pointer: fine) {
   .lm-btn--primary:hover {
-    background: color-mix(in srgb, var(--cta) 90%, transparent);
+    background: color-mix(in srgb, var(--cta) 90%, black);
   }
 }
 .lm-btn--primary:is(:active, .is-pressed) {
-  background: color-mix(in srgb, var(--cta) 80%, transparent);
+  background: color-mix(in srgb, var(--cta) 78%, black);
 }
 .lm-btn--secondary {
   border-color: var(--stroke-control);
@@ -650,8 +651,7 @@
   margin: 0;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--stroke-control);
-  box-shadow: inset 0 0 0 1px var(--stroke-field);
+  background: var(--toggle-off);
   cursor: pointer;
 }
 .lm-toggle::after {
@@ -1964,6 +1964,10 @@ button.lm-listrow {
   border-radius: 10px;
   background: var(--chip-orange);
   color: var(--tag-orange);
+}
+.lm-dialog__icon--red {
+  background: var(--chip-red);
+  color: var(--tag-red);
 }
 .lm-dialog__text {
   flex: 1;

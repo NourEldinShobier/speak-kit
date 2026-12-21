@@ -24,6 +24,16 @@ function Elapsed({ since }: { since: number }) {
   return <span className="hud__time">{clock(now - since)}</span>;
 }
 
+// Transcribing: five short bars, as drawn in the design; they ride a gentle wave (transform only, off under reduced motion).
+const WAVE = [4, 7, 10, 7, 4];
+const Wave = () => (
+  <span className="hud__bars hud__wave" aria-hidden="true">
+    {WAVE.map((h, i) => (
+      <i key={i} style={{ blockSize: `${h}px` }} />
+    ))}
+  </span>
+);
+
 const Bars = ({ level }: { level: number }) => (
   <span className="hud__bars" aria-hidden="true">
     {BARS.map((h, i) => (
@@ -33,14 +43,14 @@ const Bars = ({ level }: { level: number }) => (
 );
 
 /** The leading icon sits in a 24px round chip: grey for state, red for a failure. */
-const Lead = ({ name, tone }: { name: IconName; tone?: "error" }) => (
-  <span className={tone ? "hud__chip hud__chip--error" : "hud__chip"}>
+const Lead = ({ name, tone }: { name: IconName; tone?: "error" | "ok" }) => (
+  <span className={tone ? `hud__chip hud__chip--${tone}` : "hud__chip"}>
     <Icon name={name} size={14} />
   </span>
 );
 const Hint = ({ children }: { children: ReactNode }) => <span className="hud__hint">{children}</span>;
 
-/** Hold mode ends on key release: no button. A locked recording is ended by the key or the blue Done button. */
+/** Hold mode ends on key release; its X (RV01/H1) cancels. A locked recording is ended by the key or the blue Done button. */
 function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) {
   const { t } = useT();
   const hint = view.locked ? t("hud.tapToFinish") : view.cancel ? t("hud.stopHint", { cancel: view.cancel }) : t("hud.release");
@@ -50,6 +60,19 @@ function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) 
       <Bars level={view.level} />
       <span>{hint}</span>
       <Elapsed since={view.startedAt} />
+      {!view.locked && (
+        <button
+          type="button"
+          className="hud__x"
+          aria-label={t("hud.cancel")}
+          title={`${t("hud.cancel")}, ${view.cancel ?? "Esc"}`}
+          onClick={() => dictation.hudAction("cancel-recording")}
+          onPointerEnter={() => dictation.hudPointer(true)}
+          onPointerLeave={() => dictation.hudPointer(false)}
+        >
+          <Icon name="x" size={12} />
+        </button>
+      )}
       {view.locked && (
         <button
           type="button"
@@ -76,6 +99,16 @@ function Copied() {
   );
 }
 
+const PastedLabel = () => {
+  const { t } = useT();
+  return (
+    <>
+      <Lead name="check" tone="ok" />
+      <b>{t("hud.pasted")}</b>
+    </>
+  );
+};
+
 const Act = ({ action }: { action: { label: string; id: HudAction } }) => (
   <button type="button" className="hud__act" onClick={(e) => (e.stopPropagation(), dictation.hudAction(action.id))}>
     {action.label}
@@ -98,7 +131,7 @@ function Transcribing({ view }: { view: Extract<HudView, { kind: "transcribing" 
   const waiting = view.loading ? t("hud.loadingModel") : t("hud.transcribing");
   return (
     <>
-      {skip || view.loading ? <Spinner size={14} /> : <Bars level={0.6} />}
+      {skip || view.loading ? <Spinner size={15} /> : <Wave />}
       <b>{skip ? t("hud.tidying") : waiting}</b>
       {skip && <Act action={skip} />}
     </>
@@ -121,7 +154,7 @@ function Content({ view }: { view: HudView }) {
     case "transcribing":
       return <Transcribing view={view} />;
     case "pasted":
-      return <Lead name="check" />; // a check and nothing else: the text is already in the app
+      return <PastedLabel />;
     case "copied":
       return <Copied />;
     case "notice":
@@ -139,15 +172,16 @@ function Content({ view }: { view: HudView }) {
 
 /** One dark pill that states what dictation is doing. Only the error buttons and the skip button take clicks; a click anywhere else on a failure dismisses it. */
 export function Pill({ view }: { view: HudView }) {
-  const { t } = useT();
+  const held = view.kind === "pasted" || view.kind === "copied"; // hovering keeps the pill up (RV06)
   return (
     <div
       className="hud"
       data-kind={view.kind}
-      {...(view.kind === "pasted" && { "aria-label": t("hud.pasted") })}
+      data-reduce-motion={view.reduceMotion ? "1" : undefined}
       dir={directionOf(resolveLocale(view.locale ?? "en", []))}
       role="status"
       onClick={() => view.kind === "error" && dictation.hudAction("dismiss")}
+      {...(held && { onPointerEnter: () => dictation.hudPointer(true), onPointerLeave: () => dictation.hudPointer(false) })}
     >
       <Content view={view} />
     </div>

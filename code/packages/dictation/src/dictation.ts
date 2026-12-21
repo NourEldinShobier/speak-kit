@@ -14,7 +14,7 @@ const ERROR_MS = 4000;
 const NOTICE_MS = 1200;
 /** The "Cancelled" notice with its Undo button stays 10 seconds (see flashMs). */
 const TAIL_POLL_MS = 50;
-const flashMs = (notice: Notice): number => (notice.kind === "cancelled" && notice.undoable ? 10_000 : NOTICE_MS);
+const flashMs = (notice: Notice): number => (notice.kind === "cancelled" && notice.undoable ? 10_000 : notice.kind === "no-speech" ? 2000 : NOTICE_MS);
 
 type Flash = { error: DictationErrorCode; owner?: string } | { notice: Notice };
 
@@ -239,9 +239,9 @@ class Runtime implements Dictation {
     return Promise.allSettled([...this.writes]).then(() => undefined);
   }
 
-  async pasteLast(): Promise<"pasted" | "copied" | "empty" | "failed"> {
+  async pasteLast(id?: string): Promise<"pasted" | "copied" | "empty" | "failed"> {
     await this.flush(); // the newest dictation may still be being saved
-    return pasteLast({ deps: this.deps, history: this.store, settings: this.settings });
+    return pasteLast({ deps: this.deps, history: this.store, settings: this.settings }, id);
   }
 
   capture(opts: { raw?: boolean } = {}): CaptureHandle {

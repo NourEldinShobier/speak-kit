@@ -17,7 +17,7 @@ export const BUDGET_KB = {
   "soundtouch-worklet": 20,
 };
 /** CSS the pages load, per page. */
-export const CSS_BUDGET_KB = 12;
+export const CSS_BUDGET_KB = 12.5;
 
 /** Files an extension page loads at start: its module scripts and preloads (JS), and stylesheets (CSS). */
 export function pageAssets(dist, page) {

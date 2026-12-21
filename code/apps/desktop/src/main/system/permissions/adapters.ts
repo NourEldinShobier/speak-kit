@@ -1,5 +1,5 @@
 import type { PermissionId, PermissionState } from "../../../shared/permissions/channels";
-import type { AccessState } from "../../dictation/macos/native";
+import type { AccessState } from "../../dictation";
 import type { PermissionsAdapter } from "./service";
 
 /** The parts of Electron's systemPreferences used here. */

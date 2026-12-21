@@ -30,6 +30,8 @@ interface ToastDeps {
   show(t: { title: string; body: string; silent: boolean; onClick?: (() => void) | undefined }): void;
   bell(event: NotifyEvent, title: string, body: string): void;
   now(): number;
+  /** Do not disturb: the bell keeps its line, nothing pops up or plays. */
+  quiet?(): boolean;
 }
 
 /** The single path every native notification takes: channel table, throttle. */
@@ -49,7 +51,7 @@ export class ToastCenter {
     if (this.#last.has(key)) return "throttled";
     this.#last.set(key, now);
     if (ch.bell) this.#d.bell(r.event, r.title, r.body);
-    if (!ch.toast || this.#d.looking()) return "bell-only";
+    if (!ch.toast || this.#d.looking() || this.#d.quiet?.()) return "bell-only";
     this.#d.show({ title: r.title, body: r.body, silent: !ch.sound, onClick: r.onClick });
     return "shown";
   }

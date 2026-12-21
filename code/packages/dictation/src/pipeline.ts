@@ -4,6 +4,7 @@ import { applyCorrections, type Applied } from "./corrections/apply";
 import { findHints, type Hint } from "./corrections/hints";
 import type { History } from "./history";
 import { applyMode, DEFAULT_MODE_ID, resolveMode, type Mode } from "./modes/modes";
+import { withAppTone } from "./modes/tones";
 import { rewritePass, type RewriteOutcome, type RewriteStyle } from "./modes/rewrite";
 import { planPaste, type Target } from "./paste-plan";
 import { applyRules } from "./rules";
@@ -319,7 +320,8 @@ export async function runJob(ctx: Context, job: Job): Promise<Outcome | undefine
   const silent = checkClip(ctx, clip);
   if (silent) return silent;
   const target = await within(ctx, { name: "window", ms: STAGE_MS, fallback: undefined }, () => job.target);
-  const eff = applyMode(ctx.settings, withDefaultStyle(resolveMode(ctx.settings.modes, target?.exe, target?.site), ctx.settings));
+  const mode = withAppTone(withDefaultStyle(resolveMode(ctx.settings.modes, target?.exe, target?.site), ctx.settings), ctx.settings.appTones, target?.exe, target?.site);
+  const eff = applyMode(ctx.settings, mode);
   const prompt = ctx.settings.prompt ? buildPrompt(usableTerms(eff.terms, target?.exe)).text : "";
   const got = await transcribe(ctx, clip, { prompt, layout: target?.layout });
   if ("error" in got) return got;
@@ -340,8 +342,8 @@ export function failureOf(outcome: Outcome | undefined): CaptureResult {
 }
 
 /** Types the newest non-empty history entry into the window in front. The history write after a paste is awaited by the caller first (`Dictation.flush`), so it is never older text. */
-export async function pasteLast(ctx: Pick<Context, "deps" | "history" | "settings">): Promise<"pasted" | "copied" | "empty" | "failed"> {
-  const entry = (await ctx.history.list()).find((e) => e.text.trim());
+export async function pasteLast(ctx: Pick<Context, "deps" | "history" | "settings">, id?: string): Promise<"pasted" | "copied" | "empty" | "failed"> {
+  const entry = (await ctx.history.list()).find((e) => e.text.trim() && (id === undefined || e.id === id));
   if (!entry) return "empty";
   const current = await foreground(ctx.deps.inserter, ctx.deps.log);
   const plan = planPaste({ target: current, current, settings: ctx.settings, interrupted: false });

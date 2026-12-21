@@ -24,9 +24,9 @@ export function drawn(indicator: Indicator, view: HudView): boolean {
 
 /**
  * How the HUD window treats the mouse for a view. "click": a failure's button or the skip button takes it over the whole window. "forward": a recording's
- * cancel button takes it only while the pointer is over the button (the page reports that), everything else falls through. "ignore": everything falls through.
+ * cancel button, or a Pasted/Copied pill (hover holds it), takes it only while the pointer is over it (the page reports that), everything else falls through. "ignore": everything falls through.
  */
 export function mouseMode(view: HudView): "click" | "forward" | "ignore" {
   if ((view.kind === "error" && !!view.action) || (view.kind === "transcribing" && !!view.skip)) return "click";
-  return view.kind === "recording" ? "forward" : "ignore";
+  return view.kind === "recording" || view.kind === "pasted" || view.kind === "copied" ? "forward" : "ignore";
 }

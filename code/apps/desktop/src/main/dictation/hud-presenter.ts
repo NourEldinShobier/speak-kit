@@ -1,11 +1,11 @@
 import type { DictationState } from "@speakkit/dictation";
 import type { DictationConfig, Indicator } from "../../shared/dictation/settings";
-import type { DictationOs, InsertResult } from "./index";
+import type { DictationOs, InsertResult } from "./os";
 import type { Failure } from "./service-actions";
 import type { HudAction } from "../../shared/dictation/channels";
 import type { HudView } from "../../shared/dictation/contract";
 import { hotkeyText, keyLabel } from "../../shared/dictation/keys";
-import { errorView, hudViewFor } from "./hud-view";
+import { errorView, hudViewFor, type ErrorContext } from "./hud-view";
 import type { Hud } from "./hud";
 import { drawn } from "./hud-place";
 import { at } from "../../shared/i18n";
@@ -14,6 +14,8 @@ import "../../shared/i18n/packs/main";
 const SETTLE_MS = 150;
 const READY_MS = 2000;
 const STICKY_MS = 12_000;
+/** A Pasted or Copied pill under the pointer stays; it goes this long after the pointer leaves. */
+const HOVER_GRACE_MS = 1000;
 
 interface Deps {
   hud(): Hud | undefined;
@@ -29,6 +31,8 @@ interface Deps {
   secureInput?(): boolean;
   /** The speech model is not loaded yet. */
   speechLoading?(): boolean;
+  /** Why a missing speech model is missing (no connection, a read-only models folder). */
+  why?(): ErrorContext;
 }
 
 const busy = (s: DictationState) => s.status === "recording" || s.status === "locked" || s.status === "transcribing" || s.status === "pasting";
@@ -47,6 +51,8 @@ export class HudPresenter {
   #settle: NodeJS.Timeout | undefined;
   #sticking: NodeJS.Timeout | undefined;
   #ready: NodeJS.Timeout | undefined;
+  #held: HudView | null = null;
+  #release: NodeJS.Timeout | undefined;
 
   constructor(deps: Deps) {
     this.#d = deps;
@@ -108,6 +114,14 @@ export class HudPresenter {
     if (this.#state.status === "locked") this.toast(at("hud.reconnected", { key: hotkeyText(this.#d.hotkey(), this.#d.platform) }));
   }
 
+  /** The pointer is over (or left) the pill: a Pasted or Copied pill stays while it is over, and goes a second after it leaves. */
+  hover(over: boolean): void {
+    clearTimeout(this.#release);
+    const v = this.#shown;
+    if (over && (v?.kind === "pasted" || v?.kind === "copied")) this.#held = v;
+    else if (!over && this.#held) this.#release = setTimeout(() => ((this.#held = null), this.#render()), HOVER_GRACE_MS);
+  }
+
   dismiss(): void {
     this.#sticky = null;
     clearTimeout(this.#sticking);
@@ -115,7 +129,7 @@ export class HudPresenter {
   }
 
   dispose(): void {
-    for (const t of [this.#settle, this.#sticking, this.#ready]) clearTimeout(t);
+    for (const t of [this.#settle, this.#sticking, this.#ready, this.#release]) clearTimeout(t);
   }
 
   #render(): void {
@@ -130,11 +144,12 @@ export class HudPresenter {
       secureInput: this.#d.secureInput?.() ?? false,
       speechLoading: this.#d.speechLoading?.() ?? false,
       canRetry: this.#d.canRetry(),
+      ...this.#d.why?.(),
       ...(this.#d.cancelLabel && { cancelLabel: this.#d.cancelLabel() }),
     });
-    if (busy(this.#state)) this.#clearSticky();
+    if (busy(this.#state)) (this.#clearSticky(), (this.#held = null));
     if (next?.kind === "error" && next.action) this.#stick(next);
-    const view = this.#sticky ?? next;
+    const view = this.#held ?? this.#sticky ?? next;
     clearTimeout(this.#settle);
     if (view?.kind === "recording" && this.#shown?.kind !== "recording") this.#settle = setTimeout(() => this.#showRecording(view), SETTLE_MS);
     else this.#show(view);
@@ -168,7 +183,7 @@ export class HudPresenter {
 }
 
 /** The presenter of a dictation service: what it shows comes from the dictation OS, the config, the last failure and the last insert. */
-export function createPresenter(h: { os(): DictationOs | undefined; cfg(): DictationConfig; failure: Failure; lastInsert(): InsertResult | undefined; speechReady(): boolean }): HudPresenter {
+export function createPresenter(h: { os(): DictationOs | undefined; cfg(): DictationConfig; failure: Failure; lastInsert(): InsertResult | undefined; speechReady(): boolean; why?(): ErrorContext }): HudPresenter {
   return new HudPresenter({
     hud: () => h.os()?.hud,
     hotkey: () => h.cfg().hotkey,
@@ -178,9 +193,21 @@ export function createPresenter(h: { os(): DictationOs | undefined; cfg(): Dicta
     cancelLabel: () => keyLabel(h.cfg().cancelKey === "Escape" ? "Esc" : h.cfg().cancelKey),
     insertedAsCopy: () => h.lastInsert()?.status === "copied",
     speechLoading: () => !h.speechReady(),
+    ...(h.why && { why: h.why }),
     secureInput: () => {
       const r = h.lastInsert();
       return r?.status === "copied" && r.reason === "secure-input";
     },
   });
+}
+
+const READ_ONLY = /EROFS|EACCES|EPERM/;
+
+/** Why the last speech-model download failed, as the HUD needs it: no connection, or a models folder that cannot be written. */
+export function modelProblem(failure: { error: { kind: string; message: string; cause?: unknown } } | undefined): ErrorContext {
+  const e = failure?.error;
+  if (!e) return {};
+  if (e.kind === "unreachable") return { offline: true };
+  const text = `${e.message} ${(e.cause as { code?: string } | undefined)?.code ?? ""}`;
+  return e.kind === "disk" && READ_ONLY.test(text) ? { modelsReadOnly: true } : {};
 }

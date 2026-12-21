@@ -1,7 +1,7 @@
 import { HUNG, type ChunkResult } from "@speakkit/transcripts";
 import { EngineNotReadyError, STT_MODELS, type SttLanguage, type SttModelId } from "@speakkit/engine";
-import { settle } from "../dictation/models";
-import type { Stt } from "../dictation/stt";
+import { settle } from "../dictation";
+import type { Stt } from "../dictation";
 
 export interface ChunkEngineDeps {
   stt: Stt;

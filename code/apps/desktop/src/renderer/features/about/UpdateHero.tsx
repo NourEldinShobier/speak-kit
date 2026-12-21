@@ -1,9 +1,52 @@
-import { Logo, ProgressBar, StatusPill } from "@speakkit/ui";
+import { useState } from "react";
+import { Banner, Button, Logo, Modal, ProgressBar, StatusPill } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import { updateErrorText } from "../../error-text";
 import { useT } from "../../i18n";
+import { api } from "../../ui";
 
 type Tone = "blue" | "green" | "red" | "orange";
+
+/** The notes of the version that is running, in a dialog; a version without kept notes points at the release page. */
+function WhatsNew({ s }: { s: AppState }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const kept = s.config.whatsNew;
+  const notes = kept.version === s.version ? kept.notes : [];
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} data-testid="about-whats-new">
+        {t("update.whatsNew")}
+      </Button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={t("update.whatsNewTitle", { version: s.version })}
+        width={440}
+        footer={
+          <>
+            <Button onClick={() => api.openExternal("release-notes")}>{t("s.about.releaseNotes")}</Button>
+            <Button variant="primary" onClick={() => setOpen(false)}>
+              {t("common.close")}
+            </Button>
+          </>
+        }
+      >
+        {notes.length > 0 ? (
+          <ul className="sk-notes" data-testid="whatsnew-notes">
+            {notes.map((n, i) => (
+              <li key={i}>{n}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="sk-modal-text" style={{ margin: 0 }}>
+            {t("update.noNotes")}
+          </p>
+        )}
+      </Modal>
+    </>
+  );
+}
 
 /** The pill beside the version and the plain line under it, for each stage of the update. Checking is a quiet label, never a banner. */
 export function UpdateHero({ s }: { s: AppState }) {
@@ -14,6 +57,7 @@ export function UpdateHero({ s }: { s: AppState }) {
   let line: string | undefined;
   let progress: number | "busy" | undefined;
   let barLabel = t("update.checking");
+  const installed = u.kind === "idle" && s.config.whatsNew.version === s.version;
   switch (u.kind) {
     case "checking":
       tone = "blue";
@@ -53,25 +97,35 @@ export function UpdateHero({ s }: { s: AppState }) {
       break;
     }
     case "idle":
-      line = u.checkedAtMs ? t("update.upToDate") : t("update.background");
+      line = installed ? t("update.installedNote", { version: s.version }) : u.checkedAtMs ? t("update.upToDate") : t("update.background");
       break;
     case "unsupported":
-      line = t("update.unsupported");
+      line = t("update.portable", { version: s.version });
       break;
   }
   return (
+    <>
     <div className={`sk-about-hero${tone ? ` sk-about-hero--${tone}` : ""}`} data-testid="about-hero" data-update={u.kind}>
-      <Logo size={48} />
+      <span className="sk-about-hero__logo">
+        <Logo size={44} />
+      </span>
       <div className="sk-about-hero__text">
         <div className="sk-about-hero__title">
           <b>Speak Kit {s.version}</b>
           {tone && pill && <StatusPill tone={tone}>{pill}</StatusPill>}
         </div>
         <span role={u.kind === "downloading" ? undefined : "status"}>{line}</span>
+        {installed && <WhatsNew s={s} />}
       </div>
       {progress !== undefined && (
         <div className="sk-about-hero__bar">{progress === "busy" ? <ProgressBar thin label={barLabel} /> : <ProgressBar thin value={progress} label={t("update.downloadLabel")} />}</div>
       )}
     </div>
+    {u.kind === "unsupported" && (
+      <Banner tone="info" title={t("update.offTitle")}>
+        {t("update.offBody")}
+      </Banner>
+    )}
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import type { Summarise } from "@speakkit/transcripts";
 import { app, ipcMain, type BrowserWindow } from "electron";
 import type { Ctx } from "../context";
-import type { DictationService } from "../dictation/service";
+import type { DictationService } from "../dictation";
 import { TRANSCRIPTS_EVENT, TRANSCRIPTS_METHODS, transcriptsChannel, type TranscriptsMethod } from "../../shared/transcripts/channels";
 import { TRANSCRIPTS_ARGS } from "../../shared/transcripts/contract";
 import { registerValidatedIpc } from "../ipc-register";

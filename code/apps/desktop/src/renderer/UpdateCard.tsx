@@ -1,10 +1,11 @@
-import { Banner, Button, LoadingLabel, Popover, ProgressBar, StatusPill } from "@speakkit/ui";
+import { Banner, Button, Icon, LoadingLabel, Modal, Popover, ProgressBar, StatusPill } from "@speakkit/ui";
 import { useState } from "react";
 import { listOf } from "../shared/i18n";
 import type { AppState } from "../shared/ipc";
 import { updateBlockers, type UpdateAction } from "../shared/updates";
 import { updateErrorText } from "./error-text";
 import { useT } from "./i18n";
+import { useDictation } from "./features/dictation-bridge";
 import { api } from "./ui";
 
 /** The lines of the release the update brings, when it has any. */
@@ -27,6 +28,8 @@ export function UpdateCard({ s }: { s: AppState }) {
   const u = s.update;
   const { t, locale } = useT();
   const [confirm, setConfirm] = useState(false);
+  const phase = useDictation()?.phase;
+  const dictating = phase === "recording" || phase === "locked";
   switch (u.kind) {
     case "unsupported":
       return <p className="sk-modal-text">{t("update.unsupported")}</p>;
@@ -65,7 +68,32 @@ export function UpdateCard({ s }: { s: AppState }) {
       );
     case "ready": {
       const b = updateBlockers(s);
-      const busy = b.reading || b.exports > 0;
+      const busy = b.reading || b.exports > 0 || dictating;
+      if (confirm && dictating && !u.onQuit)
+        return (
+          <Modal
+            open
+            onClose={() => setConfirm(false)}
+            title={t("update.dictatingTitle")}
+            icon={<Icon name="alert-circle" size={20} />}
+            iconTone="orange"
+            width={440}
+            footer={
+              <>
+                <Button data-autofocus onClick={() => setConfirm(false)}>
+                  {t("update.keepDictating")}
+                </Button>
+                <Button variant="danger" onClick={act("install-now-anyway")}>
+                  {t("update.restartAnyway")}
+                </Button>
+              </>
+            }
+          >
+            <p className="sk-modal-text" data-testid="update-confirm-dictating" style={{ margin: 0 }}>
+              {t("update.dictatingBody")}
+            </p>
+          </Modal>
+        );
       if (confirm && busy && !u.onQuit)
         return (
           <div data-testid="update-confirm">

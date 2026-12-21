@@ -3,7 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { DEC_COMMAND, DEC_READY, DEC_REPLY } from "../../shared/transcripts/channels";
 import { DecoderReplySchema, type DecoderCommand, type DecoderResult } from "../../shared/transcripts/contract";
-import { settle } from "../dictation/models";
+import { settle } from "../dictation";
 import { createSecureWindow } from "../secure-window";
 import { HiddenPage, type PageHandle } from "./hidden-page";
 import type { FilePorts } from "./decode";

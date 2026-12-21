@@ -1,5 +1,5 @@
 import type { AreaName } from "../shared/control/settings-registry";
-import type { DictationService } from "./dictation/service";
+import type { DictationService } from "./dictation";
 import type { HandlerDeps } from "./handlers";
 
 /** What a change of settings needs from the desktop features. */

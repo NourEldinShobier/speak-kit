@@ -6,6 +6,7 @@ const h = vi.hoisted(() => ({
   opts: undefined as Record<string, unknown> | undefined,
   bg: [] as string[],
   overlay: [] as number[],
+  mins: [] as [number, number][],
 }));
 vi.mock("electron", () => ({
   app: {
@@ -28,7 +29,7 @@ vi.mock("./secure-window", () => ({
       isVisible: () => true,
       setTitleBarOverlay: (o: { height: number }) => h.overlay.push(o.height),
       setBackgroundColor: (c: string) => h.bg.push(c),
-      setMinimumSize: () => {},
+      setMinimumSize: (a: number, b: number) => void h.mins.push([a, b]),
       setResizable: () => {},
       setContentSize: () => {},
       center: () => {},
@@ -125,5 +126,14 @@ describe("MainWindow dragging", () => {
     make().create(false);
     expect(typeof h.on["will-move"]).toBe("function");
     expect(typeof h.on["moved"]).toBe("function");
+  });
+});
+
+describe("MainWindow minimum size", () => {
+  it("after setup the window shrinks to 720x520, setup stays 960x660", () => {
+    h.mins.length = 0;
+    make(true).create(false);
+    make(false).create(false);
+    expect(h.mins).toEqual([[720, 520], [960, 660]]);
   });
 });

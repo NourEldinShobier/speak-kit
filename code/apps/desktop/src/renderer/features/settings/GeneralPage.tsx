@@ -7,9 +7,25 @@ import { change, changeSystem } from "../../change";
 import { rowAttr } from "./focus";
 import { IconRow } from "./IconRow";
 
-/** Not in the config yet, so no row: Start in the tray, Do not disturb, Reduce motion. */
+/** The hero pill follows the real update state; while checking, restarting or after an error it says nothing. */
+function updatePill(s: AppState, t: ReturnType<typeof useT>["t"]): { text: string; cls: string } | null {
+  switch (s.update.kind) {
+    case "idle":
+      return { text: t("general.upToDate"), cls: "sk-pill--ok" };
+    case "available":
+    case "downloading":
+    case "manual":
+      return { text: t("general.updateAvailable"), cls: "sk-pill--info" };
+    case "ready":
+      return { text: t("general.updateReady"), cls: "sk-pill--info" };
+    default:
+      return null;
+  }
+}
+
 export function GeneralPage({ s }: { s: AppState }) {
   const { t } = useT();
+  const pill = updatePill(s, t);
   const c = s.config;
   return (
     <Page title={t("general.title")} lead={t("general.lead")}>
@@ -19,7 +35,7 @@ export function GeneralPage({ s }: { s: AppState }) {
         </span>
         <div>
           <div className="sk-hero__title">
-            {t("general.heroTitle")} <span className="sk-pill sk-pill--ok">{t("general.upToDate")}</span>
+            {t("general.heroTitle")} {pill ? <span className={`sk-pill ${pill.cls}`}>{pill.text}</span> : null}
           </div>
           <div className="sk-hero__sub">{t("general.heroBody", { v: s.version })}</div>
         </div>
@@ -33,6 +49,14 @@ export function GeneralPage({ s }: { s: AppState }) {
           description={t("general.launchHint")}
           control={<Toggle aria-label={t("general.launch")} checked={s.launchAtLogin} onChange={(v) => changeSystem({ launchAtLogin: v })} />}
         />
+        <IconRow
+          {...rowAttr("general/tray")}
+          icon="settings"
+          tint="purple"
+          label={t("general.startTray")}
+          description={t("general.startTrayHint")}
+          control={<Toggle aria-label={t("general.startTray")} checked={c.startInTray} onChange={(v) => change({ startInTray: v })} />}
+        />
       </SettingsSection>
       <SettingsSection title={t("general.preferences")}>
         <IconRow
@@ -42,6 +66,22 @@ export function GeneralPage({ s }: { s: AppState }) {
           label={t("general.language")}
           description={t("general.languageHint")}
           control={<Select label={t("general.language")} value={c.language} onChange={(v) => change({ language: v as typeof c.language })} options={languageOptions(t("general.languageSystem"))} />}
+        />
+        <IconRow
+          {...rowAttr("general/dnd")}
+          icon="shield"
+          tint="amber"
+          label={t("general.dnd")}
+          description={t("general.dndHint")}
+          control={<Toggle aria-label={t("general.dnd")} checked={c.doNotDisturb} onChange={(v) => change({ doNotDisturb: v })} />}
+        />
+        <IconRow
+          {...rowAttr("general/motion")}
+          icon="loader-2"
+          tint="grey"
+          label={t("general.reduceMotion")}
+          description={t("general.reduceMotionHint")}
+          control={<Toggle aria-label={t("general.reduceMotion")} checked={c.reduceMotion} onChange={(v) => change({ reduceMotion: v })} />}
         />
       </SettingsSection>
       <SettingsSection title={t("general.setup")}>

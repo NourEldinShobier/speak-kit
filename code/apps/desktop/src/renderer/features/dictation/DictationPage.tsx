@@ -1,180 +1,94 @@
 import { useEffect, useState } from "react";
-import { Banner, Button, Icon, Kbd, Segmented, Select, SettingRow, SettingsSection, Toggle } from "@speakkit/ui";
-import type { DictationStatus } from "../../../shared/dictation/contract";
-import type { DictationTab } from "../../../shared/ipc";
+import { Banner, Button, Icon, Segmented, Select, SettingsSection, Toggle } from "@speakkit/ui";
+import type { DictationStatus, HistoryItem } from "../../../shared/dictation/contract";
+import { hotkeyLabels } from "../../../shared/dictation/keys";
+import "../../../shared/i18n/packs/dictpages";
 import { onDictationTab, takeDictationTab } from "../../dictation-tab";
+import { useT, type Translator } from "../../i18n";
 import { Page } from "../../ui";
 import { SpeechModelsSection } from "../engines";
-import { Cleanup } from "../vocabulary";
-import { hotkeyLabels } from "../../../shared/dictation/keys";
+import { StatCards, type Stat } from "../stats";
+import { Cleanup, cleanupRows } from "../vocabulary";
 import { dictation, patchDictation, platformName } from "./api";
+import { AUTO, FeedbackCard, Meter, micOptions, MicrophoneCard, OutputCard } from "./AudioCards";
+import { failureTime, listenerStatus } from "./listener-model";
+import { LANGUAGE_OPTIONS, languageNote } from "./model";
 import { OtherAudioCard } from "./OtherAudioCard";
-import { FeedbackCard, MicrophoneCard, OutputCard } from "./AudioCards";
-import { entriesText, LANGUAGE_OPTIONS, languageNote, RETENTION_OPTIONS, usageHint } from "./model";
-import { SpeechModelRow } from "./SpeechModelRow";
 import { PermissionGuide } from "./PermissionGuide";
 import { hotkeyFailedCopy } from "./permissions-model";
-import { usePermissions } from "./usePermissions";
 import { ShortcutsSections } from "./ShortcutsSection";
-import { failureTime, listenerStatus } from "./listener-model";
+import { TileRow } from "./TileRow";
+import { usePermissions } from "./usePermissions";
 import { useDictation } from "./useDictation";
 import "./dictation.css";
+import "./dictation-page.css";
 
-const LEAD = "Hold a key, speak, and Speak Kit types what you said into the app you are using. Speech stays on this computer.";
+type T = Translator["t"];
+const WORDS = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+const TYPING_WPM = 40;
 
-/** One line at the top: which keys to use and how. The test field sits right under it. */
-function UsageHint({ s }: { s: DictationStatus }) {
-  const { before, after } = usageHint(s.settings.mode, s.enabled);
-  if (!s.settings.hotkey) return null;
+/** Today's numbers from the history the page already has: words, speaking speed and the time typing would have taken. */
+export function todayStats(items: readonly HistoryItem[], now: number) {
+  const start = new Date(now).setHours(0, 0, 0, 0);
+  const today = items.filter((i) => i.at >= start && i.kind !== "interrupted");
+  const words = today.reduce((n, i) => n + WORDS(i.text), 0);
+  const spoken = today.reduce((n, i) => n + i.durationMs, 0) / 60_000;
+  const wpm = spoken > 0 ? Math.round(words / spoken) : 0;
+  const savedMin = Math.max(0, Math.round(words / TYPING_WPM - spoken));
+  const yesterday = items.filter((i) => i.at >= start - 86_400_000 && i.at < start && i.kind !== "interrupted").reduce((n, i) => n + WORDS(i.text), 0);
+  const vsYesterday = yesterday > 0 ? Math.round(((words - yesterday) / yesterday) * 100) : null;
+  return { vsYesterday, count: today.length, words, wpm, savedMin, times: wpm ? Math.round((wpm / TYPING_WPM) * 10) / 10 : 0, hours: Math.round(savedMin / 6) / 10 };
+}
+
+function useHistoryItems(s: DictationStatus) {
+  const [items, setItems] = useState<HistoryItem[]>([]);
+  useEffect(() => {
+    let live = true;
+    void dictation.historyList(undefined).then((l) => live && setItems(l));
+    return () => void (live = false);
+  }, [s.historyCount, s.historyRev]);
+  return items;
+}
+
+function Stats({ s, t }: { s: DictationStatus; t: T }) {
+  const n = todayStats(useHistoryItems(s), Date.now());
+  const none = t("dp.noStats");
+  const stats: Stat[] = [
+    { label: t("dp.wordsToday"), value: n.words.toLocaleString(), note: n.vsYesterday !== null ? t("dp.vsYesterday", { n: `${n.vsYesterday >= 0 ? "+" : ""}${n.vsYesterday}` }) : n.count ? t("dp.dictationsToday", { n: n.count }) : none, icon: "keyboard", tone: "blue", good: n.vsYesterday === null ? n.count > 0 : n.vsYesterday >= 0 },
+    { label: t("dp.speed"), value: String(n.wpm), unit: t("dp.wpm"), note: n.wpm ? t("dp.vsTyping", { n: n.times }) : none, icon: "microphone", tone: "green" },
+    { label: t("dp.saved"), value: String(n.savedMin), unit: t("dp.min"), note: n.savedMin ? t("dp.todaySaved", { t: `${n.hours} h` }) : none, icon: "history", tone: "purple" },
+  ];
+  return <StatCards stats={stats} />;
+}
+
+function StatusCard({ s, t }: { s: DictationStatus; t: T }) {
+  const key = hotkeyLabels(s.settings.hotkey, platformName()).join(" + ");
   return (
-    <p className="dict-hint" data-testid="dictation-hint">
-      <Icon name="info-circle" size={16} />
-      <span>
-        {before}{" "}
-        {hotkeyLabels(s.settings.hotkey, platformName()).map((k) => (
-          <Kbd key={k} small>
-            {k}
-          </Kbd>
-        ))}{" "}
-        {after}
+    <div className="dp-status" data-on={s.settings.enabled || undefined} data-testid="dictation-status">
+      <span className="dp-status__icon">
+        <Icon name="microphone" size={24} />
       </span>
-    </p>
+      <div className="dp-status__text">
+        <h2>{s.settings.enabled ? t("dp.on") : t("dp.off")}</h2>
+        <p>{s.settings.enabled ? t("dp.onLead") : t("dp.offLead", { key })}</p>
+      </div>
+      {key && <kbd className="dp-chip">{key}</kbd>}
+      <Toggle aria-label={t("dp.toggle")} checked={s.settings.enabled} disabled={!s.supported} onChange={(on) => void dictation.setEnabled(on)} />
+    </div>
   );
 }
 
-function General({ s }: { s: DictationStatus }) {
-  const c = s.settings;
-  const model = s.models.find((m) => m.selected);
-  const languages = LANGUAGE_OPTIONS.filter((l) => l.value === "auto" || l.value === "keyboard" || !model || model.languages.includes(l.value));
-  return (
-    <SettingsSection title="General">
-      <SettingRow
-        label="Dictation"
-        description="Turn on to use the hotkey in any app."
-        control={<Toggle aria-label="Dictation" checked={c.enabled} disabled={!s.supported} onChange={(on) => void dictation.setEnabled(on)} />}
-      />
-      <SettingRow
-        className="lm-row--control"
-        label="Language"
-        description={languageNote(c.language)}
-        control={<Select label="Language" value={c.language} onChange={(language) => void patchDictation({ language: language as typeof c.language })} options={languages} />}
-      />
-    </SettingsSection>
-  );
-}
-
-/** Only when the shortcut cannot work (no microphone, no permission, the hook stopped): said at the top, where it is seen first. A healthy listener needs no card, the hint already names the keys. */
-function ProblemBanner({ s }: { s: DictationStatus }) {
-  const l = listenerStatus(s);
-  // "No microphone" is also what the status says before the first check, so it stays in the Microphone card until the list is known.
-  return l.tone === "problem" && s.mic.kind !== "none" ? (
-    <Banner tone="error" title={l.label}>
-      {l.detail}
-    </Banner>
-  ) : null;
-}
-
-/** The last dictation that failed, with a way to run it again; nothing when there is none. */
-function LastProblem({ s }: { s: DictationStatus }) {
-  const f = s.lastFailure;
-  if (!f) return null;
-  return (
-    <SettingsSection title="Last problem">
-      <SettingRow
-        className="lm-row--control"
-        label={f.text}
-        description={failureTime(f.at, Date.now())}
-        control={
-          <span className="dict-status__acts">
-            {f.retry && <Button onClick={() => dictation.hudAction("retry")}>Try again</Button>}
-            <Button onClick={() => dictation.hudAction("dismiss")}>Dismiss</Button>
-          </span>
-        }
-      />
-    </SettingsSection>
-  );
-}
-
-function TestField() {
-  return (
-    <section className="lm-section">
-      <header className="lm-section__head">
-        <h3 className="lm-section__title">Test dictation</h3>
-        <p className="lm-section__desc">Click the field, hold the hotkey and speak. The text appears here the way it will in other apps.</p>
-      </header>
-      <textarea id="dict-test" className="dict-test" aria-label="Test dictation" placeholder="Try it here" rows={4} />
-    </section>
-  );
-}
-
-function HistoryCard({ s, open }: { s: DictationStatus; open: () => void }) {
-  return (
-    <SettingsSection title="History">
-      <SettingRow
-        className="lm-row--control"
-        label="Keep history for"
-        description="Stored on this computer. Older entries are removed automatically."
-        control={
-          <Select
-            label="Keep history for"
-            value={s.settings.retention}
-            onChange={(retention) => void patchDictation({ retention: retention as typeof s.settings.retention })}
-            options={RETENTION_OPTIONS}
-          />
-        }
-      />
-      <SettingRow
-        className="lm-row--control"
-        label="Dictation history"
-        description={`${entriesText(s.historyCount)}. Search, copy or delete what you dictated.`}
-        control={<Button onClick={open}>View history</Button>}
-      />
-    </SettingsSection>
-  );
-}
-
-/** Every card of the Settings tab. The speech model card says what is missing; nothing hides the rest. */
-function Cards({ s, openHistory, openModels }: { s: DictationStatus; openHistory: () => void; openModels: () => void }) {
-  return (
-    <>
-      <ProblemBanner s={s} />
-      <UsageHint s={s} />
-      <TestField />
-      <General s={s} />
-      <SpeechModelRow status={s} change={openModels} />
-      <LastProblem s={s} />
-      <ShortcutsSections s={s} />
-      <MicrophoneCard s={s} />
-      <OutputCard s={s} />
-      <FeedbackCard s={s} />
-      <OtherAudioCard s={s} />
-      <Cleanup s={s} />
-      <HistoryCard s={s} open={openHistory} />
-    </>
-  );
-}
-
-const TABS = [
-  { id: "settings", label: "Settings" },
-  { id: "models", label: "Models" },
-];
-
-/** The open tab: the one something asked for when the page opened, and any it asks for later. */
-function useTab() {
-  const [tab, setTab] = useState<DictationTab>(() => takeDictationTab() ?? "settings");
-  useEffect(() => onDictationTab(setTab), []);
-  return [tab, setTab] as const;
-}
-
-/** The Settings tab: the banners for what blocks dictation, then every card. */
-function SettingsTab({ s, openHistory, openModels }: { s: DictationStatus; openHistory: () => void; openModels: () => void }) {
+/** Only when the shortcut cannot work: said right under the status card, where it is seen first. */
+function Problems({ s, t }: { s: DictationStatus; t: T }) {
   const permissions = usePermissions();
+  const l = listenerStatus(s);
   const failed = hotkeyFailedCopy(platformName(), permissions?.guides.dictation.next ?? null);
+  const f = s.lastFailure;
   return (
     <>
       {!s.supported && (
-        <Banner tone="info" title="Not supported on this platform yet">
-          Dictation needs a system-wide key hook, which exists on Windows only for now. The settings are kept for when it arrives.
+        <Banner tone="info" title={t("dp.unsupported")}>
+          {null}
         </Banner>
       )}
       {s.hotkeyFailed && (
@@ -182,26 +96,223 @@ function SettingsTab({ s, openHistory, openModels }: { s: DictationStatus; openH
           {failed.text}
         </Banner>
       )}
+      {!s.hotkeyFailed && l.tone === "problem" && s.mic.kind !== "none" && (
+        <Banner tone="error" title={l.label}>
+          {l.detail}
+        </Banner>
+      )}
       <PermissionGuide status={permissions} onAct={(id, action) => void (action === "request" ? window.speakkitPermissions?.request(id) : window.speakkitPermissions?.openSettings(id))} />
-      <Cards s={s} openHistory={openHistory} openModels={openModels} />
+      {f && (
+        <Banner
+          tone="error"
+          title={`${t("dp.problem")}: ${f.text}`}
+          action={
+            <span className="dict-status__acts">
+              {f.retry && <Button onClick={() => dictation.hudAction("retry")}>{t("dp.tryAgain")}</Button>}
+              <Button onClick={() => dictation.hudAction("dismiss")}>{t("dp.dismiss")}</Button>
+            </span>
+          }
+        >
+          {failureTime(f.at, Date.now())}
+        </Banner>
+      )}
     </>
   );
 }
 
-/** Dictation: its settings on one tab, its speech models on the other. */
+const sizeText = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`);
+type Model = DictationStatus["models"][number];
+
+function ModelCard({ m, label, blurb, tag, t }: { m: Model; label: string; blurb: string; tag?: string; t: T }) {
+  const pct = m.progress && m.progress.kind !== "preparing" ? Math.round(m.progress.fraction * 100) : null;
+  return (
+    <div className="dp-model" data-chosen={m.selected || undefined} data-testid={`model-${m.tag.toLowerCase()}`}>
+      <div className="dp-model__top">
+        <span>{label}</span>
+        <span className="dp-model__tag">{m.selected ? t("dp.inUse") : (tag ?? "")}</span>
+      </div>
+      <p>{blurb}</p>
+      <div className="dp-model__foot">
+        <p>{pct !== null ? t("dp.downloading", { pct }) : m.installed ? t("dp.installed", { size: sizeText(m.bytes) }) : t("dp.downloadOnce", { size: sizeText(m.bytes) })}</p>
+        {!m.installed && !m.progress && (
+          <Button iconLeft="download" onClick={() => void dictation.downloadModel(m.id)}>
+            {t("dp.getIt")}
+          </Button>
+        )}
+        {m.installed && !m.selected && <Button onClick={() => void patchDictation({ model: m.id })}>{t("dp.useIt")}</Button>}
+      </div>
+    </div>
+  );
+}
+
+/** Fast / Accurate: two cards. The chosen model keeps working while the other downloads. */
+function QualityChooser({ s, t }: { s: DictationStatus; t: T }) {
+  const none = !s.models.some((m) => m.installed);
+  const [open, setOpen] = useState(true);
+  const pick = (tag: string) => s.models.find((m) => m.tag === tag && !m.more) ?? s.models.find((m) => m.tag === tag);
+  const fast = pick("Fast");
+  const accurate = pick("Accurate");
+  const chosen = s.models.find((m) => m.selected);
+  return (
+    <div className="dp-quality" data-testid="speech-quality">
+      <div className="dp-quality__head">
+        <div>
+          <h4>{none ? t("dp.noModel") : t("dp.quality")}</h4>
+          <p>{none ? t("dp.noModelHint") : t("dp.qualityLead")}</p>
+        </div>
+        <Button iconRight={open ? "chevron-up" : "chevron-down"} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {chosen?.tag === "Accurate" ? t("dp.accurate") : t("dp.fast")}
+        </Button>
+      </div>
+      {open && (
+        <>
+          <div className="dp-quality__cards">
+            {fast && <ModelCard m={fast} label={t("dp.fast")} blurb={t("dp.fastBlurb")} t={t} />}
+            {accurate && <ModelCard m={accurate} label={t("dp.accurate")} blurb={t("dp.accurateBlurb")} tag={t("dp.larger")} t={t} />}
+          </div>
+          <p className="dp-quality__note">{t("dp.qualityNote")}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Main({ s, t, showShortcuts }: { s: DictationStatus; t: T; showShortcuts: () => void }) {
+  const c = s.settings;
+  const model = s.models.find((m) => m.selected);
+  const languages = LANGUAGE_OPTIONS.filter((l) => l.value === "auto" || l.value === "keyboard" || !model || model.languages.includes(l.value));
+  const rows = cleanupRows(c.language).filter((r) => !r.unavailable);
+  const tidy = rows.some((r) => c.cleanup[r.key]);
+  useEffect(() => {
+    void dictation.micDevices();
+  }, [s.enabled]);
+  return (
+    <SettingsSection title="">
+      <TileRow
+        icon="keyboard"
+        tone="blue"
+        label={t("dp.shortcut")}
+        description={t("dp.shortcutHint")}
+        control={
+          <span className="dict-status__acts">
+            <kbd className="dp-chip">{hotkeyLabels(c.hotkey, platformName()).join(" + ")}</kbd>
+            <Button variant="ghost" onClick={showShortcuts}>
+              {t("dp.allShortcuts")}
+            </Button>
+          </span>
+        }
+      />
+      <TileRow
+        icon="microphone"
+        tone="green"
+        className="lm-row--control"
+        label={t("dp.mic")}
+        description={t("dp.micAuto")}
+        control={
+          <span className="dict-status__acts">
+            <Meter />
+            <Select label={t("dp.mic")} value={c.microphone || AUTO} onChange={(m) => void patchDictation({ microphone: m === AUTO ? "" : m })} options={micOptions(s.devices, c.microphone)} />
+          </span>
+        }
+      />
+      <TileRow
+        icon="world"
+        tone="blue"
+        className="lm-row--control"
+        label={t("dp.language")}
+        description={languageNote(c.language)}
+        control={<Select label={t("dp.language")} value={c.language} onChange={(language) => void patchDictation({ language: language as typeof c.language })} options={languages} />}
+      />
+      <TileRow
+        icon="copy"
+        tone="blue"
+        className="lm-row--control"
+        label={t("dp.after")}
+        control={
+          <Segmented
+            label={t("dp.after")}
+            value={c.output === "copy" ? "copy" : "paste"}
+            onChange={(v) => void patchDictation({ output: v === "copy" ? "copy" : c.output === "keep" ? "keep" : "restore" })}
+            items={[
+              { id: "paste", label: t("dp.paste") },
+              { id: "copy", label: t("dp.onlyCopy") },
+            ]}
+          />
+        }
+      />
+      <QualityChooser s={s} t={t} />
+      <TileRow
+        icon="sparkles"
+        tone="blue"
+        label={t("dp.tidy")}
+        description={t("dp.tidyHint")}
+        control={<Toggle aria-label={t("dp.tidy")} checked={tidy} onChange={(on) => void patchDictation({ cleanup: { ...c.cleanup, ...Object.fromEntries(rows.map((r) => [r.key, on])) } })} />}
+      />
+      <TileRow
+        icon="microphone"
+        tone="amber"
+        label={t("dp.sounds")}
+        description={t("dp.soundsHint")}
+        control={<Toggle aria-label={t("dp.sounds")} checked={c.sounds.enabled} onChange={(enabled) => void patchDictation({ sounds: { ...c.sounds, enabled } })} />}
+      />
+    </SettingsSection>
+  );
+}
+
+/** Dictation: status, today's numbers, a try-it field, the few settings people change, and the rest under More options. */
 export function DictationPage({ openHistory }: { openHistory: () => void }) {
   const s = useDictation();
-  const [tab, setTab] = useTab();
+  const { t } = useT();
+  const [more, setMore] = useState(() => takeDictationTab() === "models");
+  useEffect(() => onDictationTab((tab) => tab === "models" && setMore(true)), []);
   if (!s)
     return (
-      <Page title="Dictation" lead={LEAD}>
+      <Page title={t("dp.title")} lead={t("dp.lead")}>
         {null}
       </Page>
     );
+  const key = hotkeyLabels(s.settings.hotkey, platformName()).join(" + ");
   return (
-    <Page title="Dictation" lead={LEAD}>
-      <Segmented label="Dictation" value={tab} onChange={(t) => setTab(t as DictationTab)} items={TABS} />
-      {tab === "models" ? <SpeechModelsSection /> : <SettingsTab s={s} openHistory={openHistory} openModels={() => setTab("models")} />}
+    <Page title={t("dp.title")} lead={t("dp.lead")}>
+      <StatusCard s={s} t={t} />
+      <Problems s={s} t={t} />
+      {s.settings.enabled && <Stats s={s} t={t} />}
+      {s.settings.enabled && (
+        <div className="dp-try">
+          <label htmlFor="dict-test">{t("dp.tryIt")}</label>
+          <div className="dp-try__field">
+            <Icon name="microphone" size={16} />
+            <textarea id="dict-test" rows={1} placeholder={t("dp.tryPlaceholder", { key })} />
+          </div>
+        </div>
+      )}
+      <Main s={s} t={t} showShortcuts={() => setMore(true)} />
+      <div className="dp-more">
+        <button type="button" className="dp-more__toggle" aria-expanded={more} onClick={() => setMore(!more)}>
+          <span>{t("dp.more")}</span>
+          <span>
+            {t("dp.moreHint")} <Icon name={more ? "chevron-up" : "chevron-down"} size={16} />
+          </span>
+        </button>
+        {more && (
+          <>
+            <ShortcutsSections s={s} />
+            <MicrophoneCard s={s} />
+            <OutputCard s={s} />
+            <FeedbackCard s={s} />
+            <OtherAudioCard s={s} />
+            <Cleanup s={s} />
+            <SettingsSection title={t("dp.developer")}>
+              <SpeechModelsSection />
+            </SettingsSection>
+          </>
+        )}
+      </div>
+      <div className="dp-links">
+        <Button variant="ghost" onClick={openHistory}>
+          {t("dp.history", { n: s.historyCount })}
+        </Button>
+      </div>
     </Page>
   );
 }

@@ -1,0 +1,92 @@
+.hist-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+/* Embedded under the History frame's title row: the Keep for select sits at the right. */
+.dict-hist--embedded > .hist-head {
+  justify-content: flex-end;
+}
+.hist-keep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.hist-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-block-size: 48px;
+  padding-block: 12px;
+}
+.hist-row__tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-control);
+  background: var(--surface-well);
+  color: var(--tag-blue);
+}
+.hist-row[data-recovered] .hist-row__tile {
+  color: var(--tag-orange);
+}
+.hist-row__body {
+  flex: 1;
+  min-inline-size: 0;
+}
+.hist-row__text {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hist-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 24px;
+}
+.hist-row__badge {
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--surface-well);
+  color: var(--tag-orange);
+  font-size: 12px;
+}
+.hist-row__acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.hist-act {
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 32px;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hist-act:hover {
+    background: var(--surface-well);
+  }
+}
+.hist-act--fix {
+  background: var(--surface-well);
+  color: var(--accent-default);
+}

@@ -7,6 +7,7 @@ import type { ExportOptions, ExportTarget, ExportView } from "./export";
 import type { ReaderCommand, ReaderState } from "./reader";
 import type { Bindings, ShortcutConflict, ShortcutId } from "./shortcuts";
 import type { UpdateAction, UpdateState } from "./updates";
+import type { SystemDialogEvent } from "./system-dialog";
 import type { MicAccess } from "./settings/permissions";
 import type { SettingsNotice } from "./settings/settings-file";
 import type { VoiceChatKeyStatus, VoiceChatSaveResult, VoiceChatTestResult } from "./voice-chat";
@@ -102,7 +103,8 @@ export type OpenPath = "models" | "logs" | "data";
 /** Main to renderer, besides the state stream. */
 export type UiEvent =
   | { type: "nav"; page: Page; sub?: SettingsSub; tab?: DictationTab }
-  | { type: "confirm-quit" }
+  | { type: "confirm-quit"; recording?: boolean; exporting?: boolean }
+  | { type: "system-dialog"; dialog: SystemDialogEvent }
   | { type: "pause" }
   | { type: "export"; text?: string }
   /** To the mini player, which owns the audio output. */
@@ -165,6 +167,11 @@ export interface Api {
   micAccess(): Promise<MicAccess>;
   /** Opens the operating system page where the microphone permission is changed; false when this system has none. */
   openSystemSettings(which: "microphone"): Promise<boolean>;
+  /** Asks for a folder for the models and keeps it for the next start; null when cancelled. */
+  chooseModelsFolder(): Promise<string | null>;
+  /** Deletes the model file and downloads it again, reporting progress as system-dialog events. */
+  repairModel(id: string): Promise<void>;
+  cancelRepair(id: string): Promise<void>;
   onState(cb: (s: AppState) => void): () => void;
   onUi(cb: (e: UiEvent) => void): () => void;
 }
@@ -208,6 +215,9 @@ export const METHODS = [
   "dismissSettingsNotice",
   "micAccess",
   "openSystemSettings",
+  "chooseModelsFolder",
+  "repairModel",
+  "cancelRepair",
 ] as const;
 export type Method = (typeof METHODS)[number];
 export const STATE_EVENT = "speakkit:state";

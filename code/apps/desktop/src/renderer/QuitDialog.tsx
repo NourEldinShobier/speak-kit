@@ -1,42 +1,47 @@
 import { Button, Icon, Modal } from "@speakkit/ui";
 import type { AppState } from "../shared/ipc";
-import { quitSummary } from "../shared/quit";
+import { exportRunning } from "../shared/export";
 import { useT } from "./i18n";
 import { api } from "./ui";
 
-/** Quit confirmation: says what stops and how to resume it; "Keep running in tray" is the safe choice. */
-export function QuitDialog({ s, open, playing, onClose }: { s: AppState; open: boolean; playing: boolean; onClose(): void }) {
-  const lang = useT();
-  const { t } = lang;
-  const { lead, rows } = quitSummary(s, playing, lang);
+/** Quit confirmation (K13): what stops and what that costs. Quit is neutral; "Keep working" is primary and takes the focus. */
+export function QuitDialog({ s, open, playing, recording, onClose }: { s: AppState; open: boolean; playing: boolean; recording: boolean; onClose(): void }) {
+  const { t } = useT();
+  const reading = s.reader.status === "playing" || s.reader.status === "preparing" || s.reader.status === "paused" || playing;
+  const exporting = s.exports.some(exportRunning);
+  const rows: [string, string][] = [];
+  if (recording) rows.push([t("quit.rowRecording"), t("quit.rowRecordingBody")]);
+  if (reading) rows.push([t("quit.rowReading"), t("quit.rowReadingBody")]);
+  if (exporting) rows.push([t("quit.rowExport"), t("quit.rowExportBody")]);
+  const sub = recording && !reading && !exporting ? t("quit.subRecording") : reading && exporting ? t("quit.subBoth") : reading ? t("quit.subReading") : exporting ? t("quit.subExport") : t("quit.leadIdle");
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={t("quit.title")}
       width={480}
-      icon={<Icon name="alert-triangle" size={20} />}
+      className="sk-quit-dialog"
+      icon={<Icon name="alert-circle" size={20} />}
       footer={
         <>
-          <Button data-autofocus onClick={onClose}>
-            {t("quit.keep")}
-          </Button>
-          <span style={{ flex: 1 }} />
-          <Button variant="danger" onClick={() => api.quit()}>
-            {t("quit.quit")}
+          <Button onClick={() => api.quit()}>{t("quit.quit")}</Button>
+          <Button variant="primary" data-autofocus onClick={onClose}>
+            {t("quit.keepWorking")}
           </Button>
         </>
       }
     >
-      <p className="sk-modal-text">{lead}</p>
-      <div className="sk-quit" data-testid="quit-list">
-        {rows.map(([a, b]) => (
-          <div key={a}>
-            {a}
-            <span>{b}</span>
-          </div>
-        ))}
-      </div>
+      <p className="sk-modal-sub">{sub}</p>
+      {rows.length ? (
+        <dl className="sk-detail" data-testid="quit-list">
+          {rows.map(([a, b]) => (
+            <div key={a}>
+              <dt>{a}</dt>
+              <dd>{b}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
     </Modal>
   );
 }

@@ -138,7 +138,7 @@ type HudBody =
   | { kind: "error"; text: string; icon: "microphone-off" | "download" | "alert-triangle" | "shield-check" | "lock"; action?: { label: string; id: HudAction } };
 
 /** `locale` is the language of the words around the pill; main adds it when it sends a view. */
-export type HudView = HudBody & { locale?: string };
+export type HudView = HudBody & { locale?: string; reduceMotion?: boolean };
 
 /** What learning a mouse button ends with: the button pressed, or why none was. */
 export type ButtonLearn = { ok: true; id: string; label: string } | { ok: false; reason: "unavailable" | "timeout" | "cancelled" };
@@ -183,7 +183,8 @@ export interface DictationBridge {
   /** Pause all shortcuts (true) or resume them. The returned status shows the state once keys are released. */
   setPaused(on: boolean): Promise<DictationStatus>;
   /** Types the last dictation into the window in front. */
-  pasteLast(): Promise<"pasted" | "copied" | "empty" | "failed">;
+  /** With an id, pastes that entry instead of the newest. */
+  pasteLast(id?: string): Promise<"pasted" | "copied" | "empty" | "failed">;
   /** Brings back the recording cancelled in the last minute. */
   undoCancel(): Promise<boolean>;
   /** Opens the operating system's sound input settings. */
@@ -270,7 +271,7 @@ export const DICTATION_ARGS = {
   micMeter: v.tuple([v.boolean()]),
   retry: v.tuple([]),
   setPaused: v.tuple([v.boolean()]),
-  pasteLast: v.tuple([]),
+  pasteLast: v.tuple([v.optional(id)]),
   undoCancel: v.tuple([]),
   openSoundSettings: v.tuple([]),
   historyRecent: v.tuple([v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(50))]),

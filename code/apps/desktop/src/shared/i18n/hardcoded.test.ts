@@ -11,7 +11,6 @@ const PAGES = [
   "UpdateCard.tsx",
   "ModelDownloadCard.tsx",
   "pages.tsx",
-  "CopyTokenButton.tsx",
   "features/palette/Palette.tsx",
   "features/export/ExportDialog.tsx",
   "features/export/ExportPill.tsx",

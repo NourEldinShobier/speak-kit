@@ -1,12 +1,16 @@
 import { app, nativeTheme } from "electron";
+import path from "node:path";
+import { friendlyAppName } from "./dictation";
 import { applyLanguage } from "../shared/i18n";
 import type { TrayAction, TrayContext } from "../shared/tray";
 import type { Ctx } from "./context";
 import type { createExports } from "./export/service";
 import type { createReading } from "./reader/service";
 import { createTray } from "./tray";
+import { createTrayPanel } from "./tray-panel";
+import { trayPanelView, type TrayPanelAction } from "../shared/tray-panel";
 import type { createUpdates } from "./updates-service";
-import type { DictationService } from "./dictation/service";
+import type { DictationService } from "./dictation";
 
 interface TrayParts {
   reading: ReturnType<typeof createReading>;
@@ -21,9 +25,23 @@ interface TrayParts {
 
 type TrayStateParts = Pick<TrayParts, "exports" | "dictation" | "notice">;
 
+/** The program being dictated into: read once when a recording is first seen, never our own window (the panel may be open). */
+function createTargetReader(dictation: DictationService) {
+  let target: string | undefined;
+  return (recording: boolean): string | undefined => {
+    if (!recording) return (target = undefined);
+    if (target) return target;
+    const exe = dictation.os?.foreground()?.exe;
+    if (exe && exe.toLowerCase() !== path.basename(process.execPath).toLowerCase()) target = friendlyAppName(exe);
+    return target;
+  };
+}
+
 /** What the menu is built from: the shared state plus the live counts of the features. */
-function trayContext(ctx: Ctx, { exports, dictation, notice }: TrayStateParts): TrayContext {
+function trayContext(ctx: Ctx, { exports, dictation, notice }: TrayStateParts, targetOf: (recording: boolean) => string | undefined): TrayContext {
   const note = notice();
+  const recording = dictation.speech.view().recording;
+  const target = targetOf(recording);
   return {
     ...(note && { notice: note }),
     health: ctx.state.health,
@@ -35,14 +53,15 @@ function trayContext(ctx: Ctx, { exports, dictation, notice }: TrayStateParts): 
     platform: process.platform,
     darkTaskbar: nativeTheme.shouldUseDarkColorsForSystemIntegratedUI,
     ...(dictation.status().supported && {
-      dictation: { enabled: ctx.config.dictation.enabled, hotkey: ctx.config.dictation.hotkey, paused: dictation.controls.paused, recent: dictation.history.recent(), recording: dictation.speech.view().recording },
+      dictation: { enabled: ctx.config.dictation.enabled, hotkey: ctx.config.dictation.hotkey, paused: dictation.controls.paused, recent: dictation.history.recent(), recording, ...(target && { target }) },
     }),
   };
 }
 
 /** The tray icon and its menu: what the menu shows comes from the shared state, what its items do from the features. */
 export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, notice, requestQuit, retryEngine }: TrayParts) {
-  const context = () => trayContext(ctx, { exports, dictation, notice });
+  const targetOf = createTargetReader(dictation);
+  const context = () => trayContext(ctx, { exports, dictation, notice }, targetOf);
   const openDictation = (page: "dictation" | "history") => () => (ctx.showWindow(), ctx.sendUi({ type: "nav", page }));
   const actions: Record<TrayAction, () => void> = {
     dictation: dictation.toggle,
@@ -70,9 +89,17 @@ export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, noti
     "restart-update": () => void updates.updates.installNow(),
     quit: requestQuit,
   };
-  const tray = createTray(context, actions);
-  void applyLanguage(ctx.config.language, app.getPreferredSystemLanguages()).then(tray.refresh); // the menu is rebuilt in the chosen language once its table has loaded
-  ctx.sinks.add(() => tray.refresh());
-  nativeTheme.on("updated", tray.refresh); // the taskbar theme changed
-  return tray;
+  const panelActions: Record<TrayPanelAction, () => void> = {
+    open: actions.open,
+    settings: actions.settings,
+    "cancel-export": actions["cancel-export"],
+    "cancel-dictation": () => dictation.actions.hudAction("cancel-recording"),
+  };
+  const panel = createTrayPanel({ view: () => trayPanelView(context(), ctx.state.exports), language: () => ctx.config.language, act: (a) => panelActions[a]() });
+  const tray = createTray(context, actions, panel.toggle);
+  const refresh = () => (tray.refresh(), panel.refresh());
+  void applyLanguage(ctx.config.language, app.getPreferredSystemLanguages()).then(refresh); // the menu is rebuilt in the chosen language once its table has loaded
+  ctx.sinks.add(refresh);
+  nativeTheme.on("updated", refresh); // the taskbar theme changed
+  return { ...tray, refresh, dispose: () => (panel.dispose(), tray.dispose()) };
 }

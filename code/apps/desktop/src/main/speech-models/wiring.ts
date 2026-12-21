@@ -3,9 +3,9 @@ import { Transfers, WhisperStt } from "@speakkit/engine";
 import type { DictationConfig, DictationModelId } from "../../shared/dictation/settings";
 import type { Ctx } from "../context";
 import type { Settings } from "@speakkit/dictation";
-import { ModelManager } from "../dictation/models";
-import { coreSettings, isRecording } from "../dictation/service-support";
-import type { Stt } from "../dictation/stt";
+import { ModelManager } from "../dictation";
+import { coreSettings, isRecording } from "../dictation";
+import type { Stt } from "../dictation";
 import { modelFetch } from "./download-fetch";
 import { parseHardware } from "./hardware-probe";
 import { memoryOf, openFolder, openProxySettings, pickModelFile, probeThisComputer, scanDirs } from "./ports";
@@ -61,6 +61,8 @@ const createWriter = (a: Args, speech: () => SpeechModels, transfers: Transfers)
   });
 
 /** The speech engine, the model manager and the speech models service, wired to each other and to the app's config. */
+import { createRepair, dialogForFailure, emitSystemDialog, setRepairer } from "../system-dialogs";
+
 export function createSpeechParts(a: Args): { stt: Stt; models: ModelManager; speech: SpeechModels; writer: WriterParts } {
   const cfg = (): DictationConfig => a.ctx.config.dictation;
   let speech!: SpeechModels;
@@ -76,6 +78,10 @@ export function createSpeechParts(a: Args): { stt: Stt; models: ModelManager; sp
     transfers,
     blocked: () => speech.floorMessage(),
     switching: () => !!speech.switcher.switching,
+    failed: (id, e) => {
+      const m = speech.catalog().find((x) => x.id === id);
+      if (m) void dialogForFailure(e, m, a.o.modelsDir).then((ev) => ev && emitSystemDialog(ev));
+    },
   });
   speech = new SpeechModels({
     modelsDir: a.o.modelsDir,
@@ -102,6 +108,18 @@ export function createSpeechParts(a: Args): { stt: Stt; models: ModelManager; sp
     platform: process.platform,
   });
   stt.onStatus((s) => s.state === "ready" && speech.used());
+  setRepairer(
+    createRepair({
+      catalog: () => speech.catalog().map((m) => ({ id: m.id, name: m.name, bytes: m.bytes, sha256: m.sha256 })),
+      modelsDir: a.o.modelsDir,
+      remove: (id) => speech.remove(id),
+      download: (id) => speech.download(id),
+      installed: (id) => stt.downloaded(id as never),
+      failure: (id) => (models.failure?.id === id ? models.failure.error : undefined),
+      transfers,
+      cancel: (id) => transfers.cancel(id),
+    }),
+  );
   return { stt, models, speech, writer };
 }
 

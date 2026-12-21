@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { parseConfig } from "../shared/schemas";
 
 interface Options {
   path?: string;
@@ -150,14 +151,23 @@ describe("repair after an update moved the program", () => {
 });
 
 describe("startsHidden", () => {
-  const done = { setupDone: true };
+  const done = { setupDone: true, startInTray: true };
   it("a launch by the login item (--hidden) starts in the tray, a normal launch shows the window", () => {
     expect(startsHidden(done, ["x", "--hidden"], false)).toBe(true);
     expect(startsHidden(done, ["x"], false)).toBe(false);
   });
   it("never starts hidden before setup is done or when the system would not create the tray icon", () => {
-    expect(startsHidden({ setupDone: false }, ["--hidden"], false)).toBe(false);
+    expect(startsHidden({ setupDone: false, startInTray: true }, ["--hidden"], false)).toBe(false);
     expect(startsHidden(done, ["--hidden"], true)).toBe(false);
+  });
+  it("stays visible at login while Start in the tray is off", () => {
+    expect(startsHidden({ setupDone: true, startInTray: false }, ["x", "--hidden"], false)).toBe(false);
+  });
+  it("with the default config (startInTray on) only a Windows-login launch hides the window, never one the user opens by hand", () => {
+    const c = parseConfig({ setupDone: true });
+    expect(c.startInTray).toBe(true);
+    expect(startsHidden(c, ["Speak Kit.exe"], false)).toBe(false); // double-click, shortcut, Start menu
+    expect(startsHidden(c, ["Speak Kit.exe", "--hidden"], false)).toBe(true); // the login item
   });
   it("starts hidden when the system reports it opened the app at login", () => {
     expect(startsHidden(done, [], false)).toBe(false); // started by hand

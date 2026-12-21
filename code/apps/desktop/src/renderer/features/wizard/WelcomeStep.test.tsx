@@ -5,7 +5,7 @@ const mic = vi.hoisted(() => ({ state: "denied" }));
 vi.hoisted(() => {
   (globalThis as { window?: unknown }).window = { speakkit: {}, speakkitLibrary: {} };
 });
-vi.mock("./mic", () => ({ useMic: () => mic.state }));
+vi.mock("./mic", () => ({ useMic: () => mic.state, useMicLevel: () => ({ levels: [0, 0, 0, 0, 0, 0, 0, 0], silent: false, recheck: () => {} }) }));
 vi.mock("../dictation", () => ({
   dictation: { openMicrophoneSettings: vi.fn() },
   useDictation: () => ({ settings: { language: "keyboard" } }),

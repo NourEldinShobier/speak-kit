@@ -37,6 +37,7 @@ html[data-hidden] *::after {
 .sk-app {
   --bar-h: 38px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--bar-h) 1fr;
   height: 100%;
 }
@@ -47,7 +48,7 @@ html[data-hidden] *::after {
 
 .sk-title {
   display: grid;
-  grid-template-columns: 1fr 420px 1fr;
+  grid-template-columns: 1fr minmax(0, 420px) 1fr;
   align-items: center;
   padding: 0 0 0 8px;
   direction: ltr; /* physical: the native window controls keep their side in every language, so the bar does not mirror */
@@ -90,7 +91,8 @@ html[data-platform="darwin"] .sk-title__r {
   --search-fill: #fff;
   --search-ink: #3f4a5c;
   height: 30px;
-  width: 420px;
+  width: 100%;
+  max-width: 420px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -275,4 +277,38 @@ html[data-platform="darwin"] .sk-title__r {
 }
 ::-webkit-scrollbar-button {
   display: none;
+}
+
+/* Narrow window (design N-WN1..N-WN4): the sidebar collapses to an icon rail; labels stay for screen readers. */
+@media (max-width: 899px) {
+  .sk-side {
+    width: 52px;
+    padding-inline: 8px 0;
+    align-items: stretch;
+  }
+  .sk-side .lm-nav__label,
+  .sk-side__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sk-side .lm-nav__section,
+  .sk-side__title,
+  .sk-side__find,
+  .sk-exportpill {
+    display: none;
+  }
+  .sk-side .lm-nav__item {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .sk-side .lm-btn--icon {
+    width: 100%;
+  }
+  .sk-side__head {
+    justify-content: center;
+  }
 }

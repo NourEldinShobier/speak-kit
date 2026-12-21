@@ -1,49 +1,29 @@
-import { lazy, Suspense, useReducer, useRef } from "react";
+import { useReducer, useState } from "react";
 import type { AppState } from "../../../shared/ipc";
 import { change } from "../../change";
-import { ConnectStep } from "./ConnectStep";
-import { DoneStep } from "./DoneStep";
-import { DownloadStep } from "./DownloadStep";
-import { initWizard, wizardReducer, type WizardAction, type WizardStep } from "./model";
+import { BrowserStep } from "./BrowserStep";
+import { initWizard, wizardReducer, type WizardStep } from "./model";
+import { ResumeStep } from "./ResumeStep";
+import { SpeechModelStep } from "./SpeechModelStep";
 import { WelcomeStep } from "./WelcomeStep";
 
-// The dictation step pulls in the dictation and engines code: it loads when setup gets there.
-const DictationStep = lazy(() => import("./DictationStep").then((m) => ({ default: m.DictationStep })));
-
-/** First-run setup: welcome, download, dictation, browser, done. Closing the window keeps the step, so setup opens again where it stopped. */
+/** First-run setup: Welcome, Speech model, Browser. Closing the window keeps the step, so setup opens again where it stopped. */
 export function Wizard({ s }: { s: AppState }) {
-  // Only a window that opened on the dictation step is a resumed one; arriving there from the step before is not.
-  const resumed = useRef(s.config.setupStep === 2).current;
   const [st, dispatch] = useReducer(wizardReducer, s.config.setupStep as WizardStep, initWizard);
+  // Only a window that opened past the first step is a resumed one.
+  const [resuming, setResuming] = useState(s.config.setupStep > 0);
   const go = (step: WizardStep) => {
-    void change({ setupStep: step });
+    change({ setupStep: step }).catch((e: unknown) => console.error("could not save the setup step", e));
     dispatch({ type: "go", step });
   };
-  const send = (a: WizardAction) => dispatch(a);
+  if (resuming) return <ResumeStep s={s} at={st.step} onBack={() => (go(0), setResuming(false))} onContinue={() => setResuming(false)} onTry={() => (go(1), setResuming(false))} />;
   switch (st.step) {
     case 0:
       return <WelcomeStep onNext={() => go(1)} />;
     case 1:
-      return <DownloadStep s={s} onBack={() => go(0)} onNext={() => go(2)} />;
+      return <SpeechModelStep onBack={() => go(0)} onNext={() => go(2)} />;
     case 2:
-      return (
-        <Suspense fallback={null}>
-          <DictationStep resumed={resumed} onBack={() => go(1)} onNext={() => go(3)} />
-        </Suspense>
-      );
-    case 3:
-      return (
-        <ConnectStep
-          s={s}
-          copied={st.copied}
-          onCopied={() => send({ type: "copied" })}
-          onBack={() => go(2)}
-          onSkip={() => (void change({ setupStep: 4 }), send({ type: "finish-connect", skipped: true }))}
-          onNext={() => (void change({ setupStep: 4 }), send({ type: "finish-connect", skipped: false }))}
-        />
-      );
-    case 4:
-      return <DoneStep s={s} skipped={st.skipped} onBack={() => go(3)} />;
+      return <BrowserStep s={s} onBack={() => go(1)} />;
     default: {
       const unreachable: never = st.step;
       return unreachable;

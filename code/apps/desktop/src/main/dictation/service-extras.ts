@@ -1,3 +1,4 @@
+import { emitSystemDialog } from "../system-dialogs";
 import { powerSaveBlocker } from "electron";
 import type { Dictation, DictationState } from "@speakkit/dictation";
 import { soundFor, tonesFor } from "../../shared/dictation/sounds";
@@ -8,7 +9,7 @@ import { createSleepBlock } from "./sleep-block";
 import type { RecorderHost } from "./recorder";
 import type { Failure } from "./service-actions";
 import type { HudPresenter } from "./hud-presenter";
-import type { DictationOs } from "./index";
+import type { DictationOs } from "./os";
 import { restoreTakes } from "./restore-takes";
 import type { Spool } from "./spool";
 import type { SpooledRecorder } from "./spooled-recorder";
@@ -60,6 +61,7 @@ export function onStateChange(h: {
   h.hotkeys?.setCancelGrab(cancelGrab(next, h.typing));
   if (next.status === "error") {
     failure.error = next.code;
+    if (next.code === "mic-denied") emitSystemDialog({ kind: "mic-blocked" });
     failure.last = { code: next.code, at: h.now, ...(next.owner && { owner: next.owner }) };
   } else if (next.status === "idle" && (next.notice?.kind === "inserted" || next.notice?.kind === "copied")) failure.last = undefined;
 }

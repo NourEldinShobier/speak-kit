@@ -1,5 +1,5 @@
 import { IdleRelease, LocalWriter, type IdleMinutes, type Transfers } from "@speakkit/engine";
-import type { LocalWriterPort } from "../dictation/local-rewriter";
+import type { LocalWriterPort } from "../dictation";
 import { WriterModels } from "./writer";
 
 interface Args {

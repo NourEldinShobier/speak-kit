@@ -55,7 +55,7 @@
 }
 .vocab-row {
   display: grid;
-  grid-template-columns: minmax(96px, 200px) 1fr auto;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: 16px;
   min-block-size: 47px;
@@ -295,7 +295,6 @@
     justify-content: flex-end;
   }
   .vocab-row {
-    grid-template-columns: minmax(80px, 130px) 1fr auto;
     gap: 12px;
   }
   .vocab-suggest {
@@ -304,4 +303,43 @@
   .vocab-suggest__meta {
     display: none;
   }
+}
+
+/* Word rows: word with its "Say:" line, a badge, a delete icon. */
+.vocab-row__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.vocab-row__main {
+  cursor: pointer;
+}
+.vocab-row__say {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 24px;
+}
+.vocab-badge {
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--surface-well);
+  color: var(--tag-green);
+  font-size: 12px;
+  line-height: 24px;
+}
+.vocab-badge--learned {
+  color: var(--tag-blue);
+}
+.vocab-empty-acts {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-block-start: 16px;
 }

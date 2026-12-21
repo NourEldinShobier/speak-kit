@@ -164,8 +164,11 @@ export interface Dictation {
   restore(clip: Clip): void;
   /** Starts a recording whose text goes to the caller instead of a window. Busy when a recording or a dictation is already running. */
   capture(opts?: { raw?: boolean }): CaptureHandle;
+  /** Resolves when every history write started after a paste has finished; call before quitting. */
+  flush(): Promise<void>;
   /** Inserts the newest non-empty history entry into the window in front. "empty": nothing to paste; "copied": it went to the clipboard only; "failed": not even that. */
-  pasteLast(): Promise<"pasted" | "copied" | "empty" | "failed">;
+  /** With an id, inserts that entry instead of the newest. */
+  pasteLast(id?: string): Promise<"pasted" | "copied" | "empty" | "failed">;
   history: {
     list(query?: HistoryQuery): Promise<HistoryHit[]>;
     get(id: string): Promise<HistoryEntry | undefined>;

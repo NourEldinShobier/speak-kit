@@ -11,15 +11,12 @@
   box-sizing: border-box;
   height: 40px;
   padding: 0 4px 0 8px;
-  border: 1px solid var(--float-ring, #e5e5e5);
+  border: 1px solid var(--float-ring);
   border-radius: 8px;
   background: var(--surface-raised);
   box-shadow: var(--float-shadow, 0 2px 6px rgb(0 0 0 / 0.06));
   white-space: nowrap;
   width: min(917px, calc(100% - 24px));
-  /* N-EV8: the dock uses the design accent blue for play, progress and the voice avatar (local override, the kit keeps its dark cta). */
-  --cta: #2f62f4;
-  --text-on-cta: #fff;
   animation: lm-pop var(--dur-layout, 260ms) var(--ease-layout, ease);
 }
 .sk-dock.is-raised {
@@ -35,7 +32,7 @@
   border-radius: 6px;
 }
 .sk-dock .is-on {
-  background: var(--surface-selected, #ececec);
+  background: var(--fill-selected);
 }
 .sk-dock-mid {
   display: flex;

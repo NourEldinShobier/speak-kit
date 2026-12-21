@@ -27,18 +27,18 @@ async function mount() {
 }
 
 describe("the Vocabulary page", () => {
-  it("is the one list of words, with no tabs and no pronunciations", async () => {
+  it("opens with three stat cards and the empty state, with no tabs and no pronunciations", async () => {
     const d = await mount();
     expect(d.querySelectorAll('[role="radio"], [role="tab"]')).toHaveLength(0);
-    expect([...d.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Words and names", "No words yet", "Speech model prompt"]);
+    expect(d.querySelectorAll('[data-testid="stat-card"]')).toHaveLength(3);
+    expect(d.body.textContent).toContain("No words yet");
     expect(d.body.textContent).not.toContain("Pronunciations");
-    expect(d.body.textContent).not.toContain("Read as");
   });
 
-  it("still offers Import and Export of the words", async () => {
+  it("still offers Add a word, Import and Export", async () => {
     const d = await mount();
-    const buttons = [...d.querySelectorAll("button")].map((b) => b.textContent);
-    expect(buttons).toContain("Import");
-    expect(buttons).toContain("Export");
+    const names = [...d.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names).toEqual(expect.arrayContaining(["Import", "Export"]));
+    expect(d.body.textContent).toContain("Add a word");
   });
 });

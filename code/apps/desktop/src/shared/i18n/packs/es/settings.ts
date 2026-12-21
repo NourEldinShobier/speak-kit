@@ -77,8 +77,6 @@ export const ES_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.browser.install": "Instalar la extensión",
   "s.browser.installLead": "Carga Speak Kit desde esta aplicación en tu navegador con los pasos de abajo. También funciona en Edge, Brave y otros navegadores Chromium.",
   "s.browser.openStore": "Abrir Web Store",
-  "s.browser.token": "Token de vinculación",
-  "s.browser.tokenLead": "Cópialo aquí y pégalo en las opciones de la extensión, en General.",
 
   "s.store.title": "Almacenamiento",
   "s.store.lead": "En este equipo: {size}",

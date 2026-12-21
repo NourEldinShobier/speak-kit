@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { importVocabulary, type Term } from "@speakkit/dictation";
 import { checkDraft, cleanupRows, filterTerms, importView, promptSummary, savedTerms, seenText, suggestedTerms, termNotes, wordCount } from "./model";
 
+const say = (k: string, p?: Record<string, string | number>) => (p ? `${k}:${Object.values(p).join(",")}` : k);
 const t = (id: string, word: string, soundsLike: string[] = []): Term => ({ id, word, soundsLike });
 
 describe("add word dialog", () => {
@@ -132,25 +133,31 @@ describe("import result wording", () => {
 
   it("counts what was added and what was skipped, listing the lines", () => {
     const r = importVocabulary(base, `New\nGrafana\n${"y".repeat(201)}\n`, "txt");
-    const v = importView(r, "words.txt");
-    expect(v).toMatchObject({ title: "Import finished", failed: false });
-    expect(v.body).toEqual(["1 entry was added.", "1 duplicate and 1 entry that is too long were skipped."]);
+    const v = importView(r, "words.txt", say);
+    expect(v).toMatchObject({ title: "vp.impDone", failed: false });
+    expect(v.body).toEqual(["vp.impAdded:1", "vp.impDup:1", "vp.impLong:1"]);
     expect(v.skipped).toEqual([
-      { line: "Grafana", why: "already in the list" },
-      { line: "y".repeat(201), why: "too long" },
+      { line: "Grafana", why: "vp.whyDuplicate" },
+      { line: "y".repeat(201), why: "vp.whyLong" },
     ]);
   });
 
-  it("uses the singular for one duplicate and nothing extra when nothing was skipped", () => {
-    expect(importView(importVocabulary(base, "Grafana", "txt"), "f").body[1]).toBe("1 duplicate was skipped.");
-    expect(importView(importVocabulary(base, "Other", "txt"), "f").body).toEqual(["1 entry was added."]);
-    expect(importView(importVocabulary(base, "Other\nMore", "txt"), "f").body).toEqual(["2 entries were added."]);
+  it("merges into the existing words: keeps them, adds the new ones, drops duplicates ignoring case", () => {
+    const r = importVocabulary(base, "Nginx\ngrafana\nKubernetes", "txt");
+    expect(r.vocabulary.terms.map((x) => x.word).sort()).toEqual(["Grafana", "Kubernetes", "Nginx"]);
+    
+    expect(r.added).toBe(2);
+    expect(r.duplicates).toBe(1);
+  });
+
+  it("adds nothing extra when nothing was skipped", () => {
+    expect(importView(importVocabulary(base, "Other\nMore", "txt"), "f", say).body).toEqual(["vp.impAdded:2"]);
   });
 
   it("imports an old export with replacements as words heard as the replaced phrase", () => {
     const old = JSON.stringify({ version: 1, terms: [], replacements: [{ from: "cloud code", to: "Claude Code" }] });
     const r = importVocabulary(base, old, "json");
-    expect(importView(r, "old.json").body).toEqual(["1 entry was added."]);
+    expect(importView(r, "old.json", say).body).toEqual(["vp.impAdded:1"]);
     expect(r.vocabulary.terms.map((x) => [x.word, x.soundsLike])).toEqual([
       ["Grafana", []],
       ["Claude Code", ["cloud code"]],
@@ -158,7 +165,7 @@ describe("import result wording", () => {
   });
 
   it("explains a file that cannot be read or comes from a newer version", () => {
-    expect(importView(importVocabulary(base, "{", "json"), "bad.json")).toMatchObject({ failed: true, body: ["bad.json is not a file Speak Kit can read. Nothing was added."] });
-    expect(importView(importVocabulary(base, '{"version":9}', "json"), "n.json").body[0]).toContain("newer Speak Kit");
+    expect(importView(importVocabulary(base, "{", "json"), "bad.json", say)).toMatchObject({ failed: true, body: ["vp.impUnreadable:bad.json"] });
+    expect(importView(importVocabulary(base, '{"version":9}', "json"), "n.json", say).body[0]).toBe("vp.impNewer:n.json");
   });
 });

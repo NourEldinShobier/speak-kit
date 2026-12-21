@@ -30,6 +30,7 @@ export interface TrayContext {
     /** Key chord of Paste last, shown beside the row. */ pasteLast?: string;
     /** The last dictations, newest first. */ recent?: string[];
     /** A dictation is being recorded now. */ recording?: boolean;
+    /** Readable name of the program the text will go into, while recording. */ target?: string;
   };
 }
 
@@ -122,7 +123,7 @@ export function trayMenuModel(c: TrayContext): TrayItem[] {
   else if (paused) rows.push(item("resume", at("tray.resume"), { hint: c.shortcuts["play-pause"] }), item("stop", at("tray.stop")));
   if (c.exportsRunning > 0) rows.push(item("cancel-export", at("tray.cancelExport")));
   rows.push(sep, item("settings", at("tray.settings")));
-  if (c.update.kind === "ready") rows.push(item("restart-update", at("tray.restartUpdate", { version: c.update.version })));
+  if (c.update.kind === "ready") rows.push(item("restart-update", at("tray.restartUpdate")));
   else rows.push(item("check-updates", at(c.update.kind === "checking" ? "tray.checking" : "tray.check"), { enabled: c.update.kind !== "checking" && c.update.kind !== "unsupported" }));
   rows.push(sep, item("quit", at("tray.quit")));
   return rows;

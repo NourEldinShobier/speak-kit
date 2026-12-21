@@ -92,9 +92,6 @@ export async function tidyLogs(dir: string, now = Date.now(), keep = ""): Promis
   }
 }
 
-/** The correlation id of this run: SPEAKKIT_RUN_ID (set by `pnpm dev`, one per dev session) or the start time. */
-export const currentRunId = (): string | undefined => currentRun;
-
 // The logger's own sink for its own faults: there is no logger to report to when the log file itself fails.
 const say = (line: string) => void process.stderr.write(line);
 

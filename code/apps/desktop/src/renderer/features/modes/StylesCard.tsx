@@ -63,7 +63,7 @@ function StyleFields({ draft, error, set }: { draft: StyleDraft; error: ReturnTy
   );
 }
 
-function StyleDialog({ editing, styles, onClose }: { editing: CustomStyle | undefined; styles: readonly CustomStyle[]; onClose(): void }) {
+export function StyleDialog({ editing, styles, onClose }: { editing: CustomStyle | undefined; styles: readonly CustomStyle[]; onClose(): void }) {
   const [draft, setDraft] = useState(() => draftOf(editing));
   const next = saveStyle(styles, draft, editing?.id);
   const error = styleDraftError(draft);

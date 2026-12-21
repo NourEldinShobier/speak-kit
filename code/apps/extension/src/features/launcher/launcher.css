@@ -202,6 +202,6 @@
 
 /* Talk: filled while a voice conversation is open. */
 .sk .sk-talk.is-open {
-  background: #201e25;
+  background: var(--cta);
   color: #fff;
 }

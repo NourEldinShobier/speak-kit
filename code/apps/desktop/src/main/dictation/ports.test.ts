@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Clip, Recorder } from "@speakkit/dictation";
-import type { DictationOs, InsertOptions, InsertResult } from "./index";
+import type { DictationOs, InsertOptions, InsertResult } from "./os";
 import { createInserterPort, ReplayRecorder } from "./ports";
 
 function fakeOs(over: { fg?: object | null; password?: boolean; result?: InsertResult } = {}) {

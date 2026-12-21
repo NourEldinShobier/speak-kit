@@ -8,8 +8,7 @@ export { ShortcutsPage } from "./ShortcutsPage";
 export { PrivacyPage } from "./PrivacyPage";
 export { SettingsFrame } from "./SettingsFrame";
 export { Advanced } from "./Advanced";
-export { requestRow } from "./focus";
-export { QuickTopics, SettingsResults, SettingsSearchField } from "./SettingsSearch";
+export { QuickTopics, SettingsResults } from "./SettingsSearch";
 
 // These pages are rarely opened: their code and text load on first use.
 export const AboutPage = lazy(() => import("./AboutPage").then((m) => ({ default: m.AboutPage })));

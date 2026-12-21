@@ -1,4 +1,5 @@
 import type { Mode as WritingMode } from "./modes/modes";
+import type { Tone } from "./modes/tones";
 import type { CustomStyle } from "./modes/templates";
 import type { Term } from "./vocabulary/terms";
 
@@ -51,6 +52,8 @@ export interface Settings {
   rewrite: { enabled: boolean };
   /** The style for apps that are in no mode, or "off" to leave their text as said. A mode with its own rewrite choice ignores it. */
   rewriteDefault: string;
+  /** Tone per program (name without .exe) or site host; applies to apps in no mode. */
+  appTones: Record<string, Tone>;
   /** The rewrite styles the person wrote, next to the built-in ones. */
   styles: CustomStyle[];
   /** Adds a space before the text when the character before the caret is a letter, digit or closing punctuation. */
@@ -84,6 +87,7 @@ export const defaultSettings: Readonly<Settings> = {
   modes: [],
   rewrite: { enabled: false },
   rewriteDefault: "off",
+  appTones: {},
   styles: [],
   smartSpacing: false,
   keepRecordings: false,

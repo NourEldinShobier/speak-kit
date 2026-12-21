@@ -23,7 +23,7 @@ const DictationPage = lazy(() => import("./features/dictation").then((m) => ({ d
 // History holds the dictation history and the transcripts; it is rarely opened too.
 const HistoryPage = lazy(() => import("./features/transcripts").then((m) => ({ default: m.HistoryRoute })));
 const VocabularyPage = lazy(() => import("./features/vocabulary").then((m) => ({ default: m.VocabularyPage })));
-const ModesPage = lazy(() => import("./features/modes").then((m) => ({ default: m.ModesPage })));
+const AppsPage = lazy(() => import("./features/apps").then((m) => ({ default: m.AppsPage })));
 const later = (node: React.ReactNode) => <Suspense fallback={null}>{node}</Suspense>;
 
 /** The library list and the reader share one route: opening a reading swaps the list for the reader. */
@@ -47,7 +47,7 @@ export const PAGE_REGISTRY: Record<MenuPage, ComponentType<PageProps>> = {
   voices: ({ s }) => <VoicesPage s={s} />,
   "voice-chat": ({ s }) => <VoiceChatPage s={s} />,
   dictation: ({ dispatch }) => later(<DictationPage openHistory={() => dispatch({ type: "go", page: "history" })} />),
-  modes: () => later(<ModesPage />),
+  modes: () => later(<AppsPage />),
   vocabulary: () => later(<VocabularyPage />),
   history: ({ dispatch }) => later(<HistoryPage openSettings={() => dispatch({ type: "go", page: "settings", sub: "storage" })} openDictation={() => dispatch({ type: "go", page: "dictation" })} />),
 };

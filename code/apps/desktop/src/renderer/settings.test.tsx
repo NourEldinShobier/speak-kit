@@ -59,7 +59,8 @@ describe("General in Spanish", () => {
 describe("General", () => {
   it("shows the startup and language settings, and nothing about the tray or closing the window", () => {
     const html = page("general");
-    for (const text of ["Launch at login", "Language", "Run setup again", "Up to date"]) expect(html).toContain(text);
+    for (const text of ["Launch at login", "Language", "Run setup again"]) expect(html).toContain(text);
+    expect(renderToStaticMarkup(<Settings s={appState({ update: { kind: "idle", checkedAtMs: 1 } })} sub="general" />)).toContain("Up to date"); // the hero pill follows the update state
     for (const text of ["Start minimized", "Closing the window", "Tray icon", "Show in folder", "Import settings", "Advanced"]) expect(html).not.toContain(text);
     expect(html).not.toMatch(/clipboard|copy/i); // Speak Kit never reads the clipboard
   });

@@ -3,7 +3,6 @@ import { DesktopFault, type DesktopError } from "./errors";
 /** The process a log line comes from. */
 export const LOG_PROCS = ["main", "renderer", "preload", "host", "server"] as const;
 export type LogProc = (typeof LOG_PROCS)[number];
-export type LogLevel = "error" | "warn" | "info" | "verbose" | "debug" | "silly";
 
 export type LogErr = DesktopError | { name: string; message: string; stack?: string };
 export type LogScalar = string | number | boolean | null;

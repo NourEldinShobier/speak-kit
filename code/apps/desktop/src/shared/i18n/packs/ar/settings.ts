@@ -75,8 +75,6 @@ export const AR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.browser.install": "تثبيت الإضافة",
   "s.browser.installLead": "حمّل Speak Kit من هذا التطبيق إلى متصفحك بالخطوات أدناه. يعمل أيضًا في Edge وBrave ومتصفحات Chromium الأخرى.",
   "s.browser.openStore": "فتح المتجر الإلكتروني",
-  "s.browser.token": "رمز الاقتران",
-  "s.browser.tokenLead": "انسخه هنا ثم الصقه في خيارات الإضافة ضمن عام.",
 
   "s.store.title": "التخزين",
   "s.store.lead": "على هذا الحاسوب: {size}",

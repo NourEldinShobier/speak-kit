@@ -45,4 +45,27 @@ for (const m of manifests) {
     for (const [name, spec] of Object.entries(pkg[k] ?? {})) checkSpec(m, name, spec);
   }
 }
+// Deep modules: code outside apps/desktop/src/main/<module>/ imports it only through <module>/index.ts (tests are exempt).
+const deepModules = ["dictation"];
+const mainDir = path.join(root, "apps/desktop/src/main");
+function* sources(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) yield* sources(full);
+    else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) yield full;
+  }
+}
+if (existsSync(mainDir)) {
+  for (const file of sources(path.join(root, "apps/desktop/src"))) {
+    const text = readFileSync(file, "utf8");
+    for (const m of text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)"(\.[^"]*)"/g)) {
+      const target = path.resolve(path.dirname(file), m[1]);
+      for (const mod of deepModules) {
+        const base = path.join(mainDir, mod);
+        const inside = file.startsWith(base + path.sep);
+        if (!inside && target.startsWith(base + path.sep)) problems.push(`${path.relative(root, file)}: imports ${m[1]}; import "${mod}" (its index.ts) instead`);
+      }
+    }
+  }
+}
 report("check-deps", problems);

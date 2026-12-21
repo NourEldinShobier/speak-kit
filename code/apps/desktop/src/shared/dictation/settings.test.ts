@@ -28,6 +28,7 @@ const DEFAULTS = {
   rewrite: { enabled: false },
   rewriteWriter: "openai",
   rewriteDefault: "off",
+  appTones: {},
   styles: [],
   keepRecordings: false,
   smartSpacing: false,

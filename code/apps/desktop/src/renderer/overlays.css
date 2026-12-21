@@ -224,6 +224,33 @@
   color: var(--text-secondary);
   font-size: 12px;
 }
+.sk-modal-sub {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.sk-detail {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--chip-gray);
+}
+.sk-detail > div {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 16px;
+}
+.sk-detail dt {
+  color: var(--text-secondary);
+}
+.sk-detail dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+.sk-detail__bar {
+  grid-column: 1 / -1;
+}
 .sk-modal-text {
   margin: 0 0 12px;
   color: var(--text-primary);
@@ -264,4 +291,13 @@
   padding-inline-start: 32px;
   font-size: 13px;
   color: var(--text-primary);
+}
+.sk-detail > div:has(> .sk-detail__pct) {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* The detail card spans the whole dialog, under the icon column too (icon 40 + gap 12; close inset 28). */
+.lm-dialog__icon ~ .lm-dialog__text .sk-detail {
+  margin-inline: -52px -28px;
 }

@@ -104,7 +104,7 @@ describe("tray menu", () => {
     expect(labels(ctx({ health: health("unloaded") }))).not.toContain("Load the voice engine now");
     expect(labels(ctx({ health: health("error") }))).not.toContain("Restart the voice engine");
     const ready = labels(ctx({ update: { kind: "ready", version: "0.2.0", onQuit: false } }));
-    expect(ready).toContain("Restart to update to 0.2.0");
+    expect(ready).toContain("Restart to update");
     expect(ready).not.toContain("Check for updates");
   });
   it("the update check is disabled while checking or unsupported", () => {

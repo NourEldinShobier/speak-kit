@@ -7,7 +7,7 @@
 }
 /* Float v2 tokens shared by the player, voice bar, toast, bubble and back pill: 1px ring and the one light shadow. */
 .sk {
-  --float-ring: #e5e5e5;
+  --float-ring: rgb(0 0 0 / 0.1);
   --float-shadow: 0 2px 6px rgb(0 0 0 / 0.06);
 }
 .sk {
@@ -198,7 +198,7 @@
 }
 /* Dark host page: a white surface is already readable; the dock, pill and bubble ring turns light so its edge stays visible. */
 .sk[data-theme="dark"] {
-  --float-ring: #ffffff1f;
+  --float-ring: rgb(255 255 255 / 0.12);
   --shadow-popover: 0 0 0 1px rgb(255 255 255 / 0.18), 0 2px 8px rgb(0 0 0 / 0.35);
 }
 /* Reader view: the last lines stay clear of the dock (its height is set by ui.ts). */

@@ -49,8 +49,6 @@ describe("config defaults and repair", () => {
       startMinimized: true,
       hideTrayIcon: true,
       closeAction: "quit",
-      reduceMotion: "on",
-      doNotDisturb: true,
       notifications: { "export-done": { toast: false, bell: false, sound: true } },
     };
     const c = parseConfig({ ...removed, updateChannel: "early", shortcuts: { stop: "Ctrl+Alt+Q", "play-pause": "Ctrl+Alt+W" } });

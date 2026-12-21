@@ -43,6 +43,8 @@ interface MainWindowEvents {
   onHidden(): void;
   /** Something is still running (an export or a reading) that a quit would lose. */
   busy(): boolean;
+  /** What exactly is running; the quit dialog lists it. */
+  busyDetail?(): { recording: boolean; exporting: boolean };
   /** The system could not create the tray icon: the window cannot be hidden, because nothing would bring it back. */
   trayMissing?(): boolean;
 }
@@ -106,23 +108,23 @@ export class MainWindow {
     app.dock?.hide(); // macOS: hidden to the menu bar, no Dock icon until the window is shown again
   }
 
-  /** Setup is a fixed 960x680 window; after setup the app window is 1280x800 and resizable. */
+  /** Setup is a fixed 960x660 window; after setup the app window is 1280x800 and resizable. */
   applyMode(first = false): void {
     const w = this.window;
     if (!w) return;
     if (process.platform !== "darwin") w.setTitleBarOverlay(this.#overlay()); // macOS keeps its traffic lights
     w.setBackgroundColor(this.#background());
     if (this.#config.setupDone) {
-      w.setMinimumSize(960, 640);
+      w.setMinimumSize(720, 520); // narrower than 900 px the sidebar collapses to an icon rail
       w.setResizable(true);
       if (!first) {
         w.setContentSize(1280, 800);
         w.center();
       }
     } else {
-      w.setMinimumSize(960, 680);
+      w.setMinimumSize(960, 660);
       w.setResizable(false);
-      w.setContentSize(960, 680);
+      w.setContentSize(960, 660);
     }
   }
 
@@ -132,7 +134,7 @@ export class MainWindow {
       {
         useContentSize: true,
         width: done ? 1280 : 960,
-        height: done ? 800 : 680,
+        height: done ? 800 : 660,
         title: TITLE,
         show: false,
         backgroundColor: this.#background(),
@@ -177,7 +179,7 @@ export class MainWindow {
     e.preventDefault();
     const outcome = closeOutcome(this.#events.busy(), this.#events.trayMissing?.() ?? false);
     if (outcome === "confirm-quit") {
-      this.sendUi({ type: "confirm-quit" }); // the same dialog the tray Quit opens; the window stays open meanwhile
+      this.sendUi({ type: "confirm-quit", ...this.#events.busyDetail?.() }); // the same dialog the tray Quit opens; the window stays open meanwhile
       return;
     }
     if (outcome === "quit") {

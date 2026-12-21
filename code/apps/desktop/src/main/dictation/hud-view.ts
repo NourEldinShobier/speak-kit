@@ -22,6 +22,16 @@ export interface HudInput {
   cancelLabel?: string;
   /** The speech model is not loaded yet, so a recording that was handed over waits for it. */
   speechLoading?: boolean;
+  /** The speech model is missing and the download failed for lack of a connection: the first run needs the internet once. */
+  offline?: boolean;
+  /** The speech model is missing and the models folder cannot be written (a build run from a read-only install): only the installed app can add it. */
+  modelsReadOnly?: boolean;
+}
+
+/** What the core could not tell the HUD in an error code: why a missing model is missing. */
+export interface ErrorContext {
+  offline?: boolean;
+  modelsReadOnly?: boolean;
 }
 
 const E = (text: string, icon: Extract<HudView, { kind: "error" }>["icon"], action?: Extract<HudView, { kind: "error" }>["action"]): HudView => ({
@@ -34,6 +44,7 @@ const E = (text: string, icon: Extract<HudView, { kind: "error" }>["icon"], acti
 type Icon = Extract<HudView, { kind: "error" }>["icon"];
 type Button = NonNullable<Extract<HudView, { kind: "error" }>["action"]>;
 const sound = (): Button => ({ label: at("hud.soundSettings"), id: "sound-settings" });
+const retryDownload = (): Button => ({ label: at("hud.retry"), id: "download" });
 const tryAgain = (): Button => ({ label: at("hud.tryAgain"), id: "retry" });
 
 /** Words, icon and button of each error; a button of "retry" shows only while there is a recording to retry. */
@@ -45,6 +56,8 @@ const ERRORS = (): Record<string, [text: string, icon: Icon, action?: Button]> =
   "mic-in-use": [at("hud.err.micInUse"), "microphone-off"],
   "focus-failed": [at("hud.err.focus"), "alert-triangle", { label: at("hud.copy"), id: "copy-last" }],
   "model-missing": [at("hud.err.modelMissing"), "download", { label: at("hud.download"), id: "download" }],
+  "needs-internet": [at("hud.err.needsInternet"), "download", retryDownload()],
+  "model-readonly": [at("hud.err.modelReadOnly"), "download"],
   "model-loading": [at("hud.err.modelLoading"), "download", tryAgain()],
   "model-failed": [at("hud.err.modelFailed"), "alert-triangle", tryAgain()],
   "transcribe-failed": [at("hud.err.transcribe"), "alert-triangle", tryAgain()],
@@ -54,8 +67,10 @@ const ERRORS = (): Record<string, [text: string, icon: Icon, action?: Button]> =
 });
 
 /** Words and buttons for each error the core can end in. */
-export function errorView(code: string, canRetry: boolean, owner?: string): HudView {
-  if (code === "mic-in-use") return E(owner ? at("hud.err.micInUseBy", { owner }) : at("hud.err.micInUse"), "microphone-off");
+export function errorView(code: string, canRetry: boolean, owner?: string, why: ErrorContext = {}): HudView {
+  // Mic in use is information, not a failure: an info chip, text only, no button (N-HUD1).
+  if (code === "mic-in-use") return { kind: "notice", text: owner ? at("hud.err.micInUseBy", { owner }) : at("hud.err.micInUse") };
+  if (code === "model-missing") code = why.modelsReadOnly ? "model-readonly" : why.offline ? "needs-internet" : code;
   const [text, icon, action] = ERRORS()[code] ?? [at("hud.err.other"), "alert-triangle"];
   return E(text, icon, action?.id === "retry" && !canRetry ? undefined : action);
 }
@@ -63,7 +78,7 @@ export function errorView(code: string, canRetry: boolean, owner?: string): HudV
 /** The words for an error and whether Try again can run the last take again, for the Settings page. */
 export function failureLine(code: string, canRetry: boolean, owner?: string): { text: string; retry: boolean } {
   const v = errorView(code, canRetry, owner);
-  return v.kind === "error" ? { text: v.text, retry: v.action?.id === "retry" } : { text: at("hud.err.other"), retry: false };
+  return v.kind === "error" || v.kind === "notice" ? { text: v.text, retry: v.action?.id === "retry" } : { text: at("hud.err.other"), retry: false };
 }
 
 /** The short message after a dictation ended (or none). */
@@ -96,7 +111,7 @@ export function hudViewFor(i: HudInput): HudView | null {
     case "pasting":
       return { kind: "transcribing" };
     case "error":
-      return errorView(s.code, i.canRetry, s.owner);
+      return errorView(s.code, i.canRetry, s.owner, { ...(i.offline && { offline: true }), ...(i.modelsReadOnly && { modelsReadOnly: true }) });
     case "idle":
       return idleView(s.notice, i.insertedAsCopy, i.secureInput);
     default:

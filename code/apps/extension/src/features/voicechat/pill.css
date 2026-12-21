@@ -3,7 +3,7 @@
   --vp-off: #e5e5e5;
   --vp-dim: #c9c9cf;
   --vp-mid: #6b6b73;
-  --vp-on: #201e25;
+  --vp-on: var(--cta);
   position: absolute;
   inset-block-start: 12px;
   inset-inline: 0;

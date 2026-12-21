@@ -11,12 +11,9 @@ import { BrowserPage } from "./BrowserPage";
 describe("Browser integration page", () => {
   const html = renderToStaticMarkup(<BrowserPage s={appState({ token: "t".repeat(64) })} />);
 
-  it("pairs with one Copy button and shows no token text", () => {
-    expect(html).toContain("Pairing token");
-    expect(html).toContain("Copy it here, then paste it in the extension options under General.");
-    expect(html).toContain(">Copy<");
+  it("shows no pairing token, copy button or token text (R9: the extension pairs itself)", () => {
     expect(html).not.toContain("t".repeat(64));
-    for (const gone of ["Reveal", "Hide", "Regenerate"]) expect(html).not.toContain(gone);
+    for (const gone of ["Pairing token", ">Copy<", "Reveal", "Regenerate"]) expect(html).not.toContain(gone);
   });
 
   it("has no port field or port warning", () => {

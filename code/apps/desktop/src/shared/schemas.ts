@@ -57,9 +57,18 @@ const WhatsNewSchema = v.object({
 /** Persisted config (userData/config.json). Every field falls back to its default so a hand-edited or old file never breaks startup. */
 export const ConfigSchema = v.object({
   setupDone: bool(false),
+  /** A launch at login stays in the tray instead of opening the window. */
+  startInTray: bool(true),
+  /** No app toasts; the bell still gets a line. Dictation feedback is never muted. */
+  doNotDisturb: bool(false),
+  /** Forces the reduced-motion styles. */
+  reduceMotion: bool(false),
+  /** Folder for the models, from the disk-full dialog; empty keeps the default. Read at start. */
+  modelsFolder: fb(v.pipe(v.string(), v.maxLength(1024)), ""),
   setupSkipped: bool(false),
   /** The setup step the person was on when the window closed, so setup resumes there. */
-  setupStep: fb(v.picklist([0, 1, 2, 3, 4]), 0),
+  // Files written by the five-step setup hold 0-4; they map onto the three steps.
+  setupStep: fb(v.pipe(v.picklist([0, 1, 2, 3, 4]), v.transform((n): 0 | 1 | 2 => (n <= 0 ? 0 : n <= 2 ? 1 : 2))), 0),
   language: fb(v.picklist(LANGUAGE_CHOICES), "system"),
   appearance: fb(v.picklist(APPEARANCES), "system"),
   /** The browser last used to open the extensions page. */
@@ -88,8 +97,12 @@ export const parseConfig = (raw: unknown): Config => v.parse(ConfigSchema, raw &
 export const ConfigPatchSchema = v.partial(
   v.strictObject({
     setupDone: v.boolean(),
+    startInTray: v.boolean(),
+    doNotDisturb: v.boolean(),
+    reduceMotion: v.boolean(),
+    modelsFolder: v.pipe(v.string(), v.maxLength(1024)),
     setupSkipped: v.boolean(),
-    setupStep: v.picklist([0, 1, 2, 3, 4]),
+    setupStep: v.picklist([0, 1, 2]),
     language: v.picklist(LANGUAGE_CHOICES),
     appearance: v.picklist(APPEARANCES),
     updateChannel: v.picklist(UPDATE_CHANNELS),
@@ -176,4 +189,7 @@ export const ARGS = {
   dismissSettingsNotice: v.tuple([]),
   micAccess: v.tuple([]),
   openSystemSettings: v.tuple([v.literal("microphone")]),
+  chooseModelsFolder: v.tuple([]),
+  repairModel: v.tuple([v.pipe(v.string(), v.maxLength(64))]),
+  cancelRepair: v.tuple([v.pipe(v.string(), v.maxLength(64))]),
 } as const;

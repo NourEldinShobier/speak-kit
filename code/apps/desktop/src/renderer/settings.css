@@ -204,3 +204,18 @@
 .sk-tile--purple { --t: #7c3aed; }
 .sk-tile--amber { --t: #b45f06; }
 .sk-tile--grey { --t: var(--text-secondary); }
+.sk-pill--info { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; padding: 2px 8px; border-radius: 8px; background: color-mix(in srgb, var(--accent-default) 16%, var(--surface-card)); color: var(--text-primary); }
+.sk-pill--info::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-default); }
+
+/* Settings > Reduce motion: the same rules as the system's reduced-motion media query, forced on. */
+html[data-reduce-motion="1"] .lm *,
+html[data-reduce-motion="1"] .lm *::before,
+html[data-reduce-motion="1"] .lm *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: var(--lm-dur-instant) !important;
+}
+html[data-reduce-motion="1"] .lm-toggle__knob,
+html[data-reduce-motion="1"] .lm-progress__bar {
+  transition: none !important;
+}

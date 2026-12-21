@@ -128,9 +128,10 @@ export async function downloadModel(f: ModelFile, dest: string, o: DownloadOptio
 
   const got = await size(part);
   if (got !== f.bytes) throw incompleteFailure(f, got, f.bytes);
-  if ((await sha256Of(part)) !== f.sha256) {
+  const actual = await sha256Of(part);
+  if (actual !== f.sha256) {
     await rm(part, { force: true });
-    throw checksumFailure(f.file, f.url);
+    throw checksumFailure(f.file, f.url, actual);
   }
   await rename(part, dest);
 }

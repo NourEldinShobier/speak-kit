@@ -1,4 +1,4 @@
-import { Menu, Tray, type MenuItemConstructorOptions } from "electron";
+import { Menu, Tray, type MenuItemConstructorOptions, type Rectangle } from "electron";
 import { trayIconState, trayIconVariant, trayMenuModel, trayTooltipFor, type TrayAction, type TrayContext, type TrayItem } from "../shared/tray";
 import { trayIcon } from "./icon";
 import { shownName } from "./renderer-page";
@@ -27,10 +27,10 @@ function menuTemplate({ items, run, mac }: TemplateArgs): MenuItemConstructorOpt
   });
 }
 
-function nativeTray(run: TrayHandlers, mac: boolean, menu: () => Menu | null): Tray | null {
+function nativeTray(onClick: (bounds: Rectangle) => void, mac: boolean, menu: () => Menu | null): Tray | null {
   try {
     const t = new Tray(trayIcon("asleep"));
-    t.on("click", () => run.open());
+    t.on("click", (_e, bounds) => onClick(bounds));
     // macOS opens a context menu on the normal click, which would hide the window: show it on right click only.
     if (mac) t.on("right-click", () => menu() && t.popUpContextMenu(menu()!));
     return t;
@@ -40,15 +40,15 @@ function nativeTray(run: TrayHandlers, mac: boolean, menu: () => Menu | null): T
 }
 
 /**
- * The tray icon, its short native menu (right click) and the main window (left click). Icon, tooltip and menu are rebuilt
+ * The tray icon, its short native menu (right click) and `onClick` (left click: the tray panel; the main window when none is given). Icon, tooltip and menu are rebuilt
  * only when what they show has changed.
  */
-export function createTray(context: () => TrayContext, run: TrayHandlers) {
+export function createTray(context: () => TrayContext, run: TrayHandlers, onClick: (bounds: Rectangle) => void = () => run.open()) {
   const mac = process.platform === "darwin";
   let menu: Menu | null = null;
   let [shown, summary] = ["", ""];
   /** The system may refuse to create the icon (no notification area, a broken shell): the app goes on without it and says so through `failed`. */
-  let tray = nativeTray(run, mac, () => menu);
+  let tray = nativeTray(onClick, mac, () => menu);
   const failed = tray === null;
   const refresh = () => {
     if (!tray) return;

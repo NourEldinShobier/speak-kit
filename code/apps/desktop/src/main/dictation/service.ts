@@ -13,8 +13,8 @@ import { filePickers, type HistoryApi } from "./history-api";
 import type { DictationConfig, DictationModelId, DictationPatch } from "../../shared/dictation/settings";
 import type { Ctx } from "../context";
 import { createHotkeys, type SwitchableHotkeys } from "./hotkey-source";
-import { createPresenter, type HudPresenter } from "./hud-presenter";
-import { createDictationOs, type DictationOs, type HudWindow, type InsertResult } from "./index";
+import { createPresenter, modelProblem, type HudPresenter } from "./hud-presenter";
+import { createDictationOs, type DictationOs, type HudWindow, type InsertResult } from "./os";
 import { settle, supportsLanguage, type ModelManager } from "./models";
 import { resyncOnPower } from "./power-resync";
 import type { RecorderHost } from "./recorder";
@@ -94,7 +94,7 @@ export class DictationService {
     this.fake = __TEST_CODE__ && o.test && !o.stt && !process.env.SPEAKKIT_REAL_STT ? fakeStt() : undefined;
     const sp = createSpeechParts({ ctx, o, stt: o.stt ?? this.fake, svc: this, select: (id) => this.#choose(id), push: (soon) => this.#push(soon) });
     [this.stt, this.models, this.speech, this.writer] = [sp.stt, sp.models, sp.speech, sp.writer];
-    this.presenter = createPresenter({ os: () => this.os, cfg: () => this.#cfg, failure: this.#failure, lastInsert: () => this.#lastInsert, speechReady: () => this.stt.status().state === "ready" });
+    this.presenter = createPresenter({ os: () => this.os, cfg: () => this.#cfg, failure: this.#failure, lastInsert: () => this.#lastInsert, speechReady: () => this.stt.status().state === "ready", why: () => modelProblem(this.models.failure) });
     this.stt.onStatus(() => this.presenter.onSpeechStatus());
     const parts = createParts({
       ready: () => this.ready,
@@ -330,6 +330,12 @@ export class DictationService {
 
   toggle(): void {
     void this.setEnabled(!this.#cfg.enabled);
+  }
+
+  /** Resolves once the newest dictation is saved to the history; the app waits for it before it quits. */
+  async flush(): Promise<void> {
+    await this.ready;
+    await this.core?.flush();
   }
 
   async dispose(): Promise<void> {

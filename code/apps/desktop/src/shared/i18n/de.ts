@@ -1,9 +1,11 @@
 import type { StringKey } from "./en";
 import { DE_SHELL } from "./packs/de/shell";
 import { DE_VOICES } from "./packs/de/voices";
+import { DE_DICTPAGES } from "./packs/de/dictpages";
 import { DE_SETTINGS } from "./packs/de/settings";
 import { DE_MAIN } from "./packs/de/main";
 import { DE_LIBRARY } from "./packs/de/library";
+import { DE_APPS } from "./packs/de/apps";
 import { DE_EXPORT } from "./packs/de/export";
 
 export const DE: Record<StringKey, string> = {
@@ -42,6 +44,12 @@ export const DE: Record<StringKey, string> = {
   "general.startup": "Start",
   "general.launch": "Bei der Anmeldung starten",
   "general.launchHint": "Speak Kit startet bei der Anmeldung, damit das Diktieren bereit ist.",
+  "general.startTray": "Im Infobereich starten",
+  "general.startTrayHint": "Beim Start mit Windows bleibt Speak Kit im Infobereich, statt ein Fenster zu öffnen.",
+  "general.dnd": "Nicht stören",
+  "general.dndHint": "Keine Hinweise oder Töne von Speak Kit. Die Glocke zeigt weiterhin eine Zeile je Ereignis.",
+  "general.reduceMotion": "Bewegung reduzieren",
+  "general.reduceMotionHint": "Schaltet Animationen aus, auch die Welle der Diktieranzeige.",
   "general.appearance": "Darstellung",
   "general.language": "Sprache",
   "general.languageHint": "Die Sprache von Speak Kit selbst.",
@@ -53,6 +61,8 @@ export const DE: Record<StringKey, string> = {
   "general.preferences": "Einstellungen",
   "general.heroBody": "Version {v}. Diktieren und Vorlesen sind bereit.",
   "general.upToDate": "Aktuell",
+  "general.updateAvailable": "Update verfügbar",
+  "general.updateReady": "Update bereit",
   "general.heroTitle": "Speak Kit ist bereit, wenn du es bist",
   "search.label": "Einstellungen durchsuchen",
   "search.none": "Keine Einstellung passt zu „{q}“.",
@@ -105,8 +115,10 @@ export const DE: Record<StringKey, string> = {
   "title.caughtUp": "Alles gelesen.",
   ...DE_SHELL,
   ...DE_LIBRARY,
+  ...DE_APPS,
   ...DE_EXPORT,
   ...DE_MAIN,
   ...DE_SETTINGS,
   ...DE_VOICES,
+  ...DE_DICTPAGES,
 };

@@ -12,6 +12,7 @@ import {
   type PromptPlan,
   type Term,
 } from "@speakkit/dictation";
+import type { StringKey } from "../../../shared/i18n";
 import type { Cleanup } from "../../../shared/dictation/settings";
 
 const LANGUAGE_NAMES: Record<string, string> = { en: "English", de: "German", es: "Spanish", ar: "Arabic" };
@@ -140,16 +141,16 @@ export interface ImportView {
   failed: boolean;
 }
 
-const WHY: Record<ImportResult["skipped"][number]["reason"], string> = { duplicate: "already in the list", "too-long": "too long", invalid: "not a usable entry", full: "the list is full" };
+const WHY: Record<ImportResult["skipped"][number]["reason"], StringKey> = { duplicate: "vp.whyDuplicate", "too-long": "vp.whyLong", invalid: "vp.whyInvalid", full: "vp.whyFull" };
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+type Say = (key: StringKey, params?: Record<string, string | number>) => string;
 
-/** The wording of the import result dialog. */
-export function importView(r: ImportResult, name: string): ImportView {
-  if (r.error === "unreadable") return { title: "Could not import", body: [`${name} is not a file Speak Kit can read. Nothing was added.`], skipped: [], failed: true };
-  if (r.error === "newer") return { title: "Could not import", body: [`${name} was made by a newer Speak Kit. Update Speak Kit to read it. Nothing was added.`], skipped: [], failed: true };
-  const skips = [r.duplicates && plural(r.duplicates, "duplicate"), r.tooLong && `${plural(r.tooLong, "entry", "entries")} that ${r.tooLong === 1 ? "is" : "are"} too long`].filter(Boolean);
-  const body = [`${plural(r.added, "entry", "entries")} ${r.added === 1 ? "was" : "were"} added.`];
-  if (skips.length) body.push(`${skips.join(" and ")} ${skips.length === 1 && r.duplicates === 1 && !r.tooLong ? "was" : "were"} skipped.`);
-  return { title: "Import finished", body, skipped: r.skipped.map((s) => ({ line: s.line, why: WHY[s.reason] })), failed: false };
+/** The wording of the import result dialog, through the person's translator. */
+export function importView(r: ImportResult, name: string, t: Say): ImportView {
+  if (r.error === "unreadable") return { title: t("vp.impFailTitle"), body: [t("vp.impUnreadable", { name })], skipped: [], failed: true };
+  if (r.error === "newer") return { title: t("vp.impFailTitle"), body: [t("vp.impNewer", { name })], skipped: [], failed: true };
+  const body = [t("vp.impAdded", { n: r.added })];
+  if (r.duplicates) body.push(t("vp.impDup", { n: r.duplicates }));
+  if (r.tooLong) body.push(t("vp.impLong", { n: r.tooLong }));
+  return { title: t("vp.impDone"), body, skipped: r.skipped.map((s) => ({ line: s.line, why: t(WHY[s.reason]) })), failed: false };
 }

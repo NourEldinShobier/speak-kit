@@ -3,8 +3,8 @@ import type { ShownToast } from "./desktop-toasts";
 import type { setupShortcuts } from "./desktop-shortcuts";
 import type { setupTray } from "./desktop-tray";
 import type { createReading } from "./reader/service";
-import { dictationTestHook } from "./dictation/test-hook";
-import type { DictationService } from "./dictation/service";
+import { dictationTestHook } from "./dictation";
+import type { DictationService } from "./dictation";
 import type { TranscriptsFeature } from "./transcripts";
 
 interface HookParts {

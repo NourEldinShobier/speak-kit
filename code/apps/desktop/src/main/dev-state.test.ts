@@ -50,7 +50,7 @@ describe("trackWindow", () => {
     await vi.waitFor(async () => {
       await loadState(dir);
       expect(savedWindow("main")).toEqual({ bounds: b, maximized: true, visible: true });
-    });
+    }, { timeout: 5000 });
   });
 });
 

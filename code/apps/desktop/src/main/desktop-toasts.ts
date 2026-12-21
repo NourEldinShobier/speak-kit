@@ -37,6 +37,7 @@ export function createDesktopToasts(ctx: Ctx, test: boolean) {
       ctx.publish();
     },
     now: Date.now,
+    quiet: () => ctx.config.doNotDisturb,
   });
   return { toasts, shown };
 }

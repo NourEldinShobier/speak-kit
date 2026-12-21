@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { NOTIFY_CHANNELS, THROTTLE_MS, ToastCenter } from "./toasts";
 
-function setup(over: { looking?: boolean } = {}) {
+function setup(over: { looking?: boolean; quiet?: boolean } = {}) {
   const shown: unknown[] = [];
   const bell: string[] = [];
   let now = 1_000;
@@ -10,12 +10,20 @@ function setup(over: { looking?: boolean } = {}) {
     show: (t) => shown.push({ title: t.title, silent: t.silent }),
     bell: (_e, title) => bell.push(title),
     now: () => now,
+    quiet: () => over.quiet ?? false,
   });
   return { center, shown, bell, advance: (ms: number) => (now += ms) };
 }
 const exp = (taskKey: string) => ({ event: "export-done" as const, taskKey, title: `Export ${taskKey}`, body: "done" });
 
 describe("ToastCenter", () => {
+  it("Do not disturb keeps the bell line and shows nothing", () => {
+    const t = setup({ quiet: true });
+    expect(t.center.notify({ event: "engine-error", title: "Engine", body: "x" })).toBe("bell-only");
+    expect(t.shown).toEqual([]);
+    expect(t.bell).toEqual(["Engine"]);
+  });
+
   it("shows a toast and a bell line, silent unless sound is on", () => {
     const t = setup();
     expect(t.center.notify(exp("a"))).toBe("shown");

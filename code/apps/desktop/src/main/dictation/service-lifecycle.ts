@@ -3,7 +3,7 @@ import type { DictationConfig } from "../../shared/dictation/settings";
 import type { createHookFailure } from "./hook-failure";
 import type { SwitchableHotkeys } from "./hotkey-source";
 import type { HudPresenter } from "./hud-presenter";
-import type { DictationOs } from "./index";
+import type { DictationOs } from "./os";
 import type { MicState } from "./mic-state";
 import { settle, type ModelManager } from "./models";
 import type { RecorderHost } from "./recorder";

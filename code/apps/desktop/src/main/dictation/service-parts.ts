@@ -3,7 +3,7 @@ import type { DictationConfig } from "../../shared/dictation/settings";
 import type { SwitchableHotkeys } from "./hotkey-source";
 import type { HudPresenter } from "./hud-presenter";
 import { createActions, type Failure } from "./service-actions";
-import type { DictationOs } from "./index";
+import type { DictationOs } from "./os";
 import { CorrectionLearner } from "./learn-correction";
 import { selectionPort } from "./learn-window";
 

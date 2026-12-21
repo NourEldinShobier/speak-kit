@@ -40,7 +40,7 @@ describe("commands", () => {
       "page-history",
       "page-dictation-models",
     ]);
-    expect(all.filter((c) => c.group === "Settings")).toHaveLength(8);
+    expect(all.filter((c) => c.group === "Settings")).toHaveLength(5);
   });
   it("builds readings with minutes and voices with a Voice hint", () => {
     expect(all.find((c) => c.id === "d-d1")).toMatchObject({ group: "Readings", hint: "2 min", action: { type: "open-doc", id: "d1" } });
@@ -63,8 +63,8 @@ describe("filter", () => {
     expect(titles("example.com")).toEqual(["Meeting notes 12 Nov", "Chapter 4 draft"]);
   });
   it("matches keywords and requires every word", () => {
-    expect(titles("contrast")).toEqual(["Settings: Accessibility"]);
-    expect(titles("settings accessibility")).toEqual(["Settings: Accessibility"]);
+    expect(titles("contrast")).toEqual(["Settings: Shortcuts"]);
+    expect(titles("settings accessibility")).toEqual(["Settings: Shortcuts"]);
     expect(titles("accessibility zzz")).toEqual([]);
   });
   it("ranks a title that starts with the word first", () => {
@@ -183,7 +183,7 @@ describe("ranking", () => {
 describe("remaining literals", () => {
   it("a voice previews that voice and a query with tabs or repeated spaces splits into words", () => {
     expect(all.find((c) => c.id === "v-af_bella")!.action).toEqual({ type: "preview", voice: "af_bella" });
-    expect(titles("settings 	  accessibility")).toEqual(["Settings: Accessibility"]);
+    expect(titles("settings 	  accessibility")).toEqual(["Settings: Shortcuts"]);
   });
   it("each section holds only commands of its own group, in list order", () => {
     const v = paletteView(all, "o", []);

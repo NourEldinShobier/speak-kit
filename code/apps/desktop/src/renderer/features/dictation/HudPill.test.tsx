@@ -36,9 +36,12 @@ describe("HUD pill", () => {
     expect(h).not.toContain("Cancel recording");
   });
 
-  it("held: no button at all, hold mode ends on key release", () => {
+  it("held: only the X (Cancel, Esc), no mic button and no Done", () => {
     const h = html({ kind: "recording", locked: false, startedAt: 0, level: 0, hotkey: "x" });
-    expect(h).not.toContain("<button");
+    expect(h.match(/<button/g)).toHaveLength(1);
+    expect(h).toContain("hud__x");
+    expect(h).toContain('aria-label="Cancel"');
+    expect(h).not.toContain("Done");
   });
 
   it("puts a chip with an info icon on a notice and a red chip on an error", () => {
@@ -46,8 +49,28 @@ describe("HUD pill", () => {
     expect(html({ kind: "error", text: "x", icon: "download" })).toContain("hud__chip hud__chip--error");
   });
 
-  it("shows seven level bars while transcribing", () => {
-    expect(html({ kind: "transcribing" }).match(/<i style=/g)).toHaveLength(7);
+  it("shows five short wave bars while transcribing, with no controls (RV04)", () => {
+    const h = html({ kind: "transcribing" });
+    expect(h.match(/<i style=/g)).toHaveLength(5);
+    expect(h).toContain("hud__wave");
+    expect(h).not.toContain("<button");
+  });
+
+  it("animates the wave on transform only and stops it under reduced motion", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("./hud.css", import.meta.url), "utf8");
+    const frames = css.match(/@keyframes hud-wave \{[\s\S]*?\n\}/)![0];
+    expect(frames).toMatch(/transform: scaleY/);
+    expect(frames).not.toMatch(/(width|height|block-size|inline-size|margin|top|left)\s*:/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{[\s\S]*\.hud__wave i \{\s*animation: none/);
+  });
+
+  it("shows Needs internet once with one Retry button, and the read-only models error without a button", () => {
+    const net = { kind: "error", text: "Needs internet once", icon: "download", action: { label: "Retry", id: "download" } } as const;
+    expect(text(net)).toBe("Needs internet once Retry");
+    const ro = { kind: "error", text: "Speech model missing. Install it from the installed Speak Kit app.", icon: "download" } as const;
+    expect(text(ro)).toBe("Speech model missing. Install it from the installed Speak Kit app.");
+    expect(html(ro)).not.toContain("<button");
   });
 
   it("offers Undo on a cancelled notice", () => {
@@ -70,8 +93,8 @@ describe("HUD pill", () => {
   it("covers the short states", () => {
     expect(text({ kind: "transcribing" })).toBe("Transcribing…");
     expect(text({ kind: "transcribing", loading: true })).toBe("Loading speech model…");
-    expect(text({ kind: "pasted" })).toBe("");
-    expect(renderToStaticMarkup(<Pill view={{ kind: "pasted" }} />)).toContain('aria-label="Pasted into the window it came from"');
+    expect(text({ kind: "pasted" })).toBe("Pasted");
+    expect(html({ kind: "pasted" })).not.toContain("<button");
     expect(text({ kind: "notice", text: "Cancelled" })).toBe("Cancelled");
     expect(text({ kind: "copied", reason: "clipboard" })).toBe("Copied · Press Ctrl V to paste");
     expect(text({ kind: "copied", reason: "secure-input" })).toBe("Copied · Press Ctrl V to paste");

@@ -1,9 +1,11 @@
 import type { StringKey } from "./en";
 import { AR_SHELL } from "./packs/ar/shell";
 import { AR_VOICES } from "./packs/ar/voices";
+import { AR_DICTPAGES } from "./packs/ar/dictpages";
 import { AR_SETTINGS } from "./packs/ar/settings";
 import { AR_MAIN } from "./packs/ar/main";
 import { AR_LIBRARY } from "./packs/ar/library";
+import { AR_APPS } from "./packs/ar/apps";
 import { AR_EXPORT } from "./packs/ar/export";
 
 export const AR: Record<StringKey, string> = {
@@ -42,6 +44,12 @@ export const AR: Record<StringKey, string> = {
   "general.startup": "بدء التشغيل",
   "general.launch": "التشغيل عند تسجيل الدخول",
   "general.launchHint": "يبدأ Speak Kit عند تسجيل دخولك ليكون الإملاء جاهزًا.",
+  "general.startTray": "البدء في شريط المهام",
+  "general.startTrayHint": "عند البدء مع ويندوز يبقى في شريط المهام بدل فتح نافذة.",
+  "general.dnd": "عدم الإزعاج",
+  "general.dndHint": "لا إشعارات ولا أصوات من Speak Kit. يحتفظ الجرس بسطر لكل حدث.",
+  "general.reduceMotion": "تقليل الحركة",
+  "general.reduceMotionHint": "يوقف الحركة، بما فيها موجة مؤشر الإملاء.",
   "general.appearance": "المظهر",
   "general.language": "اللغة",
   "general.languageHint": "لغة Speak Kit نفسه.",
@@ -53,6 +61,8 @@ export const AR: Record<StringKey, string> = {
   "general.preferences": "التفضيلات",
   "general.heroBody": "الإصدار {v}. الإملاء والقراءة جاهزان.",
   "general.upToDate": "محدّث",
+  "general.updateAvailable": "تحديث متاح",
+  "general.updateReady": "التحديث جاهز",
   "general.heroTitle": "Speak Kit جاهز متى كنت جاهزًا",
   "search.label": "البحث في الإعدادات",
   "search.none": "لا يوجد إعداد يطابق «{q}».",
@@ -105,8 +115,10 @@ export const AR: Record<StringKey, string> = {
   "title.caughtUp": "لا جديد.",
   ...AR_SHELL,
   ...AR_LIBRARY,
+  ...AR_APPS,
   ...AR_EXPORT,
   ...AR_MAIN,
   ...AR_SETTINGS,
   ...AR_VOICES,
+  ...AR_DICTPAGES,
 };

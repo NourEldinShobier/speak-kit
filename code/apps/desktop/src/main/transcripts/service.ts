@@ -4,7 +4,7 @@ import type { Ctx } from "../context";
 import type { FilePorts } from "./decode";
 import { createHandlers, type Handlers } from "./handlers";
 import { chunkEngine } from "./engine";
-import type { Stt } from "../dictation/stt";
+import type { Stt } from "../dictation";
 import type { DictationModelId } from "../../shared/dictation/settings";
 
 /** What the service needs from Electron and the rest of the app, so tests can stand in for each. */

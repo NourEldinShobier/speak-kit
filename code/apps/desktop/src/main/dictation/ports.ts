@@ -1,6 +1,6 @@
 import type { Clip, Inserter, Recorder } from "@speakkit/dictation";
 import { friendlyAppName } from "./app-name";
-import type { DictationOs, InsertResult } from "./index";
+import type { DictationOs, InsertResult } from "./os";
 
 /**
  * The `Inserter` port over the OS layer. `onResult` sees how each insert really ended (the OS layer can fall back to copying where the plan said paste).

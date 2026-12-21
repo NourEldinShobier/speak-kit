@@ -4,7 +4,6 @@ import { accuracyText, languageName, secondsText, sizeText } from "../../speech-
 /** The languages the first screen lists; every other language is behind "Other language". */
 export const FIRST_LANGUAGES = ["en", "de", "ar", "auto", "keyboard"] as const;
 
-export type DictationPhase = "language" | "model" | "practice";
 
 /** The language preselected on the first screen: the system language when dictation handles it, English otherwise. */
 export function defaultLanguage(systemLocale: string, offered: readonly string[]): string {
