@@ -95,7 +95,7 @@ export function DocRow({ doc, speed, now, query, hit, actions }: { doc: DocMeta;
         <span className="lib-row__len">{doc.needsOcr ? t("lib.scanned") : clock(estimateMs(doc.wordCount, speed))}</span>
         <span className="lib-row__day">{dayLabel(doc.openedAt ?? doc.addedAt, now, lang)}</span>
       </button>
-      <DropdownMenu trigger={<IconButton name="dots" variant="secondary" label={t("lib.more", { title: doc.title })} size={28} />}>
+      <DropdownMenu trigger={<IconButton name="dots" variant="ghost" label={t("lib.more", { title: doc.title })} size={28} />}>
         <RowMenuItems doc={doc} actions={actions} />
       </DropdownMenu>
     </li>

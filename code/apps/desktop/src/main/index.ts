@@ -1,8 +1,9 @@
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, safeStorage } from "electron";
 import { mkdir } from "node:fs/promises";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { userDataDir } from "./user-data";
+import { modelsDirFor, userDataDir } from "./user-data";
 import { ExportSlot, makeRootRuntime } from "./effect";
 import { channel, METHODS, type Activity, type AppState, type Method } from "../shared/ipc";
 import { ARGS } from "../shared/schemas";
@@ -59,7 +60,7 @@ await mkdir(dataDir, { recursive: true });
 const log = initLog(dataDir);
 watchCrashes(app);
 logEvent("info", "app.start", { ctx: { version: app.getVersion(), packaged: app.isPackaged, platform: process.platform, electron: process.versions.electron } });
-const modelsDir = process.env.SPEAKKIT_MODELS_DIR ?? path.join(dataDir, "models");
+const modelsDir = modelsDirFor({ env: process.env, packaged: app.isPackaged, appData: app.getPath("appData"), dataDir, hasModels: (d) => existsSync(path.join(d, "stt")) && readdirSync(d).length > 0 });
 const logsDir = path.join(dataDir, "logs");
 
 const sttWorker = await sttWorkerUrl(here);

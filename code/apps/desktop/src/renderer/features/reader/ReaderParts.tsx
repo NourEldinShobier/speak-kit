@@ -82,11 +82,12 @@ interface ArticleProps {
 export function ReaderArticle({ meta, doc, error, textRef, dispatch, onRetry, onOcrDone }: ArticleProps) {
   return (
     <article className="rd-article" ref={textRef}>
-      <h1 className="rd-title" dir="auto">
+      <h1 className="rd-title" dir="auto" title={meta.title}>
         {meta.title}
       </h1>
       <p className="rd-meta">
-        {meta.wordCount.toLocaleString()} words{meta.pages ? ` · ${meta.pages} pages` : ""}
+        <span className="rd-chip">{meta.wordCount.toLocaleString()} words</span>
+        {meta.pages ? <span className="rd-chip">{meta.pages} pages</span> : null}
       </p>
       {meta.needsOcr && <OcrPanel id={meta.id} pages={meta.pages ?? 0} onDone={onOcrDone} />}
       {error && (

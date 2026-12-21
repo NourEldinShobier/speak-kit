@@ -1,6 +1,6 @@
 import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { userDataDir } from "./user-data";
+import { modelsDirFor, userDataDir } from "./user-data";
 
 describe("userDataDir", () => {
   const appData = path.join("x", "AppData");
@@ -10,5 +10,22 @@ describe("userDataDir", () => {
   });
   it("lets SPEAKKIT_USER_DATA win", () => {
     expect(userDataDir({ env: { SPEAKKIT_USER_DATA: "t" }, packaged: false, appData })).toBe("t");
+  });
+});
+
+describe("modelsDirFor", () => {
+  const appData = path.join("x", "AppData");
+  const installed = path.join(appData, "@speakkit", "desktop", "models");
+  const base = { env: {}, appData, dataDir: path.join("d"), hasModels: () => true };
+  it("dev reads the installed app's models when that folder exists", () => {
+    expect(modelsDirFor({ ...base, packaged: false })).toBe(installed);
+  });
+  it("dev falls back to its own folder when the installed one is missing or empty", () => {
+    expect(modelsDirFor({ ...base, packaged: false, hasModels: () => false })).toBe(path.join("d", "models"));
+  });
+  it("the installed app and SPEAKKIT_MODELS_DIR are unchanged", () => {
+    expect(modelsDirFor({ ...base, packaged: true })).toBe(path.join("d", "models"));
+    expect(modelsDirFor({ ...base, packaged: false, env: { SPEAKKIT_MODELS_DIR: "m" } })).toBe("m");  // dev.mjs isolated mode sets it: it wins over the installed folder // dev.mjs isolated mode sets it: it wins
+    expect(modelsDirFor({ ...base, packaged: true, env: { SPEAKKIT_MODELS_DIR: "m" } })).toBe("m");
   });
 });

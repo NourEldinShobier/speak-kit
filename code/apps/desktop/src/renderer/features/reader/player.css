@@ -5,7 +5,11 @@
   gap: 16px;
   height: 61px;
   padding-inline: 16px;
-  border-top: 1px solid var(--stroke-hairline);
+  /* inset Float card inside the reading column; the footer is in flow, so it never covers text */
+  margin: 0 16px 16px;
+  border: 1px solid var(--float-ring);
+  border-radius: var(--float-radius-card);
+  box-shadow: var(--float-shadow);
   background: var(--surface-card);
 }
 .rd-bar__buttons {

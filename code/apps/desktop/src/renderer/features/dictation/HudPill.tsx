@@ -8,7 +8,7 @@ import { dictation, platformName } from "./api";
 import "./hud.css";
 
 // Heights of the level bars at full volume; each bar follows the microphone level but never collapses entirely.
-const BARS = [6, 12, 20, 14, 8, 18, 10, 5];
+const BARS = [6, 12, 20, 14, 8, 18, 10];
 
 export const clock = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -46,8 +46,8 @@ function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) 
     <>
       {view.locked ? <Lead name="lock" /> : <i className="hud__dot" />}
       <Bars level={view.level} />
+      <span>{recordingHint(view, t)}</span>
       <Elapsed since={view.startedAt} />
-      <Hint>{recordingHint(view, t)}</Hint>
       <button
         type="button"
         className="hud__close"
@@ -63,29 +63,13 @@ function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) 
   );
 }
 
-function Copied({ reason }: { reason: "clipboard" | "elevated" | "secure-input" }) {
+/** One Copied state for every reason (clipboard, admin app, password field): the text is on the clipboard. */
+function Copied() {
   const { t } = useT();
-  const paste = <Hint>{t("hud.pressPaste", { key: platformName() === "darwin" ? "Cmd" : "Ctrl" })}</Hint>;
-  if (reason === "secure-input")
-    return (
-      <>
-        <Lead name="lock" tone="error" />
-        <b>{t("hud.copiedSecure")}</b>
-        {paste}
-      </>
-    );
-  if (reason === "elevated")
-    return (
-      <>
-        <Lead name="shield-check" tone="error" />
-        <b>{t("hud.copiedAdmin")}</b>
-      </>
-    );
   return (
     <>
       <Lead name="copy" />
-      <b>{t("hud.copied")}</b>
-      {paste}
+      <b>{t("hud.copied")} · {t("hud.pressPaste", { key: platformName() === "darwin" ? "Cmd" : "Ctrl" })}</b>
     </>
   );
 }
@@ -114,7 +98,6 @@ function Transcribing({ view }: { view: Extract<HudView, { kind: "transcribing" 
     <>
       <Spinner size={14} />
       <b>{skip ? t("hud.tidying") : waiting}</b>
-      {skip?.key && <Hint>{t("hud.skipHint", { key: skip.key })}</Hint>}
       {skip && <Act action={skip} />}
     </>
   );
@@ -138,7 +121,7 @@ function Content({ view }: { view: HudView }) {
     case "pasted":
       return <Lead name="check" />; // a check and nothing else: the text is already in the app
     case "copied":
-      return <Copied reason={view.reason} />;
+      return <Copied />;
     case "notice":
       return (
         <>

@@ -1,32 +1,37 @@
 import type { Dispatch } from "react";
-import { Button, EmptyState, Icon, ProgressBar, Select, onArrowKeys } from "@speakkit/ui";
+import { Button, EmptyState, Icon, Select, onArrowKeys, type IconName } from "@speakkit/ui";
 import type { DocMeta, SearchHit } from "../../../shared/library/contract";
 import { useT } from "../../i18n";
 import { DocRow } from "./DocRow";
 import { library } from "./api";
-import { clock, estimateMs, FILTERS, SORTS, type SortId } from "./model";
+import { FILTERS, SORTS, type SortId } from "./model";
 import { bodyKind, type LibraryAction, type LibraryUi, type LibraryView } from "./page-model";
 
-function ResumeCard({ doc, speed, onResume }: { doc: DocMeta; speed: number; onResume(): void }) {
-  const { t } = useT();
-  const total = estimateMs(doc.wordCount, speed);
+function Stat({ label, icon, tone, value, unit }: { label: string; icon: IconName; tone: string; value: string | number; unit?: string }) {
   return (
-    <section className="lib-resume" aria-label={t("lib.continue")}>
-      <span className="lib-resume__tile">
-        <Icon name="headphones" size={28} />
+    <div className="lib-stat">
+      <span className="lib-stat__label">{label}</span>
+      <span className={`lib-stat__icon lib-stat__icon--${tone}`}>
+        <Icon name={icon} size={16} />
       </span>
-      <div className="lib-resume__text">
-        <span className="sk-caps">{t("lib.continue")}</span>
-        <strong dir="auto">{doc.title}</strong>
-        <span>
-          {doc.origin} · {clock(total * doc.progress.fraction)} of {clock(total)}
-        </span>
-        <ProgressBar value={doc.progress.fraction * 100} thin label={t("lib.progress")} />
-      </div>
-      <Button variant="primary" iconLeft="player-play" onClick={onResume}>
-        {t("lib.resume")}
-      </Button>
-    </section>
+      <span className="lib-stat__value">
+        {value}
+        {unit && <small>{unit}</small>}
+      </span>
+    </div>
+  );
+}
+
+function Stats({ view }: { view: LibraryView }) {
+  const { t } = useT();
+  const min = Math.ceil(view.totalMs / 60_000);
+  const done = view.all.filter((d) => d.finished).length;
+  return (
+    <div className="lib-stats">
+      <Stat label={t("lib.statReadings")} icon="book" tone="blue" value={view.all.length} />
+      <Stat label={t("lib.statAudio")} icon="headphones" tone="blue" value={min} unit={t("lib.statMin")} />
+      <Stat label={t("lib.statFinished")} icon="circle-check" tone="green" value={done} unit={t("lib.statOf", { n: view.all.length })} />
+    </div>
   );
 }
 
@@ -131,7 +136,7 @@ export function LibraryBody(p: BodyProps) {
   if (kind === "library-empty") return <Empty kind={kind} ui={p.ui} dispatch={p.dispatch} pickFiles={p.pickFiles} />;
   return (
     <>
-      {p.view.resume && <ResumeCard doc={p.view.resume} speed={p.speed} onResume={() => p.open(p.view.resume!)} />}
+      <Stats view={p.view} />
       <FilterBar ui={p.ui} dispatch={p.dispatch} />
       {p.hits && (
         <div className="lib-count" role="status">

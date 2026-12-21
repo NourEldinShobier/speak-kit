@@ -1,5 +1,5 @@
-import type { Dispatch } from "react";
-import { Banner, Button, DropdownMenu, DropdownMenuItem, TextInput } from "@speakkit/ui";
+import { useEffect, useRef, type Dispatch } from "react";
+import { Banner, Button, DropdownMenu, DropdownMenuItem, Kbd, TextInput } from "@speakkit/ui";
 import type { TFn } from "../../../shared/i18n";
 import { useT } from "../../i18n";
 import { span } from "./model";
@@ -44,6 +44,16 @@ interface HeadProps {
 
 export function LibraryHead({ loaded, view, query, dispatch, pickFiles }: HeadProps) {
   const { t } = useT();
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "f") return;
+      e.preventDefault();
+      wrap.current?.querySelector("input")?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <header className="lib-head">
       <div>
@@ -51,6 +61,7 @@ export function LibraryHead({ loaded, view, query, dispatch, pickFiles }: HeadPr
         <p>{summary(loaded, view, t)}</p>
       </div>
       <div className="lib-head__actions">
+        <div className="lib-search-wrap" ref={wrap}>
         <TextInput
           icon="search"
           size="md"
@@ -60,6 +71,8 @@ export function LibraryHead({ loaded, view, query, dispatch, pickFiles }: HeadPr
           onChange={(e) => dispatch({ type: "query", query: e.target.value })}
           className="lib-search"
         />
+        <Kbd small className="lib-search__hint">{t("lib.searchKey")}</Kbd>
+        </div>
         <AddMenu dispatch={dispatch} pickFiles={pickFiles} />
       </div>
     </header>
