@@ -1,43 +1,64 @@
-import { Button, Icon, type IconName } from "@speakkit/ui";
+import { useState } from "react";
+import { Banner, Button, Icon, SettingRow } from "@speakkit/ui";
+import { SPOKEN_LANGUAGE_LABELS } from "../../../shared/speech-models/config";
+import { dictation, useDictation } from "../dictation";
+import { useT } from "../../i18n";
 import { api } from "../../ui";
 import { Foot, Frame } from "./Frame";
-import { MODEL_MB } from "./model";
+import { useMic, type Mic } from "./mic";
 
-const FEATURES: [IconName, string, string][] = [
-  ["lock", "Private", "Text never leaves this device"],
-  ["bolt", "Fast", "Starts speaking in about a second"],
-  ["world", "Everywhere", "Web pages, PDFs, any text"],
-];
+const MIC_KEY = { granted: "setup.micAllowed", prompt: "setup.micPrompt", denied: "setup.micDenied", unknown: "setup.micUnknown" } as const satisfies Record<Mic, string>;
 
-/** Starting setup downloads the voice model; the next step shows the progress. */
+/** Welcome: the hero, the two things setup depends on (language and microphone), and the start of the model download. */
 export function WelcomeStep({ onNext }: { onNext(): void }) {
-  const start = () => {
-    void api.downloadModel();
-    onNext();
+  const { t } = useT();
+  const mic = useMic();
+  const d = useDictation();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const language = d?.settings.language;
+  const start = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await api.downloadModel();
+      onNext();
+    } catch (e) {
+      console.error("model download did not start", e);
+      setFailed(true);
+      setBusy(false);
+    }
   };
   return (
     <Frame
       at={0}
-      center
-      title="Read anything out loud."
-      sub="On your own computer. No account, no cloud, no limits."
+      title={t("setup.welcomeTitle")}
+      sub={t("setup.welcomeSub")}
       foot={
         <Foot>
-          <span style={{ color: "var(--text-tertiary)" }}>{`Setup downloads a ${MODEL_MB} MB voice model and takes about 3 minutes`}</span>
-          <Button variant="primary" size="lg" iconRight="arrow-right" onClick={start}>
-            Get started
+          <Button variant="primary" size="lg" disabled={busy} onClick={() => void start()}>
+            {t("setup.continue")}
           </Button>
         </Foot>
       }
     >
-      <div className="sk-feats">
-        {FEATURES.map(([i, t, d]) => (
-          <div key={t} className="sk-feat">
-            <Icon name={i} size={18} />
-            <b>{t}</b>
-            <span>{d}</span>
-          </div>
-        ))}
+      {failed && <Banner tone="error">{t("setup.startFailed")}</Banner>}
+      {mic === "denied" && (
+        <Banner
+          tone="error"
+          title={t("setup.micBlockedTitle")}
+          action={<Button onClick={() => void dictation.openMicrophoneSettings()}>{t("setup.openSettings")}</Button>}
+        >
+          {t("setup.micBlockedBody")}
+        </Banner>
+      )}
+      <div className="lm-card sk-card">
+        <SettingRow
+          label={t("setup.language")}
+          description={language === "keyboard" ? t("setup.langKeyboard") : undefined}
+          control={<span className="sk-card__value">{language ? (SPOKEN_LANGUAGE_LABELS[language] ?? language) : ""}</span>}
+        />
+        <SettingRow label={t("setup.microphone")} description={t(MIC_KEY[mic])} control={mic === "granted" ? <Icon name="check" size={16} /> : undefined} />
       </div>
     </Frame>
   );

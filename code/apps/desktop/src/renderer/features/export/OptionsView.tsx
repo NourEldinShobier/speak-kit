@@ -103,7 +103,6 @@ export function optionsView(p: ViewProps) {
   const footer = (
     <>
       <Button onClick={p.onClose}>{p.t("common.cancel")}</Button>
-      <span style={{ flex: 1 }} />
       <Button variant="primary" iconLeft="download" disabled={!text.trim() || !name.trim()} onClick={() => p.start()}>
         {p.t("export.export")}
       </Button>
@@ -125,7 +124,6 @@ export function existsView(p: Pick<ViewProps, "dispatch" | "start" | "t"> & { ta
   const footer = (
     <>
       <Button onClick={rename}>{p.t("export.anotherName")}</Button>
-      <span style={{ flex: 1 }} />
       <Button onClick={() => p.start("keep-both")}>{p.t("export.keepBoth")}</Button>
       <Button variant="danger" onClick={() => p.start("replace")}>
         {p.t("export.replace")}

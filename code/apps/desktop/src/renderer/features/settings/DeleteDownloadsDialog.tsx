@@ -62,7 +62,6 @@ export function DeleteDownloadsDialog({ phase, storage, onConfirm, onClose }: Pr
             <Button onClick={onClose} disabled={phase.step === "working"}>
               {t("common.cancel")}
             </Button>
-            <span style={{ flex: 1 }} />
             <Button variant="danger" onClick={onConfirm} disabled={phase.step === "working"}>
               {t(phase.step === "working" ? "s.store.deleting" : "s.store.delete")}
             </Button>

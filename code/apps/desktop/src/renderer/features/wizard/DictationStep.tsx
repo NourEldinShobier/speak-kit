@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button, Icon, SettingRow } from "@speakkit/ui";
 import { hotkeyText } from "../../../shared/dictation/keys";
 import type { SpeechModelsView } from "../../../shared/speech-models/contract";
 import { dictation, patchDictation, useDictation } from "../dictation";
 import { models, useSpeechModels } from "../engines";
 import { Back, Foot, Frame } from "./Frame";
+import { useMic } from "./mic";
 import { afterLanguage, checklist, languageChoice, type ChecklistRow, type DictationPhase } from "./dictation-step";
 import { LanguageScreen, ModelScreen, Practice } from "./DictationScreens";
 
@@ -16,31 +17,6 @@ interface Props {
 }
 
 const AT = 2;
-type Mic = "granted" | "denied" | "prompt" | "unknown";
-
-/** The microphone permission, read when the step opens and again when the window gets focus (after a system setting changed), never on a timer. */
-function useMic(): Mic {
-  const [state, setState] = useState<Mic>("unknown");
-  useEffect(() => {
-    let live = true;
-    const read = async () => {
-      try {
-        const p = await navigator.permissions.query({ name: "microphone" as PermissionName });
-        if (live) setState(p.state);
-      } catch {
-        // a window that cannot tell leaves the row as "allowed": the microphone window reports a real refusal itself
-      }
-    };
-    void read();
-    window.addEventListener("focus", read);
-    return () => {
-      live = false;
-      window.removeEventListener("focus", read);
-    };
-  }, []);
-  return state;
-}
-
 const FIX_LABELS = { "fix-hotkey": "Fix hotkey", download: "Download", "open-mic-settings": "Open settings" } as const;
 
 function ChecklistCard({ rows, fix }: { rows: ChecklistRow[]; fix(id: ChecklistRow["fix"]): void }) {

@@ -18,8 +18,10 @@ export type { MenuProps, MenuItemProps, DropdownMenuProps, DropdownMenuItemProps
 export { FLOAT_PAD } from "./float";
 export { Float } from "./react/float";
 export type { FloatProps } from "./react/float";
-export { Select, PopoverSurface, Popover, Dialog, Modal } from "./react/overlay";
-export type { SelectOption, SelectProps, PopoverProps, DialogProps, ModalProps } from "./react/overlay";
+export { Select, PopoverSurface, Popover } from "./react/overlay";
+export type { SelectOption, SelectProps, PopoverProps } from "./react/overlay";
+export { Dialog, Modal } from "./react/dialog";
+export type { DialogProps, ModalProps } from "./react/dialog";
 export { Tabs, Segmented, SidebarNav, NavItem, NavSection, Stepper } from "./react/nav";
 export type { TabItem, TabsProps, SegmentedItem, SegmentedProps, NavItemProps, StepperProps } from "./react/nav";
 export { SettingRow, SettingsSection, ListRow, EmptyState, SourceCard, Composer } from "./react/settings";

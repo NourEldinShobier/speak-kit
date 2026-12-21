@@ -4,6 +4,7 @@ import type { AppState } from "../../../shared/ipc";
 import type { Config } from "../../../shared/schemas";
 import { api, Page, useVisible } from "../../ui";
 import { UpdateCard } from "../../UpdateCard";
+import { UpdateHero } from "../about";
 import { Advanced } from "./Advanced";
 import { rowAttr } from "./focus";
 import { change } from "../../change";
@@ -132,7 +133,8 @@ function UpdatesSection({ s }: { s: AppState }) {
   return (
     <SettingsSection title={t("s.about.updates")} description={t(s.platform === "darwin" ? "s.about.updatesMac" : "s.about.updatesWin")}>
       <div {...rowAttr("about/updates")} className="sk-pad" data-testid="update-section">
-        <UpdateCard s={s} />
+        {/* the hero above already shows checking, progress and restarting */}
+        {s.update.kind !== "checking" && s.update.kind !== "downloading" && s.update.kind !== "restarting" && <UpdateCard s={s} />}
       </div>
       <Channel s={s} />
     </SettingsSection>
@@ -225,6 +227,7 @@ export function AboutPage({ s }: { s: AppState }) {
         </Button>
       }
     >
+      <UpdateHero s={s} />
       <Versions s={s} />
       <SetupSection />
       <UpdatesSection s={s} />

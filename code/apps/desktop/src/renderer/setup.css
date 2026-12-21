@@ -223,3 +223,129 @@
   max-width: 420px;
   color: var(--text-secondary);
 }
+
+/* Setup window to the regenerated designs: white body, 1 px #E5E5E5 borders, no heavy shadows. */
+.sk-setup {
+  grid-template-rows: 64px 1fr 64px;
+  background: #fff;
+}
+.sk-setup__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 24px;
+  border-bottom: 1px solid #e5e5e5;
+  -webkit-app-region: drag;
+}
+.sk-setup__head .sk-setup__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  gap: 10px;
+  padding-inline-start: 0;
+}
+.sk-chips {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  -webkit-app-region: no-drag;
+}
+.sk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.sk-chip__mark {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: #eceef2;
+}
+.sk-chip.is-active {
+  background: #eaf0ff;
+  color: #1d3fd0;
+  font-weight: 600;
+}
+.sk-chip.is-active .sk-chip__mark {
+  background: #2563ff;
+  color: #fff;
+}
+.sk-chip.is-done .sk-chip__mark {
+  background: #10b981;
+  color: #fff;
+}
+.sk-setup__scroll {
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+}
+.sk-setup__scroll > .sk-setup__col {
+  width: 640px;
+  margin-block: auto;
+  gap: 16px;
+  padding-block: 24px;
+}
+.sk-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 22px;
+  background: #eaf0ff;
+  border: 1px solid #e5e5e5;
+  border-radius: 14px;
+}
+.sk-hero__logo {
+  display: grid;
+  place-items: center;
+  inline-size: 64px;
+  block-size: 64px;
+  flex: none;
+  background: #fff;
+  border-radius: 16px;
+}
+.sk-setup__col .sk-hero h1 {
+  margin: 0 0 8px;
+  line-height: 1.2;
+  font-size: 28px;
+  font-weight: 600;
+}
+.sk-setup__col .sk-hero p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 16px;
+}
+.sk-setup .lm-card,
+.sk-setup .sk-feat,
+.sk-setup .lm-banner {
+  background: #fff;
+  box-shadow: none;
+  border: 1px solid #e5e5e5;
+  border-radius: 14px;
+}
+.sk-setup .lm-card,
+.sk-setup .sk-feat {
+  background: #fff;
+}
+.sk-setup__foot {
+  align-items: center;
+  padding: 0 24px;
+  background: #fafafa;
+  border-top: 1px solid #e5e5e5;
+}
+.sk-setup__note {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.sk-card__value {
+  color: var(--text-primary);
+  font-size: 14px;
+}

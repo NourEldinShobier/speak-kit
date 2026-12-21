@@ -67,7 +67,6 @@ export function renderingView({ job, onClose, t }: JobProps) {
         <Button variant="danger" onClick={() => api.exportCancel(job.id)}>
           {t("export.cancelExport")}
         </Button>
-        <span style={{ flex: 1 }} />
         <Button variant="primary" onClick={onClose}>
           {t("export.runInBackground")}
         </Button>
@@ -84,7 +83,6 @@ export function doneView({ job, onClose, t }: JobProps) {
         <Button iconLeft="folder" onClick={() => api.exportReveal(job.path!, false)}>
           {t("export.showFolder")}
         </Button>
-        <span style={{ flex: 1 }} />
         <Button onClick={onClose}>{t("common.close")}</Button>
         <Button variant="primary" iconLeft="player-play" onClick={() => api.exportReveal(job.path!, true)}>
           {t("export.openFile")}

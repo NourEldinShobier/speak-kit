@@ -5,6 +5,7 @@ import "./shell.css";
 import "./pages.css";
 import "./overlays.css";
 import "./setup.css";
+import "./features/about/about.css";
 import "./system.css";
 import { App } from "./App";
 import { installLogForwarding, reportBoundary } from "./log-forward";

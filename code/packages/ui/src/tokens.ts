@@ -8,6 +8,7 @@ const light = {
   "surface-input": "#ffffff",
   "surface-tray": "#f4f4f4",
   "surface-well": "#f5f5f5",
+  "surface-dialog-foot": "#fafafa",
   "stroke-divider": "#ebebeb",
   "stroke-hairline": "#f0f0f0",
   "stroke-control": "#e5e5e5",

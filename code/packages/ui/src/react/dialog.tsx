@@ -1,0 +1,113 @@
+import { Dialog as RDialog } from "radix-ui";
+import { useId, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
+import { IconButton } from "./controls";
+import { cx } from "./shared";
+
+/* The one dialog: title, body, optional hint under the body, and an action-row-only footer. Behaviour (focus, Escape, scrim) comes from Radix; Modal adds the scrim. */
+
+export interface DialogProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+  title: string;
+  /** Action buttons only (32 px high); the footer supplies the 16 px padding, fill and divider. */
+  footer?: ReactNode;
+  /** Small line under the body text; never goes in the footer. */
+  hint?: ReactNode;
+  /** Optional leading icon tile, drawn before the title. */
+  icon?: ReactNode;
+  width?: number;
+  onClose?: () => void;
+  titleId?: string;
+}
+
+function Parts({ title, hint, icon, footer, titleId, close, children }: Pick<DialogProps, "title" | "hint" | "icon" | "footer" | "children"> & { titleId?: string | undefined; close: ReactNode }) {
+  const bodyEl = (
+    <>
+      <div className="lm-dialog__body">{children}</div>
+      {hint ? <p className="lm-dialog__hint">{hint}</p> : null}
+    </>
+  );
+  return (
+    <>
+      <div className="lm-dialog__head">
+        {icon ? <span className="lm-dialog__icon">{icon}</span> : null}
+        <div className="lm-dialog__text">
+          {titleId === undefined ? (
+            <RDialog.Title className="lm-dialog__title">{title}</RDialog.Title>
+          ) : (
+            <h2 id={titleId} className="lm-dialog__title">
+              {title}
+            </h2>
+          )}
+          {icon ? bodyEl : null}
+        </div>
+        {close}
+      </div>
+      {icon ? null : bodyEl}
+      {footer ? <div className="lm-dialog__foot">{footer}</div> : null}
+    </>
+  );
+}
+
+/** The dialog surface (no scrim, no focus handling); Modal adds those. */
+export function Dialog({ title, footer, hint, icon, width, onClose, titleId, children, className, style, ...rest }: DialogProps) {
+  const autoId = useId();
+  const id = titleId ?? autoId;
+  const close = onClose ? <IconButton name="x" label="Close" size={24} onClick={onClose} /> : null;
+  return (
+    <div className={cx("lm-dialog", className)} style={{ width, ...style }} role="dialog" aria-modal="true" aria-labelledby={id} {...rest}>
+      <Parts title={title} hint={hint} icon={icon} footer={footer} titleId={id} close={close}>
+        {children}
+      </Parts>
+    </div>
+  );
+}
+
+export interface ModalProps extends Omit<DialogProps, "titleId" | "onClose"> {
+  open: boolean;
+  onClose: () => void;
+}
+
+/** Scrim + dialog on Radix Dialog: focus moves in (to the element marked data-autofocus, else the first control), Tab is trapped, Escape and scrim click close, focus returns to the opener. */
+export function Modal({ open, onClose, title, footer, hint, icon, width, children, className, style }: ModalProps) {
+  // Radix returns focus only to a Dialog.Trigger; this modal is opened from state, so remember the opener.
+  const opener = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (open) opener.current = document.activeElement as HTMLElement | null;
+  }, [open]);
+  return (
+    <RDialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
+      <RDialog.Overlay className="lm-scrim">
+        <RDialog.Content
+          aria-describedby={undefined}
+          // The safe action carries data-autofocus and takes the initial focus instead of the close button; the ring still shows for keyboard focus only.
+          onOpenAutoFocus={(e) => {
+            const safe = e.currentTarget instanceof HTMLElement ? e.currentTarget.querySelector<HTMLElement>("[data-autofocus]") : null;
+            if (!safe) return;
+            e.preventDefault();
+            // the ring is for keyboard focus only: keep it off when the dialog was opened with the mouse
+            safe.focus({ focusVisible: opener.current?.matches(":focus-visible") ?? false } as FocusOptions);
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            opener.current?.focus?.();
+          }}
+          className={cx("lm-dialog", className)}
+          style={{ width, ...style }}
+        >
+          <Parts
+            title={title}
+            hint={hint}
+            icon={icon}
+            footer={footer}
+            close={
+              <RDialog.Close asChild>
+                <IconButton name="x" label="Close" size={24} />
+              </RDialog.Close>
+            }
+          >
+            {children}
+          </Parts>
+        </RDialog.Content>
+      </RDialog.Overlay>
+    </RDialog.Root>
+  );
+}

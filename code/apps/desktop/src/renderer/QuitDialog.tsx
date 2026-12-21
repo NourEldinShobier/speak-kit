@@ -1,4 +1,4 @@
-import { Button, Modal } from "@speakkit/ui";
+import { Button, Icon, Modal } from "@speakkit/ui";
 import type { AppState } from "../shared/ipc";
 import { quitSummary } from "../shared/quit";
 import { useT } from "./i18n";
@@ -15,14 +15,12 @@ export function QuitDialog({ s, open, playing, onClose }: { s: AppState; open: b
       onClose={onClose}
       title={t("quit.title")}
       width={480}
+      icon={<Icon name="alert-triangle" size={20} />}
       footer={
         <>
-          <Button data-autofocus onClick={onClose}>
+          <Button onClick={() => api.quit()}>{t("quit.quit")}</Button>
+          <Button variant="primary" data-autofocus onClick={onClose}>
             {t("quit.keep")}
-          </Button>
-          <span style={{ flex: 1 }} />
-          <Button variant="danger" onClick={() => api.quit()}>
-            {t("quit.quit")}
           </Button>
         </>
       }
