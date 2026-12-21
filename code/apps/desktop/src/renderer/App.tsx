@@ -16,12 +16,16 @@ import { PAGE_REGISTRY } from "./page-registry";
 import { PreviewCtx } from "./pages";
 import { currentLoc, navigate, shellReducer, type OpenDoc, type ShellAction, type ShellState } from "./shell-model";
 import { api, useAppState, usePreview, useVisible } from "./ui";
+import { setPlatform } from "../shared/platform";
 
 export function App() {
   const s = useAppState();
   useVisible();
   useEffect(() => {
-    if (s?.platform) document.documentElement.dataset.platform = s.platform;
+    if (s?.platform) {
+      document.documentElement.dataset.platform = s.platform;
+      setPlatform(s.platform);
+    }
     document.documentElement.dataset.reduceMotion = s?.config.reduceMotion ? "1" : "0";
   }, [s?.platform]);
   return (

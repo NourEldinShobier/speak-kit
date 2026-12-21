@@ -99,7 +99,7 @@ try {
     method: "POST",
     headers: { ...auth, "Content-Type": "application/json" },
     body: JSON.stringify({ sentences: ["Hello from the packaged app."], voice: voices?.default ?? "af_heart", speed: 1 }),
-  }).catch(() => null);
+  }).catch((e) => (console.error(`speak request failed: ${e}`), null));
   const bytes = speak?.ok ? (await speak.arrayBuffer()).byteLength : 0;
   check("speaks a sentence", bytes > (real ? 20_000 : 1_000), `${bytes} bytes in ${Date.now() - t0} ms${real ? " (real engine)" : ""}`);
 

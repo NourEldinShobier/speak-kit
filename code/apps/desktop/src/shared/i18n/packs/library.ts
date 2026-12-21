@@ -11,7 +11,7 @@ export const LIBRARY = definePack({
   "lib.statFinished": "Finished",
   "lib.statOf": "of {n}",
   "lib.statMin": "min",
-  "lib.searchKey": "Ctrl F",
+  "lib.searchKey": "{cmd} F",
   "lib.add": "Add",
   "lib.chooseFiles": "Choose files",
   "lib.pasteText": "Paste text",

@@ -8,5 +8,5 @@ export function flushBeforeQuit(event: { preventDefault(): void }, o: { flush: (
   const limit = new Promise<void>((done) => (timer = setTimeout(done, o.limitMs ?? 3000)));
   void Promise.race([Promise.resolve().then(o.flush), limit])
     .catch((e: unknown) => o.warn("dictation flush on quit failed", String(e)))
-    .finally(() => (clearTimeout(timer), o.resume()));
+    .finally(() => (clearTimeout(timer), setTimeout(o.resume, 0))); // not in the will-quit event itself: Electron ignores app.quit() there, and the app never exits
 }

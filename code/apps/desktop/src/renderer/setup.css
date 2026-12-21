@@ -226,31 +226,54 @@
 
 /* Setup window to the regenerated designs: white body, 1 px #E5E5E5 borders, no heavy shadows. */
 .sk-setup {
-  grid-template-rows: 64px 1fr 64px;
+  grid-template-rows: 32px 1fr 64px; /* the 32 px title bar is white with no divider; the native caption buttons fill it (main-window.ts #overlay()) */
   background: #fff;
 }
+/* Row 1 is a plain 32 px window title bar (logo + name left, native caption buttons right). The steps belong to the page: they sit in the content column above the hero. */
 .sk-setup__head {
+  --cap-l: 0px;
+  --cap-r: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px)));
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-inline: 24px;
-  border-bottom: 1px solid #e5e5e5;
+  direction: ltr; /* physical: the caption buttons never move; the title text below restores the language direction */
+  padding-inline-end: var(--cap-r);
+  font-size: 13px;
   -webkit-app-region: drag;
 }
+html[data-platform="darwin"] .sk-setup__head {
+  --cap-l: 78px;
+  --cap-r: 0px;
+}
+html[dir="rtl"] .sk-setup__title {
+  direction: rtl;
+}
 .sk-setup__head .sk-setup__title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
-  gap: 10px;
-  padding-inline-start: 0;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  gap: 8px;
+  padding-left: 16px; /* physical: like the caption buttons */
+}
+html[data-platform="darwin"] .sk-setup__head .sk-setup__title {
+  /* physical: the macOS caption buttons sit at the left edge in every language */
+  padding-left: var(--cap-l);
+}
+.sk-setup__title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sk-chips {
   display: flex;
+  justify-content: center;
   gap: 12px;
-  margin: 0;
+  margin-block-end: 40px; /* + the column's 16 px gap = 56 px to the hero */
+  margin-inline: 0;
+  margin-block-start: 0;
   padding: 0;
   list-style: none;
-  -webkit-app-region: no-drag;
 }
 .sk-chip {
   display: inline-flex;
@@ -259,7 +282,21 @@
   padding: 6px 10px;
   border-radius: 10px;
   font-size: 14px;
+  white-space: nowrap;
   color: var(--text-secondary);
+}
+/* Too narrow for the words (about 806 px at the base text size; em follows the text size): inactive steps keep only their number. */
+@container (max-width: 30em) {
+  .sk-chip:not(.is-active) .sk-chip__label {
+    position: absolute; /* visually hidden, still read by screen readers */
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sk-chip:not(.is-active) {
+    padding-inline-end: 4px;
+  }
 }
 .sk-chip__mark {
   display: inline-grid;
@@ -271,7 +308,7 @@
   background: #eceef2;
 }
 .sk-chip.is-active {
-  background: #eaf0ff;
+  background: var(--tint-blue);
   color: #1d3fd0;
   font-weight: 600;
 }
@@ -288,20 +325,24 @@
   display: flex;
   flex-direction: column;
 }
+.sk-setup__scroll {
+  padding-top: clamp(24px, 6vh, 96px); /* the same on every page: steps and hero never jump; extra height goes below */
+}
 .sk-setup__scroll > .sk-setup__col {
   width: 640px;
-  margin-block: auto;
+  container-type: inline-size;
+  margin-block: 0 auto;
   gap: 16px;
-  padding-block: 24px;
+  padding-block: 0 24px;
 }
 .sk-hero {
   display: flex;
   align-items: center;
   gap: 20px;
   padding: 20px 22px;
-  background: #eaf0ff;
-  border: 1px solid #e5e5e5;
-  border-radius: 14px;
+  background: var(--tint-blue);
+  border: 1px solid var(--tint-blue-line);
+  border-radius: var(--radius-card);
 }
 .sk-hero__logo {
   display: grid;
@@ -328,7 +369,7 @@
   background: #fff;
   box-shadow: none;
   border: 1px solid #e5e5e5;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
 }
 .sk-setup .lm-card,
 .sk-setup .sk-feat {
@@ -362,9 +403,9 @@
 .sk-lang__none { padding: 6px 8px; color: var(--text-secondary); }
 
 /* RV27: tinted banners with a white icon tile and a larger title (the primary button is the shared blue --cta) */
-.sk-setup .lm-banner { box-shadow: none; border: 1px solid transparent; border-radius: 14px; padding: 14px 16px; gap: 14px; font-size: 14px; line-height: 20px; }
-.sk-setup .lm-banner--error { background: #ffe3e3; }
-.sk-setup .lm-banner--warning { background: #fff1d6; }
+.sk-setup .lm-banner { box-shadow: none; border-radius: var(--radius-card); padding: 14px 16px; gap: 14px; font-size: 14px; line-height: 20px; }
+.sk-setup .lm-banner--error { background: var(--chip-red); border-color: var(--tint-red-line); }
+.sk-setup .lm-banner--warning { background: var(--chip-orange); border-color: var(--tint-orange-line); }
 .sk-setup .lm-banner .lm-icon { background: #fff; border-radius: 10px; padding: 8px; box-sizing: content-box; }
 .sk-setup .lm-banner__title { font-size: 18px; line-height: 24px; color: var(--tone); }
 .sk-setup .lm-banner__text { font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
@@ -399,10 +440,10 @@
 .sk-try__field input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; }
 .sk-try__field kbd { padding: 2px 8px; border-radius: 6px; background: var(--chip-gray); font: inherit; font-size: 13px; color: var(--text-secondary); }
 
-.sk-note { margin-top: 8px; overflow-wrap: anywhere; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; font-size: 14px; }
+.sk-note { margin-top: 8px; overflow-wrap: anywhere; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--radius-card); font-size: 14px; }
 .sk-note > span { display: flex; flex-direction: column; gap: 2px; }
 .sk-note strong { font-weight: 600; }
-.sk-note--green { background: var(--chip-green); color: var(--tag-green); }
-.sk-note--blue { background: var(--chip-blue); color: var(--tag-blue); }
+.sk-note--green { background: var(--chip-green); border: 1px solid var(--tint-green-line); color: var(--tag-green); }
+.sk-note--blue { background: var(--chip-blue); border: 1px solid var(--tint-sky-line); color: var(--tag-blue); }
 .sk-note > span { color: var(--text-secondary); }
 .sk-note strong { color: inherit; }

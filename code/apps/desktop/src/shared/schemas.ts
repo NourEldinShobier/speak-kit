@@ -118,7 +118,6 @@ const ReaderCommandSchema = v.variant("type", [
   v.object({ type: v.picklist(["toggle", "pause", "resume", "stop", "replay"]) }),
   v.object({ type: v.literal("step"), by: v.picklist([-1, 1]) }),
   v.object({ type: v.literal("skip"), ms: v.picklist([-10_000, 10_000]) }),
-  v.object({ type: v.literal("keep-on-top"), on: v.boolean() }),
 ]);
 const ExportOptionsSchema = v.object({
   text: v.pipe(v.string(), v.minLength(1), v.maxLength(200_000)),

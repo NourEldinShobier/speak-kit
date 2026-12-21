@@ -2,6 +2,7 @@ import * as v from "valibot";
 import { FrameDecoder, errorBodySchema, exportJobSchema, healthSchema, voiceListSchema, type ExportJob, type ExportRequest, type Health, type VoiceList } from "@speakkit/protocol";
 import { DesktopFault } from "../shared/errors";
 import type { PreviewAudio } from "../shared/ipc";
+import { ignore } from "../shared/ignore";
 import { APP_CLIENT_HEADER } from "./pairing";
 
 /** The server answered, but not with success: carries the code and message of its error body. */
@@ -34,7 +35,7 @@ export class ServerApi {
       ...(signal ? { signal } : {}),
     });
     if (res.ok) return res;
-    const parsed = v.safeParse(errorBodySchema, await res.json().catch(() => null));
+    const parsed = v.safeParse(errorBodySchema, await res.json().catch(ignore));
     if (!parsed.success) throw new ServerError(res.status, "internal", null);
     const { code, message } = parsed.output.error;
     throw new ServerError(res.status, code, message);

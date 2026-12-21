@@ -1,8 +1,8 @@
-import { DEFAULT_PORT } from "@speakkit/protocol";
+import { DEFAULT_PORT, DEV_PORT } from "@speakkit/protocol";
 import { DesktopFault } from "../shared/errors";
 
-/** The port the server tries first: SPEAKKIT_PORT (tests and the development app) or the default. */
-export const startPort = (env: NodeJS.ProcessEnv): number => Number(env.SPEAKKIT_PORT) || DEFAULT_PORT;
+/** The port the server tries first: SPEAKKIT_PORT (tests and the development app) or the default; an unpackaged run never starts on the installed app's port. */
+export const startPort = (env: NodeJS.ProcessEnv, packaged = true): number => Number(env.SPEAKKIT_PORT) || (packaged ? DEFAULT_PORT : DEV_PORT);
 
 interface Listenable {
   listen(): Promise<unknown> | unknown;

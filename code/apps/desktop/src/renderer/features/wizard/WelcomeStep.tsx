@@ -3,9 +3,10 @@ import { dictation, patchDictation, useDictation } from "../dictation";
 import { useT } from "../../i18n";
 import { Foot, Frame } from "./Frame";
 import { LanguageSelect } from "./LanguageSelect";
-import { useMic, useMicLevel, type Mic } from "./mic";
+import { micCopy, useMic, useMicLevel, type Mic } from "./mic";
+import { usePermissions } from "../dictation/usePermissions";
 
-const MIC_KEY = { granted: "setup.micAllowed", checking: "setup.micChecking", none: "setup.micNone", silent: "setup.micSilentRow", prompt: "setup.micPrompt", denied: "setup.micDenied", unknown: "setup.micUnknown" } as const satisfies Record<Mic, string>;
+const MIC_KEY = { granted: "setup.micAllowed", checking: "setup.micChecking", none: "setup.micNone", silent: "setup.micSilentRow", prompt: "setup.micPrompt", busy: "setup.micBusyRow", denied: "setup.micDenied", unknown: "setup.micUnknown" } as const satisfies Record<Mic, string>;
 
 function TileIcon({ d }: { d: string }) {
   return (
@@ -30,7 +31,8 @@ export function WelcomeStep({ onNext }: { onNext(): void }) {
   const { t } = useT();
   const micState = useMic();
   const level = useMicLevel(micState === "granted");
-  const mic: Mic = micState === "granted" && level.silent ? "silent" : micState;
+  const copy = micCopy(usePermissions()?.platform);
+  const mic: Mic = micState === "granted" && level.busy ? "busy" : micState === "granted" && level.silent ? "silent" : micState;
   const d = useDictation();
   const language = d?.settings.language;
   const checkAgain = () => {
@@ -53,7 +55,17 @@ export function WelcomeStep({ onNext }: { onNext(): void }) {
     >
       {mic === "denied" && (
         <Banner tone="error" title={t("setup.micBlockedTitle")} action={<Button onClick={() => void dictation.openMicrophoneSettings()}>{t("setup.openSettings")}</Button>}>
-          {t("setup.micBlockedBody")}
+          {t(copy.blockedBody)}
+        </Banner>
+      )}
+      {mic === "prompt" && copy.canAsk && (
+        <Banner tone="info" title={t("setup.micAskTitle")} action={<Button variant="primary" onClick={() => void window.speakkitPermissions?.request("microphone")}>{t("setup.allow")}</Button>}>
+          {t("setup.micAskBody")}
+        </Banner>
+      )}
+      {mic === "busy" && (
+        <Banner tone="warning" title={t("setup.micBusyTitle")} action={again}>
+          {t("setup.micBusyBody")}
         </Banner>
       )}
       {mic === "none" && (
@@ -79,7 +91,7 @@ export function WelcomeStep({ onNext }: { onNext(): void }) {
           <span className={`sk-tile ${mic === "granted" ? "sk-tile--green" : mic === "checking" ? "sk-tile--blue" : "sk-tile--amber"}`}><TileIcon d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3" /></span>
           <div className="sk-row__text">
             <strong>{t("setup.microphone")}</strong>
-            <span>{t(MIC_KEY[mic])}</span>
+            <span>{t(mic === "denied" ? copy.denied : MIC_KEY[mic])}</span>
           </div>
           {(mic === "granted" || mic === "silent") && <Meter levels={level.levels} flat={mic === "silent"} />}
           {mic === "checking" && <span className="sk-chip-tag sk-chip-tag--blue">{t("setup.checking")}</span>}

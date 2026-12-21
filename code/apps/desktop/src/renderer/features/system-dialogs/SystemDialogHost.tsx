@@ -3,7 +3,8 @@ import type { AppState, UiEvent } from "../../../shared/ipc";
 import type { SystemDialogEvent } from "../../../shared/system-dialog";
 import { Banner } from "@speakkit/ui";
 import { toDesktopError } from "../../../shared/errors";
-import { errorText } from "../../error-text";
+import { ignore } from "../../../shared/ignore";
+import { errorText } from "../../../shared/error-text";
 import { api } from "../../ui";
 import { SystemDialog, systemDialogFor, systemDialogFromEvent, type SystemDialogActions } from "./SystemDialogs";
 
@@ -55,7 +56,7 @@ export function SystemDialogHost({ s, onOpenVoices, onOpenStorage }: { s: AppSta
     onClose: close,
     // A failed repair opens its own dialog from the event main sends, so the rejection needs no second message here.
     repair: () => {
-      if (modelId) void api.repairModel(modelId).catch(() => undefined);
+      if (modelId) void api.repairModel(modelId).catch(ignore);
       else {
         void api.updateAction("check");
         close();

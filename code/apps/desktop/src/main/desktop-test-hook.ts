@@ -1,3 +1,4 @@
+import type { ReaderCommand } from "../shared/reader";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import type { ShownToast } from "./desktop-toasts";
 import type { setupShortcuts } from "./desktop-shortcuts";
@@ -36,6 +37,8 @@ export const desktopTestHook = ({ shortcuts, shownToasts, tray, reading, dictati
     },
     trayState: () => tray.summary(),
     readText: (text: string) => reading.readText(text, "text"),
+    readerStatus: () => reading.controller.state.status,
+    readerCommand: (c: ReaderCommand) => reading.command(c),
     dictation: dictationTestHook(dictation),
     transcripts: transcripts.testHook,
     /** Main-process event-loop delay since the app started, in ms (nanoseconds from the histogram). */

@@ -36,4 +36,13 @@ describe("flushBeforeQuit", () => {
     await vi.waitFor(() => expect(resume).toHaveBeenCalledTimes(1));
     expect(warn).toHaveBeenCalled();
   });
+
+  it("resumes after the quit event handler has returned, not inside it", async () => {
+    const resume = vi.fn();
+    flushBeforeQuit({ preventDefault: vi.fn() }, { flush: () => Promise.resolve(), resume, warn: vi.fn() });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(resume).not.toHaveBeenCalled(); // a quit asked inside will-quit is ignored by Electron
+    await vi.waitFor(() => expect(resume).toHaveBeenCalledTimes(1));
+  });
 });

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Banner, Button, Kbd, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import type { DesktopError } from "../../../shared/errors";
-import { errorText } from "../../error-text";
+import { errorText } from "../../../shared/error-text";
 import { recordKey, resetText, showAccelerator, SHORTCUT_IDS, type ShortcutId } from "../../../shared/shortcuts";
 import { useT, type Translator } from "../../i18n";
 import { api, Page } from "../../ui";

@@ -164,7 +164,7 @@ const runtime: ServerRuntime = new ServerRuntime({
   downloads: root,
   state,
   config,
-  startPort: startPort(process.env),
+  startPort: startPort(process.env, app.isPackaged),
   dataDir,
   modelsDir,
   engineWorker: await engineWorkerUrl(here),

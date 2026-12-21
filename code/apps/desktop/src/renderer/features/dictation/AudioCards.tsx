@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Banner, Button, Segmented, Select, SettingRow, SettingsSection, Slider, Toggle } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
-import { dictation, patchDictation } from "./api";
+import { dictation, patchDictation, platformName } from "./api";
+import { isMac } from "../../../shared/platform";
 import { watchMeter } from "./meter-watch";
 import { NoticeStrip } from "./NoticeStrip";
 import { micLine, OUTPUT_HELP, OUTPUT_OPTIONS } from "./mic-model";
@@ -63,7 +64,7 @@ function MicProblem({ s, line }: { s: DictationStatus; line: ReturnType<typeof m
   return (
     <NoticeStrip>
       <Banner tone="warning" title={line.text} action={line.link ? <Button onClick={() => void dictation.openSoundSettings()}>Open privacy settings</Button> : undefined}>
-        {s.mic.kind === "blocked" ? "Windows has a microphone privacy switch. When it is off, apps get silence." : "Check the connection, then try again."}
+        {s.mic.kind === "blocked" ? (isMac(platformName()) ? "macOS asks before an app may use the microphone. When it is off in System Settings, apps get silence." : "Windows has a microphone privacy switch. When it is off, apps get silence.") : "Check the connection, then try again."}
       </Banner>
     </NoticeStrip>
   );
@@ -140,11 +141,11 @@ export function OutputCard({ s }: { s: DictationStatus }) {
         description="Adds a space when the character before the cursor is a letter, a digit or closing punctuation, so the text does not run into what is already there. Nothing is added after a selection or when the field cannot be read."
         control={<Toggle aria-label="Space before the text" checked={c.smartSpacing} onChange={(smartSpacing) => void patchDictation({ smartSpacing })} />}
       />
-      <NoticeStrip>
+      {!isMac(platformName()) && (<NoticeStrip>
         <Banner tone="info" role="status">
           Windows does not send keys to a window that runs as administrator. For those the text is copied and you paste it yourself.
         </Banner>
-      </NoticeStrip>
+      </NoticeStrip>)}
     </SettingsSection>
   );
 }

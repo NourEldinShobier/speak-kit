@@ -12,14 +12,14 @@ function Chips({ at }: { at: number }) {
       {CHIPS.map((c, i) => (
         <li key={c} aria-current={i === cur ? "step" : undefined} className={`sk-chip${i === cur ? " is-active" : ""}${i < cur ? " is-done" : ""}`}>
           <span className="sk-chip__mark">{i < cur ? <Icon name="check" size={12} /> : i + 1}</span>
-          {t(c)}
+          <span className="sk-chip__label">{t(c)}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-/** Setup window frame: header with stepper chips, white body with a hero card, and a footer with a note on the left and the actions on the right. */
+/** Setup window frame: 32 px window title bar, white body with the stepper chips above the hero card with a hero card, and a footer with a note on the left and the actions on the right. */
 export function Frame({ at, title, sub, foot, children }: { at: number; title: string; sub: ReactNode; foot: ReactNode; children?: ReactNode }) {
   const { t } = useT();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -28,13 +28,13 @@ export function Frame({ at, title, sub, foot, children }: { at: number; title: s
     <div className="sk-setup">
       <div className="sk-setup__head">
         <div className="sk-setup__title">
-          <Logo size={24} />
-          {t("setup.title")}
+          <Logo size={16} />
+          <span className="sk-setup__title-text">{t("setup.title")}</span>
         </div>
-        <Chips at={at} />
       </div>
       <div className="sk-setup__scroll">
         <div className="sk-setup__col">
+          <Chips at={at} />
           <div className="sk-hero">
             <span className="sk-hero__logo">
               <Logo size={40} />

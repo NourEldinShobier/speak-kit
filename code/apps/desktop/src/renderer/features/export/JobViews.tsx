@@ -5,7 +5,7 @@ import "../../../shared/i18n/packs/export";
 import type { TFn } from "../../../shared/i18n";
 import { api, formatBytes } from "../../ui";
 import { useT } from "../../i18n";
-import { errorText } from "../../error-text";
+import { errorText } from "../../../shared/error-text";
 import type { ExportAction } from "./model";
 
 function RenderingBody({ job }: { job: ExportView }) {

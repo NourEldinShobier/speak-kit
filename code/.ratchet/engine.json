@@ -13,7 +13,7 @@
     "sendSync": 0,
     "shortInterval": 0,
     "oxlintDisable": 1,
-    "swallowingCatch": 2,
+    "swallowingCatch": 1,
     "physicalCss": 0,
     "skipped": 1,
     "gated": 2,

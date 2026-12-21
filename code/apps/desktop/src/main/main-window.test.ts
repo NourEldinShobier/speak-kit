@@ -119,6 +119,16 @@ describe("MainWindow bar height and background", () => {
     make(false).create(false);
     expect([h.opts?.["backgroundColor"], h.bg, h.overlay]).toEqual(["#white", ["#white"], [32]]);
   });
+
+  it("the overlay returns to the shell's 38 px once setup is done", () => {
+    h.overlay.length = 0;
+    const cfg = { setupDone: false } as Config;
+    const w = new MainWindow(cfg, { onVisible: () => {}, onHidden: () => {}, busy: () => false, trayMissing: () => false });
+    w.create(false);
+    cfg.setupDone = true;
+    w.applyMode();
+    expect(h.overlay).toEqual([32, 38]);
+  });
 });
 
 describe("MainWindow dragging", () => {

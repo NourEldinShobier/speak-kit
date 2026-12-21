@@ -67,13 +67,23 @@ const links = (c: Ctx): Handlers<"openApp" | "openOptions" | "openSidepanel"> =>
   openSidepanel: () => c.post({ t: "open-sidepanel" }),
 });
 
+/** Copies text; calls onFail when the page denies clipboard access or has none, so the user is told instead of seeing nothing happen. */
+export async function copyText(text: string, onFail: () => void): Promise<void> {
+  try {
+    if (!navigator.clipboard) throw new Error("no clipboard");
+    await navigator.clipboard.writeText(text);
+  } catch {
+    onFail();
+  }
+}
+
 /** Starting a reading: the page, the selection, from a paragraph, again. */
 const reading = (c: Ctx, docs: Docs): Handlers<"listen" | "readSelection" | "copySelection" | "readFromHere" | "retry" | "replay"> => ({
   listen: () => docs.play("page"),
   readSelection: () => docs.play("selection"),
   copySelection: () => {
     const t = getSelection()?.toString() ?? "";
-    if (t) void navigator.clipboard?.writeText(t).catch(() => {}); // the page denied clipboard access; nothing to copy to
+    if (t) void copyText(t, () => c.ensureUi().toast("Couldn't copy: this page blocked clipboard access", "err"));
   },
   readFromHere: (el) => docs.play("from-here", el),
   retry: () => {

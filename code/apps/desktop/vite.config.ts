@@ -33,9 +33,9 @@ export default defineConfig({
     outDir: path.join(root, "dist/renderer"),
     emptyOutDir: true,
     target: "chrome140",
-    // The app, the always-on-top mini player, the two dictation windows (the HUD pill and the hidden microphone page).
+    // The app, the hidden audio page that plays a reading, the two dictation windows (the HUD pill and the hidden microphone page).
     rollupOptions: {
-      input: Object.fromEntries(["index", "mini", "hud", "recorder", "decoder", "tray-panel"].map((n) => [n, path.join(root, `src/renderer/${n}.html`)])),
+      input: Object.fromEntries(["index", "audio", "hud", "recorder", "decoder", "tray-panel"].map((n) => [n, path.join(root, `src/renderer/${n}.html`)])),
     },
   },
   test: {

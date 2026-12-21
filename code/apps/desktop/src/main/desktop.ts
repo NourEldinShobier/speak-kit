@@ -129,7 +129,7 @@ function disposeAll(p: {
 }
 
 /**
- * Everything beyond the server and the main window: global shortcuts, reading and the mini player, toasts,
+ * Everything beyond the server and the main window: global shortcuts, reading (with its hidden audio page), toasts,
  * exports, updates and the tray. `handlers` are the IPC methods these features add.
  */
 export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
@@ -159,7 +159,7 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
     automation: automation.host,
     /** Live transcription for other apps on the engine dictation holds. */
     streams: desktopStreams(ctx, { stt: dictation.stt, dictation: () => dictation }),
-    /** Called by the IPC layer: is this webContents our mini player? */
+    /** Called by the IPC layer: is this webContents our audio page? */
     ownsWindow: (c: Electron.WebContents) => reading.owns(c),
     /** Stores the settings of one feature area through the feature that owns it. */
     patchArea: areaPatcher({ speech: dictation.speech, transcripts }),

@@ -59,7 +59,7 @@ export const AR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.a11y.does.2": "الضغط على الزر أو المفتاح الذي عليه التركيز",
   "s.a11y.keys.3": "Esc",
   "s.a11y.does.3": "إغلاق حوار أو قائمة؛ مغادرة الإعدادات",
-  "s.a11y.keys.4": "Ctrl+K",
+  "s.a11y.keys.4": "{cmd}+K",
   "s.a11y.does.4": "فتح لوحة الأوامر",
   "s.a11y.keys.5": "Alt+اليسار، Alt+اليمين",
   "s.a11y.does.5": "الرجوع أو التقدم",

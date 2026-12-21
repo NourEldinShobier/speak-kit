@@ -10,7 +10,7 @@ interface ReaderDeps {
   synth(req: { text: string; voice: string; speed: number }, signal: AbortSignal): Promise<PreviewAudio>;
   voice(): string;
   speed(): number;
-  /** State changed; every view (mini player, main window) renders from it. */
+  /** State changed; every view (tray, main window) renders from it. */
   emit(state: ReaderState): void;
   /** The audio side. `epoch` changes on every seek so late callbacks can be ignored. */
   player: {
@@ -123,8 +123,6 @@ export class ReaderController {
       case "stop":
         this.#reset();
         break;
-      case "keep-on-top":
-        return; // a window command, handled by the reading service
       case "replay":
       case "step":
       case "skip":

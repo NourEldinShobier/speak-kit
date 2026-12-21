@@ -16,6 +16,7 @@ describe("protocol runtime surface", () => {
       "DEFAULT_VOICE",
       "DEFAULT_VOICE_CHAT_VOICE",
       "DEFAULT_WORD_COLOR",
+      "DEV_PORT",
       "ERROR_CODES",
       "FRAMES_CONTENT_TYPE",
       "FrameDecoder",

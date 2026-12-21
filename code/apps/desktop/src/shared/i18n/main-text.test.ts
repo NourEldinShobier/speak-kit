@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { Health } from "@speakkit/protocol";
 import { errorView } from "../../main/dictation/hud-view";
 import { noticeFor } from "../../main/notify-rules";
-import { ERROR_TEXT, errorText, updateErrorText } from "../../renderer/error-text";
+import { ERROR_TEXT, errorText, updateErrorText } from "../error-text";
 import { engineView } from "../engine-view";
 import { IDLE_READER } from "../reader";
 import { DEFAULT_SHORTCUTS } from "../shortcuts";

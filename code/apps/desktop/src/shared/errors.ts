@@ -1,6 +1,6 @@
 /**
  * Errors that cross from main to the renderer: a closed code plus its arguments, never English text. The renderer owns the
- * wording (renderer/error-text.ts has one entry per code). Not for the HTTP wire: those errors use ERROR_CODES in
+ * wording (shared/error-text.ts has one entry per code). Not for the HTTP wire: those errors use ERROR_CODES in
  * the protocol package.
  */
 

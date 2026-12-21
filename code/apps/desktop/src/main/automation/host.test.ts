@@ -190,7 +190,7 @@ describe("stop", () => {
     await t.host.speak({ text: "First." });
     t.play();
     await t.host.speak({ text: "Second.", mode: "queue" });
-    t.set(IDLE_READER); // what the mini player's stop button does
+    t.set(IDLE_READER); // what the media controls' stop does
     expect(t.host.queue().items).toEqual([]);
     expect(t.started).toEqual(["First."]);
   });

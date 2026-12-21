@@ -2,6 +2,7 @@ import { app, nativeTheme } from "electron";
 import path from "node:path";
 import { friendlyAppName } from "./dictation";
 import { applyLanguage } from "../shared/i18n";
+import { ignore } from "../shared/ignore";
 import type { TrayAction, TrayContext } from "../shared/tray";
 import type { Ctx } from "./context";
 import type { createExports } from "./export/service";
@@ -79,7 +80,7 @@ export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, noti
     resume: () => reading.controller.command({ type: "resume" }),
     stop: () => reading.controller.command({ type: "stop" }),
     "cancel-export": () => void exports.cancelAll(),
-    wake: () => void ctx.server.warm().catch(() => {}), // a failed warm-up shows as the engine state
+    wake: () => void ctx.server.warm().catch(ignore), // a failed warm-up shows as the engine state
     "restart-engine": () => void retryEngine(),
     settings: () => {
       ctx.showWindow();

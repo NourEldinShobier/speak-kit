@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DEFAULT_PORT, DEV_PORT as ProtocolDevPort } from "@speakkit/protocol";
 import { describe, expect, it, vi } from "vite-plus/test";
 // @ts-expect-error plain ESM script without types
-import { backupFiles, busyReason, classifyChanges, createContentGate, debounce, devDataDir, devMode, needsBackup, readPid, realDataDir, restartReason, runStartLine, scanSources, sessionRunId, shouldRestart, sharedModelsDir, triggersRebuild, waitForExit } from "../scripts/dev-lib.mjs";
+import { busyReason, classifyChanges, createContentGate, debounce, DEV_PORT, devAppEnv, devAppDataDir, devDataDir, devMode, hotkeyNotice, INSTALLED_PORT, readPid, restartReason, runStartLine, scanSources, sessionRunId, shouldRestart, sharedModelsDir, triggersRebuild, waitForExit } from "../scripts/dev-lib.mjs";
 
 describe("debounce", () => {
   it("runs once, 300 ms after the last of several calls", () => {
@@ -70,35 +71,55 @@ describe("devMode", () => {
     expect(devMode([], { SPEAKKIT_DEV_ISOLATED: "1" })).toBe("isolated");
     expect(devMode([], { SPEAKKIT_DEV_ISOLATED: "0" })).toBe("real");
   });
-  it("realDataDir is the installed app's @speakkit/desktop folder", () => {
-    expect(realDataDir("C:\\Users\\a\\AppData\\Roaming")).toBe("C:\\Users\\a\\AppData\\Roaming\\@speakkit\\desktop");
-    expect(realDataDir("/home/a/.config/")).toBe("/home/a/.config/@speakkit/desktop");
+  it("devAppDataDir is the dev app's own desktop-dev folder, never the installed desktop one", () => {
+    expect(devAppDataDir("C:\\Users\\a\\AppData\\Roaming")).toBe("C:\\Users\\a\\AppData\\Roaming\\@speakkit\\desktop-dev");
+    expect(devAppDataDir("/home/a/.config/")).toBe("/home/a/.config/@speakkit/desktop-dev");
+  });
+  it("the dev port matches @speakkit/protocol and differs from the installed one", () => {
+    expect(DEV_PORT).toBe(ProtocolDevPort);
+    expect(INSTALLED_PORT).toBe(DEFAULT_PORT);
+    expect(DEV_PORT).not.toBe(INSTALLED_PORT);
   });
   it("sharedModelsDir sits in the main checkout's tmp, SPEAKKIT_MODELS_DIR wins", () => {
     expect(sharedModelsDir("/main/.git", {}).replaceAll("\\", "/")).toBe("/main/tmp/shared-models");
     expect(sharedModelsDir("/main/.git", { SPEAKKIT_MODELS_DIR: "/m" })).toBe("/m");
   });
 
-  it("devDataDir picks tmp/dev-data when isolated, else the real folder", () => {
+  it("devDataDir picks tmp/dev-data when isolated, else desktop-dev (never the installed desktop folder)", () => {
     expect(devDataDir("isolated", "/r", {}).replaceAll("\\", "/")).toBe("/r/tmp/dev-data");
-    expect(devDataDir("real", "/r", {})).toMatch(/[\\/]@speakkit[\\/]desktop$/);
+    expect(devDataDir("real", "/r", {})).toMatch(/[\\/]@speakkit[\\/]desktop-dev$/);
+    expect(devDataDir("real", "/r", { APPDATA: "C:\\A", XDG_CONFIG_HOME: "/x" })).not.toMatch(/desktop$/);
   });
 });
 
 describe("busyReason", () => {
-  it("refuses on a live instance pid, then on an open port, else allows", () => {
+  it("refuses on a live instance pid, then on an open dev port, else allows", () => {
     expect(busyReason({ instancePid: 42, isAlive: () => true, portOpen: false })).toContain("(pid 42)");
-    expect(busyReason({ instancePid: 42, isAlive: () => false, portOpen: true })).toContain("47615");
+    expect(busyReason({ instancePid: 42, isAlive: () => false, portOpen: true })).toContain(String(DEV_PORT));
     expect(busyReason({ instancePid: 42, isAlive: () => false, portOpen: false })).toBeNull();
     expect(busyReason({ instancePid: undefined, isAlive: () => true, portOpen: false })).toBeNull();
   });
 });
 
-describe("backup", () => {
-  it("backs up only top-level settings JSON, and only once", () => {
-    expect(backupFiles(["config.json", "instance.json", "dev-window-state.json", "main.log", "models", "x.JSON"])).toEqual(["config.json", "x.JSON"]);
-    expect(needsBackup(["desktop", "SpeakKit-backup-2026-12-19"])).toBe(false);
-    expect(needsBackup(["desktop"])).toBe(true);
+describe("devAppEnv", () => {
+  const base = { PATH: "p", SPEAKKIT_USER_DATA: "installed", SPEAKKIT_PORT: "1" };
+  it("isolated: own data, port and models", () => {
+    expect(devAppEnv({ mode: "isolated", base, userData: "u", port: 47700, modelsDir: "m" })).toMatchObject({ SPEAKKIT_USER_DATA: "u", SPEAKKIT_PORT: "47700", SPEAKKIT_MODELS_DIR: "m" });
+  });
+  it("default: no data override (the app picks desktop-dev), the dev port, and a caller's SPEAKKIT_MODELS_DIR kept so the app's read-only guard sees it", () => {
+    const e = devAppEnv({ mode: "real", base: { ...base, SPEAKKIT_MODELS_DIR: "mm" }, userData: "u", port: DEV_PORT, modelsDir: "m" });
+    expect(e.SPEAKKIT_USER_DATA).toBeUndefined();
+    expect(e.SPEAKKIT_PORT).toBe(String(DEV_PORT));
+    expect(e.SPEAKKIT_MODELS_DIR).toBe("mm");
+    expect(devAppEnv({ mode: "real", base, userData: "u", port: DEV_PORT, modelsDir: "m" }).SPEAKKIT_MODELS_DIR).toBeUndefined();
+  });
+});
+
+describe("hotkeyNotice", () => {
+  it("warns in plain words only when the installed app answers", () => {
+    expect(hotkeyNotice(true)).toContain("hotkeys");
+    expect(hotkeyNotice(true)).toContain("Settings > Shortcuts");
+    expect(hotkeyNotice(false)).toBeNull();
   });
 });
 

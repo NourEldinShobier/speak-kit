@@ -13,6 +13,7 @@ function setup(
     password?: boolean;
     accept?: boolean;
     failWrite?: boolean;
+    hangFirstWrite?: boolean;
     restorable?: boolean;
     onSleep?: () => void;
     onType?: () => void;
@@ -22,9 +23,11 @@ function setup(
 ) {
   let content: string | null = "old";
   let seq = 1;
+  let hung = 0;
   const clip: ClipboardPort = {
     snapshot: async () => (content === null ? [] : [content]),
     writeText: async (t) => {
+      if (opts.hangFirstWrite && !hung++) return new Promise<void>(() => undefined);
       if (opts.failWrite) throw new Error("busy");
       content = t;
       seq++;
@@ -301,5 +304,15 @@ describe("typing rule", () => {
     const t = setup({ overrides: rule, accept: false });
     expect(await t.ins.insert("x")).toEqual({ status: "copied", reason: "keys-rejected" });
     expect(t.clipboard).toBe("x");
+  });
+});
+
+describe("a stuck insert", () => {
+  it("releases the queue after its time so the next paste still goes through", async () => {
+    const h = setup({ hangFirstWrite: true });
+    void h.ins.insert("stuck");
+    const next = h.ins.insert("next");
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await next).toEqual({ status: "pasted" });
   });
 });

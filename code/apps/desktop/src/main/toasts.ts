@@ -1,9 +1,9 @@
 /** Native notifications: a Windows toast, a line in the bell, a sound. */
-export type NotifyEvent = "reading-finished" | "export-done" | "engine-error" | "update-ready";
+export type NotifyEvent = "reading-error" | "export-done" | "engine-error" | "update-ready";
 
 /** Which of toast, bell and sound each event uses. Fixed: Settings has no switches for them. */
 export const NOTIFY_CHANNELS: Record<NotifyEvent, { toast: boolean; bell: boolean; sound: boolean }> = {
-  "reading-finished": { toast: false, bell: false, sound: false },
+  "reading-error": { toast: true, bell: false, sound: false },
   "export-done": { toast: true, bell: true, sound: false },
   "engine-error": { toast: true, bell: true, sound: true },
   "update-ready": { toast: true, bell: true, sound: false },

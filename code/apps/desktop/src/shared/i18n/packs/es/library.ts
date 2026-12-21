@@ -11,7 +11,7 @@ export const ES_LIBRARY: Record<keyof typeof LIBRARY, string> = {
   "lib.statFinished": "Terminadas",
   "lib.statOf": "de {n}",
   "lib.statMin": "min",
-  "lib.searchKey": "Ctrl F",
+  "lib.searchKey": "{cmd} F",
   "lib.add": "Añadir",
   "lib.chooseFiles": "Elegir archivos",
   "lib.pasteText": "Pegar texto",

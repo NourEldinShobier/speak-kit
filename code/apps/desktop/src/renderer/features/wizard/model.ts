@@ -52,3 +52,6 @@ export function modelPhase(i: ModelInput): ModelPhase {
 
 /** "about 1 minute" / "about 3 minutes"; undefined when no estimate. */
 export const etaMinutes = (seconds: number | undefined): number | undefined => (seconds === undefined ? undefined : Math.max(1, Math.ceil(seconds / 60)));
+
+/** The line shown after the folder dialog: empty when the user cancelled, else the template with the chosen folder. */
+export const folderNote = (dir: string | null, template: string): string => (dir ? template.replace("{dir}", dir) : "");

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Banner, Button, Select, StatusPill } from "@speakkit/ui";
 import type { ExtensionInfo, Pairing } from "../../../shared/ipc";
-import { errorText } from "../../error-text";
+import { errorText } from "../../../shared/error-text";
 import { Rich, useT } from "../../i18n";
 import { api } from "../../ui";
 

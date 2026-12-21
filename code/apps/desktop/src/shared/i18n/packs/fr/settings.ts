@@ -61,7 +61,7 @@ export const FR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.a11y.does.2": "Activer le bouton ou l’interrupteur ciblé",
   "s.a11y.keys.3": "Échap",
   "s.a11y.does.3": "Fermer une boîte de dialogue ou un menu ; quitter les Réglages",
-  "s.a11y.keys.4": "Ctrl+K",
+  "s.a11y.keys.4": "{cmd}+K",
   "s.a11y.does.4": "Ouvrir la palette de commandes",
   "s.a11y.keys.5": "Alt+Gauche, Alt+Droite",
   "s.a11y.does.5": "Revenir en arrière ou avancer",

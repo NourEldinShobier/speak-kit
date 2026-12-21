@@ -83,36 +83,51 @@ export async function waitForExit({ isAlive, timeoutMs = 5000, intervalMs = 50, 
   return true;
 }
 
-/** "isolated" for `--isolated` or SPEAKKIT_DEV_ISOLATED=1 (agents, tests); otherwise the owner's real data. */
+/** "isolated" for `--isolated` or SPEAKKIT_DEV_ISOLATED=1 (agents, tests); otherwise the owner's own dev data folder. */
 export function devMode(argv, env) {
   return argv.includes("--isolated") || env.SPEAKKIT_DEV_ISOLATED === "1" ? "isolated" : "real";
 }
 
-/** The data folder for a mode: tmp/dev-data when isolated, else the installed app's folder. Shared by dev.mjs and logs.mjs. */
+/** Loopback ports of the dev app: the default run, and isolated runs. The installed app keeps 47615 (DEFAULT_PORT in @speakkit/protocol; the extension probes DEV_PORT there too). */
+export const DEV_PORT = 47625;
+export const ISOLATED_PORT = 47700;
+export const INSTALLED_PORT = 47615;
+
+/** The data folder for a mode: tmp/dev-data when isolated, else <appData>/@speakkit/desktop-dev (the same folder an unpackaged app picks by itself, src/main/user-data.ts). Never the installed app's `desktop` folder. Shared by dev.mjs and logs.mjs. */
 export function devDataDir(mode, repo, env) {
   if (mode === "isolated") return path.join(repo, "tmp", "dev-data");
   const byPlatform = { win32: env.APPDATA ?? path.join(os.homedir(), "AppData", "Roaming"), darwin: path.join(os.homedir(), "Library", "Application Support") };
-  return realDataDir(byPlatform[process.platform] ?? env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"));
+  return devAppDataDir(byPlatform[process.platform] ?? env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"));
 }
 
 /** One models folder for every isolated run, outside every worktree: <main checkout>/tmp/shared-models. SPEAKKIT_MODELS_DIR wins; `commonDir` is `git rev-parse --git-common-dir` resolved against the worktree. */
 export const sharedModelsDir = (commonDir, env) => env.SPEAKKIT_MODELS_DIR || path.join(path.dirname(commonDir), "tmp", "shared-models");
 
-/** The folder the installed app uses (main/index.ts sets it explicitly, independent of the app name). */
-export const realDataDir = (appData) => `${appData.replace(/[\\/]+$/, "")}${appData.includes("\\") ? "\\" : "/"}@speakkit${appData.includes("\\") ? "\\" : "/"}desktop`;
+/** The dev app's own folder: <appData>/@speakkit/desktop-dev. */
+export const devAppDataDir = (appData) => {
+  const sep = appData.includes("\\") ? "\\" : "/";
+  return `${appData.replace(/[\\/]+$/, "")}${sep}@speakkit${sep}desktop-dev`;
+};
 
-/** Why a real-data launch must not start, or null. `instancePid` is the pid in the data folder's instance.json; `portOpen` whether 47615 accepts connections. */
-export function busyReason({ instancePid, isAlive, portOpen }) {
-  if (instancePid && isAlive(instancePid)) return `Speak Kit is already running (pid ${instancePid}). Close it, or run pnpm dev --isolated`;
-  if (portOpen) return "Speak Kit is already running (port 47615 is in use). Close it, or run pnpm dev --isolated";
+/** The env a dev Electron gets. Isolated: own data, port and models. Default: own data folder (desktop-dev) and port; models are the app's choice (it reads the installed app's folder read-only, or SPEAKKIT_MODELS_DIR if set, which the app also marks read-only when it points there). */
+export function devAppEnv({ mode, base, userData, port, modelsDir }) {
+  const env = { ...base };
+  if (mode === "isolated") return Object.assign(env, { SPEAKKIT_USER_DATA: userData, SPEAKKIT_PORT: String(port), SPEAKKIT_MODELS_DIR: modelsDir });
+  delete env.SPEAKKIT_USER_DATA; // the app's unpackaged default is exactly devDataDir("real")
+  env.SPEAKKIT_PORT = String(port);
+  return env;
+}
+
+/** Why a launch must not start, or null: this dev data folder is held by a live process, or the dev port is taken. `instancePid` is the pid in the data folder's instance.json. */
+export function busyReason({ instancePid, isAlive, portOpen, port = DEV_PORT }) {
+  if (instancePid && isAlive(instancePid)) return `Speak Kit dev is already running (pid ${instancePid}). Close it, or run pnpm dev --isolated`;
+  if (portOpen) return `Speak Kit dev is already running (port ${port} is in use). Close it, or run pnpm dev --isolated`;
   return null;
 }
 
-/** Top-level settings/state files worth a one-time backup: small JSON, not the runtime lock or the dev window file. */
-export const backupFiles = (names) => names.filter((n) => /\.json$/i.test(n) && !["instance.json", "dev-window-state.json"].includes(n));
-
-/** Backup only when none exists yet (`existing` = sibling folder names). */
-export const needsBackup = (existing) => !existing.some((n) => n.startsWith("SpeakKit-backup-"));
+/** A plain notice for the dev console when the installed app runs too (its port answers): both register the same global hotkeys and the second one to start loses them. null otherwise. */
+export const hotkeyNotice = (installedPortOpen) =>
+  installedPortOpen ? "The installed Speak Kit is running too. Both use the same hotkeys: the one that started first keeps them, and this dev app lists the ones it could not get under Settings > Shortcuts. Close one of them, or change a dev hotkey there." : null;
 
 /** The pid recorded in instance.json, or undefined for anything unreadable. */
 export function readPid(text) {

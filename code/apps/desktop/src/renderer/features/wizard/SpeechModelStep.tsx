@@ -4,12 +4,12 @@ import { hotkeyText } from "../../../shared/dictation/keys";
 import { dictation, useDictation } from "../dictation";
 import { models, useSpeechModels } from "../engines";
 import { toDesktopError } from "../../../shared/errors";
-import { errorText } from "../../error-text";
+import { errorText } from "../../../shared/error-text";
 import { useT } from "../../i18n";
 import { api } from "../../ui";
 import { Foot, Back, Frame } from "./Frame";
 import { languageChoice, practiceStage, seenPress } from "./dictation-step";
-import { etaMinutes, modelPhase, type ModelPhase } from "./model";
+import { etaMinutes, folderNote, modelPhase, type ModelPhase } from "./model";
 
 function useOnline(): boolean {
   const [on, setOn] = useState(navigator.onLine);
@@ -42,9 +42,14 @@ export function SpeechModelStep({ onBack, onNext }: { onBack(): void; onNext(): 
   const kept = card?.failure && card.bytes ? card.failure.keptBytes / card.bytes : 0;
   const pct = Math.min(100, Math.round((card?.transfer?.fraction ?? kept) * 100));
   const [err, setErr] = useState("");
+  const [savedNote, setSavedNote] = useState("");
   const run = (p: Promise<unknown>) => void p.catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e)));
   // The native folder dialog; a refused folder (read-only, not writable, too little room) comes back as a typed error.
-  const chooseFolder = () => void api.chooseModelsFolder().then(() => setErr(""), (e: unknown) => setErr(errorText(toDesktopError(e))));
+  const chooseFolder = () =>
+    void api.chooseModelsFolder().then(
+      (dir) => (setErr(""), setSavedNote(folderNote(dir, t("setup.folderSet")))),
+      (e: unknown) => (setSavedNote(""), setErr(errorText(toDesktopError(e)))),
+    );
   const size = card ? `${Math.round(card.bytes / 1_000_000)} MB` : "";
   const key = d ? hotkeyText(d.settings.hotkey) : "";
   const sp = (s: string) => s.replaceAll("{size}", size).replaceAll("{pct}", String(pct)).replaceAll("{key}", key);
@@ -88,6 +93,7 @@ export function SpeechModelStep({ onBack, onNext }: { onBack(): void; onNext(): 
         </Banner>
       )}
       {err && <Banner tone="error" title={t("setup.saveFailed")}>{err}</Banner>}
+      {savedNote && <Banner tone="info">{savedNote}</Banner>}
       {phase === "folder" && (
         <>
           <Banner tone="error" title={t("setup.folderTitle")} action={<Button onClick={() => void models.openModelsFolder()}>{t("setup.openFolder")}</Button>}>

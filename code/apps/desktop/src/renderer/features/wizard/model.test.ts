@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { connectPhase, etaMinutes, initWizard, modelPhase, wizardReducer } from "./model";
+import { connectPhase, etaMinutes, folderNote, initWizard, modelPhase, wizardReducer } from "./model";
 import { parseConfig } from "../../../shared/schemas";
 
 describe("wizardReducer", () => {
@@ -42,4 +42,9 @@ describe("connectPhase", () => {
     expect(connectPhase(5, 10)).toBe("connected");
     expect(connectPhase(5, 5 + 2 * 3_600_000)).toBe("idle");
   });
+});
+
+describe("folderNote", () => {
+  it("names the chosen folder", () => expect(folderNote("D:\\models", "Set to {dir}.")).toBe("Set to D:\\models."));
+  it("is empty when the dialog was cancelled", () => expect(folderNote(null, "Set to {dir}.")).toBe(""));
 });

@@ -4,6 +4,7 @@ import type { ExportJob, ExportRequest } from "@speakkit/protocol";
 import { safeFileName, type ExportOptions, type ExportTarget, type ExportView } from "../../shared/export";
 import { DesktopFault, toDesktopError } from "../../shared/errors";
 import { splitSentences } from "../../shared/reader";
+import { ignore } from "../../shared/ignore";
 import { parseWav, type Wav } from "@speakkit/engine";
 
 /** The export routes of the server, as ExportJobs uses them. */
@@ -159,7 +160,7 @@ export class ExportJobs {
       else this.#patch(view, { stage: "error", error: toDesktopError(e) });
     } finally {
       this.#aborts.delete(view.id);
-      if (serverId) await this.#d.server.cancelExport(serverId).catch(() => {}); // frees the server's copy
+      if (serverId) await this.#d.server.cancelExport(serverId).catch(ignore); // frees the server's copy
     }
   }
 }

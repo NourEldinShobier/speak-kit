@@ -1,7 +1,7 @@
 import { useEffect, useRef, type Dispatch, type DragEvent } from "react";
 import { MAX_FILE_BYTES, type DocMeta, type ImportResult } from "../../../shared/library/contract";
 import { library } from "./api";
-import { errorText } from "../../error-text";
+import { errorText } from "../../../shared/error-text";
 import { useT } from "../../i18n";
 import type { TFn } from "../../../shared/i18n";
 import type { LibraryAction } from "./page-model";

@@ -7,12 +7,13 @@ import type { ToastCenter } from "../toasts";
 import { captureSelection } from "../system/selection";
 import { sendCopyKeys } from "../system/keys";
 import { electronClipboard } from "../system/clipboard";
-import { cornerOf, FloatWindow } from "../windows";
+import { AudioWindow } from "./audio-window";
+import { errorText } from "../../shared/error-text";
 import { ReaderController } from "./controller";
 import { at } from "../../shared/i18n";
 import "../../shared/i18n/packs/main";
 
-/** The finished or failed mini player stays this long, then goes away. */
+/** A finished or failed reading stays this long (media controls offer Play again), then the audio page goes away. */
 const LINGER_MS = 6000;
 
 export interface Reading {
@@ -26,11 +27,11 @@ export interface Reading {
   dispose(): void;
 }
 
-const miniPlayer = (mini: FloatWindow): ConstructorParameters<typeof ReaderController>[0]["player"] => ({
-  chunk: (epoch, index, audio) => mini.sendUi({ type: "chunk", epoch, index, audio }),
-  pause: () => mini.sendUi({ type: "player", op: "pause" }),
-  resume: () => mini.sendUi({ type: "player", op: "resume" }),
-  flush: () => mini.sendUi({ type: "player", op: "flush" }),
+const audioPlayer = (win: AudioWindow): ConstructorParameters<typeof ReaderController>[0]["player"] => ({
+  chunk: (epoch, index, audio) => win.sendUi({ type: "chunk", epoch, index, audio }),
+  pause: () => win.sendUi({ type: "player", op: "pause" }),
+  resume: () => win.sendUi({ type: "player", op: "resume" }),
+  flush: () => win.sendUi({ type: "player", op: "flush" }),
 });
 
 /** Copies the selection of the app in front and reads it; a second request while one is being captured is ignored. */
@@ -52,37 +53,43 @@ function selectionReader(ctx: Ctx, controller: ReaderController, readText: (text
   };
 }
 
-/** One "Finished reading" toast per reading, however often the finished state is published. */
-function finishNotifier(ctx: Ctx, toasts: ToastCenter) {
-  let notified = false;
+/** One Windows notice per failure (the same error object), however often the error state is published. Never throttled: a second "nothing selected" must show too. */
+function errorNotifier(ctx: Ctx, toasts: ToastCenter) {
+  let last: ReaderState["error"];
+  let seq = 0;
   return (s: ReaderState) => {
-    if (s.status === "finished" && !notified) {
-      notified = true;
-      toasts.notify({ event: "reading-finished", taskKey: s.title, title: at("toast.readingTitle"), body: s.title, onClick: ctx.showWindow });
-    } else if (s.status !== "finished") notified = false;
+    if (s.status === "error" && s.error !== last) {
+      last = s.error;
+      toasts.notify({ event: "reading-error", taskKey: String(++seq), title: at("toast.readErrorTitle"), body: s.error ? errorText(s.error) : at("err.generic"), onClick: ctx.showWindow });
+    } else if (s.status !== "error") last = null;
   };
 }
 
 /**
  * Reading from anywhere: global shortcuts and the tray all end up here. Owns the reader controller and the
- * mini player window, which plays the audio and exists only while something is being read.
+ * hidden audio page, which plays the audio (and offers it to Windows media controls) and exists only while something is being read.
  */
 export function createReading(ctx: Ctx, toasts: ToastCenter, onChange: (r: ReaderState) => void): Reading {
-  const mini = new FloatWindow("mini", { width: 360, height: 112, webPreferences: { backgroundThrottling: false } }, () => ctx.state);
-  ctx.sinks.add((state) => mini.sendState(state));
+  const audio = new AudioWindow(
+    () => ctx.state,
+    (why) => {
+      ctx.log.error("the audio page was lost", why);
+      controller.fail({ code: "unexpected", args: { detail: why } });
+    },
+  );
+  ctx.sinks.add((state) => audio.sendState(state));
   let linger: NodeJS.Timeout | undefined;
-  const notifyFinish = finishNotifier(ctx, toasts);
+  const notifyError = errorNotifier(ctx, toasts);
 
   const onState = (s: ReaderState) => {
     ctx.state.reader = s;
     clearTimeout(linger);
-    if (s.status === "idle") mini.close();
+    if (s.status === "idle") audio.close();
     else {
-      // showInactive: the app being read keeps the keyboard.
-      mini.open(cornerOf(), false);
+      if (s.status !== "error") audio.open(); // an error without a reading (nothing selected) has nothing to play
       if (s.status === "finished" || s.status === "error") linger = setTimeout(() => controller.command({ type: "stop" }), LINGER_MS);
     }
-    notifyFinish(s);
+    notifyError(s);
     onChange(s);
     ctx.publish();
   };
@@ -92,7 +99,7 @@ export function createReading(ctx: Ctx, toasts: ToastCenter, onChange: (r: Reade
     voice: () => ctx.config.voice,
     speed: () => ctx.config.speed,
     emit: onState,
-    player: miniPlayer(mini),
+    player: audioPlayer(audio),
   });
 
   const readText = (text: string, source: ReaderSource) => {
@@ -106,16 +113,13 @@ export function createReading(ctx: Ctx, toasts: ToastCenter, onChange: (r: Reade
     controller,
     readText,
     readSelection,
-    command(c) {
-      if (c.type === "keep-on-top") mini.window?.setAlwaysOnTop(c.on, "floating");
-      else controller.command(c);
-    },
+    command: (c) => controller.command(c),
     started: (epoch, index) => controller.started(epoch, index),
     done: (epoch, index) => controller.done(epoch, index),
-    owns: (contents) => mini.owns(contents),
+    owns: (contents) => audio.owns(contents),
     dispose() {
       clearTimeout(linger);
-      mini.close();
+      audio.close();
     },
   };
 }

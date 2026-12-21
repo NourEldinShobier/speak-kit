@@ -1,7 +1,7 @@
 /** The one place where a DesktopError (code and arguments from main) becomes the sentence the user reads. */
-import type { DesktopError, DesktopErrorCode, ErrorArgs } from "../shared/errors";
-import { at } from "../shared/i18n";
-import "../shared/i18n/packs/main";
+import type { DesktopError, DesktopErrorCode, ErrorArgs } from "./errors";
+import { at } from "./i18n";
+import "./i18n/packs/main";
 
 type Table = { [C in DesktopErrorCode]: (args: ErrorArgs[C]) => string };
 

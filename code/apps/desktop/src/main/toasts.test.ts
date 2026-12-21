@@ -51,16 +51,16 @@ describe("ToastCenter", () => {
     expect(looking.bell).toEqual(["Export a"]);
   });
 
-  it("an event with toast and bell off does nothing", () => {
+  it("a reading error is a plain notice: a toast, no bell line", () => {
     const t = setup();
-    expect(t.center.notify({ event: "reading-finished", title: "Done", body: "" })).toBe("off");
-    expect(t.shown).toEqual([]);
+    expect(t.center.notify({ event: "reading-error", taskKey: "1", title: "Could not read aloud", body: "" })).toBe("shown");
+    expect(t.shown).toHaveLength(1);
     expect(t.bell).toEqual([]);
   });
 
   it("each event uses a fixed set of channels", () => {
     expect(NOTIFY_CHANNELS).toEqual({
-      "reading-finished": { toast: false, bell: false, sound: false },
+      "reading-error": { toast: true, bell: false, sound: false },
       "export-done": { toast: true, bell: true, sound: false },
       "engine-error": { toast: true, bell: true, sound: true },
       "update-ready": { toast: true, bell: true, sound: false },

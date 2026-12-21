@@ -106,7 +106,6 @@ describe("IPC argument tuples", () => {
     expect(ok("reader", [{ type: "skip", ms: -10_000 }])).toBe(true);
     expect(ok("reader", [{ type: "skip", ms: 5000 }])).toBe(false);
     expect(ok("reader", [{ type: "step", by: 2 }])).toBe(false);
-    expect(ok("reader", [{ type: "keep-on-top", on: true }])).toBe(true);
     expect(ok("reader", [{ type: "delete-everything" }])).toBe(false);
   });
   it("shortcuts, updates and exports", () => {

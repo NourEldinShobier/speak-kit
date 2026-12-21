@@ -1,1 +1,1 @@
-export { requestLoopbackPairing, type PairOutcome } from "./protocol";
+export { requestLoopbackPairingAny, type PairOutcome } from "./protocol";

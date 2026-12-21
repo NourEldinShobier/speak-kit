@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import type { Health } from "@speakkit/protocol";
 import type { DownloadsReport } from "../shared/app-data";
 import { toDesktopError } from "../shared/errors";
+import { toNull } from "../shared/ignore";
 import { createServer, type AutomationHost, type StreamsHost, type VoiceChatService } from "@speakkit/server";
 import { FakeEngine, KokoroEngine, type TtsEngine } from "@speakkit/engine";
 import type { AppState } from "../shared/ipc";
@@ -148,7 +149,7 @@ export class ServerRuntime {
   /** Drops the engine and starts over (Retry after an error). */
   async retry(): Promise<AppState> {
     await this.stop();
-    await this.#engine?.close().catch(() => {}); // the engine is replaced anyway; a failed close leaves nothing to keep
+    await this.#engine?.close().catch((e) => this.#d.log.warn("engine close failed", e instanceof Error ? e.message : e)); // the engine is replaced anyway; the failure is only logged
     this.#engine = null;
     await this.start(this.#d.state.token || undefined);
     this.startEngine();
@@ -178,7 +179,7 @@ export class ServerRuntime {
   /** Health is fetched on engine events and, while the window is visible, on a timer; never polled while hidden. */
   async refreshHealth(): Promise<void> {
     const { state, api } = this.#d;
-    const health = state.port ? await api.health(AbortSignal.timeout(2000)).catch(() => null) : null; // null: server busy or stopped
+    const health = state.port ? await api.health(AbortSignal.timeout(2000)).catch(toNull) : null; // null: server busy or stopped
     if (JSON.stringify(health) !== JSON.stringify(state.health)) {
       state.health = health;
       this.#d.publish();

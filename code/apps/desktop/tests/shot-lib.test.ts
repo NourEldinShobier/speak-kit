@@ -19,14 +19,14 @@ describe("parseArgs", () => {
 
 describe("targets", () => {
   const page = (url: string) => ({ type: "page", url, webSocketDebuggerUrl: "ws://x" });
-  const targets = [page("http://localhost:5273/hud.html"), page("http://localhost:5273/index.html#/dictation"), { type: "page", url: "devtools://x" }, { type: "worker", url: "http://localhost:5273/mini.html" }];
+  const targets = [page("http://localhost:5273/hud.html"), page("http://localhost:5273/index.html#/dictation"), { type: "page", url: "devtools://x" }, { type: "worker", url: "http://localhost:5273/audio.html" }];
   it("names windows from urls", () => {
     expect(windowName("file:///app/recorder.html?x=1")).toBe("recorder");
     expect(windowName("http://localhost:5273/other.html")).toBeUndefined();
   });
   it("selects pages in window order, or one window", () => {
     expect(selectTargets(targets, "all").map((t: { name: string }) => t.name)).toEqual(["index", "hud"]);
-    expect(selectTargets(targets, "mini")).toEqual([]);
+    expect(selectTargets(targets, "audio")).toEqual([]);
   });
 });
 

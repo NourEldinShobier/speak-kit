@@ -30,7 +30,6 @@ const settings = async (l: Launched, link: string, heading = link) => {
   await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: link }).click();
   await l.page.getByRole("heading", { name: heading, level: 1 }).waitFor();
 };
-const newWindow = (l: Launched, part: string) => l.app.waitForEvent("window", { predicate: (p) => p.url().includes(part), timeout: 15_000 });
 const until = async (f: () => Promise<boolean> | boolean, ms = 15_000) => {
   for (const end = Date.now() + ms; Date.now() < end;) {
     if (await f()) return;
@@ -92,36 +91,48 @@ describe("global shortcuts (the OS is simulated; a real key press cannot be sent
   });
 });
 
-describe("mini player and tray", () => {
+describe("reading without a player card, and the tray", () => {
   const TEXT = "One short sentence here. Another short sentence here. A third short sentence here.";
+  /** Every window of the app: none of them is the old mini player, and the audio page is never visible. */
+  const windows = (l: Launched) =>
+    l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => ({ url: w.webContents.getURL(), visible: w.isVisible() })));
 
-  it("plays, pauses, resumes, steps, and the tray follows; finished goes away on its own", async () => {
+  it("plays on a hidden audio page, pauses, resumes and steps through the tray and commands; finished goes away on its own", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_LATENCY_MS: "150" } });
     await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
-    const mini = newWindow(l, "mini.html");
     await hook(l, "readText", TEXT);
-    const m = await mini;
-    await m.getByTestId("mini").waitFor();
-    await until(async () => (await m.getByTestId("mini").getAttribute("data-status")) === "playing");
+    await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
+    const open = await windows(l);
+    expect(open.some((w) => w.url.includes("audio.html"))).toBe(true);
+    expect(open.some((w) => w.url.includes("mini.html"))).toBe(false);
+    expect(open.filter((w) => w.url.includes("audio.html")).every((w) => !w.visible)).toBe(true);
     expect(await hook<string>(l, "trayState")).toMatch(/^working\|Speak Kit - Reading \d of 3: One short sentence here\./);
     const labels = async () => (await hook<{ label: string }[]>(l, "trayItems")).map((i) => i.label);
     expect(await labels()).toEqual(expect.arrayContaining(["Pause", "Stop"]));
 
-    await m.getByRole("button", { name: "Pause" }).click();
-    await until(async () => (await m.getByTestId("mini").getAttribute("data-status")) === "paused");
+    await hook(l, "clickTray", "Pause");
+    await until(async () => (await hook<string>(l, "readerStatus")) === "paused");
     expect(await hook<string>(l, "trayState")).toMatch(/^paused\|Speak Kit - Paused:/);
     expect(await labels()).toContain("Resume");
-    await m.getByRole("button", { name: "Play" }).click();
-    await until(async () => (await m.getByTestId("mini").getAttribute("data-status")) === "playing");
+    await hook(l, "clickTray", "Resume");
+    await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
+    await hook(l, "readerCommand", { type: "step", by: 1 });
+    await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
 
-    await m.getByRole("button", { name: "Next sentence" }).click();
-    await until(async () => /Sentence [23] of 3/.test((await m.getByTestId("mini-status").textContent()) ?? ""));
-
-    await until(async () => (await m.getByTestId("mini").getAttribute("data-status")) === "finished", 30_000);
-    expect(await m.getByRole("button", { name: "Read again" }).count()).toBe(1);
-    await until(() => m.isClosed(), 15_000); // the finished player leaves after a few seconds
+    await until(async () => (await hook<string>(l, "readerStatus")) === "finished", 30_000);
+    await until(async () => (await windows(l)).every((w) => !w.url.includes("audio.html")), 15_000); // the audio page leaves after a few seconds
     expect(await hook<string>(l, "trayState")).toMatch(/^normal\|/);
   }, 90_000);
+
+  it("stop ends a reading and destroys the audio page", async () => {
+    const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_LATENCY_MS: "150" } });
+    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await hook(l, "readText", TEXT);
+    await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
+    await hook(l, "clickTray", "Stop");
+    await until(async () => (await hook<string>(l, "readerStatus")) === "idle");
+    await until(async () => (await windows(l)).every((w) => !w.url.includes("audio.html")));
+  }, 60_000);
 
   it("the tray menu has the short model: wake appears when the engine sleeps", async () => {
     const l = await start({ config: DONE });

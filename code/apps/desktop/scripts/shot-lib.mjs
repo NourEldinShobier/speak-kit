@@ -1,4 +1,4 @@
-export const WINDOWS = ["index", "mini", "hud", "recorder"];
+export const WINDOWS = ["index", "hud", "recorder"];
 
 /** Parses argv (after the script name). Throws a clear message on a bad option. */
 export function parseArgs(argv) {
@@ -19,7 +19,7 @@ export function parseArgs(argv) {
 
 /** Window name from a CDP target url such as http://localhost:5273/hud.html, or undefined for other pages (devtools, about:blank). */
 export function windowName(url) {
-  const m = /\/(index|mini|hud|recorder)\.html(?:[?#]|$)/.exec(String(url));
+  const m = /\/(index|hud|recorder)\.html(?:[?#]|$)/.exec(String(url));
   return m?.[1];
 }
 

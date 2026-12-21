@@ -3,7 +3,7 @@ import * as v from "valibot";
 import type { HealthResult } from "../../shared/client";
 import { ignore } from "../../shared/ignore";
 import { connState } from "./hooks";
-import { requestLoopbackPairing, type PairOutcome } from "../pairing";
+import { requestLoopbackPairingAny, type PairOutcome } from "../pairing";
 import { getPort, getToken, savePairing } from "../settings";
 
 /** pairing.json, which the desktop app keeps in the unpacked extension folder. */
@@ -59,7 +59,7 @@ export async function readPairing(opts: { staleToken?: string | undefined; force
   const now = Date.now();
   if (!opts.force && now - lastLoopbackAt < AUTO_RETRY_MS) return undefined;
   lastLoopbackAt = now;
-  const o = await requestLoopbackPairing(await getPort(), fetch, opts.force ? 800 : 2500);
+  const o = await requestLoopbackPairingAny(await getPort(), fetch, opts.force ? 800 : 2500);
   if (o.tag === "paired") return o.pairing;
   opts.onFail?.(o.tag);
   return undefined;

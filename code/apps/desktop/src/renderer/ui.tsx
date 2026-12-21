@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AppState, PreviewAudio } from "../shared/ipc";
 import { toDesktopError } from "../shared/errors";
-import { errorText } from "./error-text";
+import { errorText } from "../shared/error-text";
 
 declare global {
   interface Window {
@@ -39,13 +39,6 @@ export function formatBytes(n: number): string {
   if (n >= 1e9) return `${(n / 1e9).toFixed(1)} GB`;
   if (n >= 1e6) return `${Math.round(n / 1e6)} MB`;
   return n >= 1e3 ? `${Math.round(n / 1e3)} KB` : `${n} B`;
-}
-
-/** The play button of the mini player: replay when finished, pause while it speaks, else play. */
-export function playButton(status: string): { name: "refresh" | "player-pause" | "player-play"; label: string } {
-  if (status === "finished") return { name: "refresh", label: "Read again" };
-  if (status === "playing" || status === "preparing") return { name: "player-pause", label: "Pause" };
-  return { name: "player-play", label: "Play" };
 }
 
 /** Pages stacked under another page (Settings) set this so only the first keeps the h1. */

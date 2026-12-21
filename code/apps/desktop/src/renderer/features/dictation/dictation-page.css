@@ -3,11 +3,13 @@
   align-items: center;
   gap: 16px;
   padding: 16px 24px;
+  border: 1px solid transparent; /* same size when the tinted outline shows (data-on) */
   border-radius: var(--radius-card);
   background: var(--surface-well);
 }
 .dp-status[data-on] {
-  background: color-mix(in srgb, var(--accent-default) 10%, var(--surface-card));
+  background: var(--tint-blue);
+  border: 1px solid var(--tint-blue-line);
 }
 .dp-status__icon {
   display: grid;

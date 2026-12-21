@@ -2,6 +2,9 @@ import { freemem } from "node:os";
 import type { EngineState, Voice } from "@speakkit/protocol";
 import { EngineNotReadyError, StatusEmitter, type EngineStatus, type SynthOptions, type Synthesized, type TtsEngine } from "./types";
 
+/** For a promise whose failure is already reported elsewhere (the engine status). */
+const ignore = (): void => undefined;
+
 export interface LifecycleOptions {
   /** Idle window before a ready model is unloaded. 0 = never. Default 5 min. */
   idleUnloadMs?: number;
@@ -147,7 +150,7 @@ export abstract class LifecycleEngine implements TtsEngine {
   warm(): void {
     const st = this.#em.status.state;
     if (st === "ready") return this.#touch();
-    if (st === "unloaded" || (st === "error" && !this.#tripped)) this.start().catch(() => {}); // a failed start shows as the error state
+    if (st === "unloaded" || (st === "error" && !this.#tripped)) this.start().catch(ignore); // a failed start shows as the error state
   }
 
   hold(ms: number): void {
@@ -241,7 +244,7 @@ export abstract class LifecycleEngine implements TtsEngine {
   }
 
   async release(): Promise<void> {
-    await this.#loading?.catch(() => {}); // a failed load is reported through the status; release only waits for it to end
+    await this.#loading?.catch(ignore); // a failed load is reported through the status; release only waits for it to end
     for (let i = 0; this.#busy() && i < 400; i++) await new Promise((r) => setTimeout(r, 25));
     await this.unload();
   }

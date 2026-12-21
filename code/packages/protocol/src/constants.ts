@@ -3,6 +3,8 @@ export const APP_ID = "speakkit" as const;
 export const API_VERSION = 1 as const;
 /** Loopback port the desktop app (or the standalone server) listens on. Fixed so the extension needs no discovery. */
 export const DEFAULT_PORT = 47615;
+/** Loopback port of an unpackaged (dev) desktop app, so it can run beside the installed one; the extension tries it after the saved port when pairing. */
+export const DEV_PORT = 47625;
 export const LOOPBACK_HOST = "127.0.0.1";
 export const SAMPLE_RATE = 24000;
 export const FRAMES_CONTENT_TYPE = "application/vnd.speakkit.frames";

@@ -11,7 +11,7 @@ export const AR_LIBRARY: Record<keyof typeof LIBRARY, string> = {
   "lib.statFinished": "المكتملة",
   "lib.statOf": "من {n}",
   "lib.statMin": "د",
-  "lib.searchKey": "Ctrl F",
+  "lib.searchKey": "{cmd} F",
   "lib.add": "إضافة",
   "lib.chooseFiles": "اختيار ملفات",
   "lib.pasteText": "لصق نص",

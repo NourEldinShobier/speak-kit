@@ -3,10 +3,11 @@ import { useState } from "react";
 import { listOf } from "../shared/i18n";
 import type { AppState } from "../shared/ipc";
 import { updateBlockers, type UpdateAction } from "../shared/updates";
-import { updateErrorText } from "./error-text";
+import { updateErrorText } from "../shared/error-text";
 import { useT } from "./i18n";
 import { useDictation } from "./features/dictation-bridge";
 import { api } from "./ui";
+import { isMac } from "../shared/platform";
 
 /** The lines of the release the update brings, when it has any. */
 function UpdateNotes({ notes }: { notes?: string[] | undefined }) {
@@ -32,7 +33,7 @@ export function UpdateCard({ s }: { s: AppState }) {
   const dictating = phase === "recording" || phase === "locked";
   switch (u.kind) {
     case "unsupported":
-      return <p className="sk-modal-text">{t("update.unsupported")}</p>;
+      return <p className="sk-modal-text">{t(isMac(s.platform) ? "update.unsupportedMac" : "update.unsupported")}</p>;
     case "idle":
       return (
         <div className="sk-row-actions" data-testid="update-idle">

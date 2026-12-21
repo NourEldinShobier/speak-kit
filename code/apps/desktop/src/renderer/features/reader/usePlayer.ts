@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Player, soundTouchStretch, type PlayerConfig } from "@speakkit/player";
 import { SAMPLE_RATE, parseHealth, type EngineState, type PlayerCommand, type PlayerState, type ReadDoc, type SentenceStart } from "@speakkit/protocol";
 import { createProxyFetch } from "./proxy-fetch";
+import { ignore } from "../../../shared/ignore";
 import { routeThroughGain, type GainLike } from "./volume";
 
 const IDLE: PlayerState = { status: "idle", sentenceIndex: 0, sentenceCount: 0, elapsedMs: 0, totalMs: 0, speed: 1, voice: "", queueLength: 0 };
@@ -56,7 +57,7 @@ export function useReaderPlayer(onSentence: (s: SentenceStart) => void): ReaderP
             emitState: setState,
             emitSentence: (s) => sentence.current(s),
             stretch: soundTouchStretch(),
-            hold: (ms) => void send("/v1/engine/hold", { method: "POST", body: JSON.stringify({ ms }) }).catch(() => {}), // a missed hold only lets the model unload sooner
+            hold: (ms) => void send("/v1/engine/hold", { method: "POST", body: JSON.stringify({ ms }) }).catch(ignore), // a missed hold only lets the model unload sooner
             engineState: async (): Promise<EngineState | undefined> => {
               try {
                 return parseHealth(await (await send("/v1/health")).json())?.engine.state;

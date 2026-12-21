@@ -107,7 +107,7 @@ export type UiEvent =
   | { type: "system-dialog"; dialog: SystemDialogEvent }
   | { type: "pause" }
   | { type: "export"; text?: string }
-  /** To the mini player, which owns the audio output. */
+  /** To the hidden audio page, which owns the audio output. */
   | { type: "chunk"; epoch: number; index: number; audio: PreviewAudio }
   | { type: "player"; op: "pause" | "resume" | "flush" };
 
@@ -132,9 +132,9 @@ export interface Api {
   /** Really quits (after the renderer's confirmation dialog). */
   quit(): Promise<void>;
   setShortcut(id: ShortcutId, accelerator: string): Promise<ShortcutResult>;
-  /** Controls the current reading (mini player, palette). */
+  /** Controls the current reading (shortcuts, tray, media controls). */
   reader(cmd: ReaderCommand): Promise<void>;
-  /** The mini player reports what its audio output is doing. */
+  /** The audio page reports what its audio output is doing. */
   readerStarted(epoch: number, index: number): Promise<void>;
   readerDone(epoch: number, index: number): Promise<void>;
   updateAction(action: UpdateAction): Promise<AppState>;

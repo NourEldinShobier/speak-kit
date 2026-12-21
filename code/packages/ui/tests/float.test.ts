@@ -25,7 +25,7 @@ describe("Float v2", () => {
     expect(toast).toContain("max-width: calc(100vw - 16px)");
     expect(toast).toContain("min-height: var(--float-bar-h)");
     expect(toast).toContain("height: auto");
-    expect(rule(".lm-banner")).not.toContain("border");
+    expect(rule(".lm-banner")).toContain("border: 1px solid var(--tint-sky-line)"); // the banner is a tinted card now, not a borderless bar
     expect(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../src/react/display.tsx"), "utf8")).toContain("lm-float lm-float--card lm-banner");
   });
   test("xs buttons in a float are r6; contrast mode overrides the ring", () => {

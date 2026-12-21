@@ -1,3 +1,4 @@
+import { ignore } from "../../shared/ignore";
 import { DEFAULT_PORT, DEFAULT_VOICE, SAMPLE_RATE, parseHealth } from "@speakkit/protocol";
 import { createEngineClient } from "../../features/connection";
 import { IDLE_CLOSE_MS, Player, soundTouchStretch } from "@speakkit/player";
@@ -18,7 +19,7 @@ function safeStorage(key: string) {
 }
 
 const post = (m: FromOffscreen) => {
-  chrome.runtime.sendMessage(m).catch(() => {}); // the worker is asleep or restarting; it reads the state again on wake
+  chrome.runtime.sendMessage(m).catch(ignore); // the worker is asleep or restarting; it reads the state again on wake
 };
 
 let cfg = { port: DEFAULT_PORT, token: "" };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { DesktopError } from "../shared/errors";
+import type { DesktopError } from "./errors";
 import { ERROR_TEXT, errorText, updateErrorText } from "./error-text";
 
 const CASES: [DesktopError, string][] = [

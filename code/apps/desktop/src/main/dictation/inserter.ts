@@ -20,6 +20,8 @@ interface Deps {
 /** How long to wait for the user to let go of Shift, Alt and Win before giving up and copying instead: Ctrl+V with Shift held is a different shortcut. */
 const MODIFIER_WAIT_MS = 1500;
 const MODIFIER_POLL_MS = 10;
+/** Longest one insert may hold the queue: after it the next insert starts, so one stuck paste cannot block the rest. */
+const RUN_MS = 20_000;
 
 const pasteKey = (shortcut: PasteProfile["shortcut"]): PasteKey => (shortcut === "ctrl-shift-v" || shortcut === "shift-insert" ? shortcut : "ctrl-v");
 const copied = (reason: CopyReason): InsertResult => ({ status: "copied", reason });
@@ -54,12 +56,21 @@ export class Inserter {
   }
 
   insert(text: string, opts: InsertOptions = {}): Promise<InsertResult> {
-    const result = this.#chain.then(() => this.#run(text, opts));
+    let release!: () => void;
+    const stuck = new Promise<void>((resolve) => (release = resolve));
+    const result = this.#chain.then(() => {
+      // A run that never ends (clipboard or window call that hangs) must not hold back every later paste.
+      const timer = setTimeout(release, RUN_MS);
+      return this.#run(text, opts).finally(() => clearTimeout(timer));
+    });
     // The caller gets any error from `result`; the queue only has to move on.
-    this.#chain = result.then(
-      () => undefined,
-      () => undefined,
-    );
+    this.#chain = Promise.race([
+      result.then(
+        () => undefined,
+        () => undefined,
+      ),
+      stuck,
+    ]);
     return result;
   }
 

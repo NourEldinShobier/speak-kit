@@ -1,7 +1,7 @@
 import { useReducer } from "react";
 import { Banner, Button, Modal, TextInput } from "@speakkit/ui";
 import type { DocMeta } from "../../../shared/library/contract";
-import { errorText } from "../../error-text";
+import { errorText } from "../../../shared/error-text";
 import { useT } from "../../i18n";
 import { library } from "./api";
 import { initUrl, urlReducer } from "./add-model";

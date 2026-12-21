@@ -141,3 +141,10 @@ describe("segmented control", () => {
     ]);
   });
 });
+
+describe("sidebar section label", () => {
+  test("is uppercase like the design (READING, DICTATION)", async () => {
+    const [tt] = await look(`<div class="lm-nav__section"><span>Reading</span></div>`, ".lm-nav__section", ["text-transform"]);
+    expect(tt).toBe("uppercase");
+  });
+});

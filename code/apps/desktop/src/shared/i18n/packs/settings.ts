@@ -60,7 +60,7 @@ export const SETTINGS = definePack({
   "s.a11y.does.2": "Press the focused button or toggle",
   "s.a11y.keys.3": "Escape",
   "s.a11y.does.3": "Close a dialog or menu; leave Settings",
-  "s.a11y.keys.4": "Ctrl+K",
+  "s.a11y.keys.4": "{cmd}+K",
   "s.a11y.does.4": "Open the command palette",
   "s.a11y.keys.5": "Alt+Left, Alt+Right",
   "s.a11y.does.5": "Go back or forward",

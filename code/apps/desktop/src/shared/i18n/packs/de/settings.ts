@@ -61,7 +61,7 @@ export const DE_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.a11y.does.2": "Fokussierte Schaltfläche oder Option betätigen",
   "s.a11y.keys.3": "Esc",
   "s.a11y.does.3": "Dialog oder Menü schließen; Einstellungen verlassen",
-  "s.a11y.keys.4": "Strg+K",
+  "s.a11y.keys.4": "{cmd}+K",
   "s.a11y.does.4": "Befehlspalette öffnen",
   "s.a11y.keys.5": "Alt+Links, Alt+Rechts",
   "s.a11y.does.5": "Zurück oder vorwärts gehen",

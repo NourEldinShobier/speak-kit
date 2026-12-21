@@ -17,7 +17,7 @@ export interface Ctx {
   patchConfig(patch: ConfigPatch): void;
   /** Sends the state to every open window and returns it. */
   publish(): AppState;
-  /** Extra windows (mini player) register here to get every published state. */
+  /** Extra windows register here to get every published state. */
   sinks: Set<(state: AppState) => void>;
   /** Brings the main window forward. */
   showWindow(): void;

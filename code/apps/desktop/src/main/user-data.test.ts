@@ -38,4 +38,9 @@ describe("modelsReadOnly", () => {
     expect(modelsReadOnly({ packaged: true, appData, modelsDir: installed })).toBe(false);
     expect(modelsReadOnly({ packaged: false, appData, modelsDir: path.join("d", "models") })).toBe(false);
   });
+  it("stays set when SPEAKKIT_MODELS_DIR (e.g. from the dev runner) names the installed folder", () => {
+    const installed = installedModelsDir(appData);
+    const modelsDir = modelsDirFor({ env: { SPEAKKIT_MODELS_DIR: installed }, packaged: false, appData, dataDir: path.join("d"), hasModels: () => false });
+    expect(modelsReadOnly({ packaged: false, appData, modelsDir })).toBe(true);
+  });
 });

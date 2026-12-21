@@ -7,7 +7,7 @@ import { noticeFor } from "./notify-rules";
 import { ToastCenter, type NotifyEvent } from "./toasts";
 
 const BELL_KIND: Record<NotifyEvent, Activity["kind"]> = {
-  "reading-finished": "reading",
+  "reading-error": "error",
   "export-done": "export",
   "engine-error": "error",
   "update-ready": "update",

@@ -1,4 +1,5 @@
 import { EN, type StringKey } from "./en";
+import { currentPlatform, platformVars } from "../platform";
 import { PACK_EN } from "./pack";
 import "./packs/shell";
 
@@ -50,9 +51,9 @@ export function resolveLocale(choice: string, systemLanguages: readonly string[]
 /** The text for a key, with `{name}` placeholders filled in (a number in the language's own digits and grouping; pass an id such as a port as a string); a string a table lacks shows its English. */
 export function translate(locale: Locale, key: StringKey, vars?: Readonly<Record<string, string | number>>): string {
   const text = TABLES[locale]?.[key] || english(key);
-  return vars
-    ? text.replace(PLURAL, (_m, name: string, body: string) => plural(locale, vars[name], body)).replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? shown(locale, vars[name]!) : m))
-    : text;
+  if (!vars && !PLATFORM_HOLE.test(text)) return text;
+  const all: Record<string, string | number> = { ...platformVars(currentPlatform(), locale), ...vars };
+  return text.replace(PLURAL, (_m, name: string, body: string) => plural(locale, all[name], body)).replace(/\{(\w+)\}/g, (m, name: string) => (name in all ? shown(locale, all[name]!) : m));
 }
 
 export type TFn = (key: StringKey, vars?: Readonly<Record<string, string | number>>) => string;
@@ -69,6 +70,9 @@ export const englishT: TFn = (key, vars) => translate("en", key, vars);
 export const ENGLISH_LANG: Lang = { locale: "en", t: englishT };
 
 const english = (key: StringKey): string => (EN as Record<string, string>)[key] ?? PACK_EN[key] ?? key;
+
+/** Text that holds a platform placeholder, filled even when the caller passes no variables. */
+const PLATFORM_HOLE = /\{(os|ctrl|alt|cmd)\}/;
 
 /** ICU-style plural: `{n, plural, one {# export} other {# exports}}`; `=0 {..}` matches one number, `#` is the number, and the form comes from the language's own plural rules. */
 const PLURAL = /\{(\w+), plural,((?:\s*[\w=]+\s*\{[^{}]*\})+)\s*\}/g;

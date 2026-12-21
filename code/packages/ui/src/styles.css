@@ -67,6 +67,13 @@
   --chip-red: #ffe4e5;
   --chip-blue: #daeffe;
   --chip-gray: #f0f0f0;
+  /* Tinted containers (hero, banner, note, status card): the tint fill, a 1 px border in the same hue one step darker, and no shadow. */
+  --tint-blue: #eaf0ff;
+  --tint-blue-line: #d3e0ff;
+  --tint-sky-line: #bcdcf8; /* on --chip-blue */
+  --tint-green-line: #bce8cd; /* on --chip-green */
+  --tint-orange-line: #f8ddb0; /* on --chip-orange */
+  --tint-red-line: #f9d2ce; /* on --chip-red */
   --neutral: #d0d5dd;
   --divider-strong: #d0d0d0;
   --disabled-line: #d5d7db;
@@ -1511,7 +1518,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 13px;
+  padding: 8px 12px;
+  border: 1px solid var(--tint-sky-line);
   background: var(--chip-blue);
   color: var(--text-primary);
   font:
@@ -1522,12 +1530,14 @@
 }
 .lm-banner--warning {
   --tone: var(--tag-orange);
+  border-color: var(--tint-orange-line);
   background: var(--chip-orange);
 }
 .lm-banner--error {
   --tone: var(--tag-red);
   gap: 12px;
-  padding: 11px 15px;
+  padding: 10px 14px;
+  border-color: var(--tint-red-line);
   background: var(--chip-red);
 }
 .lm-banner .lm-icon {
@@ -2101,6 +2111,8 @@ button.lm-listrow {
   justify-content: space-between;
   padding: 16px 10px 6px;
   color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   font:
     600 11px/13px Inter,
     "Inter Variable",

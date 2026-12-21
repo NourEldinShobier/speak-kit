@@ -11,14 +11,14 @@ afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force
 
 describe("parseState", () => {
   it("keeps well-formed windows and defaults the flags", () => {
-    expect(parseState({ main: { bounds: b, maximized: true, visible: false }, mini: { bounds: b } })).toEqual({
+    expect(parseState({ main: { bounds: b, maximized: true, visible: false }, tray: { bounds: b } })).toEqual({
       main: { bounds: b, maximized: true, visible: false },
-      mini: { bounds: b, maximized: false, visible: true },
+      tray: { bounds: b, maximized: false, visible: true },
     });
   });
 
   it("drops malformed entries", () => {
-    expect(parseState({ main: { bounds: { ...b, width: 0 } }, mini: { bounds: { x: "1" } }, x: null })).toEqual({});
+    expect(parseState({ main: { bounds: { ...b, width: 0 } }, tray: { bounds: { x: "1" } }, x: null })).toEqual({});
     expect(parseState(null)).toEqual({});
   });
 });

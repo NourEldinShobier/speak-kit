@@ -134,9 +134,11 @@ describe("readPairing", () => {
     const loop = vi.fn(() => new Response("", { status: 409 }));
     stub({}, loop);
     await readPairing({ force: true });
+    const perAttempt = loop.mock.calls.length; // one request per port tried (installed and dev app)
+    expect(perAttempt).toBeGreaterThan(0);
     expect(await readPairing()).toBeUndefined();
-    expect(loop).toHaveBeenCalledTimes(1);
+    expect(loop).toHaveBeenCalledTimes(perAttempt);
     await readPairing({ force: true });
-    expect(loop).toHaveBeenCalledTimes(2);
+    expect(loop).toHaveBeenCalledTimes(perAttempt * 2);
   });
 });

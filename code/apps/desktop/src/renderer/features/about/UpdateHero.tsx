@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Banner, Button, Logo, Modal, ProgressBar, StatusPill } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
-import { updateErrorText } from "../../error-text";
+import { updateErrorText } from "../../../shared/error-text";
 import { useT } from "../../i18n";
 import { api } from "../../ui";
 

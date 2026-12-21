@@ -1,4 +1,5 @@
-import { DEFAULT_PORT } from "@speakkit/protocol";
+import { ignore } from "../../shared/ignore";
+import { DEFAULT_PORT, DEV_PORT } from "@speakkit/protocol";
 import * as v from "valibot";
 
 /**
@@ -18,6 +19,18 @@ export type PairOutcome = { tag: "paired"; pairing: PairReply } | { tag: "declin
 
 export const PAIR_PATH = "/pair/request";
 
+/** `requestLoopbackPairing` on the saved port first, then the installed app's and the dev app's, until one answers (anything but "unavailable"). */
+export async function requestLoopbackPairingAny(saved: number, fetcher: typeof fetch = fetch, timeoutMs = 2500): Promise<PairOutcome> {
+  let last: PairOutcome = { tag: "unavailable" };
+  for (const port of new Set([saved, DEFAULT_PORT, DEV_PORT])) {
+    const o = await requestLoopbackPairing(port, fetcher, timeoutMs);
+    // "not-pairing": that app is up but not waiting for a pairing, so another copy (installed and dev side by side) may be: keep asking.
+    if (o.tag !== "unavailable" && o.tag !== "not-pairing") return o;
+    if (o.tag === "not-pairing") last = o;
+  }
+  return last;
+}
+
 /** Asks the desktop app on loopback for a pairing; never throws: a closed port is `unavailable`. */
 export async function requestLoopbackPairing(port = DEFAULT_PORT, fetcher: typeof fetch = fetch, timeoutMs = 2500): Promise<PairOutcome> {
   let r: Response;
@@ -29,6 +42,6 @@ export async function requestLoopbackPairing(port = DEFAULT_PORT, fetcher: typeo
   if (r.status === 403) return { tag: "declined" };
   if (r.status === 409) return { tag: "not-pairing" };
   if (!r.ok) return { tag: "unavailable" };
-  const p = v.safeParse(PairReply, await r.json().catch(() => undefined));
+  const p = v.safeParse(PairReply, await r.json().catch(ignore));
   return p.success ? { tag: "paired", pairing: p.output } : { tag: "bad-reply" };
 }

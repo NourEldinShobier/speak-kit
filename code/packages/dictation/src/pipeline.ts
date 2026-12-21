@@ -45,6 +45,8 @@ type Heard = Extract<TranscribeResult, { ok: true }>;
 
 /** Longest an optional step (a window read, the history write, bringing a window back) may hold the text up before it is passed on without it. */
 export const STAGE_MS = 2000;
+/** Longest the paste or typing step may run before the take is reported as failed; typing a long text is slow, so this is far above STAGE_MS. */
+export const INSERT_MS = 20_000;
 /** Reading the character before the caret is a nicety: when it takes longer the text goes in unchanged. */
 const CARET_MS = 300;
 /** Longest the rewrite pass may hold the text up: after it the corrected, un-rewritten text goes in. */
@@ -165,7 +167,9 @@ async function insert(ctx: Context, job: Job, said: Said & { settings: Settings;
   else {
     let ok = false;
     try {
-      ok = (await ctx.deps.inserter.insert({ text: await spaced(ctx, text, plan), plan })).ok;
+      const spacedText = await spaced(ctx, text, plan);
+      // A paste step that never answers must not freeze the HUD and the queue behind it: the take fails, the text is still saved below.
+      ok = (await within(ctx, { name: "insert", ms: INSERT_MS, fallback: { ok: false as const, code: "failed" as const } }, () => ctx.deps.inserter.insert({ text: spacedText, plan }))).ok;
     } catch (e) {
       ctx.deps.log?.("insert", `failed: ${e instanceof Error ? e.name : "error"}`);
     }
