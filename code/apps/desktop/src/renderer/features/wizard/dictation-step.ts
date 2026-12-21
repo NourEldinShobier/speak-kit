@@ -1,4 +1,6 @@
 import type { ModelCard, SpeechModelsView } from "../../../shared/speech-models/contract";
+import { at } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/speech";
 import { accuracyText, languageName, secondsText, sizeText } from "../../speech-text";
 
 /** The languages the first screen lists; every other language is behind "Other language". */
@@ -24,8 +26,7 @@ export interface LanguageChoice {
 /** Ten seconds of speech that take longer than this to transcribe are called out on the language screen. */
 const SLOW_SECONDS = 3;
 
-const EXTRA: Record<string, string> = {
-  keyboard: "Uses the language of the keyboard layout you type with. Falls back to automatic detection when it is unknown.", auto: "Slower, handles mixed languages. It can mistranscribe close languages." };
+const EXTRA_KEYS = { keyboard: "st.extraKeyboard", auto: "st.extraAuto" } as const;
 
 /** What the person is told about choosing a language: which model that picks, how big it is, and how good it is, with its test language. */
 export function languageChoice(view: SpeechModelsView, language: string): LanguageChoice | undefined {
@@ -33,10 +34,11 @@ export function languageChoice(view: SpeechModelsView, language: string): Langua
   const row = view.table.find((r) => r.language === (language === "keyboard" ? "auto" : language));
   const model = row && view.models.find((m) => m.id === row.recommended);
   if (!row || !model) return undefined;
-  const speed = model.speedSeconds !== undefined && model.speedSeconds <= 1 ? "Very fast. " : "";
-  const quality = model.accuracy ? `${accuracyText(model, language).replace(/^About /, "")}.` : "";
-  const slow = model.speedSeconds !== undefined && model.speedSeconds > SLOW_SECONDS ? ` Slow on this computer: ${secondsText(model.speedSeconds).toLowerCase()} for ten seconds of speech.` : "";
-  const detail = `Uses ${model.name}, ${sizeText(model.bytes)}. ${EXTRA[language] ?? `${speed}${quality}`}${slow}`.trim();
+  const speed = model.speedSeconds !== undefined && model.speedSeconds <= 1 ? at("st.veryFast") : "";
+  const quality = model.accuracy ? `${accuracyText(model, language, true)}.` : "";
+  const slow = model.speedSeconds !== undefined && model.speedSeconds > SLOW_SECONDS ? at("st.slowHere", { time: secondsText(model.speedSeconds, true) }) : "";
+  const extra = language in EXTRA_KEYS ? at(EXTRA_KEYS[language as keyof typeof EXTRA_KEYS]) : [speed, quality].filter(Boolean).join(" ");
+  const detail = [at("st.langUses", { model: model.name, size: sizeText(model.bytes) }), extra, slow].filter(Boolean).join(" ");
   return { language, title: languageName(language), model, detail, noDownload: model.installed };
 }
 
@@ -60,8 +62,8 @@ export interface ChecklistInput {
 }
 
 function hotkeyDetail(i: ChecklistInput): string {
-  if (i.hotkeyFailed) return `${i.hotkeyLabel} could not start. Another app may be using it.`;
-  return i.hotkeyReady ? `${i.hotkeyLabel} is ready.` : "Not started yet.";
+  if (i.hotkeyFailed) return at("st.chkKeyFailed", { key: i.hotkeyLabel });
+  return i.hotkeyReady ? at("st.chkKeyReady", { key: i.hotkeyLabel }) : at("st.chkKeyIdle");
 }
 
 /** The live checklist of the welcome-back screen: what is ready and the one-click fix for what is not. */
@@ -69,23 +71,23 @@ export function checklist(i: ChecklistInput): ChecklistRow[] {
   return [
     {
       id: "microphone",
-      title: "Microphone",
+      title: at("setup.microphone"),
       ok: i.mic !== "denied" && i.mic !== "none",
-      detail: i.mic === "denied" ? "Blocked. Allow microphone access for Speak Kit in your system settings." : i.mic === "none" ? "No microphone found. Plug one in or choose one in your system sound settings." : "Allowed. Speak Kit can hear your default microphone.",
+      detail: at(i.mic === "denied" ? "st.chkMicBlocked" : i.mic === "none" ? "st.chkMicNone" : "st.chkMicOk"),
       ...(i.mic === "denied" && { fix: "open-mic-settings" as const }),
     },
     {
       id: "hotkey",
-      title: "Hotkey",
+      title: at("st.hotkey"),
       ok: i.hotkeyReady && !i.hotkeyFailed,
       detail: hotkeyDetail(i),
       ...(!(i.hotkeyReady && !i.hotkeyFailed) && { fix: "fix-hotkey" as const }),
     },
     {
       id: "model",
-      title: "Speech model",
+      title: at("st.speechModel"),
       ok: i.modelInstalled,
-      detail: i.modelInstalled ? `${i.modelName} is installed, ${sizeText(i.modelBytes)}.` : `${i.modelName} is not installed yet.`,
+      detail: i.modelInstalled ? at("st.chkModelOk", { name: i.modelName, size: sizeText(i.modelBytes) }) : at("st.chkModelNo", { name: i.modelName }),
       ...(!i.modelInstalled && { fix: "download" as const }),
     },
   ];

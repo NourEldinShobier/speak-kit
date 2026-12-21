@@ -506,6 +506,17 @@
 .lm-btn--icon.lm-btn--xl {
   width: 40px;
 }
+.lm-btn--icon.lm-btn--del:not(.lm-btn--danger):not(.lm-btn--solid) {
+  color: var(--text-secondary);
+}
+.lm-btn--icon.lm-btn--del:not(.lm-btn--danger):not(.lm-btn--solid):is(.is-hover, :focus-visible) {
+  color: var(--destructive);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lm-btn--icon.lm-btn--del:not(.lm-btn--danger):not(.lm-btn--solid):hover {
+    color: var(--destructive);
+  }
+}
 .lm-btn--icon.lm-btn--round {
   width: 36px;
   border-radius: var(--radius-pill);
@@ -1520,6 +1531,8 @@
   gap: 10px;
   padding: 8px 12px;
   border: 1px solid var(--tint-sky-line);
+  border-radius: var(--radius-card); /* same corner as every other card, not the 12 px float one */
+  box-shadow: none; /* a tinted banner has its own outline, no grey shadow */
   background: var(--chip-blue);
   color: var(--text-primary);
   font:

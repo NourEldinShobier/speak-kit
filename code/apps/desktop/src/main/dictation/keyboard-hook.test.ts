@@ -203,3 +203,52 @@ describe("safety timer", () => {
     expect(t.events.at(-1)).toEqual({ kind: "down" });
   });
 });
+
+describe("foreground re-arm", () => {
+  it("installs the hook again when the foreground window changes, and once more 300 ms later", () => {
+    let fg = "a";
+    let installs = 0;
+    const backend: HookBackend = { install: () => (installs++, { uninstall: () => {} }), keyIsDown: () => false, foregroundId: () => fg };
+    let clock = 1000;
+    const hook = createKeyboardHook(backend, { marker: MARKER, pollMs: 100, stallMs: 250, now: () => clock });
+    hook.start({ keys: [F9] }, { onEvent: () => {}, onFault: () => {} });
+    expect(installs).toBe(1);
+    clock += 100;
+    vi.advanceTimersByTime(100);
+    expect(installs).toBe(1);
+    fg = "b";
+    clock += 100;
+    vi.advanceTimersByTime(100);
+    expect(installs).toBe(2);
+    for (let i = 0; i < 3; i++) {
+      clock += 100;
+      vi.advanceTimersByTime(100);
+    }
+    expect(installs).toBe(3);
+    hook.stop();
+  });
+  it("does not install again while the chord is held, only after its release", () => {
+    let fg = "a";
+    let installs = 0;
+    let onKey: ((k: HookKey) => boolean) | null = null;
+    const down = new Set<number>();
+    const backend: HookBackend = { install: (k) => ((onKey = k), installs++, { uninstall: () => {} }), keyIsDown: (vk) => down.has(vk), foregroundId: () => fg };
+    let clock = 1000;
+    const hook = createKeyboardHook(backend, { marker: MARKER, pollMs: 100, stallMs: 250, now: () => clock });
+    hook.start({ keys: [F9] }, { onEvent: () => {}, onFault: () => {} });
+    down.add(F9);
+    onKey!({ vk: F9, down: true, flags: 0, extra: 0 });
+    fg = "b";
+    for (let i = 0; i < 3; i++) {
+      clock += 100;
+      vi.advanceTimersByTime(100);
+    }
+    expect(installs).toBe(1);
+    down.delete(F9);
+    onKey!({ vk: F9, down: false, flags: 0, extra: 0 });
+    clock += 100;
+    vi.advanceTimersByTime(100);
+    expect(installs).toBe(2);
+    hook.stop();
+  });
+});

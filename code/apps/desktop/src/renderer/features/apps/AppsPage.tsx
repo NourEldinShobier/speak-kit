@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_STYLES, type CustomStyle } from "@speakkit/dictation";
-import { Banner, Button, Icon, Modal, Select, SettingRow, Toggle } from "@speakkit/ui";
+import { Banner, Button, Icon, IconButton, Modal, Select, SettingRow, Toggle } from "@speakkit/ui";
 import "../../../shared/i18n/packs/apps";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { useT } from "../../i18n";
@@ -52,9 +52,7 @@ function ToneRow({ row, onTone, onAsk }: { row: AppRow; onTone(tone: Tone): void
         <span>{row.kind === "site" ? t("apps.kindSite") : `${t("apps.kindApp")} · ${row.key}`}</span>
       </span>
       <ToneSegmented label={t("apps.toneFor", { name: row.name })} value={row.tone} onChange={onTone} />
-      <button type="button" className="lm-btn lm-btn--icon lm-btn--secondary" aria-label={t("apps.removeLabel", { name: row.name })} onClick={onAsk}>
-        <Icon name="trash" size={14} />
-      </button>
+      <IconButton name="trash" size={28} label={t("apps.removeLabel", { name: row.name })} onClick={onAsk} />
     </li>
   );
 }

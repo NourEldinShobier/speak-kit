@@ -13,7 +13,7 @@ export function SitesCard({ mode, onSites, onAdd }: { mode: Mode; onSites(sites:
           <Chip key={s}>
             {s}
             <button type="button" className="modes-chip-x" aria-label={`Remove ${s}`} onClick={() => onSites(mode.sites.filter((x) => x !== s))}>
-              <Icon name="x" size={10} />
+              <Icon name="x" size={16} />
             </button>
           </Chip>
         ))}

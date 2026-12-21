@@ -17,6 +17,7 @@ export async function createWindowsPlatform(onStall?: (gapMs: number) => void): 
       install: (onKey, onFault) => installKeyboardHook(w, onKey, onFault),
       installMouse: (onClick, onFault) => installMouseHook(w, onClick, onFault),
       keyIsDown: w.keyIsDown,
+      foregroundId: () => w.address(w.foregroundWindow()),
       injectMask: () => void w.sendInput([key(0), key(0x2)]),
     },
     { marker: OWN_INPUT_MARKER, ...(onStall && { onStall }) },

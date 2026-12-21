@@ -11,6 +11,7 @@ import "./packs/export";
 import "./packs/dictpages";
 import "./packs/library";
 import "./packs/apps";
+import "./packs/speech";
 import { directionOf, languageOptions, listOf, loadLocale, LOCALES, NATIVE_NAMES, resolveLocale, TABLES, translate, translateOr, type StringKey } from "./index";
 
 beforeAll(() => Promise.all(LOCALES.map(loadLocale)));

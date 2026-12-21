@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
-import { checkPackage, stripSourceMapComments, zipDir } from "./pack-store.mjs";
+import { checkPackage, stripManifestKey, stripSourceMapComments, zipDir } from "./pack-store.mjs";
 
 // 1x1 PNG header with the given size in the IHDR chunk (only the header is read).
 const png = (n) => {
@@ -68,6 +68,13 @@ describe("checkPackage", () => {
   });
   it("fails test hooks", () => {
     expect(failures(pkg(MANIFEST, { "background.js": "if (__TEST__) x()" }))).toEqual(["no test hooks"]);
+  });
+  it("fails a manifest key and pairing or secret files, and stripManifestKey fixes the key", () => {
+    const dir = pkg({ ...MANIFEST, key: "abc" }, { "pairing.json": "{}" });
+    expect(failures(dir)).toEqual(['no pairing, key or secret files', 'no manifest "key" (the store mints its own id)']);
+    expect(stripManifestKey(dir)).toBe(true);
+    expect(stripManifestKey(dir)).toBe(false);
+    expect(failures(dir)).toEqual(["no pairing, key or secret files"]);
   });
   it("fails without a manifest at the root", () => {
     expect(checkPackage(mkdtempSync(join(tmpdir(), "sk-pack-")))[0]).toMatchObject({ name: "manifest.json at the root", ok: false });

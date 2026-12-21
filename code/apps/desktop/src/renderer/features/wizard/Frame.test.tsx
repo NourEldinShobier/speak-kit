@@ -23,7 +23,8 @@ describe("setup header", () => {
     expect(h.indexOf('class="sk-chips"')).toBeGreaterThan(h.indexOf('class="sk-setup__col"'));
     expect(h.indexOf('class="sk-chips"')).toBeLessThan(h.indexOf('class="sk-hero"'));
     expect(css).toContain("grid-template-rows: 32px 1fr 64px");
-    expect(css).toContain("padding-top: clamp(40px, 10vh, 140px)");
+    expect(css).toContain("padding-top: clamp(24px, 6vh, 96px)");
+    expect(css).toContain("margin-block-end: 40px; /* + the column's 16 px gap = 56 px to the hero */");
   });
 
   it("is a white title bar with no divider, 14 px chips, and drags the window", () => {

@@ -16,6 +16,13 @@ export function authedCall(req: Pick<IncomingMessage, "headers" | "socket">, tok
   return { origin: typeof o === "string" ? o : "" };
 }
 
+/** The extension version and browser a call reports in its headers; absent from calls of older extensions. */
+export function clientOf(h: IncomingMessage["headers"] | undefined): { version: string; browser: string } | null {
+  const v = h?.["x-speakkit-ext-version"];
+  const b = h?.["x-speakkit-ext-browser"];
+  return typeof v === "string" && /^[\d.]{1,20}$/.test(v) ? { version: v, browser: (typeof b === "string" ? b : "").slice(0, 40) } : null;
+}
+
 export function emptyPairing(): Pairing {
   return { firstSeenMs: null, lastSeenMs: null, origin: null };
 }
@@ -24,13 +31,18 @@ export function emptyPairing(): Pairing {
 export function watchPairing(p: Pairing, o: { token: () => string; port: () => number; onChange: () => void; now?: () => number }): () => void {
   const now = o.now ?? Date.now;
   const fn = (m: unknown) => {
-    const hit = authedCall((m as { request: IncomingMessage }).request, o.token(), o.port());
+    const req = (m as { request: IncomingMessage }).request;
+    const hit: ({ origin: string } & { headers?: IncomingMessage["headers"] }) | null = authedCall(req, o.token(), o.port());
+    if (hit) (hit as { headers?: IncomingMessage["headers"] }).headers = req.headers;
     if (!hit) return;
     const t = now();
     const first = p.firstSeenMs === null;
     const stale = p.lastSeenMs === null || t - p.lastSeenMs >= 5000;
     p.firstSeenMs ??= t;
-    if (first || stale) {
+    const c = clientOf(hit.headers);
+    const known = c && p.clients?.[c.browser]?.version === c.version;
+    if (c) (p.clients ??= {})[c.browser] = { version: c.version, lastSeenMs: t };
+    if (first || stale || (c && !known)) {
       p.lastSeenMs = t;
       if (hit.origin) p.origin = hit.origin;
       o.onChange();

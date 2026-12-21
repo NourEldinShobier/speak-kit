@@ -8,6 +8,7 @@ import { chunks, createMacInput } from "./input";
 import { fakeMacNative } from "./fake-native";
 import { createMacPlatformWith } from "./index";
 import { OWN_EVENT_MARKER } from "./keymap";
+import { MacSymbolError, optionalSymbol } from "./native";
 
 const KEY_DOWN = 10;
 const KEY_UP = 11;
@@ -323,6 +324,33 @@ describe("macOS foreground and paste keys", () => {
     expect(input.secureInput?.()).toBe(false);
     fake.state.secure = true;
     expect(input.secureInput?.()).toBe(true);
+  });
+});
+
+describe("optional macOS symbols", () => {
+  it("fail the one call with a typed error, not the load, and are found once", () => {
+    let looked = 0;
+    const missing = optionalSymbol("IOHIDCheckAccess", () => {
+      looked++;
+      throw new Error("symbol not found");
+    });
+    expect(missing).toThrow(MacSymbolError);
+    expect(() => missing()).toThrow(/IOHIDCheckAccess/);
+    const present = optionalSymbol("X", () => (looked++, () => 1));
+    expect(present()).toBe(present());
+    expect(looked).toBe(3);
+  });
+
+  it("treats a missing Secure Input call as not secure and lets other failures through", () => {
+    const fake = fakeMacNative();
+    fake.native.secureInput = () => {
+      throw new MacSymbolError("IsSecureEventInputEnabled", new Error("x"));
+    };
+    expect(createMacInput(fake.native).secureInput?.()).toBe(false);
+    fake.native.secureInput = () => {
+      throw new Error("boom");
+    };
+    expect(() => createMacInput(fake.native).secureInput?.()).toThrow("boom");
   });
 });
 

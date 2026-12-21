@@ -10,6 +10,8 @@ export interface MeterEnv {
   enabled(): boolean;
   /** The app window is showing: a hidden window never holds the microphone, whatever its page says. */
   windowShown(): boolean;
+  /** The system lets the app record: always true off macOS, the granted state there. With dictation off, the meter never opens the window before it is. */
+  micGranted(): boolean;
   after(ms: number, fn: () => void): () => void;
 }
 
@@ -21,10 +23,10 @@ export class MicState {
   readonly #canLink: boolean;
   readonly #env: MeterEnv;
   #stopLease: (() => void) | undefined;
-  readonly #recorder: () => Pick<RecorderHost, "devices" | "configure"> | undefined;
+  readonly #recorder: () => Pick<RecorderHost, "devices" | "configure" | "close"> | undefined;
 
   /** `canLink`: the operating system has a privacy page to open. */
-  constructor(canLink: boolean, recorder: () => Pick<RecorderHost, "devices" | "configure"> | undefined, env: MeterEnv) {
+  constructor(canLink: boolean, recorder: () => Pick<RecorderHost, "devices" | "configure" | "close"> | undefined, env: MeterEnv) {
     this.#canLink = canLink;
     this.#recorder = recorder;
     this.#env = env;
@@ -32,25 +34,27 @@ export class MicState {
 
   /** Asks the microphone window to list the inputs; the list arrives as an event. */
   list(): Promise<void> | undefined {
-    // The list needs the microphone window, and nothing opens a microphone while dictation is off.
+    // The list needs the microphone window, and nothing but the setup meter opens one while dictation is off.
     return this.#env.enabled() ? this.#recorder()?.devices() : undefined;
   }
 
   /**
    * Turns the level meter on or off; the microphone is open only while it is on. "On" is a lease the page renews while it is visible, so a window that
-   * was hidden, reloaded or crashed stops using the microphone by itself. Nothing is opened while dictation is off.
+   * was hidden, reloaded or crashed stops using the microphone by itself. With dictation off (first-time setup) the meter still opens the window on its own,
+   * only once the system allows the microphone, and closes it again on release; dictation itself stays off.
    */
   async setMeter(on: boolean): Promise<void> {
     this.#stopLease?.();
     this.#stopLease = undefined;
-    if (on && !(this.#env.enabled() && this.#env.windowShown())) return;
+    if (on && !(this.#env.windowShown() && (this.#env.enabled() || this.#env.micGranted()))) return;
     if (on) this.#stopLease = this.#env.after(METER_LEASE_MS, () => void this.setMeter(false));
     if (on === this.meter) return;
     this.meter = on;
     await this.refresh();
+    if (!on && !this.#env.enabled()) this.#recorder()?.close(); // the window was only the meter's
   }
 
-  /** Sends the current microphone settings and meter state to the microphone window (which exists only while dictation is on). */
+  /** Sends the current microphone settings and meter state to the microphone window (which exists while dictation is on, or the setup meter is). */
   async refresh(): Promise<void> {
     await this.#recorder()?.configure(this.meter);
   }

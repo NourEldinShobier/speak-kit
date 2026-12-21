@@ -150,3 +150,16 @@ describe("page lifetime", () => {
     await page.context().close();
   });
 });
+
+describe("compose box", () => {
+  test("the worker is told while a text area has focus and again when it loses it", async () => {
+    const page = await open();
+    await engage(page);
+    await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", '<textarea id="sk-compose"></textarea><button id="sk-other">x</button>'));
+    await page.focus("#sk-compose");
+    await page.waitForFunction(() => (window as any).__sent.some((m: any) => m.t === "editing" && m.on));
+    await page.focus("#sk-other");
+    await page.waitForFunction(() => (window as any).__sent.some((m: any) => m.t === "editing" && !m.on));
+    await page.context().close();
+  });
+});

@@ -20,7 +20,7 @@ vi.mock("../engines", () => ({
   models: { download: vi.fn(), pauseDownload: vi.fn(), openModelsFolder: vi.fn() },
   useSpeechModels: () => ({ view: st.card ? { models: [st.card] } : undefined, failed: st.failed }),
 }));
-vi.mock("../extension", () => ({ InstallExtension: () => <div>install</div> }));
+vi.mock("../extension", () => ({ InstallExtension: () => <div>install</div>, ExtensionStatus: () => null }));
 vi.mock("../../change", () => ({ change: vi.fn() }));
 vi.mock("./dictation-step", () => ({ languageChoice: () => undefined, practiceStage: () => "idle", seenPress: (p: boolean) => p }));
 

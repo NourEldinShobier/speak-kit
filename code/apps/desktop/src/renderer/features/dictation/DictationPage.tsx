@@ -18,6 +18,7 @@ import { PermissionGuide } from "./PermissionGuide";
 import { hotkeyFailedCopy } from "./permissions-model";
 import { ShortcutsSections } from "./ShortcutsSection";
 import { TileRow } from "./TileRow";
+import { SecureInputNote } from "./MacNotices";
 import { usePermissions } from "./usePermissions";
 import { useDictation } from "./useDictation";
 import "./dictation.css";
@@ -44,7 +45,10 @@ function useHistoryItems(s: DictationStatus) {
   const [items, setItems] = useState<HistoryItem[]>([]);
   useEffect(() => {
     let live = true;
-    void dictation.historyList(undefined).then((l) => live && setItems(l));
+    dictation.historyList(undefined).then(
+      (l) => live && setItems(l),
+      (e: unknown) => console.error("could not read the history for today's figures", e), // the figures stay as they were; the History page shows its own error
+    );
     return () => void (live = false);
   }, [s.historyCount, s.historyRev]);
   return items;
@@ -82,7 +86,7 @@ function StatusCard({ s, t }: { s: DictationStatus; t: T }) {
 function Problems({ s, t }: { s: DictationStatus; t: T }) {
   const permissions = usePermissions();
   const l = listenerStatus(s);
-  const failed = hotkeyFailedCopy(platformName(), permissions?.guides.dictation.next ?? null);
+  const failed = hotkeyFailedCopy(platformName(), permissions?.guides.dictation.next ?? null, t);
   const f = s.lastFailure;
   return (
     <>
@@ -101,6 +105,7 @@ function Problems({ s, t }: { s: DictationStatus; t: T }) {
           {l.detail}
         </Banner>
       )}
+      <SecureInputNote />
       <PermissionGuide status={permissions} onAct={(id, action) => void (action === "request" ? window.speakkitPermissions?.request(id) : window.speakkitPermissions?.openSettings(id))} />
       {f && (
         <Banner

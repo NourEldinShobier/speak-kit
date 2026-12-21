@@ -37,6 +37,21 @@ export const EN = {
   "general.startup": "Startup",
   "general.launch": "Launch at login",
   "general.launchHint": "Start Speak Kit when you sign in so dictation is ready.",
+  "general.needsApproval": "Allow Speak Kit in System Settings > General > Login Items to finish turning this on.",
+  "general.openLoginItems": "Open Login Items",
+  "dictation.secureMac": "macOS blocks typing into password fields and while secure keyboard entry is on. For those the text is copied and you paste it yourself.",
+
+  "dictation.secureWin": "Windows does not send keys to a window that runs as administrator. For those the text is copied and you paste it yourself.",
+
+  "dictation.micBlockedWin": "Windows has a microphone privacy switch. When it is off, apps get silence.",
+
+  "dictation.micBlockedMac": "macOS asks before an app may use the microphone. When it is off in System Settings, apps get silence.",
+
+  "dictation.micCheck": "Check the connection, then try again.",
+
+  "dictation.keepOpenWin": "Keeps the microphone open between recordings, so the first word is never cut off. Windows shows its microphone indicator the whole time. Off by default: the microphone is released when idle.",
+
+  "dictation.keepOpenMac": "Keeps the microphone open between recordings, so the first word is never cut off. macOS shows the orange dot the whole time. Off by default: the microphone is released when idle.",
   "general.startTray": "Start in the tray",
   "general.startTrayHint": "When it starts at login, stay in the tray instead of opening a window.",
   "general.dnd": "Do not disturb",

@@ -1,6 +1,6 @@
 import { plural } from "@speakkit/protocol";
 import { lazy, Suspense } from "react";
-import { Button, ErrorBoundary, Kbd, ProgressBar } from "@speakkit/ui";
+import { Banner, Button, ErrorBoundary, Kbd, ProgressBar } from "@speakkit/ui";
 import { Scrubber, Transport } from "../../features/player";
 import { splitShortcut } from "../../features/settings";
 import { clock, estimateMs, hostOf, minutes, speedLabel } from "../../shared/format";
@@ -149,6 +149,7 @@ export function HomeBody({ m, a, pickers }: { m: PopupModel; a: PopupActions; pi
     );
   return (
     <>
+      {m.updateFailed && <Banner tone="warning">Speak Kit could not update this extension by itself. Open the extensions page and click the reload icon on Speak Kit.</Banner>}
       <NowCard title={view === "selection" ? "Selected text" : m.title} sub={homeSub(m)} />
       {view === "idle" && <IdleActions m={m} a={a} />}
       {view === "selection" && <SelectionActions m={m} a={a} />}

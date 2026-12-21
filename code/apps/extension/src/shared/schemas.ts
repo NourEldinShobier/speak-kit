@@ -48,6 +48,7 @@ export const inboundSchema = v.variant("t", [
   v.object({ t: v.literal("open-options"), section: v.optional(v.literal("voicechat")) }),
   v.object({ t: v.literal("hello"), url: v.pipe(v.string(), v.maxLength(4000)) }),
   v.object({ t: v.literal("dismiss"), on: v.boolean() }),
+  v.object({ t: v.literal("editing"), on: v.boolean() }),
   v.object({ t: v.literal("frame") }),
   v.object({ t: v.literal("get-health"), force: v.optional(v.boolean()) }),
   v.object({ t: v.literal("get-voices") }),

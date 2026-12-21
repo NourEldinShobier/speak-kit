@@ -13,7 +13,7 @@
   <!-- Dictation records the microphone. -->
   <key>com.apple.security.device.audio-input</key>
   <true/>
-  <!-- Reading a selection presses Cmd+C through System Events. -->
+  <!-- Reading a selection presses Cmd+C through System Events; ducking sets the volume and pauses Spotify and Music with osascript. -->
   <key>com.apple.security.automation.apple-events</key>
   <true/>
 </dict>

@@ -30,6 +30,8 @@ export interface Health {
   app: "speakkit";
   version: string;
   apiVersion: 1;
+  /** Version of the extension the app keeps in its folder, when it keeps one; a running extension that is older reloads itself. */
+  extensionVersion?: string;
   engine: { id: EngineId; state: EngineState; progress?: number; detail?: string; /** epoch ms when an idle model will be unloaded, while state is ready */ idleUnloadAtMs?: number };
 }
 

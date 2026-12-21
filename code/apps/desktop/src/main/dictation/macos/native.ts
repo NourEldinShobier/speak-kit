@@ -40,7 +40,7 @@ export interface MacNative {
   postKey(keycode: number, down: boolean, flags: number): boolean;
   /** Posts a Unicode string as one key down and up pair (at most 20 UTF-16 units). */
   postUnits(units: readonly number[]): boolean;
-  /** True while a password field (or anything else) has switched on secure keyboard input. */
+  /** True while a password field (or anything else) has switched on secure keyboard input. Throws MacSymbolError where macOS lacks the call. */
   secureInput(): boolean;
   frontmost(): Frontmost | null;
   /** Bounds (in points, top-left origin) of the front-most normal window of this process, or null when it has none on screen. */
@@ -54,6 +54,7 @@ export interface MacNative {
     /** Adds empty entries of these types to the content now on the pasteboard. */
     addTypes(types: readonly string[]): boolean;
   };
+  /** Both throw MacSymbolError where macOS lacks the call (before 10.15). */
   inputMonitoring: { status(): AccessState; request(): boolean };
 }
 
@@ -71,6 +72,29 @@ const MOUSE_BUTTON_FIELD = 3;
 const IOHID_LISTEN_EVENT = 1;
 const IOHID_GRANTED = 0;
 const IOHID_DENIED = 1;
+
+/** A system symbol this macOS does not have (the optional ones are newer than the oldest macOS supported). Thrown when the call is made, never at load. */
+export class MacSymbolError extends Error {
+  readonly symbol: string;
+  constructor(symbol: string, cause: unknown) {
+    super(`macOS has no ${symbol}`, { cause });
+    this.name = "MacSymbolError";
+    this.symbol = symbol;
+  }
+}
+
+/** Looks the symbol up on first use, so a missing one fails that one call with a MacSymbolError instead of the whole load. */
+export function optionalSymbol<F>(symbol: string, find: () => F): () => F {
+  let found: F | undefined;
+  return () => {
+    if (found) return found;
+    try {
+      return (found = find());
+    } catch (e) {
+      throw new MacSymbolError(symbol, e);
+    }
+  };
+}
 
 let cached: MacNative | undefined;
 
@@ -200,14 +224,14 @@ function keyApi(koffi: Koffi): Pick<MacNative, "keyIsDown" | "modifierFlags" | "
 }
 
 function systemApi(koffi: Koffi): Pick<MacNative, "secureInput" | "inputMonitoring"> {
-  const IsSecureEventInputEnabled = koffi.load(FW("Carbon")).func("bool IsSecureEventInputEnabled()");
-  const iokit = koffi.load(FW("IOKit"));
-  const IOHIDCheckAccess = iokit.func("uint32 IOHIDCheckAccess(uint32 type)");
-  const IOHIDRequestAccess = iokit.func("bool IOHIDRequestAccess(uint32 type)");
+  const IsSecureEventInputEnabled = optionalSymbol("IsSecureEventInputEnabled", () => koffi.load(FW("Carbon")).func("bool IsSecureEventInputEnabled()"));
+  const iokit = optionalSymbol("IOKit", () => koffi.load(FW("IOKit")));
+  const IOHIDCheckAccess = optionalSymbol("IOHIDCheckAccess", () => iokit().func("uint32 IOHIDCheckAccess(uint32 type)"));
+  const IOHIDRequestAccess = optionalSymbol("IOHIDRequestAccess", () => iokit().func("bool IOHIDRequestAccess(uint32 type)"));
   const states: Record<number, AccessState> = { [IOHID_GRANTED]: "granted", [IOHID_DENIED]: "denied" };
   return {
-    secureInput: () => IsSecureEventInputEnabled(),
-    inputMonitoring: { status: () => states[IOHIDCheckAccess(IOHID_LISTEN_EVENT)] ?? "unknown", request: () => IOHIDRequestAccess(IOHID_LISTEN_EVENT) },
+    secureInput: () => IsSecureEventInputEnabled()(),
+    inputMonitoring: { status: () => states[IOHIDCheckAccess()(IOHID_LISTEN_EVENT)] ?? "unknown", request: () => IOHIDRequestAccess()(IOHID_LISTEN_EVENT) },
   };
 }
 

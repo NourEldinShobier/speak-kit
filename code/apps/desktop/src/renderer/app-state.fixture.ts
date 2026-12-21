@@ -13,6 +13,7 @@ export const appState = (over: Partial<AppState> = {}): AppState => ({
   serverError: null,
   config: parseConfig({ setupDone: true }),
   launchAtLogin: false,
+  launchNeedsApproval: false,
   onBattery: false,
   pairing: { firstSeenMs: null, lastSeenMs: null, origin: null },
   activity: [],

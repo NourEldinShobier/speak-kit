@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { GuideStep } from "../../../shared/permissions/guide";
-import { hotkeyFailedCopy, stepButton, stepStatus } from "./permissions-model";
+import { ENGLISH } from "../../i18n";
+import { hotkeyFailedCopy as copy, stepButton as button, stepStatus as status } from "./permissions-model";
 
-const step = (over: Partial<GuideStep>): GuideStep => ({ id: "input-monitoring", state: "not-determined", action: "request", ...over });
+const { t } = ENGLISH;
+const stepButton = (s: GuideStep) => button(s, t);
+const stepStatus = (s: GuideStep) => status(s, t);
+const hotkeyFailedCopy = (p: string, s: GuideStep | null) => copy(p, s, t);
+
+const step = (over: Partial<GuideStep>): GuideStep => ({ id: "input-monitoring", state: "not-asked", action: "request", ...over });
 
 describe("permission steps", () => {
   it("offers Allow before the prompt was shown and Open settings after a refusal", () => {

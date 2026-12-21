@@ -38,7 +38,7 @@ function SwatchRow({ title, desc, list, value, onPick, label }: { title: string;
           <label className={`op-sw ${idx < 0 ? "sel" : ""}`}>
             <span className="ring">
               <span className="dot custom" style={idx < 0 ? { background: value } : undefined}>
-                <Icon name={idx < 0 ? "check" : "plus"} size={14} />
+                <Icon name={idx < 0 ? "check" : "plus"} size={16} />
               </span>
             </span>
             <span>Custom</span>

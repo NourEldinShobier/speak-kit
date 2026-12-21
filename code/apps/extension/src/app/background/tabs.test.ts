@@ -148,6 +148,16 @@ describe("worker per-tab state", () => {
     expect(await route({ t: "hello", url: "https://a.example/post" }, sender(2))).toMatchObject({ dismissed: false });
   });
 
+  it("a compose box that has focus is kept per tab and cleared by a navigation", async () => {
+    const { route } = await import("./router");
+    const { getTab, resetTab } = await import("./tabs");
+    expect(await route({ t: "editing", on: true }, sender(3))).toEqual({ ok: true });
+    expect((await getTab(3)).editing).toBe(true);
+    expect((await getTab(4)).editing).toBe(false);
+    await resetTab(3);
+    expect((await getTab(3)).editing).toBe(false);
+  });
+
   it("dismissing a tab that is not the reader leaves the reader playing", async () => {
     const { route } = await import("./router");
     const { publishState } = await import("./state");
@@ -172,7 +182,7 @@ describe("tab events", () => {
     await patchTab(1, { dismissed: true, frames: [5] });
     await onTabUpdated(1, { status: "loading" });
     expect(stopped(env)).toBe(true);
-    expect(await getTab(1)).toEqual({ dismissed: false, alive: false, frames: [], epoch: 1 });
+    expect(await getTab(1)).toEqual({ dismissed: false, alive: false, frames: [], editing: false, epoch: 1 });
   });
 
   it("a reload of another tab does not stop the reader", async () => {

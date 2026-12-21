@@ -1,4 +1,4 @@
-import { powerMonitor, type WebContents } from "electron";
+import { powerMonitor, systemPreferences, type WebContents } from "electron";
 import path from "node:path";
 import { rendererUrl } from "../renderer-page";
 import type { AudioStore, Dictation, DictationState } from "@speakkit/dictation";
@@ -16,7 +16,7 @@ import { createHotkeys, type SwitchableHotkeys } from "./hotkey-source";
 import { createPresenter, modelProblem, type HudPresenter } from "./hud-presenter";
 import { createDictationOs, type DictationOs, type HudWindow, type InsertResult } from "./os";
 import { settle, supportsLanguage, type ModelManager } from "./models";
-import { resyncOnPower } from "./power-resync";
+import { pauseMicWhileAsleep, resyncOnPower } from "./power-resync";
 import type { RecorderHost } from "./recorder";
 import { clock, coreSettings, dictationStatus, hotkeyLayout, isRecording, shortcutClash, touchesMicrophone, windowShown } from "./service-support";
 import { createParts, type Failure, type Parts } from "./service-parts";
@@ -72,7 +72,7 @@ export class DictationService {
     warn: (t, d) => this.#ctx.log.warn(t, d),
     restart: () => this.#start(false),
   });
-  readonly mic = new MicState(process.platform === "win32", () => this.#recorder, { enabled: () => this.#cfg.enabled, windowShown: () => windowShown(this.#o.parent()), after: clock.after });
+  readonly mic = new MicState(process.platform === "win32", () => this.#recorder, { enabled: () => this.#cfg.enabled, windowShown: () => windowShown(this.#o.parent()), micGranted: () => process.platform !== "darwin" || systemPreferences.getMediaAccessStatus("microphone") === "granted", after: clock.after });
   #audio: AudioStore | undefined;
   readonly #output = createOutputSide({ cfg: () => this.#cfg, hotkeys: () => this.#hotkeys, state: () => this.state, warn: (t, d) => this.#ctx.log.warn(t, d) });
   #recover: (() => void) | undefined;
@@ -84,6 +84,7 @@ export class DictationService {
   #rejected: DictationStatus["rejected"];
   readonly #throttle = createThrottle(() => this.#send(), PUSH_MS);
   #stopPower: (() => void) | undefined;
+  #stopSleep: (() => void) | undefined;
   #stopSpeech: (() => void) | undefined;
 
   constructor(ctx: Ctx, o: DictationServiceOptions, onChange: () => void) {
@@ -142,6 +143,7 @@ export class DictationService {
         onStall: (gapMs) => this.#ctx.log.warn("hotkey stall", `event loop blocked ${gapMs} ms; the hook was installed again and held keys reported as released`),
       })));
     this.#stopPower = resyncOnPower(powerMonitor, () => this.resync());
+    this.#stopSleep = pauseMicWhileAsleep(powerMonitor, { release: () => void this.#recorder?.release(), reopen: () => void this.mic.refresh() });
     this.#hotkeys = createHotkeys({ os: os.hotkey, now: clock.now, onFault: (e, recovered) => this.#hook.onFault(e, recovered), changed: () => this.#push(true) });
     this.controls.attach(this.#hotkeys);
     const built = buildCore({
@@ -345,6 +347,7 @@ export class DictationService {
     this.#throttle.dispose();
     await this.#output.dispose();
     this.#stopPower?.();
+    this.#stopSleep?.();
     this.presenter.dispose();
     await this.ready;
     this.core?.dispose();

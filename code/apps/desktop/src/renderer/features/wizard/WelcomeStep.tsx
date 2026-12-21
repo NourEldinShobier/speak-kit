@@ -4,6 +4,8 @@ import { useT } from "../../i18n";
 import { Foot, Frame } from "./Frame";
 import { LanguageSelect } from "./LanguageSelect";
 import { micCopy, useMic, useMicLevel, type Mic } from "./mic";
+import { MacPermissions } from "./MacPermissions";
+import { MoveToApplications, SecureInputNote } from "../dictation/MacNotices";
 import { usePermissions } from "../dictation/usePermissions";
 
 const MIC_KEY = { granted: "setup.micAllowed", checking: "setup.micChecking", none: "setup.micNone", silent: "setup.micSilentRow", prompt: "setup.micPrompt", busy: "setup.micBusyRow", denied: "setup.micDenied", unknown: "setup.micUnknown" } as const satisfies Record<Mic, string>;
@@ -32,7 +34,7 @@ export function WelcomeStep({ onNext }: { onNext(): void }) {
   const micState = useMic();
   const level = useMicLevel(micState === "granted");
   const copy = micCopy(usePermissions()?.platform);
-  const mic: Mic = micState === "granted" && level.busy ? "busy" : micState === "granted" && level.silent ? "silent" : micState;
+  const mic: Mic = micState === "granted" && level.silent ? "silent" : micState;
   const d = useDictation();
   const language = d?.settings.language;
   const checkAgain = () => {
@@ -78,6 +80,9 @@ export function WelcomeStep({ onNext }: { onNext(): void }) {
           {t("setup.micSilentBody")}
         </Banner>
       )}
+      <MoveToApplications />
+      <SecureInputNote />
+      <MacPermissions hotkeyFailed={d?.hotkeyFailed === true} />
       <div className="lm-card sk-card">
         <div className="sk-row">
           <span className="sk-tile sk-tile--blue"><TileIcon d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9" /></span>

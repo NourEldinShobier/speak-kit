@@ -1,20 +1,22 @@
 import { describe, expect, it } from "vite-plus/test";
 import { MicState, METER_LEASE_MS } from "./mic-state";
 
-function rig(enabled = true) {
+function rig(enabled = true, granted = true) {
   const shown = { on: true };
   const calls: boolean[] = [];
+  const closed = { n: 0 };
   const timers: { ms: number; fn: () => void; live: boolean }[] = [];
-  const state = new MicState(true, () => ({ devices: async () => undefined, configure: async (meter) => void calls.push(meter) }), {
+  const state = new MicState(true, () => ({ devices: async () => undefined, configure: async (meter) => void calls.push(meter), close: () => void closed.n++ }), {
     enabled: () => enabled,
     windowShown: () => shown.on,
+    micGranted: () => granted,
     after: (ms, fn) => {
       const t = { ms, fn, live: true };
       timers.push(t);
       return () => (t.live = false);
     },
   });
-  return { state, shown, calls, timers, fire: () => timers.filter((t) => t.live).forEach((t) => t.fn()) };
+  return { state, shown, calls, closed, timers, fire: () => timers.filter((t) => t.live).forEach((t) => t.fn()) };
 }
 
 describe("MicState meter", () => {
@@ -27,12 +29,29 @@ describe("MicState meter", () => {
     expect(r.state.meter).toBe(true);
   });
 
-  it("does nothing while dictation is off", async () => {
+  it("with dictation off (setup) opens the meter on its own and closes the window on release", async () => {
     const r = rig(false);
+    await r.state.setMeter(true);
+    expect(r.calls).toEqual([true]);
+    expect(r.state.meter).toBe(true);
+    await r.state.setMeter(false);
+    expect(r.calls).toEqual([true, false]);
+    expect(r.closed.n).toBe(1);
+  });
+
+  it("with dictation off, opens nothing before the system grants the microphone (macOS)", async () => {
+    const r = rig(false, false);
     await r.state.setMeter(true);
     expect(r.calls).toEqual([]);
     expect(r.state.meter).toBe(false);
     expect(r.timers).toEqual([]);
+  });
+
+  it("keeps the window when dictation is on", async () => {
+    const r = rig();
+    await r.state.setMeter(true);
+    await r.state.setMeter(false);
+    expect(r.closed.n).toBe(0);
   });
 
   it("does nothing while the window is hidden or minimized, however the page renews", async () => {
@@ -86,7 +105,7 @@ describe("MicState list", () => {
   it("asks the microphone window for the inputs only while dictation is on", async () => {
     let asked = 0;
     const mk = (on: boolean) =>
-      new MicState(true, () => ({ devices: async () => void asked++, configure: async () => undefined }), { enabled: () => on, windowShown: () => true, after: () => () => undefined });
+      new MicState(true, () => ({ devices: async () => void asked++, configure: async () => undefined, close: () => undefined }), { enabled: () => on, windowShown: () => true, micGranted: () => true, after: () => () => undefined });
     await mk(false).list();
     expect(asked).toBe(0);
     await mk(true).list();

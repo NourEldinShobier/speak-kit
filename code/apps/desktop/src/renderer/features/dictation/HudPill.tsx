@@ -45,7 +45,7 @@ const Bars = ({ level }: { level: number }) => (
 /** The leading icon sits in a 24px round chip: grey for state, red for a failure. */
 const Lead = ({ name, tone }: { name: IconName; tone?: "error" | "ok" }) => (
   <span className={tone ? `hud__chip hud__chip--${tone}` : "hud__chip"}>
-    <Icon name={name} size={14} />
+    <Icon name={name} size={16} />
   </span>
 );
 const Hint = ({ children }: { children: ReactNode }) => <span className="hud__hint">{children}</span>;
@@ -56,7 +56,7 @@ function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) 
   const hint = view.locked ? t("hud.tapToFinish") : view.cancel ? t("hud.stopHint", { cancel: view.cancel }) : t("hud.release");
   return (
     <>
-      {view.locked ? <Icon name="lock" size={14} /> : <i className="hud__dot" />}
+      {view.locked ? <Icon name="lock" size={16} /> : <i className="hud__dot" />}
       <Bars level={view.level} />
       <span>{hint}</span>
       <Elapsed since={view.startedAt} />
@@ -70,7 +70,7 @@ function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) 
           onPointerEnter={() => dictation.hudPointer(true)}
           onPointerLeave={() => dictation.hudPointer(false)}
         >
-          <Icon name="x" size={12} />
+          <Icon name="x" size={16} />
         </button>
       )}
       {view.locked && (

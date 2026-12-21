@@ -1,11 +1,12 @@
 import type { Health } from "@speakkit/protocol";
 import { createEngineClient, createHealthClient, launchApp } from "../../features/connection";
 import { getPort, getToken, savePort } from "../../features/settings";
-import { sleep } from "../../shared/ignore";
+import { ignore, sleep } from "../../shared/ignore";
 import { LINKS } from "../../shared/links";
+import { checkSelfUpdate, clientHeaders } from "./self-update";
 
 /** What the app clients need to reach the app: the fetch, the port it was last found on and the saved token. */
-export const net = { fetch: (i: RequestInfo | URL, init?: RequestInit) => fetch(i, init), port: getPort, token: getToken };
+export const net = { fetch: (i: RequestInfo | URL, init?: RequestInit) => fetch(i, { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), ...clientHeaders() } }), port: getPort, token: getToken };
 
 export const health = createHealthClient({ ...net, now: Date.now, remember: savePort });
 
@@ -34,6 +35,7 @@ export async function getHealthResult(force = false): Promise<HealthResult> {
     value = auth && !auth.ok ? { ok: false, error: auth.code as "token-rejected" | "app-not-running", detail: auth.message } : { ok: true, health: r.value, ms: Date.now() - t0 };
   }
   cached = { at: Date.now(), port, token, value };
+  if (r.ok) void checkSelfUpdate(r.value.extensionVersion).catch(ignore); // a failed check retries at the next health answer
   return value;
 }
 

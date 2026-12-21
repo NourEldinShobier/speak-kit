@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { PopupView } from "../../features/connection";
+import { isMacBrowser } from "../../shared/links";
 import { Foot, Msg, type MsgProps } from "./parts";
 import type { PopupActions, PopupModel } from "./types";
 
@@ -22,8 +23,11 @@ const MESSAGES: Record<MessageView, (m: PopupModel, a: PopupActions) => MessageS
   install: (_m, a) => ({
     icon: "download",
     title: "Install Speak Kit to listen",
-    body: "Speak Kit reads pages aloud with a voice that runs on this computer.",
-    primary: { label: "Download Speak Kit for Windows", onClick: a.download },
+    // No Mac build is published yet: say so and point at the download page instead of a Windows installer.
+    body: isMacBrowser()
+      ? "Speak Kit for Mac is not published yet. The download page shows when it is ready."
+      : "Speak Kit reads pages aloud with a voice that runs on this computer.",
+    primary: { label: isMacBrowser() ? "Open the download page" : "Download Speak Kit for Windows", onClick: a.download },
     secondary: { label: "I already installed it", onClick: a.recheck },
     launchNote: true,
     footer: { left: "Free. Works offline.", right: "Learn more", onRight: a.learn },
@@ -49,7 +53,7 @@ const MESSAGES: Record<MessageView, (m: PopupModel, a: PopupActions) => MessageS
   version: (_m, a) => ({
     icon: "refresh",
     title: "Speak Kit needs an update",
-    body: "App and extension versions differ. Install the latest of both.",
+    body: "The extension updates itself when the app is newer. If this stays, install the latest app.",
     primary: { label: "Download the latest app", onClick: a.download },
     secondary: { label: "Check again", onClick: a.recheck },
     launchNote: true,
@@ -98,7 +102,7 @@ function LaunchNote({ launch }: { launch: PopupModel["launch"] }) {
   if (launch === "idle") return null;
   return (
     <p className="pp-launch" role="status">
-      {LAUNCH_NOTE[launch]}
+      {launch === "failed" && isMacBrowser() ? "Speak Kit did not start. Open it from Launchpad or the Applications folder." : LAUNCH_NOTE[launch]}
     </p>
   );
 }

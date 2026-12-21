@@ -1,12 +1,13 @@
-import { clipboard, shell, type BrowserWindow } from "electron";
+import { clipboard, shell } from "electron";
 import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 import path from "node:path";
 import type { ExtensionAction, ExtensionInfo, ExtensionOpen } from "../shared/ipc";
 import { defaultBrowserId, detectBrowsers, pickBrowser, type Browser } from "./browsers";
 import type { Ctx } from "./context";
+import { browserStatuses } from "./browser-status";
 import { startExtensionFolder, type FolderResult } from "./extension-folder";
-import { appIcon } from "./icon";
+import { getOnDiskVersion } from "./extension-disk";
 import { launchEnv } from "./system/launch-env";
 
 /** The program and arguments that open a browser's extensions page: the browser itself, never the system's handler for the address. */
@@ -39,7 +40,6 @@ export async function openExtensionsPage(id: string, d: OpenDeps): Promise<Exten
 }
 
 interface InstallOptions {
-  parent(): BrowserWindow | null;
   /** The test hook is on: nothing opens a browser. */
   test: boolean;
 }
@@ -88,7 +88,7 @@ export function createExtensionInstall(ctx: Pick<Ctx, "state" | "config" | "save
     extensionState: async (): Promise<ExtensionInfo> => {
       const [found, system] = await Promise.all([detectBrowsers(), defaultBrowserId()]);
       const browsers = found.map(({ id, name }) => ({ id, name }));
-      return { ready: !!done, folder: done?.dir ?? null, failed: done?.failed ?? false, browsers, selected: pickBrowser(found, ctx.config.extensionBrowser, system), connected: connected() };
+      return { ready: !!done, folder: done?.dir ?? null, failed: done?.failed ?? false, browsers, selected: pickBrowser(found, ctx.config.extensionBrowser, system), connected: connected(), ...(done && { statuses: browserStatuses({ browsers, clients: ctx.state.pairing.clients, bundled: getOnDiskVersion() ?? null, now: Date.now(), folderUpdatedMs: done.updatedMs ?? null }) }), ...(done?.stale && { stale: done.stale }) };
     },
     openExtensionsPage: async (id: string): Promise<ExtensionOpen> => {
       const launch = o.test ? async () => true : launchDetached;
@@ -101,9 +101,5 @@ export function createExtensionInstall(ctx: Pick<Ctx, "state" | "config" | "save
     },
     copyExtensionPath: actions.copy,
     showExtensionFolder: actions.show,
-    startExtensionDrag: async () => {
-      const dir = (await folder).dir;
-      if (dir) o.parent()?.webContents.startDrag({ file: dir, icon: appIcon().resize({ width: 64, height: 64 }) });
-    },
   };
 }

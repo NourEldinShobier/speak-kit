@@ -1,9 +1,10 @@
-import { Button, Icon, Select, SettingsSection, Toggle } from "@speakkit/ui";
+import { Banner, Button, Icon, Select, SettingsSection, Toggle } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import { languageOptions } from "../../../shared/i18n";
 import { useT } from "../../i18n";
-import { Page } from "../../ui";
+import { api, Page } from "../../ui";
 import { change, changeSystem } from "../../change";
+import { MoveToApplications } from "../dictation/MacNotices";
 import { rowAttr } from "./focus";
 import { IconRow } from "./IconRow";
 
@@ -40,6 +41,7 @@ export function GeneralPage({ s }: { s: AppState }) {
           <div className="sk-hero__sub">{t("general.heroBody", { v: s.version })}</div>
         </div>
       </div>
+      <MoveToApplications />
       <SettingsSection title={t("general.startup")}>
         <IconRow
           {...rowAttr("general/launch")}
@@ -49,6 +51,12 @@ export function GeneralPage({ s }: { s: AppState }) {
           description={t("general.launchHint")}
           control={<Toggle aria-label={t("general.launch")} checked={s.launchAtLogin} onChange={(v) => changeSystem({ launchAtLogin: v })} />}
         />
+        {s.launchNeedsApproval && (
+          <Banner tone="warning" role="status">
+            {t("general.needsApproval")}{" "}
+            <Button onClick={() => void api.openSystemSettings("login-items")}>{t("general.openLoginItems")}</Button>
+          </Banner>
+        )}
         <IconRow
           {...rowAttr("general/tray")}
           icon="settings"

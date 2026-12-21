@@ -15,6 +15,7 @@ import { createActivePage } from "./page-context";
 import type { Logger } from "./context";
 import { DownloadsService, runApp, type DownloadsRuntime } from "./effect";
 import { listenWithFallback } from "./ports";
+import { getOnDiskVersion } from "./extension-disk";
 import type { ServerApi } from "./server-api";
 
 type Srv = Awaited<ReturnType<typeof listenWithFallback<ReturnType<typeof createServer>>>>["server"];
@@ -123,6 +124,7 @@ export class ServerRuntime {
           dataDir,
           port,
           version: state.version,
+          extensionVersion: getOnDiskVersion,
           voiceChat: this.#d.voiceChat,
           pageContext: this.page,
           automation: this.automation.host,

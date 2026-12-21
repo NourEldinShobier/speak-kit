@@ -6,6 +6,7 @@ import type { SETTINGS } from "./settings";
 import type { VOICES } from "./voices";
 import type { DICTPAGES } from "./dictpages";
 import type { SHELL } from "./shell";
+import type { SPEECH } from "./speech";
 
 /** The keys of every pack. The English of a pack loads with the code that uses it; the other languages carry all of them in their tables. */
-export type PackKey = keyof typeof SHELL | keyof typeof APPS | keyof typeof EXPORT | keyof typeof LIBRARY | keyof typeof MAIN | keyof typeof SETTINGS | keyof typeof VOICES | keyof typeof DICTPAGES;
+export type PackKey = keyof typeof SHELL | keyof typeof APPS | keyof typeof EXPORT | keyof typeof LIBRARY | keyof typeof MAIN | keyof typeof SETTINGS | keyof typeof VOICES | keyof typeof DICTPAGES | keyof typeof SPEECH;

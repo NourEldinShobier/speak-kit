@@ -18,6 +18,7 @@ interface ModelInputs {
   voices: VoicesState;
   launch: PopupModel["launch"];
   starting: boolean;
+  updateFailed: boolean;
 }
 
 /** Test builds can pin a state that needs no player data (file:// permission cannot be reached from a Playwright tab). */
@@ -74,5 +75,6 @@ export function buildModel(i: ModelInputs): PopupModel {
     shortcuts: Object.fromEntries((i.commands ?? []).map((c) => [c.name ?? "", c.shortcut || undefined])),
     launch: i.launch,
     hidden: !!tab.hidden,
+    updateFailed: i.updateFailed,
   };
 }

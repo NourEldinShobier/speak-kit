@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import type { PermissionsStatus } from "../../../shared/permissions/contract";
+import { dictation } from "../dictation";
+import { watchMeter } from "../dictation/meter-watch";
 import { usePermissions } from "../dictation/usePermissions";
 
 export type Mic = "granted" | "denied" | "prompt" | "unknown" | "checking" | "none" | "silent" | "busy";
@@ -13,8 +15,12 @@ export function micFromStatus(s: PermissionsStatus | null): Mic {
     case "denied":
     case "restricted":
       return "denied";
-    case "not-determined":
+    case "not-asked":
       return "prompt";
+    case "no-device":
+      return "none";
+    case "device-busy":
+      return "busy";
     default:
       return "unknown"; // "unknown" or "not-needed": never shown as blocked
   }
@@ -58,56 +64,37 @@ const BARS = 8;
 const SILENT_AFTER_MS = 3000;
 const SILENT_BELOW = 0.02;
 
-/** A real level reading of the default microphone while `active`: the last bars of RMS level, and `silent` once three seconds passed with nothing heard. `recheck` starts a new reading. */
-export function useMicLevel(active: boolean): { levels: number[]; silent: boolean; busy: boolean; recheck(): void } {
+/**
+ * The level of the default microphone while `active`, read from the hidden microphone window (the app window itself may not record: its
+ * permission handlers refuse everything). With dictation off the main process opens that window for the meter alone (on macOS only once the microphone is allowed). The meter, and so the microphone, is on only on the step that shows it, while the window is visible and focused, and is
+ * let go on leaving. `silent` is true once three seconds of readings found nothing; with no readings at all nothing is claimed.
+ */
+export function useMicLevel(active: boolean): { levels: number[]; silent: boolean; recheck(): void } {
   const [levels, setLevels] = useState<number[]>(() => Array(BARS).fill(0));
   const [silent, setSilent] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [run, setRun] = useState(0);
   useEffect(() => {
-    if (!active || !navigator.mediaDevices?.getUserMedia) return;
-    let live = true;
-    let stop = () => {};
+    if (!active) return;
     setSilent(false);
-    setBusy(false);
-    void navigator.mediaDevices.getUserMedia({ audio: true }).then(
-      (stream) => {
-        if (!live) return stream.getTracks().forEach((t) => t.stop());
-        const ctx = new AudioContext();
-        const node = ctx.createAnalyser();
-        node.fftSize = 512;
-        ctx.createMediaStreamSource(stream).connect(node);
-        const buf = new Float32Array(node.fftSize);
-        const started = Date.now();
-        let peak = 0;
-        const id = window.setInterval(() => {
-          node.getFloatTimeDomainData(buf);
-          const rms = Math.sqrt(buf.reduce((a, x) => a + x * x, 0) / buf.length);
-          peak = Math.max(peak, rms);
-          setLevels((l) => [...l.slice(1), Math.min(1, rms * 6)]);
-          setSilent(peak < SILENT_BELOW && Date.now() - started > SILENT_AFTER_MS);
-        }, 100);
-        stop = () => {
-          window.clearInterval(id);
-          stream.getTracks().forEach((t) => t.stop());
-          void ctx.close();
-        };
-      },
-      (e: unknown) => {
-        console.error("could not read the microphone level", e);
-        if (!live) return;
-        // The app window may not record (the recorder window does): a refusal there says nothing about the microphone. Only "in use" is a real finding here.
-        const name = e instanceof DOMException ? e.name : "";
-        if (name === "NotReadableError" || name === "TrackStartError") setBusy(true);
-        else if (name !== "NotAllowedError" && name !== "SecurityError") setSilent(true);
-      },
-    );
+    const started = Date.now();
+    let peak = 0;
+    let heard = false;
+    const off = dictation.onMicLevel((n) => {
+      heard = true;
+      peak = Math.max(peak, n);
+      setLevels((l) => [...l.slice(1), Math.min(1, n)]);
+      setSilent(peak < SILENT_BELOW && Date.now() - started > SILENT_AFTER_MS);
+    });
+    const timer = window.setTimeout(() => heard && peak < SILENT_BELOW && setSilent(true), SILENT_AFTER_MS + 100);
+    const stop = watchMeter(dictation, document, window);
     return () => {
-      live = false;
+      off();
       stop();
+      window.clearTimeout(timer);
+      setLevels(Array(BARS).fill(0));
     };
   }, [active, run]);
-  return { levels, silent, busy, recheck: () => setRun((n) => n + 1) };
+  return { levels, silent, recheck: () => setRun((n) => n + 1) };
 }
 
 /** The one place setup picks words and the action by operating system: Windows has no per-app prompt (only the privacy page), macOS asks first and then points to System Settings. */

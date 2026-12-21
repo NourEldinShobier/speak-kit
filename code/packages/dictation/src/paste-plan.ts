@@ -30,7 +30,31 @@ export interface PlanInput {
   interrupted: boolean;
 }
 
-export const exeKey = (exe: string): string => exe.toLowerCase().replace(/\.exe$/, "");
+// macOS names a program by bundle id (or its name); the app's per-app rules are keyed by the Windows-style short name the person picks.
+const MAC_KEYS: Readonly<Record<string, string>> = {
+  "com.apple.terminal": "terminal",
+  "com.googlecode.iterm2": "iterm2",
+  "com.microsoft.word": "winword",
+  "microsoft word": "winword",
+  "com.microsoft.vscode": "code",
+  "visual studio code": "code",
+  "com.todesktop.230313mzl4w4u92": "cursor",
+  "com.microsoft.outlook": "outlook",
+  "com.microsoft.teams2": "teams",
+  "com.tinyspeck.slackmacgap": "slack",
+  "com.hnc.discord": "discord",
+  "com.google.chrome": "chrome",
+  "com.microsoft.edgemac": "msedge",
+  "org.mozilla.firefox": "firefox",
+  "com.apple.safari": "safari",
+  "com.apple.mail": "mail",
+  "com.apple.mobilesms": "messages",
+};
+
+export const exeKey = (exe: string): string => {
+  const k = exe.toLowerCase().replace(/\.exe$/, "");
+  return MAC_KEYS[k] ?? k;
+};
 
 function byMode(mode: InsertMode, keep: boolean): PastePlan {
   if (mode === "copy") return { method: "copy", reason: "setting" };

@@ -21,7 +21,7 @@ describe("tinted containers", () => {
   it("finds the banner, hero, status and note rules", () => expect(tinted.length).toBeGreaterThan(8));
   it("have no shadow and, when bordered, a --tint-*-line border", () => {
     for (const r of tinted) {
-      expect(r.body, r.sel).not.toMatch(/box-shadow:\s*(?!none)/);
+      expect(r.body, r.sel).not.toMatch(/box-shadow:\s*(?!\s|none)/);
       const border = r.body.match(/border(?:-color)?:[^;]*/)?.[0];
       if (border) expect(border, r.sel).toMatch(/--tint-[a-z]+-line|transparent/);
     }

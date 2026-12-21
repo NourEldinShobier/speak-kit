@@ -59,7 +59,7 @@ function Row({ term, t, onEdit, onDelete }: { term: Term; t: T; onEdit(): void; 
         <span className="vocab-row__say">{t("vp.say", { say: term.soundsLike.join(", ") || term.word.toLowerCase() })}</span>
       </button>
       <span className={`vocab-badge${term.learned ? " vocab-badge--learned" : ""}`}>{term.learned ? t("vp.learned") : t("vp.added")}</span>
-      <IconButton name="trash" label={t("vp.delete", { word: term.word })} size={24} onClick={onDelete} />
+      <IconButton name="trash" label={t("vp.delete", { word: term.word })} size={28} onClick={onDelete} />
     </li>
   );
 }
@@ -98,7 +98,7 @@ function Words({ terms, update, dialog, setDialog, t, onImport }: { terms: Term[
                 <Button size="sm" onClick={() => update((list) => acceptSuggestions(list, [x.id]))}>
                   {t("vp.add")}
                 </Button>
-                <IconButton name="x" label={t("vp.delete", { word: x.word })} size={24} onClick={() => update((list) => removeTerm(list, x.id))} />
+                <IconButton name="x" label={t("vp.delete", { word: x.word })} size={28} onClick={() => update((list) => removeTerm(list, x.id))} />
               </li>
             ))}
           </ul>

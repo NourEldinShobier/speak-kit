@@ -2,6 +2,7 @@ import { app } from "electron";
 import { access, cp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { setOnDiskVersion } from "./extension-disk";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** The file the extension reads to find this app. The other side reads exactly these names. */
@@ -49,22 +50,89 @@ export async function legacyExtensionDirs(o: { env: NodeJS.ProcessEnv; userData:
   return [path.join(o.userData, "extension"), ...(o.packaged ? [] : await sandboxExtensionDirs(o.from))];
 }
 
-const versionOf = (dir: string) =>
-  readFile(path.join(dir, "manifest.json"), "utf8").then(
-    (t) => (JSON.parse(t) as { version?: string }).version ?? null,
-    () => null,
-  );
+const versionOf = async (dir: string): Promise<string | null> => {
+  try {
+    return (JSON.parse(await readFile(path.join(dir, "manifest.json"), "utf8")) as { version?: string }).version ?? null;
+  } catch {
+    return null; // missing or unreadable manifest: no loadable copy
+  }
+};
+
+/** Why the folder was not replaced. `locked`: a browser or scanner holds files; `verify`: the copy did not read back as the bundled version; `swap`: the rename failed. */
+export class ExtensionSwapError extends Error {
+  readonly code: "locked" | "verify" | "swap" | "no-source";
+  readonly errno: string | undefined;
+  constructor(code: "locked" | "verify" | "swap" | "no-source", errno?: string) {
+    super(`extension swap: ${code}`); // no path in the message
+    this.name = "ExtensionSwapError";
+    this.code = code;
+    this.errno = errno;
+  }
+}
+
+/** Compares dotted numeric versions: negative when a is older. Parts that are not numbers count as 0. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split(".").map((n) => Number.parseInt(n, 10) || 0);
+  const pb = b.split(".").map((n) => Number.parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+  return 0;
+}
+
+const LOCK_CODES = new Set(["EBUSY", "EPERM", "EACCES", "ENOTEMPTY"]);
+const sibling = (dest: string, tag: string) => `${dest}.${tag}`;
+const exists = (p: string) => access(p).then(() => true, () => false);
+
+/** Finishes or undoes a swap that a crash or a kill cut short: a folder that has no manifest comes back from `.old`, leftovers go. A browser never sees a half folder, because the folder only changes by rename. */
+export async function recoverExtensionDir(dest: string): Promise<void> {
+  const old = sibling(dest, "old");
+  if (!(await exists(path.join(dest, "manifest.json"))) && (await exists(path.join(old, "manifest.json")))) {
+    await rm(dest, { recursive: true, force: true });
+    await rename(old, dest);
+  }
+  await rm(sibling(dest, "new"), { recursive: true, force: true });
+  await rm(old, { recursive: true, force: true });
+}
 
 /**
- * Copies the bundled extension into `dest` when its version differs (always when `always`, for a source run whose build changes
- * under the same version). pairing.json stays. Returns true when files were copied.
+ * Brings the bundled extension into `dest` when its version differs (always when `always`, for a source run whose build changes
+ * under the same version). The new copy is written beside, read back and checked, then swapped in by rename; a failed swap puts the
+ * old folder back. pairing.json travels with it. A folder that is newer than the bundle stays. Returns true when the folder changed;
+ * throws ExtensionSwapError with the old folder intact.
  */
-export async function syncExtension(src: string, dest: string, always = false): Promise<boolean> {
+export async function syncExtension(src: string, dest: string, always = false, warn: (code: string) => void = () => undefined): Promise<boolean> {
+  await recoverExtensionDir(dest);
   const [have, want] = await Promise.all([versionOf(dest), versionOf(src)]);
-  if (!always && have !== null && have === want) return false;
-  await mkdir(dest, { recursive: true });
-  for (const name of await readdir(dest)) if (name !== PAIRING_FILE) await rm(path.join(dest, name), { recursive: true, force: true });
-  await cp(src, dest, { recursive: true, force: true });
+  if (want === null) throw new ExtensionSwapError("no-source");
+  if (!always && have !== null && compareVersions(have, want) >= 0) return false;
+  const staging = sibling(dest, "new");
+  const old = sibling(dest, "old");
+  await mkdir(path.dirname(dest), { recursive: true });
+  try {
+    await cp(src, staging, { recursive: true, force: true });
+    if (await exists(path.join(dest, PAIRING_FILE))) await cp(path.join(dest, PAIRING_FILE), path.join(staging, PAIRING_FILE));
+    if ((await versionOf(staging)) !== want) throw new ExtensionSwapError("verify");
+  } catch (e: unknown) {
+    await rm(staging, { recursive: true, force: true });
+    if (e instanceof ExtensionSwapError) throw e;
+    throw new ExtensionSwapError("swap", codeOf(e));
+  }
+  if (have === null) await rm(dest, { recursive: true, force: true }); // a folder without a readable manifest is no loadable copy
+  else {
+    try {
+      await rename(dest, old);
+    } catch (e: unknown) {
+      await rm(staging, { recursive: true, force: true });
+      throw new ExtensionSwapError(LOCK_CODES.has(codeOf(e)) ? "locked" : "swap", codeOf(e));
+    }
+  }
+  try {
+    await rename(staging, dest);
+  } catch (e: unknown) {
+    if (have !== null) await rename(old, dest); // put the old folder back; if even that fails, recoverExtensionDir restores it at the next start
+    await rm(staging, { recursive: true, force: true });
+    throw new ExtensionSwapError(LOCK_CODES.has(codeOf(e)) ? "locked" : "swap", codeOf(e));
+  }
+  await rm(old, { recursive: true, force: true }).catch((e: unknown) => warn(codeOf(e))); // leftovers are removed by recoverExtensionDir at the next start
   return true;
 }
 
@@ -96,6 +164,10 @@ export interface FolderResult {
   /** Null when this build has no extension or the copy failed. */
   dir: string | null;
   failed: boolean;
+  /** The folder holds an older build because the swap failed (code); the old one still works. */
+  stale?: string;
+  /** When this run replaced the folder with a newer build. */
+  updatedMs?: number;
 }
 
 type Log = (m: string, code?: string) => void;
@@ -122,13 +194,18 @@ export async function startExtensionFolder(o: { onState(cb: (s: { port: number; 
   const src = await bundledExtension();
   if (!src) return { dir: null, failed: false };
   const dest = stableExtensionDir();
+  let stale: string | undefined;
+  let updatedMs: number | undefined;
   try {
-    if (await syncExtension(src, dest, !app.isPackaged)) o.log("extension folder updated");
+    if (await syncExtension(src, dest, !app.isPackaged, (c) => o.log("extension leftovers not removed", c))) (updatedMs = Date.now()), o.log("extension folder updated");
   } catch (e: unknown) {
-    o.log("extension folder not updated", codeOf(e));
-    return { dir: null, failed: true };
+    const code = e instanceof ExtensionSwapError ? e.code : codeOf(e);
+    o.log("extension folder not updated", code);
+    if ((await versionOf(dest)) === null) return { dir: null, failed: true };
+    stale = code; // the old folder is intact and still loads; try again at the next start
   }
+  setOnDiskVersion(await versionOf(dest));
   const writers = [pairingWriter(dest, (code) => o.log("pairing file not written", code)), ...(await refreshLegacy(src, dest, o.log))];
   o.onState((s) => writers.forEach((w) => w(s.port, s.token)));
-  return { dir: dest, failed: false };
+  return { dir: dest, failed: false, ...(stale && { stale }), ...(updatedMs && { updatedMs }) };
 }

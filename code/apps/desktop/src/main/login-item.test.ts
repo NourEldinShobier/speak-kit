@@ -33,7 +33,7 @@ const fake = vi.hoisted(() => {
 
 vi.mock("electron", () => ({ app: fake.app }));
 
-import { isLaunchAtLogin, repairLoginItem, setLaunchAtLogin, staleEntries, startsHidden } from "./login-item";
+import { isLaunchAtLogin, launchNeedsApproval, repairLoginItem, setLaunchAtLogin, staleEntries, startsHidden } from "./login-item";
 
 const original = { platform: process.platform, portable: process.env.PORTABLE_EXECUTABLE_FILE };
 
@@ -83,8 +83,15 @@ describe("launch at login", () => {
     setLaunchAtLogin(true);
     fake.s.status = "requires-approval";
     expect(isLaunchAtLogin()).toBe(false);
+    expect(launchNeedsApproval()).toBe(true);
     fake.s.status = "enabled";
     expect(isLaunchAtLogin()).toBe(true);
+    expect(launchNeedsApproval()).toBe(false);
+  });
+
+  it("never asks for approval on Windows, where the status does not exist", () => {
+    setLaunchAtLogin(true);
+    expect(launchNeedsApproval()).toBe(false);
   });
 });
 

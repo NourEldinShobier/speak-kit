@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { overridesShared, resolveStyle, type CustomStyle, type WritingMode as Mode, type Term } from "@speakkit/dictation";
-import { Button, Chip, Icon, Modal, Select, SettingRow, TextInput } from "@speakkit/ui";
+import { Button, Chip, Icon, IconButton, Modal, Select, SettingRow, TextInput } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { Page } from "../../ui";
 import { WordDialog } from "../vocabulary";
@@ -98,7 +98,6 @@ function DeleteDialog({ open, mode, onClose, onConfirm }: { open: boolean; mode:
 }
 
 const SHOWN = 3;
-const iconBtn = "lm-btn lm-btn--icon lm-btn--secondary";
 
 function WordItem({ t, shared, onEdit, onDelete }: { t: Term; shared: readonly Term[]; onEdit(): void; onDelete(): void }) {
   return (
@@ -109,12 +108,8 @@ function WordItem({ t, shared, onEdit, onDelete }: { t: Term; shared: readonly T
       </span>
       {overridesShared(shared, t) ? <Chip className="modes-warn">Replaces the shared spelling</Chip> : null}
       <span className="vocab-row__acts">
-        <button type="button" className={iconBtn} aria-label={`Edit ${t.word}`} onClick={onEdit}>
-          <Icon name="pencil" size={14} />
-        </button>
-        <button type="button" className={iconBtn} aria-label={`Delete ${t.word}`} onClick={onDelete}>
-          <Icon name="trash" size={14} />
-        </button>
+        <IconButton name="pencil" size={28} label={`Edit ${t.word}`} onClick={onEdit} />
+        <IconButton name="trash" size={28} label={`Delete ${t.word}`} onClick={onDelete} />
       </span>
     </li>
   );
@@ -175,7 +170,7 @@ function AppsCard({ mode, onApps, onAdd }: { mode: Mode; onApps(apps: string[]):
           <Chip key={a}>
             {appLabel(a)}
             <button type="button" className="modes-chip-x" aria-label={`Remove ${appLabel(a)}`} onClick={() => onApps(mode.apps.filter((x) => x !== a))}>
-              <Icon name="x" size={10} />
+              <Icon name="x" size={16} />
             </button>
           </Chip>
         ))}
@@ -255,7 +250,7 @@ export function ModeDetail({ s, mode, others, onBack, onChange, onApps, onSites,
       }
     >
       <button type="button" className="modes-back" onClick={onBack}>
-        <Icon name="arrow-left" size={12} /> Modes
+        <Icon name="arrow-left" size={16} /> Modes
       </button>
       <AppsCard mode={mode} onApps={onApps} onAdd={() => setAddApp(true)} />
       <SitesCard mode={mode} onSites={onSites} onAdd={() => setAddSite(true)} />

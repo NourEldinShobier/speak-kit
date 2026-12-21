@@ -4,6 +4,7 @@ import type { ExtensionInfo, Pairing } from "../../../shared/ipc";
 import { errorText } from "../../../shared/error-text";
 import { Rich, useT } from "../../i18n";
 import { api } from "../../ui";
+import { BrowserRows } from "./BrowserRows";
 
 function Steps({ folder }: { folder: string }) {
   const { t } = useT();
@@ -25,27 +26,6 @@ function Steps({ folder }: { folder: string }) {
   );
 }
 
-/** Experimental: the folder as an operating-system drag, for browsers that take a dropped folder on their extensions page. */
-function DragTile() {
-  const { t } = useT();
-  return (
-    <div className="sk-guide" data-testid="extension-drag">
-      <div
-        className="sk-drag-tile"
-        draggable
-        onDragStart={(e) => {
-          e.preventDefault(); // the drag is started by the main process, as a real file drag
-          void api.startExtensionDrag();
-        }}
-      >
-        <span>{t("ext.drag")}</span>
-        <StatusPill tone="neutral">{t("ext.dragTag")}</StatusPill>
-      </div>
-      <span className="sk-hint">{t("ext.dragHint")}</span>
-    </div>
-  );
-}
-
 interface ViewProps {
   info: ExtensionInfo;
   connected: boolean;
@@ -53,6 +33,8 @@ interface ViewProps {
   error: string | null;
   onPick(id: string): void;
   onOpen(): void;
+  /** the one button of a browser row that needs a click: open that browser's extensions page */
+  onOpenBrowser(id: string): void;
   onCopy(): void;
   onShow(): void;
   /** Inline success text, e.g. "Path copied". */
@@ -63,11 +45,12 @@ function Notices({ info, has }: { info: ExtensionInfo; has: boolean }) {
   const { t } = useT();
   if (!info.ready) return <Banner tone="info">{t("ext.preparing")}</Banner>;
   if (info.folder === null) return <Banner tone={info.failed ? "error" : "info"}>{t(info.failed ? "ext.missing" : "ext.none")}</Banner>;
+  if (info.stale) return <Banner tone="warning">{t("ext.stale")}</Banner>;
   return has ? null : <Banner tone="info">{t("ext.noBrowsers")}</Banner>;
 }
 
 /** What the person sees, from the state main reported; nothing here talks to main except the drag. */
-export function InstallView({ info, connected, browser, error, onPick, onOpen, onCopy, onShow, note }: ViewProps) {
+export function InstallView({ info, connected, browser, error, onPick, onOpen, onOpenBrowser, onCopy, onShow, note }: ViewProps) {
   const { t } = useT();
   const has = info.browsers.length > 0;
   return (
@@ -76,6 +59,7 @@ export function InstallView({ info, connected, browser, error, onPick, onOpen, o
         {t(connected ? "ext.status.on" : "ext.status.off")}
       </StatusPill>
       <Notices info={info} has={has} />
+      <BrowserRows info={info} onOpen={onOpenBrowser} />
       {(info.folder !== null || !info.ready) && (
         <>
           <div className="sk-row-actions">
@@ -95,31 +79,46 @@ export function InstallView({ info, connected, browser, error, onPick, onOpen, o
           {error && <Banner tone="error">{error}</Banner>}
           {note && !error && <Banner tone="info">{note}</Banner>}
           {info.folder !== null && <Steps folder={info.folder} />}
-          {info.folder !== null && <DragTile />}
         </>
       )}
     </div>
   );
 }
 
-/** The one place the extension is installed from: status, browser, open and copy actions, the three steps and the experimental drag. */
-export function InstallExtension({ pairing }: { pairing: Pairing }) {
+/** The state of the extension as main reports it, refreshed every few seconds while mounted: the installer waits for the copy, the rows follow the updates. */
+export function useExtensionInfo(): ExtensionInfo | null {
   const [info, setInfo] = useState<ExtensionInfo | null>(null);
-  const [pick, setPick] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const { t } = useT();
-  const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const poll = () =>
       void api.extensionState().then((i) => {
         if (!live) return;
         setInfo(i);
-        if (!i.ready) setTimeout(poll, 400); // main is still copying the extension
+        timer = setTimeout(poll, i.ready ? 5000 : 400); // 400 ms while main is still copying the extension
       });
     poll();
-    return () => void (live = false);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
   }, []);
+  return info;
+}
+
+/** The browser rows alone, for screens that only show the state (setup once the extension is connected). */
+export function ExtensionStatus() {
+  const info = useExtensionInfo();
+  return info && <BrowserRows info={info} onOpen={(id) => void api.openExtensionsPage(id)} />;
+}
+
+/** The one place the extension is installed from: status, browser, open and copy actions, the three steps and the experimental drag. */
+export function InstallExtension({ pairing }: { pairing: Pairing }) {
+  const info = useExtensionInfo();
+  const [pick, setPick] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { t } = useT();
+  const [note, setNote] = useState<string | null>(null);
   if (!info) return null;
   const act = (run: () => Promise<{ ok: boolean }>, ok: string | null) => async () => {
     const r = await run();
@@ -127,9 +126,9 @@ export function InstallExtension({ pairing }: { pairing: Pairing }) {
     setNote(r.ok ? ok : null);
   };
   const browser = pick ?? info.selected;
-  const open = async () => {
-    const r = browser ? await api.openExtensionsPage(browser) : null;
+  const openBrowser = async (id: string | null) => {
+    const r = id ? await api.openExtensionsPage(id) : null;
     setError(r && !r.ok ? errorText(r.error) : null);
   };
-  return <InstallView info={info} connected={!!pairing.lastSeenMs} browser={browser} error={error} onPick={setPick} onOpen={open} onCopy={act(() => api.copyExtensionPath(), t("ext.copied"))} onShow={act(() => api.showExtensionFolder(), null)} note={note} />;
+  return <InstallView info={info} connected={!!pairing.lastSeenMs} browser={browser} error={error} onPick={setPick} onOpen={() => void openBrowser(browser)} onOpenBrowser={(id) => void openBrowser(id)} onCopy={act(() => api.copyExtensionPath(), t("ext.copied"))} onShow={act(() => api.showExtensionFolder(), null)} note={note} />;
 }

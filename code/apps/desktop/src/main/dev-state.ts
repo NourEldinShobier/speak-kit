@@ -48,11 +48,25 @@ export async function loadState(folder: string): Promise<void> {
 
 export const savedWindow = (key: string): SavedWindow | undefined => cache[key];
 
-async function writeState(key: string, w: SavedWindow): Promise<void> {
+let writing: Promise<void> = Promise.resolve();
+
+/** Resolves once every write started so far is on disk. */
+export const stateWritten = (): Promise<void> => writing;
+
+/** Writes one after another: two saves close together must not write the same file at once (a reader, or the next write, would see a half-written file). */
+function writeState(key: string, w: SavedWindow): void {
   if (!dir) return;
+  const folder = dir;
   cache = { ...cache, [key]: w };
-  await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, FILE), JSON.stringify(cache));
+  const json = JSON.stringify(cache);
+  writing = writing.then(async () => {
+    try {
+      await mkdir(folder, { recursive: true });
+      await writeFile(path.join(folder, FILE), json);
+    } catch (e) {
+      console.error("[dev-state] could not save the window", e);
+    }
+  });
 }
 
 interface Trackable {
@@ -71,7 +85,7 @@ export function trackWindow(w: Trackable, key: string): void {
     timer = setTimeout(() => {
       if (w.isDestroyed()) return;
       const s = { bounds: w.getNormalBounds(), maximized: w.isMaximized(), visible: w.isVisible() };
-      void writeState(key, s);
+      writeState(key, s);
       process.stdout.write(`[dev-state] saved ${key} ${s.bounds.x},${s.bounds.y} ${s.bounds.width}x${s.bounds.height}${s.maximized ? " maximized" : ""}${s.visible ? "" : " hidden"}\n`);
     }, 200);
   };

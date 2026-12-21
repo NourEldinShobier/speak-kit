@@ -21,3 +21,12 @@ describe("app tones", () => {
     expect(withAppTone(own, tones, "slack.exe")).toBe(own);
   });
 });
+
+describe("macOS program names", () => {
+  it("a bundle id finds the tone chosen for the short name", () => {
+    expect(toneFor({ terminal: "casual", winword: "formal", code: "casual" }, "com.apple.Terminal")).toBe("casual");
+    expect(toneFor({ winword: "formal" }, "com.microsoft.Word")).toBe("formal");
+    expect(toneFor({ code: "casual" }, "com.microsoft.VSCode")).toBe("casual");
+  });
+  it("Windows names are unchanged", () => expect(toneFor({ winword: "formal" }, "WINWORD.EXE")).toBe("formal"));
+});

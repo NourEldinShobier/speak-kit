@@ -87,6 +87,7 @@ function watchPermissions(parent: DesktopOptions["parent"], dictation: Dictation
   const permissions = setupPermissions(
     () => parent()?.webContents,
     (s) => void dictation.retryHotkey(hotkeyPermissionsReady(s.states)),
+    () => ({ none: "no-device", busy: "device-busy" } as const)[dictation.mic.status.kind as "none" | "busy"] ?? null,
   );
   // Nothing tells the app when a switch is flipped in System Settings: read again when the person comes back to the app.
   app.on("browser-window-focus", permissions.refresh);
@@ -154,7 +155,7 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
   wireDictation(o.parent, dictation);
 
   return {
-    handlers: desktopHandlers({ reading, exports, updates, shortcuts, extension: createExtensionInstall(ctx, { parent: o.parent, test: o.test }) }),
+    handlers: desktopHandlers({ reading, exports, updates, shortcuts, extension: createExtensionInstall(ctx, { test: o.test }) }),
     /** What scripts and AI apps may do; the server calls it. */
     automation: automation.host,
     /** Live transcription for other apps on the engine dictation holds. */

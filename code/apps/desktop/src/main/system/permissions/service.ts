@@ -1,5 +1,5 @@
-import { PERMISSION_IDS, type PermissionId, type PermissionState } from "../../../shared/permissions/channels";
-import type { PermissionsStatus } from "../../../shared/permissions/contract";
+import { DEVICE_STATES, PERMISSION_IDS, type PermissionId, type PermissionState } from "../../../shared/permissions/channels";
+import type { MoveResult, PermissionsStatus } from "../../../shared/permissions/contract";
 import { FEATURES, guideFor } from "../../../shared/permissions/guide";
 
 /** What one operating system can tell and do about its permissions. */
@@ -10,11 +10,20 @@ export interface PermissionsAdapter {
   prompt(id: PermissionId): Promise<boolean>;
   /** Address of the settings pane for this permission, or null when there is none. */
   settingsUrl(id: PermissionId): string | null;
+  /** Only macOS has these: Secure Input held by another app, and the app running outside Applications. */
+  system?: {
+    secureInput(): Promise<boolean>;
+    misplaced(): boolean;
+    /** Moves the app to Applications (the app relaunches when it works). Only from a click. */
+    move(): MoveResult;
+  };
 }
 
 interface Deps {
   adapter: PermissionsAdapter;
   openUrl(url: string): Promise<void>;
+  /** What the microphone hardware says once the permission is granted: nothing plugged in, or in use by another app. Null when it is fine or not known. */
+  micDevice?(): "no-device" | "device-busy" | null;
   /** Called when the status differs from the last one reported. */
   onChange?(status: PermissionsStatus): void;
 }
@@ -24,13 +33,15 @@ export interface Permissions {
   status(): Promise<PermissionsStatus>;
   request(id: PermissionId): Promise<PermissionsStatus>;
   openSettings(id: PermissionId): Promise<boolean>;
+  moveToApplications(): MoveResult;
 }
 
-export function createPermissions({ adapter, openUrl, onChange }: Deps): Permissions {
+export function createPermissions({ adapter, openUrl, onChange, micDevice }: Deps): Permissions {
   let last = "";
   const read = async (id: PermissionId): Promise<PermissionState> => {
     try {
-      return await adapter.read(id);
+      const state = await adapter.read(id);
+      return id === "microphone" && state === "granted" ? (micDevice?.() ?? state) : state;
     } catch {
       return "unknown";
     }
@@ -39,6 +50,10 @@ export function createPermissions({ adapter, openUrl, onChange }: Deps): Permiss
     const states = Object.fromEntries(await Promise.all(PERMISSION_IDS.map(async (id) => [id, await read(id)]))) as PermissionsStatus["states"];
     const guides = Object.fromEntries(FEATURES.map((f) => [f, guideFor(states, f)])) as PermissionsStatus["guides"];
     const s: PermissionsStatus = { platform: adapter.platform, states, guides };
+    if (adapter.system) {
+      s.secureInput = await adapter.system.secureInput().catch(() => false);
+      s.misplaced = adapter.system.misplaced();
+    }
     const key = JSON.stringify(s);
     if (key !== last) {
       last = key;
@@ -59,12 +74,19 @@ export function createPermissions({ adapter, openUrl, onChange }: Deps): Permiss
   return {
     status,
     openSettings,
+    moveToApplications: () => (adapter.system?.misplaced() ? adapter.system.move() : "not-needed"),
     async request(id) {
       // The system shows its prompt once; after a refusal (or when it has none) only the settings pane can change the answer.
       const state = await read(id);
-      const prompted = state === "not-determined" ? await adapter.prompt(id).catch(() => false) : false;
-      if (!prompted && state !== "granted" && state !== "not-needed") await openSettings(id);
+      const prompted = state === "not-asked" ? await adapter.prompt(id).catch(() => false) : false;
+      if (!prompted && state !== "granted" && state !== "not-needed" && !DEVICE_STATES.includes(state)) await openSettings(id);
       return status();
     },
   };
+}
+
+/** Runs `tick` every few seconds, but only while `visible()` says one of our windows is on screen: nothing runs on a timer for a hidden app. Returns the stop function. */
+export function pollWhileVisible(visible: () => boolean, tick: () => void, everyMs = 3000, timers: Pick<typeof globalThis, "setInterval" | "clearInterval"> = globalThis): () => void {
+  const id = timers.setInterval(() => visible() && tick(), everyMs);
+  return () => timers.clearInterval(id);
 }

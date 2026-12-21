@@ -1,6 +1,7 @@
 import { button, h, iconButton, tooltip } from "@speakkit/ui/vanilla";
 import { speedPopover } from "../player";
 import type { Surface } from "./types";
+import { shortcutLabel } from "../../shared/links";
 
 /** The selection bubble: Listen, voice and speed, copy. */
 export class SelectionBubble {
@@ -68,7 +69,7 @@ export class SelectionBubble {
         this.hide();
       },
     });
-    this.el = h("div", { class: "sk-bubble", "data-sk": "bubble" }, tooltip(listen, "Listen to selection", "Ctrl+Shift+S"), set, copy);
+    this.el = h("div", { class: "sk-bubble", "data-sk": "bubble" }, tooltip(listen, "Listen to selection", shortcutLabel("Ctrl+Shift+S")), set, copy);
     this.el.addEventListener("mousedown", (e) => e.preventDefault()); // keep the page selection
     shell.root.append(this.el);
     // the first sign of intent: have the model ready by the time Listen is pressed

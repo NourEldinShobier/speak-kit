@@ -2,6 +2,7 @@ import type { StringKey } from "./en";
 import { DE_SHELL } from "./packs/de/shell";
 import { DE_VOICES } from "./packs/de/voices";
 import { DE_DICTPAGES } from "./packs/de/dictpages";
+import { DE_SPEECH } from "./packs/de/speech";
 import { DE_SETTINGS } from "./packs/de/settings";
 import { DE_MAIN } from "./packs/de/main";
 import { DE_LIBRARY } from "./packs/de/library";
@@ -44,6 +45,21 @@ export const DE: Record<StringKey, string> = {
   "general.startup": "Start",
   "general.launch": "Bei der Anmeldung starten",
   "general.launchHint": "Speak Kit startet bei der Anmeldung, damit das Diktieren bereit ist.",
+  "general.needsApproval": "Erlaube Speak Kit unter Systemeinstellungen > Allgemein > Anmeldeobjekte, um das Einschalten abzuschließen.",
+  "general.openLoginItems": "Anmeldeobjekte öffnen",
+  "dictation.secureMac": "macOS blockiert das Tippen in Passwortfelder und bei aktivierter sicherer Tastatureingabe. Dann wird der Text kopiert und du fügst ihn selbst ein.",
+
+  "dictation.secureWin": "Windows sendet keine Tasten an ein Fenster, das als Administrator läuft. Dann wird der Text kopiert und du fügst ihn selbst ein.",
+
+  "dictation.micBlockedWin": "Windows hat einen Datenschutzschalter für das Mikrofon. Ist er aus, bekommen Apps nur Stille.",
+
+  "dictation.micBlockedMac": "macOS fragt, bevor eine App das Mikrofon nutzen darf. Ist es in den Systemeinstellungen aus, bekommen Apps nur Stille.",
+
+  "dictation.micCheck": "Prüfe die Verbindung und versuche es erneut.",
+
+  "dictation.keepOpenWin": "Hält das Mikrofon zwischen den Aufnahmen offen, damit das erste Wort nie abgeschnitten wird. Windows zeigt die ganze Zeit seine Mikrofonanzeige. Standardmäßig aus: Das Mikrofon wird im Leerlauf freigegeben.",
+
+  "dictation.keepOpenMac": "Hält das Mikrofon zwischen den Aufnahmen offen, damit das erste Wort nie abgeschnitten wird. macOS zeigt die ganze Zeit den orangen Punkt. Standardmäßig aus: Das Mikrofon wird im Leerlauf freigegeben.",
   "general.startTray": "Im Infobereich starten",
   "general.startTrayHint": "Beim Start mit Windows bleibt Speak Kit im Infobereich, statt ein Fenster zu öffnen.",
   "general.dnd": "Nicht stören",
@@ -121,4 +137,5 @@ export const DE: Record<StringKey, string> = {
   ...DE_SETTINGS,
   ...DE_VOICES,
   ...DE_DICTPAGES,
+  ...DE_SPEECH,
 };

@@ -190,7 +190,7 @@
   border-radius: 0;
 }
 
-.sk-hero { display: flex; align-items: center; gap: 16px; padding: 24px 20px; margin-bottom: 24px; border-radius: var(--radius-card); background: var(--tint-blue); border: 1px solid var(--tint-blue-line); }
+.sk-hero { display: flex; align-items: center; gap: 16px; padding: 24px 20px; border-radius: var(--radius-card); background: var(--tint-blue); border: 1px solid var(--tint-blue-line); }
 .sk-hero__tile { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--surface-card); color: var(--accent-default); }
 .sk-hero__tile svg { width: 30px; height: 30px; }
 .sk-hero__title { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }

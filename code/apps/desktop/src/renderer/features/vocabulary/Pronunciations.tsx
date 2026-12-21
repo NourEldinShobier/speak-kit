@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { addPronunciation, applyReadAs, MAX_PRONUNCIATIONS, MAX_SPOKEN, MAX_WRITTEN, type Pronunciation } from "@speakkit/dictation";
-import { Banner, Button, EmptyState, Icon, Modal, TextInput } from "@speakkit/ui";
+import { Banner, Button, EmptyState, Icon, IconButton, Modal, TextInput } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { patchDictation, useDictation } from "../dictation-bridge";
 import { usePlayer } from "../../pages";
@@ -90,7 +90,6 @@ function AddDialog({ open, list, onClose, onSave }: { open: boolean; list: reado
   );
 }
 
-const iconBtn = "lm-btn lm-btn--icon lm-btn--secondary";
 
 interface Play {
   playing: string | null;
@@ -102,15 +101,11 @@ function PronRow({ p, voice, play, onDelete }: { p: Pronunciation; voice: string
   return (
     <li className="lm-row vocab-pron" data-pron={p.id}>
       <span className="vocab-pron__written">{p.written}</span>
-      <Icon name="arrow-right" size={14} className="vocab-arrow" />
+      <Icon name="arrow-right" size={16} className="vocab-arrow" />
       <span className="vocab-pron__read">{p.spoken}</span>
       <span className="vocab-row__acts is-visible">
-        <button type="button" className={iconBtn} aria-label={`Play sample of ${p.written}`} aria-pressed={on} onClick={() => void play.toggle(voice, p.spoken, p.id)}>
-          <Icon name={on ? "player-pause" : "player-play"} size={14} />
-        </button>
-        <button type="button" className={iconBtn} aria-label={`Delete ${p.written}`} onClick={onDelete}>
-          <Icon name="trash" size={14} />
-        </button>
+        <IconButton name={on ? "player-pause" : "player-play"} size={28} label={`Play sample of ${p.written}`} aria-pressed={on} onClick={() => void play.toggle(voice, p.spoken, p.id)} />
+        <IconButton name="trash" size={28} label={`Delete ${p.written}`} onClick={onDelete} />
       </span>
     </li>
   );

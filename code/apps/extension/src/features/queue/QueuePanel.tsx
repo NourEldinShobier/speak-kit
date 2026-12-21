@@ -63,7 +63,7 @@ function ParagraphList({ outline, para, playing, onSeek }: { outline: Outline; p
             <button type="button" aria-current={i === para ? "true" : undefined} onClick={() => onSeek(o.index)}>
               <span className="n">{i + 1}</span>
               <span className="tx">{o.text}</span>
-              {i === para && playing && <Icon name="volume" size={14} />}
+              {i === para && playing && <Icon name="volume" size={16} />}
             </button>
           </li>
         ))}

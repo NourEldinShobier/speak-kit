@@ -7,7 +7,7 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   "page-unreadable": "Speak Kit found no text it can read on this page. Text in embedded frames it cannot reach is not available.",
   "file-access": "Allow access to file URLs for Speak Kit in the extension details to read local files.",
   "synthesis-failed": "Speech synthesis failed.",
-  "version-mismatch": "The Speak Kit app and extension versions do not match. Update both.",
+  "version-mismatch": "The Speak Kit app and extension versions do not match. The extension updates itself when the app is newer; otherwise install the latest app.",
   "invalid-request": "The Speak Kit app could not understand the request. Update the extension and the app.",
   forbidden: "The Speak Kit app refused the request from this browser.",
   busy: "Speak Kit is busy reading something else. Try again in a moment.",

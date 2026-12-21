@@ -378,7 +378,7 @@ html[data-platform="darwin"] .sk-setup__head .sk-setup__title {
 .sk-setup__foot {
   align-items: center;
   padding: 0 24px;
-  background: #fafafa;
+  background: var(--surface-card);
   border-top: 1px solid #e5e5e5;
 }
 .sk-setup__note {

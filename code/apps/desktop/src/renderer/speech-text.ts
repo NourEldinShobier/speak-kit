@@ -1,14 +1,27 @@
 import { SPOKEN_LANGUAGE_LABELS } from "../shared/speech-models/config";
+import { activeLocale, at } from "../shared/i18n";
+import "../shared/i18n/packs/speech";
 import type { AccuracyFigure, ModelCard, SpeechModelsView, WriterCard } from "../shared/speech-models/contract";
 
 export const KEYBOARD_LANGUAGE_LABEL = "Follow keyboard language";
 
-export const languageName = (code: string): string => (code === "keyboard" ? KEYBOARD_LANGUAGE_LABEL : SPOKEN_LANGUAGE_LABELS[code] ?? code);
+/** A language's name in the interface language (the system's own names); English keeps the app's labels, and a code the system does not know falls back to them. */
+export function languageName(code: string): string {
+  if (code === "keyboard") return activeLocale() === "en" ? KEYBOARD_LANGUAGE_LABEL : at("setup.langKeyboardOption");
+  const label = SPOKEN_LANGUAGE_LABELS[code] ?? code;
+  if (activeLocale() === "en" || code === "auto") return label;
+  try {
+    return new Intl.DisplayNames([activeLocale()], { type: "language" }).of(code) ?? label;
+  } catch (e) {
+    console.error("no system name for language", code, e);
+    return label;
+  }
+}
 
 /** "574 MB", "1.2 GB". File size, never memory. */
 export function sizeText(bytes: number): string {
-  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
-  return `${Math.round(bytes / 1e6)} MB`;
+  if (bytes >= 1e9) return at("st.gb", { n: (bytes / 1e9).toFixed(1) });
+  return at("st.mb", { n: String(Math.round(bytes / 1e6)) });
 }
 
 /** The figure of one language, or undefined when the model was not run on it. */
@@ -18,21 +31,22 @@ export const figureIn = (c: ModelCard, language: string): AccuracyFigure | undef
 const shownFigure = (c: ModelCard, language: string): AccuracyFigure | undefined => figureIn(c, language) ?? figureIn(c, "en") ?? c.accuracy?.[0];
 
 /** "About 1 wrong word in 25 (English test)" or, when the sample had none, "No wrong word in 79 test words (English test)". */
-export function figureText(f: AccuracyFigure): string {
-  const test = `${languageName(f.language)} test`;
-  return f.wrong === 0 ? `No wrong word in ${f.of} test words (${test})` : `About 1 wrong word in ${Math.round(f.of / f.wrong)} (${test})`;
+export function figureText(f: AccuracyFigure, short = false): string {
+  const test = at("st.test", { lang: languageName(f.language) });
+  if (f.wrong === 0) return at("st.figNone", { of: String(f.of), test });
+  return at(short ? "st.figShort" : "st.figSome", { n: String(Math.round(f.of / f.wrong)), test });
 }
 
 /** "About 1 wrong word in 25 (English test)". The test language is always named, so figures of different languages are never lined up on one scale. */
-export function accuracyText(c: ModelCard, language = "en"): string {
+export function accuracyText(c: ModelCard, language = "en", short = false): string {
   const f = shownFigure(c, language);
-  return f ? figureText(f) : "Not measured";
+  return f ? figureText(f, short) : at("st.notMeasured");
 }
 
 /** Strictly one language, for the compare table: a model that was not run on it says so. */
 export function accuracyIn(c: ModelCard, language: string): string {
   const f = figureIn(c, language);
-  return f ? figureText(f) : `Not measured in ${languageName(language)}`;
+  return f ? figureText(f) : at("st.notMeasuredIn", { lang: languageName(language) });
 }
 
 /** Share of words heard right in the test recordings: the length of the accuracy bar. */
@@ -45,88 +59,92 @@ export function accuracyPercent(c: ModelCard, language = "en"): number | undefin
 export const speedPercent = (c: ModelCard): number | undefined => (c.speedSeconds === undefined ? undefined : Math.round(Math.min(1, Math.max(0, 1 - c.speedSeconds / 10)) * 100));
 
 /** "Under a second" / "About 2.5 seconds" / "About 90 seconds": whole seconds from ten up. */
-export const secondsText = (n: number): string => (n <= 1 ? "Under a second" : `About ${n < 10 ? n : Math.round(n)} seconds`);
+export const secondsText = (n: number, mid = false): string => (n <= 1 ? at(mid ? "st.secUnderMid" : "st.secUnder") : at(mid ? "st.secAboutMid" : "st.secAbout", { n: String(n < 10 ? n : Math.round(n)) }));
 
 /** "Under a second" / "About 2 seconds on this computer's graphics card, 5 seconds on the CPU alone". */
 export function speedText(c: ModelCard): string {
-  if (c.speedSeconds === undefined) return "Not measured";
+  if (c.speedSeconds === undefined) return at("st.notMeasured");
   if (c.speedOnCpuSeconds === undefined) return secondsText(c.speedSeconds);
-  return `${secondsText(c.speedSeconds)} with a graphics card, ${secondsText(c.speedOnCpuSeconds).toLowerCase()} on the CPU alone`;
+  return at("st.speedBoth", { gpu: secondsText(c.speedSeconds), cpu: secondsText(c.speedOnCpuSeconds, true) });
 }
 
 /** The sentence that goes next to every measured figure: what it rests on. */
 export function sampleText(s: SpeechModelsView["sample"]): string {
-  const part = (code: string) => `${s.recordings[code]} ${languageName(code)} (${s.words[code]} words)`;
-  return `Measured by us on a small sample: ${part("en")}, ${part("de")} and ${part("ar")} recordings, on ${s.machine}. A computer with a slower processor or card is slower, and other speech will differ.`;
+  const part = (code: string) => at("st.samplePart", { n: String(s.recordings[code]), lang: languageName(code), words: String(s.words[code]) });
+  return at("st.sample", { en: part("en"), de: part("de"), ar: part("ar"), machine: s.machine });
 }
 
 /** "English, German, Arabic and more". Automatic detection is not a language. */
 export function languagesText(codes: readonly string[], shown = 3): string {
   const names = codes.filter((c) => c !== "auto").map(languageName);
-  if (names.length <= shown) return names.length === 2 ? `${names[0]} and ${names[1]}` : names.join(", ");
-  return `${names.slice(0, shown).join(", ")} and more`;
+  if (names.length <= shown) return names.length === 2 ? at("st.langsTwo", { a: names[0]!, b: names[1]! }) : names.join(at("st.listSep"));
+  return at("st.langsMore", { list: names.slice(0, shown).join(at("st.listSep")) });
 }
 
 /** Memory is only shown when it was measured on this computer, with the setup it was measured in. */
 export function memoryText(c: ModelCard): string {
-  return c.memory ? `${c.memory.mb} MB while running (${c.memory.setup})` : "Not measured";
+  return c.memory ? at("st.memory", { mb: String(c.memory.mb), setup: c.memory.setup }) : at("st.notMeasured");
 }
 
 /** "Recommended for English" / "Recommended for German and Arabic"; empty when it is not the recommended model of any language. */
 export function recommendedText(c: ModelCard): string {
+  const list = recommendedList(c);
+  return list ? at("st.recFor", { list }) : "";
+}
+
+/** "English", "German and Arabic", "English, German and 1 more": the languages without the lead word, for the compare table. */
+function recommendedList(c: ModelCard): string {
   const names = c.recommendedFor.filter((l) => l !== "auto").map(languageName);
   if (names.length === 0) return "";
-  if (names.length <= 2) return `for ${names.join(" and ")}`;
-  return `for ${names[0]}, ${names[1]} and ${names.length - 2} more`;
+  if (names.length === 1) return names[0]!;
+  if (names.length === 2) return at("st.recForTwo", { a: names[0]!, b: names[1]! });
+  return at("st.recMore", { a: names[0]!, b: names[1]!, n: String(names.length - 2) });
 }
 
 /** "About 3 minutes left." / "Less than a minute left." / "" while there is no estimate. */
 export function etaText(seconds: number | undefined): string {
   if (seconds === undefined) return "";
-  if (seconds < 60) return "Less than a minute left.";
-  const m = Math.round(seconds / 60);
-  return `About ${m} ${m === 1 ? "minute" : "minutes"} left.`;
+  if (seconds < 60) return at("st.etaLess");
+  return at("st.eta", { m: Math.round(seconds / 60) });
 }
 
 /** "214 MB of 356 MB. About 3 minutes left." */
 export function transferText(c: Pick<ModelCard, "transfer" | "bytes">): string {
   const t = c.transfer;
   if (!t) return "";
-  if (t.state === "preparing") return "Getting the model ready. This takes a few seconds.";
+  if (t.state === "preparing") return at("st.preparing");
   const done = sizeText(t.fraction * c.bytes);
-  if (t.state === "paused") return `Paused at ${done} of ${sizeText(c.bytes)}. The part already downloaded is kept.`;
-  return [`${done} of ${sizeText(c.bytes)}.`, etaText(t.etaSeconds)].filter(Boolean).join(" ");
+  if (t.state === "paused") return at("st.paused", { done, total: sizeText(c.bytes) });
+  return [at("st.progress", { done, total: sizeText(c.bytes) }), etaText(t.etaSeconds)].filter(Boolean).join(" ");
 }
 
 /** The sentence under a failed download: what happened (it names the host) and that the part already there is kept. */
 export function failureText(c: Pick<ModelCard, "failure">): string {
   const f = c.failure;
   if (!f) return "";
-  const kept = f.keptBytes > 0 && f.kind !== "checksum" ? ` ${sizeText(f.keptBytes)} are kept and the download resumes from there.` : "";
+  const kept = f.keptBytes > 0 && f.kind !== "checksum" ? ` ${at("st.kept", { size: sizeText(f.keptBytes) })}` : "";
   return `${f.message}${kept}`;
 }
 
-export const FAILURE_BUTTONS: Record<string, string> = {
-  "try-again": "Try again",
-  "download-again": "Download again",
-  "open-proxy-settings": "Open proxy settings",
-  "free-space": "Show models folder",
-};
+const FAILURE_BUTTON_KEYS = { "try-again": "st.btnTry", "download-again": "st.btnAgain", "open-proxy-settings": "st.btnProxy", "free-space": "st.btnFolder" } as const;
+
+/** The label of the fix button under a failed download; an advice this does not know is a plain retry. */
+export const failureButton = (advice: string): string => at(FAILURE_BUTTON_KEYS[advice as keyof typeof FAILURE_BUTTON_KEYS] ?? "st.btnTry");
 
 /** Title and body of the delete confirmation: how much disk it frees, and what stops when it was the last model. */
 export function deleteConfirm(c: ModelCard, view: Pick<SpeechModelsView, "models">): { title: string; body: string } {
   const last = view.models.filter((m) => m.installed).length <= 1;
-  const frees = `This frees ${sizeText(Math.max(c.diskBytes, c.installed ? c.bytes : 0))} of disk space.`;
-  const stops = c.inUse && last ? " Dictation stops until a model is downloaded." : "";
-  const custom = c.origin === "custom" ? " The file you added it from is not touched." : "";
-  return { title: `Delete ${c.name}?`, body: `${frees}${stops}${custom}` };
+  const parts = [at("st.delFrees", { size: sizeText(Math.max(c.diskBytes, c.installed ? c.bytes : 0)) })];
+  if (c.inUse && last) parts.push(at("st.delStops"));
+  if (c.origin === "custom") parts.push(at("st.delCustom"));
+  return { title: at("st.delTitle", { name: c.name }), body: parts.join(" ") };
 }
 
 /** Title and body of the confirmation for deleting the rewrite pass's writer. */
 export function writerDeleteConfirm(w: Pick<WriterCard, "name" | "bytes" | "diskBytes">): { title: string; body: string } {
   return {
-    title: `Delete ${w.name}?`,
-    body: `This frees ${sizeText(Math.max(w.diskBytes, w.bytes))} of disk space. The rewrite pass pastes the text as you said it until the model is downloaded again.`,
+    title: at("st.delTitle", { name: w.name }),
+    body: at("st.delWriter", { size: sizeText(Math.max(w.diskBytes, w.bytes)) }),
   };
 }
 
@@ -144,34 +162,36 @@ export function recommendationText(v: SpeechModelsView): { title: string; body: 
   if (!r) return undefined;
   const name = v.names[r.model] ?? r.model;
   const card = v.models.find((m) => m.id === r.model);
-  const speed = card?.speedSeconds !== undefined ? ` ${secondsText(card.speedSeconds)} on this computer.` : "";
-  return { title: `For ${languageName(r.language)}, we recommend ${name}`, body: `You dictate in ${languageName(r.language)}.${speed}`, model: r.model };
+  const lang = languageName(r.language);
+  const speed = card?.speedSeconds !== undefined ? ` ${at("st.recSpeed", { time: secondsText(card.speedSeconds) })}` : "";
+  return { title: at("st.recTitle", { lang, name }), body: `${at("st.recBody", { lang })}${speed}`, model: r.model };
 }
 
-export const IDLE_LABELS: Record<number, string> = { 5: "After 5 minutes", 15: "After 15 minutes", 30: "After 30 minutes", 60: "After 60 minutes", 0: "Never" };
+/** "After 15 minutes" for a number of minutes, "Never" for 0. */
+export const idleLabel = (minutes: number): string => (minutes === 0 ? at("st.idleNever") : at("st.idleAfter", { n: minutes }));
 
 /** What the device row says: what runs where, and why, in plain words. */
 export function deviceLine(v: SpeechModelsView): string {
   const d = v.device;
-  const where = { gpu: `Running on ${d.gpuName ?? "the graphics card"}.`, cpu: "Running on the CPU." };
-  const parts = [d.backend ? where[d.backend] : "Nothing is loaded now."];
-  if (d.movedToCpuByMemory) parts.push("The graphics card ran out of memory, so speech moved to the CPU while idle. Only one copy is in memory, and the card is not marked as failed.");
+  const where = { gpu: at("st.devGpu", { gpu: d.gpuName ?? at("st.devGpuName") }), cpu: at("st.devCpu") };
+  const parts = [d.backend ? where[d.backend] : at("st.devNone")];
+  if (d.movedToCpuByMemory) parts.push(at("st.devMoved"));
   return parts.join(" ");
 }
 
 export function hardwareLine(v: SpeechModelsView): string {
   const d = v.device;
   const bits = [
-    d.gpuName ? `${d.gpuName}${d.driver ? `, driver ${d.driver}` : ""}` : "No graphics card found",
-    d.cores ? `${d.cores} processor threads` : "",
-    d.memoryGb ? `${d.memoryGb} GB memory` : "",
+    d.gpuName ? (d.driver ? at("st.hwGpuDriver", { gpu: d.gpuName, driver: d.driver }) : d.gpuName) : at("st.hwNoGpu"),
+    d.cores ? at("st.hwThreads", { n: String(d.cores) }) : "",
+    d.memoryGb ? at("st.hwMemory", { n: String(d.memoryGb) }) : "",
   ].filter(Boolean);
   return bits.join(". ");
 }
 
 function statusText(c: ModelCard): string {
-  if (c.inUse) return "In use";
-  return c.installed ? "Installed" : "Not downloaded";
+  if (c.inUse) return at("st.statusUse");
+  return at(c.installed ? "st.statusInstalled" : "st.statusNot");
 }
 
 export const MAX_COMPARED = 4;
@@ -209,13 +229,13 @@ export function compareTable(cards: readonly ModelCard[], language = "en"): Comp
   return {
     names: cards.map((c) => c.name),
     rows: [
-      row("Accuracy", (c) => accuracyIn(c, language)),
-      row("Speed", speedText),
-      row("Languages", (c) => languagesText(c.languages, 6)),
-      row("File size", (c) => sizeText(c.bytes)),
-      row("Recommended", (c) => recommendedText(c).replace(/^for /, "") || "Not for a language"),
-      row("Licence", (c) => c.license.name),
-      row("Status", (c) => statusText(c)),
+      row(at("st.rowAccuracy"), (c) => accuracyIn(c, language)),
+      row(at("st.rowSpeed"), speedText),
+      row(at("st.rowLanguages"), (c) => languagesText(c.languages, 6)),
+      row(at("st.rowSize"), (c) => sizeText(c.bytes)),
+      row(at("st.rowRecommended"), (c) => recommendedList(c) || at("st.notForLanguage")),
+      row(at("st.rowLicence"), (c) => c.license.name),
+      row(at("st.rowStatus"), (c) => statusText(c)),
     ],
   };
 }

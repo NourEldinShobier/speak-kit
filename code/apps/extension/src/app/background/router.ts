@@ -86,6 +86,12 @@ const handlers: { [T in Inbound["t"]]: Handler<T> } = {
     }
     return OK;
   },
+  editing: async (msg, sender) => {
+    const tabId = sender.tab?.id;
+    if (tabId === undefined) return { ok: false };
+    await patchTab(tabId, { editing: msg.on });
+    return OK;
+  },
   "open-options": async (msg) => {
     if (msg.section) await openUrl(chrome.runtime.getURL(`options.html#${msg.section}`));
     else await chrome.runtime.openOptionsPage();

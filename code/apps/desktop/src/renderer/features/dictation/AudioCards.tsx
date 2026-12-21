@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Banner, Button, Segmented, Select, SettingRow, SettingsSection, Slider, Toggle } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { dictation, patchDictation, platformName } from "./api";
+import { useT } from "../../i18n";
 import { isMac } from "../../../shared/platform";
 import { watchMeter } from "./meter-watch";
 import { NoticeStrip } from "./NoticeStrip";
@@ -61,10 +62,11 @@ function useInputCount(on: boolean): number | undefined {
 }
 
 function MicProblem({ s, line }: { s: DictationStatus; line: ReturnType<typeof micLine> }) {
+  const { t } = useT();
   return (
     <NoticeStrip>
       <Banner tone="warning" title={line.text} action={line.link ? <Button onClick={() => void dictation.openSoundSettings()}>Open privacy settings</Button> : undefined}>
-        {s.mic.kind === "blocked" ? (isMac(platformName()) ? "macOS asks before an app may use the microphone. When it is off in System Settings, apps get silence." : "Windows has a microphone privacy switch. When it is off, apps get silence.") : "Check the connection, then try again."}
+        {s.mic.kind === "blocked" ? t(isMac(platformName()) ? "dictation.micBlockedMac" : "dictation.micBlockedWin") : t("dictation.micCheck")}
       </Banner>
     </NoticeStrip>
   );
@@ -83,6 +85,7 @@ function CaptureRows({ c }: { c: DictationStatus["settings"] }) {
 }
 
 export function MicrophoneCard({ s }: { s: DictationStatus }) {
+  const { t } = useT();
   const c = s.settings;
   useEffect(() => {
     void dictation.micDevices();
@@ -111,7 +114,7 @@ export function MicrophoneCard({ s }: { s: DictationStatus }) {
       />
       <SettingRow
         label="Keep the microphone ready"
-        description="Keeps the microphone open between recordings, so the first word is never cut off. Windows shows its microphone indicator the whole time; macOS shows the orange dot. Off by default: the microphone is released when idle."
+        description={t(isMac(platformName()) ? "dictation.keepOpenMac" : "dictation.keepOpenWin")}
         control={<Toggle aria-label="Keep the microphone ready" checked={c.keepReady} onChange={(keepReady) => void patchDictation({ keepReady })} />}
       />
       <CaptureRows c={c} />
@@ -120,6 +123,7 @@ export function MicrophoneCard({ s }: { s: DictationStatus }) {
 }
 
 export function OutputCard({ s }: { s: DictationStatus }) {
+  const { t } = useT();
   const c = s.settings;
   return (
     <SettingsSection title="Output">
@@ -141,11 +145,11 @@ export function OutputCard({ s }: { s: DictationStatus }) {
         description="Adds a space when the character before the cursor is a letter, a digit or closing punctuation, so the text does not run into what is already there. Nothing is added after a selection or when the field cannot be read."
         control={<Toggle aria-label="Space before the text" checked={c.smartSpacing} onChange={(smartSpacing) => void patchDictation({ smartSpacing })} />}
       />
-      {!isMac(platformName()) && (<NoticeStrip>
+      <NoticeStrip>
         <Banner tone="info" role="status">
-          Windows does not send keys to a window that runs as administrator. For those the text is copied and you paste it yourself.
+          {t(isMac(platformName()) ? "dictation.secureMac" : "dictation.secureWin")}
         </Banner>
-      </NoticeStrip>)}
+      </NoticeStrip>
     </SettingsSection>
   );
 }

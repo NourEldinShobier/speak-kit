@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Icon, Select, SettingRow, TextInput, Toggle } from "@speakkit/ui";
+import { Button, IconButton, Select, SettingRow, TextInput, Toggle } from "@speakkit/ui";
 import type { SpeechModelsView, SwitchRuleView } from "../../../shared/speech-models/contract";
 import { patchEngines } from "./api";
 import type { Run } from "./run";
@@ -20,9 +20,7 @@ function RuleRow({ rule: r, options, skipped, modelName, update, commit, remove 
       <TextInput aria-label="Keyboard layout" placeholder="Layout, e.g. de" maxLength={16} value={r.layout ?? ""} onChange={(e) => update({ layout: e.target.value })} onBlur={() => commit()} />
       <TextInput aria-label="App" placeholder="App, e.g. slack" maxLength={80} value={r.app ?? ""} onChange={(e) => update({ app: e.target.value })} onBlur={() => commit()} />
       <Select label="Model" size="sm" value={r.model} options={options.length ? options : [{ value: r.model, label: modelName }]} onChange={(model) => commit({ model })} />
-      <Button aria-label="Remove rule" onClick={remove}>
-        <Icon name="trash" size={14} />
-      </Button>
+      <IconButton name="trash" size={28} label="Remove rule" onClick={remove} />
       {skipped && <p className="sk-rule__skip">Skipped: {modelName} is not downloaded.</p>}
     </div>
   );

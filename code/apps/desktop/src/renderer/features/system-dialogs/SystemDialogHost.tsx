@@ -3,7 +3,6 @@ import type { AppState, UiEvent } from "../../../shared/ipc";
 import type { SystemDialogEvent } from "../../../shared/system-dialog";
 import { Banner } from "@speakkit/ui";
 import { toDesktopError } from "../../../shared/errors";
-import { ignore } from "../../../shared/ignore";
 import { errorText } from "../../../shared/error-text";
 import { api } from "../../ui";
 import { SystemDialog, systemDialogFor, systemDialogFromEvent, type SystemDialogActions } from "./SystemDialogs";
@@ -15,7 +14,7 @@ import { SystemDialog, systemDialogFor, systemDialogFromEvent, type SystemDialog
 export function SystemDialogHost({ s, onOpenVoices, onOpenStorage }: { s: AppState; onOpenVoices(): void; onOpenStorage(): void }) {
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [ev, setEv] = useState<SystemDialogEvent | null>(null);
-  const [folderError, setFolderError] = useState("");
+  const [actionError, setActionError] = useState("");
   // The repair the person sent to the background: its running events must not reopen the modal.
   const background = useRef<string | null>(null);
   const u = s.update;
@@ -51,19 +50,21 @@ export function SystemDialogHost({ s, onOpenVoices, onOpenStorage }: { s: AppSta
     if (ev?.kind === "model-repair-progress") background.current = ev.modelId;
     dismiss();
   };
+  /** A host action that was refused shows its reason; nothing is swallowed. */
+  const failed = (e: unknown) => setActionError(errorText(toDesktopError(e)));
   const modelId = ev && "modelId" in ev ? ev.modelId : null;
   const actions: SystemDialogActions = {
     onClose: close,
-    // A failed repair opens its own dialog from the event main sends, so the rejection needs no second message here.
     repair: () => {
-      if (modelId) void api.repairModel(modelId).catch(ignore);
+      setActionError("");
+      if (modelId) void api.repairModel(modelId).catch(failed);
       else {
-        void api.updateAction("check");
+        void api.updateAction("check").catch(failed);
         close();
       }
     },
     cancelRepair: () => {
-      if (modelId) void api.cancelRepair(modelId);
+      if (modelId) void api.cancelRepair(modelId).catch(failed);
       dismiss();
     },
     openVoices: () => {
@@ -84,18 +85,18 @@ export function SystemDialogHost({ s, onOpenVoices, onOpenStorage }: { s: AppSta
         (dir) => {
           if (dir) close();
         },
-        (e: unknown) => setFolderError(errorText(toDesktopError(e))),
+        failed,
       );
     },
     openWindowsSettings: () => {
       close();
-      void api.openSystemSettings("microphone");
+      void api.openSystemSettings("microphone").catch(failed);
     },
   };
   return (
     <>
       <SystemDialog state={state} actions={actions} />
-      {folderError && state && <Banner tone="error" title={folderError}>{folderError}</Banner>}
+      {actionError && <Banner tone="error" title={actionError}>{actionError}</Banner>}
     </>
   );
 }

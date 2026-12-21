@@ -34,6 +34,7 @@ describe("service worker router", () => {
     expect([...KNOWN_TYPES].sort()).toEqual(
       [
         "dismiss",
+        "editing",
         "frame",
         "get-health",
         "get-queue",

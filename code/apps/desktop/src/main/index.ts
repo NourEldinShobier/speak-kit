@@ -22,7 +22,7 @@ import { createAppHandlers, type HandlerDeps } from "./handlers";
 import { watchSettings } from "./settings-watch";
 import { createNoticeCenter } from "./tray-notice";
 import { claimInstance, registerProtocol } from "./instance";
-import { isLaunchAtLogin, repairLoginItem, startsHidden } from "./login-item";
+import { isLaunchAtLogin, launchNeedsApproval, repairLoginItem, startsHidden } from "./login-item";
 import { registerValidatedIpc } from "./ipc-register";
 import { setupLibrary } from "./library";
 import { watchCrashes } from "./crash-log";
@@ -95,6 +95,7 @@ const state: AppState = {
   serverError: null,
   config,
   launchAtLogin: false,
+  launchNeedsApproval: false,
   onBattery: false,
   pairing: emptyPairing(),
   activity: [],
@@ -179,6 +180,7 @@ const runtime: ServerRuntime = new ServerRuntime({
 /** Many features publish in a burst (an engine event, an export tick, a settings change): the windows get one send per frame. */
 const sendState = frameBatch(() => {
   state.launchAtLogin = isLaunchAtLogin();
+  state.launchNeedsApproval = launchNeedsApproval();
   mainWindow.sendState(state);
   for (const sink of sinks) sink(state);
 });
@@ -296,7 +298,8 @@ if (!instance.mayRun) {
     mainWindow.quitting = true;
   });
   app.on("window-all-closed", () => {
-    /* stay alive in the tray */
+    // With a tray icon the app stays alive in it; on Windows without one nothing could bring a window back, so the app ends (macOS keeps living in the Dock and menu bar).
+    if (process.platform === "win32" && desktop?.trayMissing()) app.quit();
   });
   let cleaned = false;
   let flushed = false;

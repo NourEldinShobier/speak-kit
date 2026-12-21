@@ -5,7 +5,7 @@ const mic = vi.hoisted(() => ({ state: "denied", busy: false }));
 vi.hoisted(() => {
   (globalThis as { window?: unknown }).window = { speakkit: {}, speakkitLibrary: {} };
 });
-vi.mock("./mic", async (orig) => ({ ...(await orig<typeof import("./mic")>()), useMic: () => mic.state, useMicLevel: () => ({ levels: [0, 0, 0, 0, 0, 0, 0, 0], silent: false, busy: mic.busy, recheck: () => {} }) }));
+vi.mock("./mic", async (orig) => ({ ...(await orig<typeof import("./mic")>()), useMic: () => mic.state, useMicLevel: () => ({ levels: [0, 0, 0, 0, 0, 0, 0, 0], silent: false, recheck: () => {} }) }));
 vi.mock("../dictation", () => ({
   dictation: { openMicrophoneSettings: vi.fn() },
   useDictation: () => ({ settings: { language: "keyboard" } }),
@@ -50,7 +50,7 @@ describe("WelcomeStep", () => {
       ["granted", false, "Allowed"],
       ["denied", false, "Blocked by Windows"],
       ["none", false, "No microphone found"],
-      ["granted", true, "The microphone is busy"],
+      ["busy", false, "The microphone is busy"],
       ["checking", false, "Checking the microphone"],
     ];
     for (const [state, busy, text] of rows) {

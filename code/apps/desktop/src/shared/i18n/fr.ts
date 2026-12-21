@@ -2,6 +2,7 @@ import type { StringKey } from "./en";
 import { FR_SHELL } from "./packs/fr/shell";
 import { FR_VOICES } from "./packs/fr/voices";
 import { FR_DICTPAGES } from "./packs/fr/dictpages";
+import { FR_SPEECH } from "./packs/fr/speech";
 import { FR_SETTINGS } from "./packs/fr/settings";
 import { FR_MAIN } from "./packs/fr/main";
 import { FR_LIBRARY } from "./packs/fr/library";
@@ -44,6 +45,21 @@ export const FR: Record<StringKey, string> = {
   "general.startup": "Démarrage",
   "general.launch": "Lancer à l’ouverture de session",
   "general.launchHint": "Lance Speak Kit à l'ouverture de session pour que la dictée soit prête.",
+  "general.needsApproval": "Autorisez Speak Kit dans Réglages Système > Général > Éléments de connexion pour terminer l'activation.",
+  "general.openLoginItems": "Ouvrir Éléments de connexion",
+  "dictation.secureMac": "macOS bloque la saisie dans les champs de mot de passe et quand la saisie sécurisée du clavier est active. Le texte est alors copié et vous le collez vous-même.",
+
+  "dictation.secureWin": "Windows n'envoie pas de touches à une fenêtre exécutée en administrateur. Le texte est alors copié et vous le collez vous-même.",
+
+  "dictation.micBlockedWin": "Windows a un interrupteur de confidentialité du microphone. Quand il est coupé, les applications reçoivent du silence.",
+
+  "dictation.micBlockedMac": "macOS demande avant qu'une application puisse utiliser le microphone. Quand il est coupé dans Réglages Système, les applications reçoivent du silence.",
+
+  "dictation.micCheck": "Vérifiez la connexion, puis réessayez.",
+
+  "dictation.keepOpenWin": "Garde le microphone ouvert entre les enregistrements, pour que le premier mot ne soit jamais coupé. Windows affiche son indicateur de microphone en permanence. Désactivé par défaut : le microphone est libéré au repos.",
+
+  "dictation.keepOpenMac": "Garde le microphone ouvert entre les enregistrements, pour que le premier mot ne soit jamais coupé. macOS affiche le point orange en permanence. Désactivé par défaut : le microphone est libéré au repos.",
   "general.startTray": "Démarrer dans la zone de notification",
   "general.startTrayHint": "Au démarrage avec Windows, reste dans la zone de notification au lieu d'ouvrir une fenêtre.",
   "general.dnd": "Ne pas déranger",
@@ -121,4 +137,5 @@ export const FR: Record<StringKey, string> = {
   ...FR_SETTINGS,
   ...FR_VOICES,
   ...FR_DICTPAGES,
+  ...FR_SPEECH,
 };

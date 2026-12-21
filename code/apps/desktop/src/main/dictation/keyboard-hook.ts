@@ -30,6 +30,8 @@ export interface HookBackend {
   /** Presses and releases a key no program uses, tagged as this app's own input. */
   injectMask?(): void;
   /** The mouse hook; absent where the platform has none. */
+  /** Identity of the window in front; when it changes the hook is installed again (some programs install their own hook late and sit in front of ours). */
+  foregroundId?(): string;
   installMouse?(onClick: (click: HookClick) => boolean, onFault: (error: unknown) => void): InstalledHook;
 }
 
@@ -57,6 +59,9 @@ interface Run {
   beat: number;
   lastHealth: number;
   clickUntil: number;
+  fg: string;
+  /** A second reinstall due after a foreground change, 0 when none. */
+  rearmAt: number;
 }
 
 const LLKHF_INJECTED = 0x10;
@@ -114,7 +119,7 @@ export class KeyboardHook implements HotkeySource {
   start(chord: Chord, handlers: HotkeyHandlers): HotkeyStart {
     if (this.#run) return { ok: false, reason: "already-running" };
     this.#primary = chord;
-    const r: Run = { trackers: new Map(), handlers, hook: null, mouse: null, timer: undefined, beat: this.#now(), lastHealth: this.#now(), clickUntil: 0 };
+    const r: Run = { trackers: new Map(), handlers, hook: null, mouse: null, timer: undefined, beat: this.#now(), lastHealth: this.#now(), clickUntil: 0, fg: this.#backend.foregroundId?.() ?? "", rearmAt: 0 };
     this.#build(r);
     try {
       r.hook = this.#install(r);
@@ -293,10 +298,28 @@ export class KeyboardHook implements HotkeySource {
     }
     for (const [id, tracker] of r.trackers) for (const vk of tracker.visibleHeld()) if (!this.#backend.keyIsDown(vk)) this.#emit(r, id, tracker.release(vk));
     if (r.mouse && t >= r.clickUntil) this.#syncMouse(r);
+    this.#rearmOnForeground(r, t);
     if (t - r.lastHealth >= this.#healthMs) {
       r.lastHealth = t;
       this.#health(r);
     }
+  }
+
+  /** Another window came to the front: install the hook again now and once more shortly after, so a hook that program put in front of ours does not eat the first press. A held chord waits until its release. */
+  #rearmOnForeground(r: Run, t: number): void {
+    if (!this.#backend.foregroundId) return;
+    const held = [...r.trackers.values()].some((tracker) => tracker.active || tracker.visibleHeld().length > 0);
+    if (held) return;
+    if (r.rearmAt > 0 && t >= r.rearmAt) {
+      r.rearmAt = 0;
+      this.#reinstall(r);
+      return;
+    }
+    const fg = this.#backend.foregroundId();
+    if (fg === r.fg) return;
+    r.fg = fg;
+    r.rearmAt = t + 300;
+    this.#reinstall(r);
   }
 
   /** A chord key that is down on the real keyboard but unknown to the hook means the hook has stopped seeing keys: install it again. */

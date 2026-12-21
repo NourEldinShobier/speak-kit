@@ -154,6 +154,18 @@ describe("microphone page", () => {
     expect(cardAfter(h.events)).toEqual({ kind: "back", label: "Blue Yeti" });
   });
 
+  it("asleep (released) the microphone is not reopened by a device change or an unplug, and the next configure opens it again", async () => {
+    await send({ op: "configure", meter: true, mic: mic() });
+    expect(b.live()).toBe(1);
+    await send({ op: "close" });
+    expect(b.live()).toBe(0);
+    b.plug();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(b.live()).toBe(0);
+    await send({ op: "configure", meter: true, mic: mic() });
+    expect(b.live()).toBe(1);
+  });
+
   it("a microphone that drops for under 200 ms in the middle of a recording is bridged with silence, and the take is not cut short", async () => {
     await send({ op: "start", prerollMs: 0, mic: mic() });
     b.sound(1600);

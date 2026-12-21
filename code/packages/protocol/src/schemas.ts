@@ -15,6 +15,7 @@ export const healthSchema: v.GenericSchema<unknown, Health> = v.object({
     v.number(),
     v.transform((n) => n as Health["apiVersion"]),
   ),
+  extensionVersion: v.exactOptional(v.string()),
   engine: v.object({
     id: engineId,
     state: engineState,

@@ -48,7 +48,7 @@ async function fetchHealth(get: Get, port: number): Promise<ConnResult<Health>> 
     if (!res.ok) return down();
     const h = parseHealth(await res.json());
     if (!h) return down();
-    if (h.apiVersion !== API_VERSION) return { ok: false, code: "version-mismatch", message: "The Speak Kit app and extension versions do not match. Update both." };
+    if (h.apiVersion !== API_VERSION) return { ok: false, code: "version-mismatch", message: "The Speak Kit app and extension versions do not match. The extension updates itself when the app is newer; otherwise install the latest app." };
     return { ok: true, value: h };
   } catch {
     return down();

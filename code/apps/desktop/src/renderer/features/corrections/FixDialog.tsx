@@ -17,7 +17,7 @@ function Found({ labels, remove, t }: { labels: readonly string[]; remove: (labe
       {labels.map((label) => (
         <li key={label}>
           <span>{label}</span>
-          <IconButton name="x" label={t.t("fx.remove", { fix: label })} size={24} onClick={() => remove(label)} />
+          <IconButton name="x" label={t.t("fx.remove", { fix: label })} size={28} onClick={() => remove(label)} />
         </li>
       ))}
     </ul>

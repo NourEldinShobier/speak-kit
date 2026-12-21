@@ -3,7 +3,7 @@ import { Banner, Button, Icon } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import { change } from "../../change";
 import { useT } from "../../i18n";
-import { InstallExtension } from "../extension";
+import { ExtensionStatus, InstallExtension } from "../extension";
 import { Back, Foot, Frame } from "./Frame";
 import { connectPhase } from "./model";
 
@@ -48,6 +48,7 @@ export function BrowserStep({ s, onBack }: { s: AppState; onBack(): void }) {
         </div>
       </div>
       {err && <Banner tone="error" title={t("setup.saveFailed")}>{err}</Banner>}
+      {connected && <ExtensionStatus />}
       {adding && !connected && <InstallExtension pairing={s.pairing} />}
     </Frame>
   );

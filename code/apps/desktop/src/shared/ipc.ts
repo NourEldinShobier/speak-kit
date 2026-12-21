@@ -38,6 +38,8 @@ export interface Pairing {
   firstSeenMs: number | null;
   lastSeenMs: number | null;
   origin: string | null;
+  /** The extension build each browser last reported, by browser name as the browser calls itself. */
+  clients?: Record<string, { version: string; lastSeenMs: number }>;
 }
 
 export interface AppState {
@@ -50,6 +52,8 @@ export interface AppState {
   serverError: DesktopError | null;
   config: Config;
   launchAtLogin: boolean;
+  /** macOS only: Login Items has Speak Kit waiting for the person to approve it in System Settings. */
+  launchNeedsApproval: boolean;
   onBattery: boolean;
   pairing: Pairing;
   activity: Activity[];
@@ -92,6 +96,10 @@ export interface ExtensionInfo {
   /** The browser to preselect: the last one used, else the system's, else Chrome or Edge. */
   selected: string | null;
   connected: boolean;
+  /** Per detected browser: up to date, updating, needs one click, not installed. Absent until the folder is ready. */
+  statuses?: { id: string; state: "up-to-date" | "updating" | "needs-click" | "not-installed"; step?: "load-folder" | "reload-extension" }[];
+  /** The folder could not be replaced (code); the older build in it still works and the app retries at its next start. */
+  stale?: string;
 }
 /** What copying or showing the folder did; "missing" is a folder or manifest.json that is gone, for example an extension that was never built. */
 export type ExtensionAction = { ok: true } | { ok: false; reason: "missing" };
@@ -151,7 +159,6 @@ export interface Api {
   copyExtensionPath(): Promise<ExtensionAction>;
   showExtensionFolder(): Promise<ExtensionAction>;
   /** Experimental: starts an operating-system drag of the extension folder. */
-  startExtensionDrag(): Promise<void>;
   /** Voice chat key: only whether one is saved. The key itself never comes back to the renderer. */
   voiceChatStatus(): Promise<VoiceChatKeyStatus>;
   /** Encrypts the key with the operating system and stores it; refused when the computer cannot encrypt. */
@@ -166,7 +173,7 @@ export interface Api {
   dismissSettingsNotice(): Promise<AppState>;
   micAccess(): Promise<MicAccess>;
   /** Opens the operating system page where the microphone permission is changed; false when this system has none. */
-  openSystemSettings(which: "microphone"): Promise<boolean>;
+  openSystemSettings(which: "microphone" | "login-items"): Promise<boolean>;
   /** Asks for a folder for the models and keeps it for the next start; null when cancelled. */
   chooseModelsFolder(): Promise<string | null>;
   /** Deletes the model file and downloads it again, reporting progress as system-dialog events. */
@@ -205,7 +212,6 @@ export const METHODS = [
   "openExtensionsPage",
   "copyExtensionPath",
   "showExtensionFolder",
-  "startExtensionDrag",
   "voiceChatStatus",
   "voiceChatSetKey",
   "voiceChatRemoveKey",

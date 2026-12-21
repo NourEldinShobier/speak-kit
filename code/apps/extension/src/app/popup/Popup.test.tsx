@@ -51,6 +51,7 @@ const model = (over: Partial<PopupModel> = {}): PopupModel => ({
   shortcuts: { "read-selection": "Ctrl+Shift+S", "play-pause": "Ctrl+Shift+Y" },
   launch: "idle",
   hidden: false,
+  updateFailed: false,
   ...over,
 });
 const button = (root: Element, name: string) => [...root.querySelectorAll("button")].find((b) => text(b) === name || b.getAttribute("aria-label") === name) ?? null;
@@ -89,6 +90,15 @@ describe("problem screens", () => {
     await m.unmount();
   });
 
+  test("a failed automatic update shows a plain notice on the player screen, and only then", async () => {
+    const { a } = actions();
+    const m = await mount(<PopupScreen m={model({ updateFailed: true })} a={a} />);
+    expect(text(m.root)).toContain("could not update this extension by itself");
+    await m.rerender(<PopupScreen m={model()} a={a} />);
+    expect(text(m.root)).not.toContain("could not update");
+    await m.unmount();
+  });
+
   test("offline: the button reads Starting... while the app starts, and a failed start is explained", async () => {
     const { a } = actions();
     const m = await mount(<PopupScreen m={model({ view: "offline", launch: "starting" })} a={a} />);
@@ -97,6 +107,21 @@ describe("problem screens", () => {
     await m.rerender(<PopupScreen m={model({ view: "offline", launch: "failed" })} a={a} />);
     expect(text(m.root.querySelector(".pp-launch"))).toBe("Speak Kit did not start. Open it from the Start menu, or download it first.");
     await m.unmount();
+  });
+
+  test("install on a Mac: says the Mac build is not published, no Windows download", async () => {
+    const { a, fn } = actions();
+    const spy = vi.spyOn(globalThis.navigator, "platform", "get").mockReturnValue("MacIntel");
+    try {
+      const m = await mount(<PopupScreen m={model({ view: "install" })} a={a} />);
+      expect(text(m.root)).toContain("Speak Kit for Mac is not published yet");
+      expect(text(m.root)).not.toContain("for Windows");
+      await click(button(m.root, "Open the download page"));
+      expect(fn).toHaveBeenCalledWith("download");
+      await m.unmount();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   test("install: I already installed it shows the checking and not-heard notes", async () => {

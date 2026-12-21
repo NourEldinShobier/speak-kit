@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Banner, Button, Icon, Select } from "@speakkit/ui";
+import { Banner, Button, Icon, IconButton, Select } from "@speakkit/ui";
 import type { DictationModelId, DictationStatus, HistoryItem } from "../../../shared/dictation/contract";
 import type { DictationConfig } from "../../../shared/dictation/settings";
 import { LANGUAGE_OPTIONS, clockText, dictation, timeText, versionsCapNote } from "../dictation";
@@ -42,9 +42,7 @@ function Player({ id, durationMs, kept }: { id: string; durationMs: number; kept
   };
   return (
     <div className="dict-rec__player">
-      <button type="button" className="lm-btn lm-btn--icon lm-btn--secondary" aria-label={playing ? "Pause recording" : "Play recording"} disabled={!url} onClick={toggle}>
-        <Icon name={playing ? "player-pause" : "player-play"} size={14} />
-      </button>
+      <IconButton name={playing ? "player-pause" : "player-play"} variant="secondary" size={28} label={playing ? "Pause recording" : "Play recording"} disabled={!url} onClick={toggle} />
       <input
         type="range"
         className="dict-rec__bar"
@@ -165,7 +163,7 @@ function Again({ item, s, openDictation }: { item: HistoryItem; s: DictationStat
         {running ? (
           <>
             <span className="dict-rec__running" role="status">
-              <Icon name="loader-2" size={14} className="lm-spin" /> Transcribing with {modelName(s, redo.model)}
+              <Icon name="loader-2" size={16} className="lm-spin" /> Transcribing with {modelName(s, redo.model)}
             </span>
             <Button onClick={() => void dictation.historyCancelRetranscribe()}>Cancel</Button>
           </>

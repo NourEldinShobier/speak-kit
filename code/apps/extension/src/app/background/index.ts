@@ -10,6 +10,7 @@ import { watchFrontPage } from "./page";
 import { OFFSCREEN_URL } from "./offscreen";
 import { handleOffscreen, reconcilePlayer } from "./player";
 import { KNOWN_TYPES, routeSafely } from "./router";
+import { reinjectContent } from "./self-update";
 import { sendToPages, sendToTab } from "./state";
 import { onTabRemoved, onTabReplaced, onTabUpdated } from "./tab-events";
 import { onVoiceFromOffscreen, onVoicePort } from "./voice";
@@ -51,7 +52,8 @@ if (__TEST__)
     },
   });
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async (details) => {
+  if (details.reason === "update") void reinjectContent();
   await migrateStoredSettings();
   await rebuildMenus();
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(ignore);

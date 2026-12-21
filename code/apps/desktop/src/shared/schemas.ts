@@ -163,7 +163,6 @@ export const ARGS = {
   openExtensionsPage: v.tuple([v.pipe(v.string(), v.minLength(1), v.maxLength(32))]),
   copyExtensionPath: v.tuple([]),
   showExtensionFolder: v.tuple([]),
-  startExtensionDrag: v.tuple([]),
   voiceChatStatus: v.tuple([]),
   // The key is trimmed and checked for its shape here; a call with anything else is refused before a handler runs, and the error never repeats it.
   voiceChatSetKey: v.tuple([
@@ -187,7 +186,7 @@ export const ARGS = {
   ]),
   dismissSettingsNotice: v.tuple([]),
   micAccess: v.tuple([]),
-  openSystemSettings: v.tuple([v.literal("microphone")]),
+  openSystemSettings: v.tuple([v.picklist(["microphone", "login-items"])]),
   chooseModelsFolder: v.tuple([]),
   repairModel: v.tuple([v.pipe(v.string(), v.maxLength(64))]),
   cancelRepair: v.tuple([v.pipe(v.string(), v.maxLength(64))]),

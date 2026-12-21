@@ -22,12 +22,12 @@ export const Header = ({ view, engine, onOptions }: { view: PopupView; engine?: 
 export const Foot = ({ left = "Runs on this computer", right = "Open app", onRight }: { left?: string | undefined; right?: string; onRight: () => void }) => (
   <footer className="pp-foot">
     <span className="pp-foot-l">
-      <Icon name="lock" size={13} />
+      <Icon name="lock" size={16} />
       {left}
     </span>
     <button type="button" className="sk-link" onClick={onRight}>
       {right}
-      <Icon name="external-link" size={13} />
+      <Icon name="external-link" size={16} />
     </button>
   </footer>
 );

@@ -14,13 +14,12 @@ export interface ButtonOptions {
   ariaLabel?: string;
 }
 
-const BTN_GLYPH: Record<string, number> = { xs: 12, sm: 14 };
-const ICON_GLYPH: Record<number, number> = { 24: 12, 28: 14 };
+const ICON_GLYPH: Record<number, number> = { 24: 16, 28: 18, 36: 18, 40: 20 };
 
 export function button(o: ButtonOptions = {}): HTMLButtonElement {
   const variant = o.variant ?? "secondary";
   const lead = o.loading ? "loader-2" : o.iconLeft;
-  const glyph = BTN_GLYPH[o.size ?? ""] ?? 16;
+  const glyph = 16;
   return h(
     "button",
     {
@@ -56,8 +55,9 @@ export function iconButton(o: IconButtonOptions): HTMLButtonElement {
     "button",
     {
       type: "button",
-      class: cx("lm-btn lm-btn--icon", size === 28 && "lm-btn--sm", size === 24 && "lm-btn--xs", size === 40 && "lm-btn--xl", o.round && "lm-btn--round", o.loading && "is-loading", o.className),
+      class: cx("lm-btn lm-btn--icon", size === 28 && "lm-btn--sm", size === 24 && "lm-btn--xs", size === 40 && "lm-btn--xl", o.name === "trash" && "lm-btn--del", o.round && "lm-btn--round", o.loading && "is-loading", o.className),
       "aria-label": o.label,
+      title: o.label,
       "aria-busy": o.loading ? "true" : undefined,
       disabled: o.disabled,
       on: o.onClick ? { click: o.onClick } : undefined,

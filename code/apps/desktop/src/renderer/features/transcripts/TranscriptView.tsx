@@ -124,7 +124,7 @@ function Ready({ detail: d, props, reload }: { detail: Detail; props: Props; rel
 
 const Back = ({ onBack }: { onBack(): void }) => (
   <button type="button" className="tr-back" onClick={onBack}>
-    <Icon name="arrow-left" size={12} /> Transcripts
+    <Icon name="arrow-left" size={16} /> Transcripts
   </button>
 );
 

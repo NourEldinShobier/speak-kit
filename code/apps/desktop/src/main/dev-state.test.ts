@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { fitBounds, listenDevReload, loadState, parseState, savedWindow, trackWindow } from "./dev-state";
+import { fitBounds, listenDevReload, loadState, parseState, savedWindow, stateWritten, trackWindow } from "./dev-state";
 
 const b = { x: 100, y: 50, width: 900, height: 640 };
 const dirs: string[] = [];
@@ -47,10 +47,9 @@ describe("trackWindow", () => {
     await vi.advanceTimersByTimeAsync(1);
     vi.useRealTimers();
     expect(savedWindow("main")).toEqual({ bounds: b, maximized: true, visible: true });
-    await vi.waitFor(async () => {
-      await loadState(dir);
-      expect(savedWindow("main")).toEqual({ bounds: b, maximized: true, visible: true });
-    }, { timeout: 5000 });
+    await stateWritten(); // wait for the write itself: polling a file that is still being written made this test depend on how busy the machine was
+    await loadState(dir);
+    expect(savedWindow("main")).toEqual({ bounds: b, maximized: true, visible: true });
   });
 });
 

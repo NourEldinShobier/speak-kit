@@ -58,7 +58,7 @@ export function HistoryRow({
           ) : null}
           {item.recording && onToggle ? (
             <button type="button" className="dict-hist__rec" aria-expanded={open} aria-label={`${t("hp.play")}: ${label}`} onClick={onToggle}>
-              <Icon name="player-play" size={10} /> {clockText(item.durationMs)}
+              <Icon name="player-play" size={16} /> {clockText(item.durationMs)}
             </button>
           ) : null}
         </p>
@@ -80,7 +80,7 @@ export function HistoryRow({
         <button type="button" className="hist-act hist-act--fix" aria-label={`${t("hp.fix")}: ${label}`} onClick={onFix}>
           {t("hp.fix")}
         </button>
-        <IconButton name="trash" label={`${t("hp.delete")}: ${label}`} size={24} onClick={onDelete} />
+        <IconButton name="trash" label={`${t("hp.delete")}: ${label}`} size={28} onClick={onDelete} />
         <span className="dict-hist__sr" role="status">
           {copied ? t("hp.copied") : ""}
         </span>

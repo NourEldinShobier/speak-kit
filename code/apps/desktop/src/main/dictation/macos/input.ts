@@ -1,7 +1,7 @@
 import { setImmediate as yieldToLoop } from "node:timers/promises";
 import { CLIPBOARD_PRIVACY_MARKS, type ForegroundInfo, type InputPort } from "../types";
 import { FLAG_ALT, FLAG_COMMAND, FLAG_SHIFT, MAC_KEY_RETURN, MAC_KEY_V } from "./keymap";
-import type { MacNative } from "./native";
+import { MacSymbolError, type MacNative } from "./native";
 
 // CGEventKeyboardSetUnicodeString takes at most 20 UTF-16 units per event.
 const UNITS_PER_EVENT = 20;
@@ -71,7 +71,15 @@ export function createMacInput(native: MacNative, layout?: { current(): string |
     },
     // Secure keyboard input (below) catches apps that switch it on; this asks Accessibility whether the focused control is a password field.
     passwordFocused: () => native.passwordFocused(),
-    secureInput: () => native.secureInput(),
+    // A macOS without the call cannot be asked: not secure. Any other failure is a real one.
+    secureInput() {
+      try {
+        return native.secureInput();
+      } catch (e) {
+        if (e instanceof MacSymbolError) return false;
+        throw e;
+      }
+    },
     heldModifiers() {
       const flags = native.modifierFlags();
       const held: Array<[string, number]> = [

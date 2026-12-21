@@ -14,6 +14,8 @@ function setup(
     accept?: boolean;
     failWrite?: boolean;
     hangFirstWrite?: boolean;
+    /** The first clipboard write waits for `finishWrite()`, then goes through. */
+    slowFirstWrite?: boolean;
     restorable?: boolean;
     onSleep?: () => void;
     onType?: () => void;
@@ -24,10 +26,12 @@ function setup(
   let content: string | null = "old";
   let seq = 1;
   let hung = 0;
+  let finishWrite = () => undefined as void;
   const clip: ClipboardPort = {
     snapshot: async () => (content === null ? [] : [content]),
     writeText: async (t) => {
       if (opts.hangFirstWrite && !hung++) return new Promise<void>(() => undefined);
+      if (opts.slowFirstWrite && !hung++) await new Promise<void>((resolve) => (finishWrite = resolve));
       if (opts.failWrite) throw new Error("busy");
       content = t;
       seq++;
@@ -77,6 +81,7 @@ function setup(
     ins,
     sent,
     slept,
+    finishWrite: () => finishWrite(),
     setForeground: (f: ForegroundInfo | null) => (fg = f),
     get clipboard() {
       return content;
@@ -314,5 +319,25 @@ describe("a stuck insert", () => {
     const next = h.ins.insert("next");
     await vi.advanceTimersByTimeAsync(20_000);
     expect(await next).toEqual({ status: "pasted" });
+  });
+  it("a paste that resumes after its time is over sends no key and puts the old clipboard back", async () => {
+    const h = setup({ slowFirstWrite: true });
+    const late = h.ins.insert("late");
+    await vi.advanceTimersByTimeAsync(20_000);
+    h.finishWrite();
+    expect(await late).toEqual({ status: "failed", reason: "clipboard-unavailable" });
+    expect(h.sent).toEqual([]);
+    expect(h.clipboard).toBe("old");
+  });
+
+  it("a late paste leaves the clipboard to the paste that took its place", async () => {
+    const h = setup({ slowFirstWrite: true });
+    const late = h.ins.insert("late");
+    const next = h.ins.insert("next");
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await next).toEqual({ status: "pasted" });
+    h.finishWrite();
+    expect(await late).toEqual({ status: "failed", reason: "clipboard-unavailable" });
+    expect(h.sent).toEqual(["ctrl+v while clipboard=next"]);
   });
 });

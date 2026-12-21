@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Banner, Button, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import { NETWORK_HOSTS, WHEN_LABEL } from "../../../shared/settings/network";
-import { MIC_ACCESS_TEXT, type MicAccess } from "../../../shared/settings/permissions";
+import { MIC_ACCESS_KEY, type MicAccess } from "../../../shared/settings/permissions";
+import "../../../shared/i18n/packs/speech";
 import { useT } from "../../i18n";
 import { api, Page } from "../../ui";
 import { rowAttr } from "./focus";
@@ -64,7 +65,7 @@ export function PrivacyPage({ s }: { s: AppState }) {
           description={t("privacy.micHint")}
           control={
             <div className="sk-row-actions">
-              <span data-testid="mic-status">{mic ? MIC_ACCESS_TEXT[mic] : t("privacy.checking")}</span>
+              <span data-testid="mic-status">{mic ? t(MIC_ACCESS_KEY[mic]) : t("privacy.checking")}</span>
               <Button onClick={() => api.openSystemSettings("microphone")}>{t(s.platform === "darwin" ? "privacy.openMac" : "privacy.openWin")}</Button>
             </div>
           }

@@ -1,1 +1,1 @@
-export { InstallExtension } from "./InstallExtension";
+export { ExtensionStatus, InstallExtension } from "./InstallExtension";

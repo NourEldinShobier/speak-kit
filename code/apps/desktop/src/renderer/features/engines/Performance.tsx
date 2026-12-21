@@ -3,11 +3,11 @@ import { Button, Icon, Select, SettingRow } from "@speakkit/ui";
 import type { DeviceValue, SpeechModelsView } from "../../../shared/speech-models/contract";
 import { models, patchEngines } from "./api";
 import type { EnginesPatch } from "../../../shared/speech-models/config";
-import { deviceLine, hardwareLine, IDLE_LABELS } from "../../speech-text";
+import { deviceLine, hardwareLine, idleLabel } from "../../speech-text";
 import { RuleEditor } from "./RuleEditor";
 import type { Run } from "./run";
 
-const IDLE_OPTIONS = [5, 15, 30, 60, 0].map((m) => ({ value: String(m), label: IDLE_LABELS[m]! }));
+const idleOptions = () => [5, 15, 30, 60, 0].map((m) => ({ value: String(m), label: idleLabel(m) }));
 const DEVICE_OPTIONS = [
   { value: "auto", label: "Automatic" },
   { value: "gpu", label: "Graphics card" },
@@ -56,7 +56,7 @@ function IdleRows({ v, run }: { v: SpeechModelsView; run: Run }) {
           label="Unload speech model when idle"
           value={String(v.idleMinutes)}
           onChange={(m) => run(() => patchEngines({ idleMinutes: Number(m) as EnginesPatch["idleMinutes"] }))}
-          options={IDLE_OPTIONS}
+          options={idleOptions()}
         />
       }
     />

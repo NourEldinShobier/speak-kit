@@ -2,6 +2,7 @@ import type { StringKey } from "./en";
 import { AR_SHELL } from "./packs/ar/shell";
 import { AR_VOICES } from "./packs/ar/voices";
 import { AR_DICTPAGES } from "./packs/ar/dictpages";
+import { AR_SPEECH } from "./packs/ar/speech";
 import { AR_SETTINGS } from "./packs/ar/settings";
 import { AR_MAIN } from "./packs/ar/main";
 import { AR_LIBRARY } from "./packs/ar/library";
@@ -44,6 +45,21 @@ export const AR: Record<StringKey, string> = {
   "general.startup": "بدء التشغيل",
   "general.launch": "التشغيل عند تسجيل الدخول",
   "general.launchHint": "يبدأ Speak Kit عند تسجيل دخولك ليكون الإملاء جاهزًا.",
+  "general.needsApproval": "اسمح لـ Speak Kit في إعدادات النظام > عام > عناصر تسجيل الدخول لإكمال التفعيل.",
+  "general.openLoginItems": "فتح عناصر تسجيل الدخول",
+  "dictation.secureMac": "يمنع macOS الكتابة في حقول كلمات المرور ومع تفعيل إدخال لوحة المفاتيح الآمن. في هذه الحالات يُنسخ النص وتلصقه بنفسك.",
+
+  "dictation.secureWin": "لا يرسل ويندوز المفاتيح إلى نافذة تعمل بصلاحيات المسؤول. في هذه الحالة يُنسخ النص ولصقه عليك.",
+
+  "dictation.micBlockedWin": "يملك ويندوز مفتاح خصوصية للميكروفون. عند إيقافه تحصل التطبيقات على صمت.",
+
+  "dictation.micBlockedMac": "يسأل macOS قبل أن يستخدم تطبيق الميكروفون. عند إيقافه في إعدادات النظام تحصل التطبيقات على صمت.",
+
+  "dictation.micCheck": "تحقق من الاتصال ثم حاول مرة أخرى.",
+
+  "dictation.keepOpenWin": "يُبقي الميكروفون مفتوحًا بين التسجيلات فلا تُقطع الكلمة الأولى أبدًا. يعرض ويندوز مؤشر الميكروفون طوال الوقت. متوقف افتراضيًا: يُحرَّر الميكروفون عند الخمول.",
+
+  "dictation.keepOpenMac": "يُبقي الميكروفون مفتوحًا بين التسجيلات فلا تُقطع الكلمة الأولى أبدًا. يعرض macOS النقطة البرتقالية طوال الوقت. متوقف افتراضيًا: يُحرَّر الميكروفون عند الخمول.",
   "general.startTray": "البدء في شريط المهام",
   "general.startTrayHint": "عند البدء مع ويندوز يبقى في شريط المهام بدل فتح نافذة.",
   "general.dnd": "عدم الإزعاج",
@@ -121,4 +137,5 @@ export const AR: Record<StringKey, string> = {
   ...AR_SETTINGS,
   ...AR_VOICES,
   ...AR_DICTPAGES,
+  ...AR_SPEECH,
 };

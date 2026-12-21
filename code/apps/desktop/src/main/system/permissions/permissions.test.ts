@@ -3,7 +3,7 @@ import type { PermissionId, PermissionState } from "../../../shared/permissions/
 import type { PermissionsStatus } from "../../../shared/permissions/contract";
 import { guideFor, hotkeyPermissionsReady } from "../../../shared/permissions/guide";
 import { macAdapter, noPermissionsAdapter, windowsAdapter, type Prefs } from "./adapters";
-import { createPermissions, type PermissionsAdapter } from "./service";
+import { createPermissions, pollWhileVisible, type PermissionsAdapter } from "./service";
 
 const all = (s: PermissionState): Record<PermissionId, PermissionState> => ({ accessibility: s, "input-monitoring": s, microphone: s });
 
@@ -29,8 +29,8 @@ describe("macOS permissions adapter", () => {
     expect(await a.read("microphone")).toBe("granted");
     expect(await a.read("input-monitoring")).toBe("denied");
     input = "unknown";
-    expect(await a.read("input-monitoring")).toBe("not-determined");
-    expect(await a.read("accessibility")).toBe("not-determined");
+    expect(await a.read("input-monitoring")).toBe("not-asked");
+    expect(await a.read("accessibility")).toBe("not-asked");
     s.trusted = true;
     expect(await a.read("accessibility")).toBe("granted");
   });
@@ -54,7 +54,7 @@ describe("macOS permissions adapter", () => {
   it("treats Accessibility as refused once the prompt was shown and the app is still not trusted, so the next request opens settings", async () => {
     const { prefs, s } = fakePrefs();
     const a = macAdapter(prefs, async () => ({ status: () => "granted", request: () => true }));
-    expect(await a.read("accessibility")).toBe("not-determined");
+    expect(await a.read("accessibility")).toBe("not-asked");
     await a.prompt("accessibility");
     expect(await a.read("accessibility")).toBe("denied");
     expect(guideFor({ ...all("granted"), accessibility: "denied" }, "dictation").next?.action).toBe("open-settings");
@@ -111,10 +111,10 @@ function service(states: Partial<Record<PermissionId, PermissionState>>, prompts
 
 describe("permissions service", () => {
   it("reports the status with a first-use guide and tells listeners only about changes", async () => {
-    const t = service({ microphone: "not-determined" });
+    const t = service({ microphone: "not-asked" });
     const first = await t.p.status();
-    expect(first.states.microphone).toBe("not-determined");
-    expect(first.guides.dictation.next).toEqual({ id: "microphone", state: "not-determined", action: "request" });
+    expect(first.states.microphone).toBe("not-asked");
+    expect(first.guides.dictation.next).toEqual({ id: "microphone", state: "not-asked", action: "request" });
     await t.p.status();
     expect(t.changes).toHaveLength(1);
     t.current.microphone = "granted";
@@ -129,17 +129,17 @@ describe("permissions service", () => {
   });
 
   it("shows the prompt for a permission not asked yet and does not open settings", async () => {
-    const t = service({ microphone: "not-determined" }, ["microphone"]);
+    const t = service({ microphone: "not-asked" }, ["microphone"]);
     await t.p.request("microphone");
     expect(t.opened).toEqual([]);
   });
 
   it("opens the settings pane when the prompt was refused before or does not exist", async () => {
-    const t = service({ microphone: "denied", accessibility: "not-determined" }, ["accessibility"]);
+    const t = service({ microphone: "denied", accessibility: "not-asked" }, ["accessibility"]);
     await t.p.request("microphone");
     expect(t.opened).toEqual(["settings:microphone"]);
-    t.current.accessibility = "not-determined";
-    const noPrompt = service({ accessibility: "not-determined" });
+    t.current.accessibility = "not-asked";
+    const noPrompt = service({ accessibility: "not-asked" });
     await noPrompt.p.request("accessibility");
     expect(noPrompt.opened).toEqual(["settings:accessibility"]);
   });
@@ -172,7 +172,7 @@ describe("permissions service", () => {
 
 describe("first-use guide", () => {
   it("lists dictation's steps in the order the system should be asked and points at the first open one", () => {
-    const g = guideFor({ ...all("granted"), microphone: "granted", "input-monitoring": "denied", accessibility: "not-determined" }, "dictation");
+    const g = guideFor({ ...all("granted"), microphone: "granted", "input-monitoring": "denied", accessibility: "not-asked" }, "dictation");
     expect(g.steps.map((s) => [s.id, s.action])).toEqual([
       ["microphone", "none"],
       ["input-monitoring", "open-settings"],
@@ -197,5 +197,127 @@ describe("hotkey permissions", () => {
     expect(hotkeyPermissionsReady({ ...all("not-needed"), microphone: "granted" })).toBe(true);
     expect(hotkeyPermissionsReady({ ...all("granted"), accessibility: "denied" })).toBe(false);
     expect(hotkeyPermissionsReady({ ...all("granted"), "input-monitoring": "unknown" })).toBe(false);
+  });
+});
+
+describe("every state, on both systems", () => {
+  const raw: [string, PermissionState][] = [["granted", "granted"], ["not-determined", "not-asked"], ["denied", "denied"], ["restricted", "restricted"], ["weird", "unknown"]];
+  it("Mac maps each system answer; Accessibility with no prompt shown yet is not-asked, a refused prompt is denied", async () => {
+    for (const [from, to] of raw) {
+      const { prefs } = fakePrefs({ mic: from });
+      expect(await macAdapter(prefs, async () => ({ status: () => "unknown", request: () => true })).read("microphone")).toBe(to);
+    }
+    const { prefs } = fakePrefs();
+    const a = macAdapter(prefs, async () => ({ status: () => "unknown", request: () => true }));
+    expect(await a.read("accessibility")).toBe("not-asked");
+    await a.prompt("accessibility");
+    expect(await a.read("accessibility")).toBe("denied");
+    expect(await a.read("input-monitoring")).toBe("not-asked");
+  });
+
+  it("Windows maps the same answers for the microphone and has no Accessibility or Input Monitoring at all", async () => {
+    for (const [from, to] of raw) expect(await windowsAdapter({ getMediaAccessStatus: () => from }).read("microphone")).toBe(to);
+    const w = windowsAdapter({ getMediaAccessStatus: () => "granted" });
+    expect(await w.read("accessibility")).toBe("not-needed");
+    expect(await w.read("input-monitoring")).toBe("not-needed");
+    expect(await w.prompt("microphone")).toBe(false);
+    expect(w.settingsUrl("accessibility")).toBeNull();
+  });
+
+  it("a granted microphone with no device or a busy one reports that, never as blocked, and nothing is asked of the person", async () => {
+    for (const device of ["no-device", "device-busy"] as const) {
+      const opened: string[] = [];
+      const p = createPermissions({ adapter: windowsAdapter({ getMediaAccessStatus: () => "granted" }), openUrl: async (u) => void opened.push(u), micDevice: () => device });
+      const s = await p.status();
+      expect(s.states.microphone).toBe(device);
+      expect(s.guides.dictation.next).toBeNull();
+      await p.request("microphone");
+      expect(opened).toEqual([]);
+    }
+  });
+
+  it("the device probe never hides a real block", async () => {
+    const p = createPermissions({ adapter: windowsAdapter({ getMediaAccessStatus: () => "denied" }), openUrl: async () => {}, micDevice: () => "no-device" });
+    expect((await p.status()).states.microphone).toBe("denied");
+  });
+
+  it("Mac with both key permissions allowed lets a failed hotkey be retried; Windows always may", () => {
+    expect(hotkeyPermissionsReady({ ...all("granted") })).toBe(true);
+    expect(hotkeyPermissionsReady({ ...all("not-needed") })).toBe(true);
+    expect(hotkeyPermissionsReady({ ...all("denied") })).toBe(false);
+    expect(guideFor({ ...all("not-asked") }, "dictation").next?.id).toBe("microphone");
+  });
+});
+
+function macWith(over: Partial<{ secure: boolean; misplaced: boolean; conflict: boolean; moved: boolean; refuse: boolean }> = {}) {
+  const h = { secure: false, misplaced: false, conflict: false, moved: false, refuse: false, ...over };
+  const adapter = macAdapter(fakePrefs().prefs, async () => ({ status: () => "granted", request: () => true }), {
+    secureInput: async () => h.secure,
+    misplaced: () => h.misplaced,
+    move(onConflict) {
+      if (h.refuse) throw new Error("refused");
+      if (h.conflict) onConflict();
+      return h.moved;
+    },
+  });
+  return { h, permissions: createPermissions({ adapter, openUrl: async () => {} }) };
+}
+
+describe("Mac Secure Input and install place", () => {
+  it("reports Secure Input and a misplaced app on a Mac, and clears them by itself", async () => {
+    const { h, permissions } = macWith({ secure: true, misplaced: true });
+    expect(await permissions.status()).toMatchObject({ secureInput: true, misplaced: true });
+    h.secure = false;
+    h.misplaced = false;
+    expect(await permissions.status()).toMatchObject({ secureInput: false, misplaced: false });
+  });
+
+  it("reads a failing Secure Input check as not secure", async () => {
+    const adapter = macAdapter(fakePrefs().prefs, async () => ({ status: () => "granted", request: () => true }), {
+      secureInput: async () => {
+        throw new Error("no symbol");
+      },
+      misplaced: () => false,
+      move: () => false,
+    });
+    expect((await createPermissions({ adapter, openUrl: async () => {} }).status()).secureInput).toBe(false);
+  });
+
+  it("moves only a misplaced app, and says what happened", async () => {
+    const ok = macWith({ misplaced: true, moved: true });
+    expect(ok.permissions.moveToApplications()).toBe("moved");
+    expect(macWith({ misplaced: true, conflict: true }).permissions.moveToApplications()).toBe("exists");
+    expect(macWith({ misplaced: true }).permissions.moveToApplications()).toBe("failed");
+    expect(macWith({ misplaced: true, refuse: true }).permissions.moveToApplications()).toBe("failed");
+    expect(macWith({ misplaced: false, moved: true }).permissions.moveToApplications()).toBe("not-needed");
+  });
+
+  it("never appears on Windows or elsewhere", async () => {
+    for (const adapter of [windowsAdapter(fakePrefs().prefs), noPermissionsAdapter]) {
+      const permissions = createPermissions({ adapter, openUrl: async () => {} });
+      const s = await permissions.status();
+      expect("secureInput" in s || "misplaced" in s).toBe(false);
+      expect(permissions.moveToApplications()).toBe("not-needed");
+    }
+  });
+});
+
+describe("polling while a window is visible", () => {
+  it("ticks only while visible and stops when told", () => {
+    let visible = false;
+    let fire = () => {};
+    let cleared = false;
+    const stop = pollWhileVisible(() => visible, () => void ticks++, 3000, {
+      setInterval: ((fn: () => void, ms: number) => ((fire = fn), expect(ms).toBe(3000), 1)) as unknown as typeof setInterval,
+      clearInterval: (() => void (cleared = true)) as unknown as typeof clearInterval,
+    });
+    let ticks = 0;
+    fire();
+    expect(ticks).toBe(0);
+    visible = true;
+    fire();
+    expect(ticks).toBe(1);
+    stop();
+    expect(cleared).toBe(true);
   });
 });

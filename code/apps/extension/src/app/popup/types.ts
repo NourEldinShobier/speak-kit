@@ -22,6 +22,8 @@ export interface PopupModel {
   shortcuts: Record<string, string | undefined>;
   /** state of the "Open SpeakKit" deep link */
   launch: "idle" | "starting" | "failed" | "checking" | "unchanged";
+  /** the automatic update of the extension gave up: the app has a newer build and a reload did not bring it in */
+  updateFailed: boolean;
   /** the in-page UI is closed in this tab (its close button) */
   hidden: boolean;
 }

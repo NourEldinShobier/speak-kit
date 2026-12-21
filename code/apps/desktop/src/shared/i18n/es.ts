@@ -2,6 +2,7 @@ import type { StringKey } from "./en";
 import { ES_SHELL } from "./packs/es/shell";
 import { ES_VOICES } from "./packs/es/voices";
 import { ES_DICTPAGES } from "./packs/es/dictpages";
+import { ES_SPEECH } from "./packs/es/speech";
 import { ES_SETTINGS } from "./packs/es/settings";
 import { ES_MAIN } from "./packs/es/main";
 import { ES_LIBRARY } from "./packs/es/library";
@@ -44,6 +45,21 @@ export const ES: Record<StringKey, string> = {
   "general.startup": "Inicio",
   "general.launch": "Abrir al iniciar sesión",
   "general.launchHint": "Inicia Speak Kit al iniciar sesión para que el dictado esté listo.",
+  "general.needsApproval": "Permite Speak Kit en Ajustes del Sistema > General > Ítems de inicio para terminar de activarlo.",
+  "general.openLoginItems": "Abrir Ítems de inicio",
+  "dictation.secureMac": "macOS bloquea la escritura en campos de contraseña y con la entrada segura de teclado activa. En esos casos el texto se copia y lo pegas tú.",
+
+  "dictation.secureWin": "Windows no envía teclas a una ventana que se ejecuta como administrador. En esos casos el texto se copia y lo pegas tú.",
+
+  "dictation.micBlockedWin": "Windows tiene un interruptor de privacidad del micrófono. Si está apagado, las apps reciben silencio.",
+
+  "dictation.micBlockedMac": "macOS pregunta antes de que una app pueda usar el micrófono. Si está desactivado en Ajustes del Sistema, las apps reciben silencio.",
+
+  "dictation.micCheck": "Revisa la conexión e inténtalo de nuevo.",
+
+  "dictation.keepOpenWin": "Mantiene el micrófono abierto entre grabaciones, para que nunca se corte la primera palabra. Windows muestra su indicador de micrófono todo el tiempo. Desactivado por defecto: el micrófono se libera en reposo.",
+
+  "dictation.keepOpenMac": "Mantiene el micrófono abierto entre grabaciones, para que nunca se corte la primera palabra. macOS muestra el punto naranja todo el tiempo. Desactivado por defecto: el micrófono se libera en reposo.",
   "general.startTray": "Iniciar en la bandeja",
   "general.startTrayHint": "Al iniciarse con Windows, se queda en la bandeja en lugar de abrir una ventana.",
   "general.dnd": "No molestar",
@@ -121,4 +137,5 @@ export const ES: Record<StringKey, string> = {
   ...ES_SETTINGS,
   ...ES_VOICES,
   ...ES_DICTPAGES,
+  ...ES_SPEECH,
 };

@@ -50,7 +50,9 @@ export type ExtraToBg =
   /** load the model ahead of the click; the worker debounces and ignores failures */
   | { t: "warm"; reason?: "popup" | "hover" | "selection" | "dock" | "options" | undefined }
   /** open or close the reader view of a tab (default: the active tab) */
-  | { t: "reader"; tabId?: number | undefined; open: boolean };
+  | { t: "reader"; tabId?: number | undefined; open: boolean }
+  /** a compose box in the page has focus (or lost it): the extension does not restart while one is open */
+  | { t: "editing"; on: boolean };
 
 /** Popup to a tab's content script: bring the in-page UI back after its close button. Whether it is closed, the popup reads from the content script's slot (see useTab). */
 export type TabUiMessage = { t: "tab-ui" };

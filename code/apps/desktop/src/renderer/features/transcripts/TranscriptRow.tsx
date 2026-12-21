@@ -91,7 +91,7 @@ function Actions({ row, onOpen, onDelete }: Pick<RowProps, "row" | "onOpen" | "o
       <Button size="sm" onClick={onOpen} aria-label={`Open transcript: ${row.title}`}>
         Open
       </Button>
-      <IconButton name="trash" label={`Delete: ${row.title}`} size={28} variant="secondary" onClick={onDelete} />
+      <IconButton name="trash" label={`Delete: ${row.title}`} size={28} onClick={onDelete} />
     </span>
   );
 }

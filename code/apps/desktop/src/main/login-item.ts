@@ -19,6 +19,12 @@ export function isLaunchAtLogin() {
   return s.openAtLogin && s.executableWillLaunchAtLogin !== false && s.status !== "requires-approval";
 }
 
+/** macOS 13+: registered, but the person has not yet switched it on in System Settings > Login Items. */
+export const launchNeedsApproval = (): boolean => app.getLoginItemSettings(options()).status === "requires-approval";
+
+/** The Login Items pane of System Settings (macOS 13 and later). */
+export const LOGIN_ITEMS_PANE = "x-apple.systempreferences:com.apple.LoginItems-Settings.extension";
+
 function openedAtLogin() {
   return app.getLoginItemSettings(options()).wasOpenedAtLogin;
 }

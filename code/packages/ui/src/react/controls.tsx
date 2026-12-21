@@ -16,14 +16,13 @@ export interface ButtonProps extends BtnAttrs {
   children?: ReactNode;
 }
 
-const BTN_GLYPH: Record<string, number> = { xs: 12, sm: 14 };
 const BTN_SIZE_CLASS: Record<string, string> = { xs: "lm-btn--xs", sm: "lm-btn--sm", xl: "lm-btn--xl" };
-const ICON_GLYPH: Record<number, number> = { 24: 12, 28: 14 };
+const ICON_GLYPH: Record<number, number> = { 24: 16, 28: 18, 36: 18, 40: 20 };
 const ICON_SIZE_CLASS: Record<number, string> = { 24: "lm-btn--xs", 28: "lm-btn--sm", 40: "lm-btn--xl" };
 
 export function Button({ variant = "secondary", size = "md", iconLeft, iconRight, loading, disabled, className, children, type = "button", ...rest }: ButtonProps) {
   const lead = loading ? "loader-2" : iconLeft;
-  const glyph = BTN_GLYPH[size] ?? 16;
+  const glyph = 16;
   return (
     <button type={type} className={cx("lm-btn", `lm-btn--${variant}`, BTN_SIZE_CLASS[size], loading && "is-loading", className)} disabled={disabled} aria-busy={loading ? "true" : undefined} {...rest}>
       {lead ? <Icon name={lead} size={glyph} className={loading ? "lm-spin" : undefined} /> : null}
@@ -37,7 +36,7 @@ export interface IconButtonProps extends BtnAttrs {
   name: IconName;
   /** Required: icon-only buttons need an accessible name. */
   label: string;
-  /** 36 is the default, 32 renders as 36, 28 = sm, 24 = xs, 40 = xl. */
+  /** 36 is the default, 32 renders as 36, 28 = sm (18 px glyph; rows, cards, headers), 24 = xs (16 px glyph; compact bars only), 40 = xl. */
   size?: 40 | 36 | 32 | 28 | 24;
   /** 36px circle (composer). */
   round?: boolean;
@@ -53,8 +52,9 @@ export function IconButton({ name, label, size = 36, round, loading, variant, gl
     <button
       type={type}
       aria-label={label}
+      title={label}
       aria-busy={loading ? "true" : undefined}
-      className={cx("lm-btn lm-btn--icon", variant && `lm-btn--${variant}`, ICON_SIZE_CLASS[size], round && "lm-btn--round", loading && "is-loading", className)}
+      className={cx("lm-btn lm-btn--icon", variant && `lm-btn--${variant}`, ICON_SIZE_CLASS[size], name === "trash" && "lm-btn--del", round && "lm-btn--round", loading && "is-loading", className)}
       {...rest}
     >
       <Icon name={loading ? "loader-2" : name} size={glyph ?? ICON_GLYPH[size] ?? 16} className={loading ? "lm-spin" : undefined} />
