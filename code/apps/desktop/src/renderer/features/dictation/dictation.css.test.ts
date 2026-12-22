@@ -30,3 +30,10 @@ describe("the dictation pill and Reduce motion", () => {
     expect(hud).toContain('.hud[data-reduce-motion="1"] .hud__bars i'); // Settings > Reduce motion forces the same rules
   });
 });
+
+describe("the dictation pill window", () => {
+  it("keeps a long pill inside its window, so a long translation is cut with an ellipsis instead of losing its button", () => {
+    const page = readFileSync(new URL("./hud-page.css", import.meta.url), "utf8");
+    expect(page).toContain("grid-template-columns: minmax(0, 1fr)");
+  });
+});

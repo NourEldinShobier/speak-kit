@@ -129,15 +129,15 @@ describe("pill stylesheet", () => {
 });
 
 describe("pill geometry (R18, R20)", () => {
-  it("is 32 high, radius 8, ringed, lightly shadowed, with equal ink inset at both ends", async () => {
+  it("is a 32 high pill, ringed, lightly shadowed, with round buttons 4px in", async () => {
     const { readFileSync } = await import("node:fs");
     const css = readFileSync(new URL("./hud.css", import.meta.url), "utf8");
     const pill = css.match(/\n\.hud \{[^}]*\}/)![0];
     expect(pill).toContain("block-size: 32px");
-    expect(pill).toContain("border-radius: 8px");
+    expect(pill).toContain("border-radius: 16px");
     expect(pill).toContain("border: 1px solid #e5e5e5");
     expect(pill).toContain("box-shadow: 0 2px 6px rgb(0 0 0 / 0.06)");
-    expect(pill).toContain("padding-inline: 11px");
-    expect(css).not.toMatch(/border-radius:\s*(20|50%|999)/);
+    expect(pill).toContain("padding-inline: 11px 10px");
+    expect(css).toMatch(/\.hud:has\(> button\) \{\s*padding-inline-end: 3px;/);
   });
 });

@@ -1,12 +1,12 @@
-/* The HUD pill (float v2): 32 high, radius 8, 1px ring, light shadow. Ink inset is 12px on both sides (glyph or text edge to pill edge); buttons sit inside that inset. The window is larger than the pill so its shadow is not cut off. */
+/* The HUD pill: 32 high, radius half the height, 1px ring, light shadow. Bare glyph or text sits 12px from both ends; round buttons, and the icon circle beside them, sit 4px in. The window is larger than the pill so its shadow is not cut off. */
 .hud {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   block-size: 32px;
   box-sizing: border-box;
-  padding-inline: 11px; /* + 1px ring = 12px ink inset */
-  border-radius: 8px;
+  padding-inline: 11px 10px; /* + 1px ring; text has about 1px of side bearing at the end */
+  border-radius: 16px;
   border: 1px solid #e5e5e5;
   background: #fff;
   --hud-blue: var(--cta);
@@ -91,7 +91,7 @@
   box-sizing: border-box;
   block-size: 24px;
   padding-inline: 12px; /* RV05: Skip, Undo, Retry, Done all measure 12px each side */
-  border-radius: 6px;
+  border-radius: 12px;
   background: #eaf0ff;
   color: #1f3fd1; /* RV05 Skip / Undo ink */
   font: 600 12px/24px var(--font-sans, Inter, system-ui, sans-serif);
@@ -102,31 +102,23 @@
   outline-offset: 2px;
 }
 
-/* A button at the end of the pill: its text (or the 12px X glyph in a 24px button) sits 12px from the edge, as the leading ink does on the other side. */
-.hud:has(.hud__act) {
-  padding-inline: 5.5px 6.5px; /* spinner glyph ink 7.5 / button edge 7.5 (RV05) */
+/* A button at the end sits 4px in (1px ring + 3px), and so does an icon circle at the start of the same pill. */
+.hud:has(> button) {
+  padding-inline-end: 3px;
 }
-.hud[data-kind="recording"]:has(.hud__act) {
-  padding-inline-start: 4.5px; /* lock glyph ink 7.5 (RV02) */
-}
-.hud:has(.hud__x) {
-  padding-inline: 11px 3px; /* dot ink 12 / X glyph ink 12 (RV01) */
-}
-.hud[data-kind="transcribing"]:has(.hud__wave) {
-  padding-inline: 7px 6.5px; /* RV04: bar ink 8 / ellipsis ink 8 */
-}
-.hud[data-kind="transcribing"]:has(> .lm-spin:first-child):not(:has(.hud__act)) {
-  padding-inline: 6.5px; /* RV03: spinner ink 8.5 / ellipsis ink 8.5 */
+.hud:has(> button):has(> .hud__chip:first-child) {
+  padding-inline-start: 3px;
 }
 .hud__x {
   all: unset;
+  margin-inline-start: -8px; /* the X glyph already has its own space inside the button */
   box-sizing: border-box;
   flex: none;
   display: grid;
   place-items: center;
   inline-size: 24px;
   block-size: 24px;
-  border-radius: 6px;
+  border-radius: 12px;
   color: #1a1a1a;
   cursor: pointer;
 }
@@ -138,17 +130,6 @@
   .hud__x:hover {
     background: #efefef;
   }
-}
-/* The chip sits 6px from the edge; its 14px glyph then starts 12px in, like the dot. */
-.hud:has(> .hud__chip:first-child) {
-  padding-inline: 7px; /* chip edge 8 / text edge 8 (RV10) */
-}
-.hud[data-kind="pasted"]:has(> .hud__chip),
-.hud[data-kind="error"]:not(:has(.hud__act)) {
-  padding-inline-end: 6px; /* the last letter or full stop has a wider side bearing */
-}
-.hud:has(> .hud__chip:first-child):has(.hud__act) {
-  padding-inline: 5.5px; /* chip edge 6.5 / button edge 6.5 (RV09) */
 }
 .hud__muted {
   color: #6b6b6b;

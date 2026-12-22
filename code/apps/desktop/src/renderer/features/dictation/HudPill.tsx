@@ -56,7 +56,7 @@ function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) 
   const hint = view.locked ? t("hud.tapToFinish") : view.cancel ? t("hud.stopHint", { cancel: view.cancel }) : t("hud.release");
   return (
     <>
-      {view.locked ? <Icon name="lock" size={16} /> : <i className="hud__dot" />}
+      {view.locked ? <Lead name="lock" /> : <i className="hud__dot" />}
       <Bars level={view.level} />
       <span>{hint}</span>
       <Elapsed since={view.startedAt} />
@@ -94,7 +94,9 @@ function Copied() {
   return (
     <>
       <Lead name="copy" />
-      <b>{t("hud.copied")} · {t("hud.pressPaste", { key: platformName() === "darwin" ? "Cmd" : "Ctrl" })}</b>
+      <b>
+        {t("hud.copied")} · {t("hud.pressPaste", { key: platformName() === "darwin" ? "Cmd" : "Ctrl" })}
+      </b>
     </>
   );
 }
@@ -131,7 +133,15 @@ function Transcribing({ view }: { view: Extract<HudView, { kind: "transcribing" 
   const waiting = view.loading ? t("hud.loadingModel") : t("hud.transcribing");
   return (
     <>
-      {skip || view.loading ? <Spinner size={15} /> : <Wave />}
+      {skip ? (
+        <span className="hud__chip">
+          <Spinner size={15} />
+        </span>
+      ) : view.loading ? (
+        <Spinner size={15} />
+      ) : (
+        <Wave />
+      )}
       <b>{skip ? t("hud.tidying") : waiting}</b>
       {skip && <Act action={skip} />}
     </>
