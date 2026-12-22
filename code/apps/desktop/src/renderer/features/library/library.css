@@ -1,5 +1,5 @@
 .lib {
-  max-width: calc(736px + 2 * var(--page-pad-x)); /* the shared page column */
+  max-width: calc(920px + 2 * var(--page-pad-x)); /* the shared page column */
   min-height: 100%;
   margin: 0 auto;
   padding: var(--page-pad-top) var(--page-pad-x) var(--page-pad-bottom);

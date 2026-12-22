@@ -91,7 +91,7 @@ export const EN = {
   "privacy.why": "Why",
   "privacy.when": "When",
   "shortcuts.title": "Shortcuts",
-  "shortcuts.lead": "Global shortcuts work in any app. Click a shortcut, then press the new keys.",
+  "shortcuts.lead": "Keys and keyboard help.",
   "shortcuts.global": "Global",
   "shortcuts.inApp": "In this app",
   "shortcuts.search": "Search and commands",

@@ -15,8 +15,8 @@
   inline-size: 32px;
   block-size: 32px;
   border-radius: var(--radius-md, 8px);
-  background: var(--accent-soft, var(--surface-2));
-  color: var(--accent, var(--text-secondary));
+  background: var(--tint-blue);
+  color: var(--accent-default);
 }
 .apps-row__text { display: grid; min-inline-size: 0; }
 .apps-row__text b { font-weight: 500; }
@@ -35,3 +35,9 @@
 .apps-adv__end { display: flex; align-items: center; gap: 12px; }
 .apps-adv__end span { color: var(--text-secondary); }
 .apps-adv__key { padding: 8px var(--card-pad-x, 16px) 16px; }
+.apps-hero { display: flex; align-items: center; gap: 16px; padding: 16px 20px; margin-block-end: 24px; border-radius: var(--radius-card); background: var(--tint-blue); border: 1px solid var(--tint-blue-line); }
+.apps-hero__tile { display: grid; place-items: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: var(--radius-card); background: var(--surface-card); color: var(--accent-default); }
+.apps-hero__title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; }
+.apps-hero__title h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.apps-hero__title span { color: var(--accent-default); font-size: 12px; font-weight: 500; }
+.apps-hero p { margin: 4px 0 0; color: var(--text-secondary); }

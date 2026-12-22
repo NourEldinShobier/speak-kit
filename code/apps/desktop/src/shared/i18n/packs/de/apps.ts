@@ -4,6 +4,9 @@ import type { APPS } from "../apps";
 export const DE_APPS: Record<keyof typeof APPS, string> = {
   "apps.title": "Apps",
   "apps.lead": "Wie dein Text in jeder App geschrieben wird.",
+  "apps.heroTitle": "Dein Ton richtet sich nach der App",
+  "apps.heroCount": "Apps: {apps} · Websites: {sites}",
+  "apps.heroBody": "Locker im Chat, förmlich in E-Mails. Speak Kit wählt den Ton nach der App, in der du schreibst.",
   "apps.tone": "Ton pro App",
   "apps.toneLead": "Websites erscheinen, nachdem du die Browser-Erweiterung benutzt hast.",
   "apps.casual": "Locker",

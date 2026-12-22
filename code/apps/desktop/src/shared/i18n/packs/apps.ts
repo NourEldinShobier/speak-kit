@@ -4,6 +4,9 @@ import { definePack } from "../pack";
 export const APPS = definePack({
   "apps.title": "Apps",
   "apps.lead": "How your text is written in each app.",
+  "apps.heroTitle": "Your tone follows the app",
+  "apps.heroCount": "Apps: {apps} · Sites: {sites}",
+  "apps.heroBody": "Casual in chat, Formal in email. Speak Kit picks it from the app you are typing in.",
   "apps.tone": "Tone per app",
   "apps.toneLead": "Sites appear after you use the browser extension.",
   "apps.casual": "Casual",

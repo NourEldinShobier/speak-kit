@@ -6,6 +6,7 @@ import { appIcon } from "./icon";
 import { devDir, loadRenderer } from "./renderer-page";
 import { fitBounds, savedWindow, trackWindow } from "./dev-state";
 import { createSecureWindow } from "./secure-window";
+import { trimMemory } from "./trim-memory";
 import { createSizeGuard } from "./window-size-guard";
 import { appBackground, setupBackground, titleBarSymbol } from "./window-colors";
 
@@ -170,6 +171,8 @@ export class MainWindow {
     w.on("close", (e) => this.#onClose(e));
     w.on("closed", () => {
       if (this.#win === w) this.#win = null;
+      // Once the closed page's objects are let go.
+      setTimeout(trimMemory, 1000).unref();
     });
     void loadRenderer(w, "index.html");
   }

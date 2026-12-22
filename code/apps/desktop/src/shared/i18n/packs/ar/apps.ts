@@ -4,6 +4,9 @@ import type { APPS } from "../apps";
 export const AR_APPS: Record<keyof typeof APPS, string> = {
   "apps.title": "التطبيقات",
   "apps.lead": "كيف يُكتب نصك في كل تطبيق.",
+  "apps.heroTitle": "نبرتك تتبع التطبيق",
+  "apps.heroCount": "التطبيقات: {apps} · المواقع: {sites}",
+  "apps.heroBody": "عفوية في الدردشة ورسمية في البريد. يختارها Speak Kit حسب التطبيق الذي تكتب فيه.",
   "apps.tone": "النبرة لكل تطبيق",
   "apps.toneLead": "تظهر المواقع بعد استخدام إضافة المتصفح.",
   "apps.casual": "ودّية",

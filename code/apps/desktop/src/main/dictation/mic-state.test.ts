@@ -3,6 +3,7 @@ import { MicState, METER_LEASE_MS } from "./mic-state";
 
 function rig(enabled = true, granted = true) {
   const shown = { on: true };
+  const setup = { on: true };
   const calls: boolean[] = [];
   const closed = { n: 0 };
   const timers: { ms: number; fn: () => void; live: boolean }[] = [];
@@ -10,13 +11,14 @@ function rig(enabled = true, granted = true) {
     enabled: () => enabled,
     windowShown: () => shown.on,
     micGranted: () => granted,
+    setup: () => setup.on,
     after: (ms, fn) => {
       const t = { ms, fn, live: true };
       timers.push(t);
       return () => (t.live = false);
     },
   });
-  return { state, shown, calls, closed, timers, fire: () => timers.filter((t) => t.live).forEach((t) => t.fn()) };
+  return { state, shown, setup, calls, closed, timers, fire: () => timers.filter((t) => t.live).forEach((t) => t.fn()) };
 }
 
 describe("MicState meter", () => {
@@ -45,6 +47,15 @@ describe("MicState meter", () => {
     expect(r.calls).toEqual([]);
     expect(r.state.meter).toBe(false);
     expect(r.timers).toEqual([]);
+  });
+
+  it("releases a meter left on when setup ends with dictation off", async () => {
+    const r = rig(false);
+    await r.state.setMeter(true);
+    r.setup.on = false;
+    await r.state.setMeter(true);
+    expect(r.state.meter).toBe(false);
+    expect(r.closed.n).toBe(1);
   });
 
   it("keeps the window when dictation is on", async () => {
@@ -105,7 +116,7 @@ describe("MicState list", () => {
   it("asks the microphone window for the inputs only while dictation is on", async () => {
     let asked = 0;
     const mk = (on: boolean) =>
-      new MicState(true, () => ({ devices: async () => void asked++, configure: async () => undefined, close: () => undefined }), { enabled: () => on, windowShown: () => true, micGranted: () => true, after: () => () => undefined });
+      new MicState(true, () => ({ devices: async () => void asked++, configure: async () => undefined, close: () => undefined }), { enabled: () => on, windowShown: () => true, micGranted: () => true, setup: () => true, after: () => () => undefined });
     await mk(false).list();
     expect(asked).toBe(0);
     await mk(true).list();

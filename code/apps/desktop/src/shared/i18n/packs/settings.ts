@@ -3,7 +3,7 @@ import { definePack } from "../pack";
 /** The Settings pages About, Accessibility, Browser integration, Storage and What is new. */
 export const SETTINGS = definePack({
   "s.about.title": "About",
-  "s.about.lead": "Speak Kit reads text out loud on your own computer.",
+  "s.about.lead": "Version and help.",
   "s.about.releaseNotes": "Release notes",
   "s.about.stable": "Stable",
   "s.about.early": "Early",
@@ -62,7 +62,7 @@ export const SETTINGS = definePack({
   "s.a11y.does.5": "Go back or forward",
 
   "s.browser.title": "Browser",
-  "s.browser.lead": "How the extension finds and trusts this app.",
+  "s.browser.lead": "Connect Chrome, Edge or Brave.",
   "s.browser.connection": "Connection",
   "s.browser.paired": "Paired browser",
   "s.browser.lastCall": "Last call {time}",

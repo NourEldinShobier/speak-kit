@@ -3,7 +3,7 @@ import type { SETTINGS } from "../settings";
 /** صفحات الإعدادات: حول، إمكانية الوصول، التكامل مع المتصفح، التخزين، الجديد. */
 export const AR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.about.title": "حول",
-  "s.about.lead": "يقرأ Speak Kit النص بصوت عالٍ على حاسوبك.",
+  "s.about.lead": "الإصدار والمساعدة.",
   "s.about.releaseNotes": "ملاحظات الإصدار",
   "s.about.stable": "مستقر",
   "s.about.early": "مبكر",
@@ -61,7 +61,7 @@ export const AR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.a11y.does.5": "الرجوع أو التقدم",
 
   "s.browser.title": "المتصفح",
-  "s.browser.lead": "كيف تعثر الإضافة على هذا التطبيق وتثق به.",
+  "s.browser.lead": "صِل Chrome أو Edge أو Brave.",
   "s.browser.connection": "الاتصال",
   "s.browser.paired": "المتصفح المقترن",
   "s.browser.lastCall": "آخر اتصال في {time}",

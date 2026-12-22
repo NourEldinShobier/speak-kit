@@ -99,7 +99,7 @@ export const FR: Record<StringKey, string> = {
   "privacy.why": "Pourquoi",
   "privacy.when": "Quand",
   "shortcuts.title": "Raccourcis",
-  "shortcuts.lead": "Les raccourcis globaux fonctionnent dans toutes les applications. Cliquez sur un raccourci, puis appuyez sur les nouvelles touches.",
+  "shortcuts.lead": "Touches et aide clavier.",
   "shortcuts.global": "Globaux",
   "shortcuts.inApp": "Dans cette application",
   "shortcuts.search": "Recherche et commandes",

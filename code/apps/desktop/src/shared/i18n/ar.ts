@@ -99,7 +99,7 @@ export const AR: Record<StringKey, string> = {
   "privacy.why": "السبب",
   "privacy.when": "الوقت",
   "shortcuts.title": "الاختصارات",
-  "shortcuts.lead": "تعمل الاختصارات العامة في أي تطبيق. انقر على اختصار ثم اضغط المفاتيح الجديدة.",
+  "shortcuts.lead": "المفاتيح والمساعدة في استخدام لوحة المفاتيح.",
   "shortcuts.global": "عامة",
   "shortcuts.inApp": "في هذا التطبيق",
   "shortcuts.search": "البحث والأوامر",

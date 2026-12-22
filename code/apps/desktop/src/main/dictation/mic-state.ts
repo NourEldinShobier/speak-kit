@@ -8,6 +8,8 @@ export const METER_LEASE_MS = 15_000;
 
 export interface MeterEnv {
   enabled(): boolean;
+  /** The first-time setup is showing: the only time the meter may open the microphone while dictation is off. */
+  setup(): boolean;
   /** The app window is showing: a hidden window never holds the microphone, whatever its page says. */
   windowShown(): boolean;
   /** The system lets the app record: always true off macOS, the granted state there. With dictation off, the meter never opens the window before it is. */
@@ -40,13 +42,13 @@ export class MicState {
 
   /**
    * Turns the level meter on or off; the microphone is open only while it is on. "On" is a lease the page renews while it is visible, so a window that
-   * was hidden, reloaded or crashed stops using the microphone by itself. With dictation off (first-time setup) the meter still opens the window on its own,
-   * only once the system allows the microphone, and closes it again on release; dictation itself stays off.
+   * was hidden, reloaded or crashed stops using the microphone by itself. With dictation off the meter opens the window only during first-time setup,
+   * and only once the system allows the microphone, and closes it again on release; dictation itself stays off.
    */
   async setMeter(on: boolean): Promise<void> {
     this.#stopLease?.();
     this.#stopLease = undefined;
-    if (on && !(this.#env.windowShown() && (this.#env.enabled() || this.#env.micGranted()))) return;
+    if (on && !(this.#env.windowShown() && (this.#env.enabled() || (this.#env.setup() && this.#env.micGranted())))) on = false; // refused: a meter already on lets go
     if (on) this.#stopLease = this.#env.after(METER_LEASE_MS, () => void this.setMeter(false));
     if (on === this.meter) return;
     this.meter = on;

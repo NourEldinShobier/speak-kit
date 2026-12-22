@@ -26,8 +26,8 @@ export const MENU: { group: string; items: MenuItemDef[] }[] = [
     group: "Dictation",
     items: [
       { page: "dictation", label: "Dictation", icon: "keyboard", lead: "Speak and the text appears where you type.", keywords: "hotkey speech to text speech model download" },
-      { page: "modes", label: "Apps", icon: "adjustments-horizontal", lead: "How dictated text is cleaned up for each app.", keywords: "style rewrite writer local offline gemma openai" },
-      { page: "vocabulary", label: "Vocabulary", icon: "book-2", lead: "Words Speak Kit should spell your way.", keywords: "words heard as suggested learned" },
+      { page: "modes", label: "Apps", icon: "device-desktop", lead: "How dictated text is cleaned up for each app.", keywords: "style rewrite writer local offline gemma openai" },
+      { page: "vocabulary", label: "Vocabulary", icon: "sparkles", lead: "Words Speak Kit should spell your way.", keywords: "words heard as suggested learned" },
       { page: "history", label: "History", icon: "history", lead: "What you dictated recently.", keywords: "transcripts past" },
     ],
   },

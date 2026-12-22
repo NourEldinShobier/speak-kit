@@ -3,7 +3,7 @@ import type { SETTINGS } from "../settings";
 /** Die Einstellungsseiten Über, Bedienungshilfen, Browser-Integration, Speicher und Neuigkeiten. */
 export const DE_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.about.title": "Über",
-  "s.about.lead": "Speak Kit liest Text auf deinem eigenen Computer laut vor.",
+  "s.about.lead": "Version und Hilfe.",
   "s.about.releaseNotes": "Versionshinweise",
   "s.about.stable": "Stabil",
   "s.about.early": "Früh",
@@ -63,7 +63,7 @@ export const DE_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.a11y.does.5": "Zurück oder vorwärts gehen",
 
   "s.browser.title": "Browser",
-  "s.browser.lead": "Wie die Erweiterung diese App findet und ihr vertraut.",
+  "s.browser.lead": "Verbinde Chrome, Edge oder Brave.",
   "s.browser.connection": "Verbindung",
   "s.browser.paired": "Gekoppelter Browser",
   "s.browser.lastCall": "Letzter Aufruf um {time}",

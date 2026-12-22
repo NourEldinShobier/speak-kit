@@ -72,7 +72,7 @@ export class DictationService {
     warn: (t, d) => this.#ctx.log.warn(t, d),
     restart: () => this.#start(false),
   });
-  readonly mic = new MicState(process.platform === "win32", () => this.#recorder, { enabled: () => this.#cfg.enabled, windowShown: () => windowShown(this.#o.parent()), micGranted: () => process.platform !== "darwin" || systemPreferences.getMediaAccessStatus("microphone") === "granted", after: clock.after });
+  readonly mic = new MicState(process.platform === "win32", () => this.#recorder, { enabled: () => this.#cfg.enabled, setup: () => !this.#ctx.config.setupDone, windowShown: () => windowShown(this.#o.parent()), micGranted: () => process.platform !== "darwin" || systemPreferences.getMediaAccessStatus("microphone") === "granted", after: clock.after });
   #audio: AudioStore | undefined;
   readonly #output = createOutputSide({ cfg: () => this.#cfg, hotkeys: () => this.#hotkeys, state: () => this.state, warn: (t, d) => this.#ctx.log.warn(t, d) });
   #recover: (() => void) | undefined;

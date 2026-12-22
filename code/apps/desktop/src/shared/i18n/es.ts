@@ -99,7 +99,7 @@ export const ES: Record<StringKey, string> = {
   "privacy.why": "Motivo",
   "privacy.when": "Cuándo",
   "shortcuts.title": "Atajos",
-  "shortcuts.lead": "Los atajos globales funcionan en cualquier aplicación. Pulsa un atajo y luego las teclas nuevas.",
+  "shortcuts.lead": "Teclas y ayuda del teclado.",
   "shortcuts.global": "Globales",
   "shortcuts.inApp": "En esta aplicación",
   "shortcuts.search": "Búsqueda y comandos",

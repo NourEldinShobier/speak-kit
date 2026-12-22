@@ -27,6 +27,6 @@ describe("CI desktop job", () => {
   it("includes the spec files that drive the wizard", () => {
     expect(read("../apps/desktop/vite.config.ts")).toContain('"tests/**/*.test.ts"');
     expect(read("../apps/desktop/tests/smoke.test.ts")).toContain("first run: wizard");
-    expect(read("../apps/desktop/tests/shell.test.ts")).toContain("first run opens the 960x680 setup window");
+    expect(read("../apps/desktop/tests/shell.test.ts")).toContain("first run opens the 960x660 setup window");
   });
 });

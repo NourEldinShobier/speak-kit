@@ -3,7 +3,7 @@ import type { SETTINGS } from "../settings";
 /** Las páginas de Ajustes Acerca de, Accesibilidad, Integración con el navegador, Almacenamiento y Novedades. */
 export const ES_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.about.title": "Acerca de",
-  "s.about.lead": "Speak Kit lee texto en voz alta en tu propio equipo.",
+  "s.about.lead": "Versión y ayuda.",
   "s.about.releaseNotes": "Notas de la versión",
   "s.about.stable": "Estable",
   "s.about.early": "Anticipado",
@@ -63,7 +63,7 @@ export const ES_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.a11y.does.5": "Ir atrás o adelante",
 
   "s.browser.title": "Navegador",
-  "s.browser.lead": "Cómo la extensión encuentra esta aplicación y confía en ella.",
+  "s.browser.lead": "Conecta Chrome, Edge o Brave.",
   "s.browser.connection": "Conexión",
   "s.browser.paired": "Navegador vinculado",
   "s.browser.lastCall": "Última llamada a las {time}",

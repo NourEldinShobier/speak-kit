@@ -45,11 +45,11 @@ function ToneRow({ row, onTone, onAsk }: { row: AppRow; onTone(tone: Tone): void
   return (
     <li className="apps-row" data-app={row.key}>
       <span className="apps-tile" aria-hidden="true">
-        <Icon name={row.kind === "site" ? "world" : "adjustments-horizontal"} size={16} />
+        <Icon name={row.kind === "site" ? "world" : "device-desktop"} size={16} />
       </span>
       <span className="apps-row__text">
         <b>{row.name}</b>
-        <span>{row.kind === "site" ? t("apps.kindSite") : `${t("apps.kindApp")} · ${row.key}`}</span>
+        <span>{row.kind === "site" ? t("apps.kindSite") : t("apps.kindApp")}</span>
       </span>
       <ToneSegmented label={t("apps.toneFor", { name: row.name })} value={row.tone} onChange={onTone} />
       <IconButton name="trash" size={28} label={t("apps.removeLabel", { name: row.name })} onClick={onAsk} />
@@ -216,6 +216,18 @@ function Loaded({ s }: { s: DictationStatus }) {
   const [removing, setRemoving] = useState<AppRow | null>(null);
   return (
     <Page title={t("apps.title")} lead={t("apps.lead")}>
+      <div className="apps-hero">
+        <span className="apps-hero__tile" aria-hidden="true">
+          <Icon name="device-desktop" size={24} />
+        </span>
+        <div>
+          <div className="apps-hero__title">
+            <h2>{t("apps.heroTitle")}</h2>
+            {rows.length > 0 ? <span>{t("apps.heroCount", { apps: rows.filter((r) => r.kind === "app").length, sites: rows.filter((r) => r.kind === "site").length })}</span> : null}
+          </div>
+          <p>{t("apps.heroBody")}</p>
+        </div>
+      </div>
       {rows.length === 0 ? (
         <div className="apps-empty">
           <b>{t("apps.emptyTitle")}</b>

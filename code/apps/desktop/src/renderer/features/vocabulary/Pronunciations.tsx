@@ -182,13 +182,8 @@ function TryReader({ list, voice, play }: { list: readonly Pronunciation[]; voic
 function NoPronunciations({ onAdd }: { onAdd(): void }) {
   return (
     <div className="lm-card">
-      <EmptyState icon="volume" title="No pronunciations yet">
+      <EmptyState icon="volume" title="No pronunciations yet" primary={{ label: "Add pronunciation", onClick: onAdd }}>
         Add a word the reader says wrong, and how it should sound.
-        <div className="vocab-empty-acts">
-          <Button variant="primary" iconLeft="plus" onClick={onAdd}>
-            Add pronunciation
-          </Button>
-        </div>
       </EmptyState>
     </div>
   );
