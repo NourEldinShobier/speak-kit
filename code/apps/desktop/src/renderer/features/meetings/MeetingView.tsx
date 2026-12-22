@@ -1,17 +1,19 @@
 import { Button, DropdownMenu, DropdownMenuItem, DropdownMenuSeparator, IconButton } from "@speakkit/ui";
 import type { Detail } from "@speakkit/transcripts";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ExportKind, Saved } from "../../../shared/meetings/contract";
 import { useT } from "../../i18n";
 import { meetings } from "./api";
+import { focusLater, recordButton } from "./focus";
 import { KeepAudioDialog, ViewDialogs, type Asking } from "./MeetingViewDialogs";
 import { MeetingToast } from "./parts";
 import { TranscriptLines } from "./TranscriptLines";
 import { useMeetingAudio } from "./useMeetingAudio";
 
 function useDetail(id: string) {
-  const [doc, setDoc] = useState<Detail | null>(null);
-  const reload = useCallback(() => void window.speakkitTranscripts.get(id).then(setDoc), [id]);
+  // undefined while loading, null when there is no such meeting.
+  const [doc, setDoc] = useState<Detail | null | undefined>(undefined);
+  const reload = useCallback(() => void window.speakkitTranscripts.get(id).then((d) => setDoc(d ?? null)), [id]);
   useEffect(() => {
     reload();
     return window.speakkitTranscripts.onPush(reload);
@@ -29,6 +31,12 @@ export function MeetingView({ id, onBack }: { id: string; onBack(): void }) {
   const [asking, setAsking] = useState<Asking>(null);
   const [later, setLater] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
+  const gone = doc === null;
+  const back = useEffectEvent(onBack);
+  useEffect(() => {
+    if (gone) back();
+  }, [gone]);
+  const more = useRef<HTMLSpanElement>(null);
   if (!doc) return null;
 
   const copy = () => void window.speakkitTranscripts.copyText(id, { from: 0, to: Number.MAX_SAFE_INTEGER }).then((ok) => ok && setNote({ kind: "copied" }));
@@ -57,6 +65,7 @@ export function MeetingView({ id, onBack }: { id: string; onBack(): void }) {
             <DropdownMenuItem icon="file-text" onSelect={() => save("txt")}>{t("meet.asTxt")}</DropdownMenuItem>
             <DropdownMenuItem icon="file-text" onSelect={() => save("md")}>{t("meet.asMd")}</DropdownMenuItem>
           </DropdownMenu>
+          <span ref={more}>
           <DropdownMenu trigger={<IconButton name="dots" variant="secondary" size={36} className="meet-view__more" label={t("meet.more", { title: doc.title })} />}>
             {doc.audioBytes > 0 ? (
               <>
@@ -81,10 +90,11 @@ export function MeetingView({ id, onBack }: { id: string; onBack(): void }) {
               {t("meet.delete")}
             </DropdownMenuItem>
           </DropdownMenu>
+          </span>
         </div>
       </header>
       <TranscriptLines id={id} segments={doc.segments} onSaved={reload} />
-      {doc.askAudio && !later ? <KeepAudioDialog id={id} bytes={doc.audioBytes} onClose={() => (setLater(true), reload())} /> : null}
+      {doc.askAudio && !later ? <KeepAudioDialog id={id} bytes={doc.audioBytes} onClose={() => (setLater(true), reload(), focusLater(() => more.current?.querySelector("button")))} /> : null}
       <ViewDialogs
         doc={doc}
         asking={asking}
@@ -92,6 +102,7 @@ export function MeetingView({ id, onBack }: { id: string; onBack(): void }) {
         onDeleted={() => {
           audio.stop();
           onBack();
+          focusLater(recordButton);
         }}
       />
       {note?.kind === "copied" ? <MeetingToast tone="ok" icon="circle-check" title={t("meet.textCopied")} body={doc.title} onClose={() => setNote(null)} /> : null}
@@ -102,11 +113,7 @@ export function MeetingView({ id, onBack }: { id: string; onBack(): void }) {
           title={t("meet.saved", { folder: note.saved.folder })}
           body={note.saved.name}
           onClose={() => setNote(null)}
-          action={
-            <Button size="sm" onClick={() => void meetings().showSaved()}>
-              {t("meet.showFolder")}
-            </Button>
-          }
+          action={{ label: t("meet.showFolder"), onClick: () => void meetings().showSaved() }}
         />
       ) : null}
       {note?.kind === "saved" && !note.saved.ok ? <MeetingToast tone="red" icon="alert-circle" title={t("meet.saveFailed")} body={doc.title} onClose={() => setNote(null)} /> : null}

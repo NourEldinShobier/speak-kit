@@ -210,7 +210,7 @@ describe("settings", () => {
     await l.page.getByRole("heading", { name: "Privacy", level: 1 }).waitFor();
     // The General toggle is reachable by name.
     await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "General" }).click();
-    expect(await l.page.getByRole("switch", { name: "Launch at login" }).count()).toBe(1);
+    expect(await l.page.getByRole("switch", { name: process.platform === "win32" ? "Start with Windows" : "Launch at login" }).count()).toBe(1);
   });
 
   it("the title bar shows no engine text: an unloaded voice engine wakes on play and only the tray tooltip says so", async () => {

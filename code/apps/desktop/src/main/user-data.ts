@@ -9,7 +9,7 @@ export function userDataDir(o: { env: NodeJS.ProcessEnv; packaged: boolean; appD
 /** The installed app's models folder (<appData>/@speakkit/desktop/models), the one folder an unpackaged run may read models from. */
 export const installedModelsDir = (appData: string) => path.join(appData, "@speakkit", "desktop", "models");
 
-/** Models folder for this run: SPEAKKIT_MODELS_DIR when set; an unpackaged (dev) run with no variable reads the installed app's folder when it holds models, so nothing downloads twice; else <dataDir>/models. removeDownloads refuses a folder outside the data folder; the engine refuses every write into it once `modelsReadOnly` marks it. */
+/** Models folder for this run: SPEAKKIT_MODELS_DIR when set; an unpackaged (dev) run with no variable reads the installed app's folder when it holds models, so nothing downloads twice; else <dataDir>/models. the engine refuses every write into it once `modelsReadOnly` marks it. */
 export function modelsDirFor(o: { env: NodeJS.ProcessEnv; packaged: boolean; appData: string; dataDir: string; hasModels: (dir: string) => boolean }): string {
   if (o.env.SPEAKKIT_MODELS_DIR) return o.env.SPEAKKIT_MODELS_DIR;
   const installed = installedModelsDir(o.appData);

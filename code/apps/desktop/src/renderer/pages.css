@@ -81,57 +81,6 @@ code {
   justify-content: space-between;
   flex-wrap: wrap;
 }
-.sk-voice-search {
-  width: 264px;
-}
-.sk-voices {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 12px;
-}
-.sk-voice {
-  box-shadow: var(--shadow-card-ring);
-  background: var(--surface-card);
-  border-radius: var(--radius-card);
-  padding: var(--card-pad-y);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.sk-voice__h {
-  min-height: 32px;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.sk-voice__h b {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.sk-voice small,
-.sk-voice__t {
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-.sk-voice__t {
-  min-height: 32px;
-}
-.sk-voice__f {
-  margin-top: auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.sk-voice {
-  outline: var(--lm-ring) solid transparent;
-  cursor: pointer;
-}
-.sk-voice:focus-visible {
-  outline-color: var(--accent-default);
-}
-
 .sk-engine {
   display: flex;
   gap: 14px;
@@ -196,7 +145,6 @@ code {
 .sk-install {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: 10px;
   width: 100%;
   min-width: 0;
@@ -245,17 +193,13 @@ code {
 .sk-fold--row > .sk-fold__toggle .sk-fold__text { display: flex; flex: 1; flex-direction: row; justify-content: space-between; gap: 12px; }
 .sk-fold--row > .sk-fold__body { display: flex; flex-direction: column; gap: var(--page-gap); padding: 0 20px 20px; }
 .sk-fold--row > .sk-fold__body[hidden] { display: none; }
-.sk-install .sk-guide { box-shadow: none; background: #f7f7f7; }
-.sk-install__lead { margin: 0 0 10px; font-size: 12px; color: var(--text-secondary); }
-.sk-row-actions:has(> .sk-install__lead) { flex-wrap: wrap; }
-.sk-row-actions > .sk-install__lead { flex-basis: 100%; margin: 0; }
 
 /* Standalone form and settings cards have no tray ring (N-VC1, N-V2). */
 .lm .lm-card.lm-card--plain, .lm-card.lm-card.lm-card--plain { margin: 0; box-shadow: var(--shadow-card); }
-/* Shared empty state (next/n_a.ts emptyState): no own card, 88 r28 halo with a 56 r18 white tile, 18/24 title, 13/20 body. */
+/* Shared empty state: no own card, the same small soft tile Home uses, 18/24 title, 13/20 body. */
+.sk-caps { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
 div.lm-empty { gap: 8px; padding: 24px; border-radius: 0; background: none; box-shadow: none; }
-div.lm-empty .lm-empty__tile { position: relative; isolation: isolate; width: 88px; height: 88px; margin-bottom: 8px; border-radius: 28px; background: var(--accent-subtle); color: var(--accent-default); }
-div.lm-empty .lm-empty__tile::before { content: ""; position: absolute; z-index: -1; inset: 16px; border-radius: 18px; background: #fff; box-shadow: var(--shadow-card); }
+div.lm-empty .lm-empty__tile { width: 32px; height: 32px; border-radius: var(--radius-control); background: var(--accent-subtle); color: var(--accent-default); }
 div.lm-empty .lm-empty__title { font-size: 18px; line-height: 24px; }
 div.lm-empty .lm-empty__body { line-height: 20px; }
 div.lm-empty .lm-empty__actions { margin-top: 6px; }

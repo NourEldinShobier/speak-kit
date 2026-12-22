@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Banner, Button, EmptyState, Select, Toast, onArrowKeys } from "@speakkit/ui";
+import { Banner, Button, EmptyState, Toast, onArrowKeys } from "@speakkit/ui";
 import "../../../shared/i18n/packs/dictpages";
+import { at } from "../../../shared/i18n";
 import { useT, type Translator } from "../../i18n";
 import { usePendingDelete } from "./usePendingDelete";
 import type { DictationStatus, HistoryItem } from "../../../shared/dictation/contract";
@@ -14,7 +15,7 @@ import { RecordingPanel } from "./RecordingPanel";
 import { useDictation } from "../dictation-bridge";
 import "../dictation/dictation.css";
 import "./history.css";
-import { RETENTION_OPTIONS, dictation, expiryText, focusAfterDelete, groupByDay, historyFooter, patchDictation, platformName, toggled } from "../dictation";
+import { dictation, expiryText, focusAfterDelete, groupByDay, historyFooter, patchDictation, platformName, toggled } from "../dictation";
 
 export { HistoryRow };
 
@@ -82,6 +83,13 @@ export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: 
     await dictation.historyRemove(id);
     load();
   });
+  // The toast's Undo takes focus; undoing gives it back to the row.
+  const removed = useRef<string | null>(null);
+  useEffect(() => {
+    if (doomed.gone) document.querySelector<HTMLElement>(".hist-toast button")?.focus();
+    else if (removed.current) [...document.querySelectorAll<HTMLElement>("[data-row]")].find((el) => el.dataset.row === removed.current)?.querySelector("button")?.focus();
+    removed.current = doomed.gone;
+  }, [doomed.gone]);
   const remove = (id: string) => {
     focusNext.current =
       focusAfterDelete(
@@ -117,7 +125,7 @@ export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: 
     </section>
       ))}
       {doomed.gone && (
-        <div className="hist-toast">
+        <div className="lm-toast-slot">
           <Toast tone="success" icon="circle-check" title={t("hp.deletedTitle")} action={{ label: t("hp.undo"), onClick: doomed.undo }} onClose={doomed.commit}>
             {t("hp.deletedBody")}
           </Toast>
@@ -135,30 +143,11 @@ export function weekLine(items: readonly HistoryItem[], now: number) {
   return { n: week.length, words: week.reduce((n, i) => n + i.text.trim().split(/\s+/).filter(Boolean).length, 0) };
 }
 
-function KeepFor({ retention, t }: { retention: DictationStatus["settings"]["retention"]; t: T }) {
+function Head({ items, t }: { items: HistoryItem[] | null; t: T }) {
   return (
-    <label className="hist-keep">
-      {t("hp.keepFor")}
-      <Select label={t("hp.keepFor")} value={retention} onChange={(r) => void patchDictation({ retention: r as typeof retention })} options={RETENTION_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} />
-    </label>
-  );
-}
-
-/** The Keep for select, for the History frame's header (right side) when the page is embedded. */
-export function KeepForHeader() {
-  const s = useDictation();
-  const { t } = useT();
-  return <KeepFor retention={s?.settings.retention ?? "7d"} t={t} />;
-}
-
-function Head({ retention, items, t }: { retention: DictationStatus["settings"]["retention"]; items: HistoryItem[]; t: T }) {
-  return (
-    <div className="hist-head">
-      <div className="sk-page__head">
-        <h1>{t("hp.title")}</h1>
-        <p>{t("hp.summary", weekLine(items, Date.now()))}</p>
-      </div>
-      <KeepFor retention={retention} t={t} />
+    <div className="sk-page__head">
+      <h1>{t("hp.title")}</h1>
+      {items && <p>{items.length ? t("hp.summary", weekLine(items, Date.now())) : t("hp.nothing")}</p>}
     </div>
   );
 }
@@ -207,7 +196,7 @@ function Entries(p: {
   openSettings: () => void;
   onFix: (item: HistoryItem) => void;
 }) {
-  if (p.total === 0) return <Empty s={p.s} tryIt={p.openSettings} />;
+  if (p.s && p.total === 0) return <Empty s={p.s} tryIt={p.openSettings} />;
   if (!p.s || !p.items) return <div className="lm-card hist-skeleton" aria-busy="true">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="lm-row hist-skeleton__row" />)}</div>;
   return (
     <>
@@ -220,7 +209,9 @@ function Entries(p: {
 
 /** The sentence under the History title for the dictation tab: this week's dictations and words. */
 export async function historyLeadNow(): Promise<string> {
-  const { n, words } = weekLine(await dictation.historyList(undefined), Date.now());
+  const items = await dictation.historyList(undefined);
+  if (!items.length) return at("hp.nothing");
+  const { n, words } = weekLine(items, Date.now());
   return `${n} dictations, ${words} words this week`;
 }
 
@@ -254,12 +245,15 @@ export function DictationHistoryPage({ back, embedded, openSettings }: { back?: 
   };
   return (
     <div className={embedded ? "dict-hist dict-hist--embedded" : "sk-page dict-hist"}>
-      {embedded ? null : <Head retention={retention} items={items ?? []} t={t} />}
+      {embedded ? null : <Head items={items} t={t} />}
       {s ? <Notices s={s} /> : null}
       <Toolbar
         search={search}
         setSearch={setSearch}
         empty={total === 0 || (!items && !failed)}
+        none={!!s && total === 0}
+        loading={!failed && (!s || !items)}
+        retention={retention}
         keepRecordings={keepRecordings}
         onClear={() => setDialog("clear")}
         onRecordings={() => setDialog("recordings")}

@@ -10,7 +10,6 @@ import "./transcripts.css";
 
 // The dictation history is its own feature; it loads when its tab is first shown.
 const DictationHistory = lazy(() => import("../history").then((m) => ({ default: m.DictationHistoryPage })));
-const KeepForHeader = lazy(() => import("../history").then((m) => ({ default: m.KeepForHeader })));
 
 function useDictationLead(): string {
   const [lead, setLead] = useState("What you dictated recently.");
@@ -195,7 +194,7 @@ export function HistoryRoute({ openSettings, openDictation }: { openSettings(): 
   const lead = useDictationLead();
   if (tab === "transcripts") return <TranscriptsPage push={push} setTab={setTab} openSettings={openSettings} />;
   return (
-    <Frame tab={tab} setTab={setTab} lead={lead} actions={<Suspense fallback={null}><KeepForHeader /></Suspense>}>
+    <Frame tab={tab} setTab={setTab} lead={lead}>
       <Suspense fallback={null}>
         <DictationHistory embedded openSettings={openDictation} />
       </Suspense>

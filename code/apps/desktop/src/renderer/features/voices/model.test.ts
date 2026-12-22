@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Voice } from "@speakkit/protocol";
-import { filterVoices, initVoices, langLabel, previewText, voicesReducer } from "./model";
+import { filterVoices, initVoices, langLabel, previewText, splitVoices, voiceLine, voicesReducer } from "./model";
 
 const voice = (id: string, over: Partial<Voice> = {}): Voice => ({ id, name: id, lang: "en-US", gender: "female", quality: "A", traits: "", ...over }) as Voice;
 const voices = [voice("Heart", { traits: "warm, calm" }), voice("Emma", { lang: "en-GB", traits: "clear" }), voice("Adam", { gender: "male", traits: "deep" })];
@@ -18,10 +18,9 @@ describe("voicesReducer", () => {
 });
 
 describe("filterVoices", () => {
-  it("narrows by accent and quality together", () => {
-    const list = [voice("a"), voice("b", { lang: "en-GB" }), voice("c", { lang: "en-GB", quality: "C" })];
+  it("narrows by accent", () => {
+    const list = [voice("a"), voice("b", { lang: "en-GB" }), voice("c", { lang: "en-GB", quality: "C" }), voice("d")];
     expect(filterVoices(list, "", "en-GB").map((v) => v.id)).toEqual(["b", "c"]);
-    expect(filterVoices(list, "", "en-GB", "C").map((v) => v.id)).toEqual(["c"]);
   });
   it.each([
     ["", ["Heart", "Emma", "Adam"]],
@@ -33,11 +32,22 @@ describe("filterVoices", () => {
   });
 });
 
+describe("splitVoices", () => {
+  const list = ["af_heart", "af_bella", "bf_emma", "am_michael", "am_adam"].map((id) => voice(id));
+  it("shows the recommended four, and a default from elsewhere ahead of them", () => {
+    expect(splitVoices(list, "af_heart").more.map((v) => v.id)).toEqual(["am_adam"]);
+    expect(splitVoices(list, "am_adam").top.map((v) => v.id)[0]).toBe("am_adam");
+  });
+});
+
 describe("voice labels", () => {
+  it("says accent and speaker", () => {
+    expect(voiceLine(voice("a"))).toBe("American English, woman");
+  });
   it("names the language and the preview sentence", () => {
     expect([langLabel(voice("a")), langLabel(voice("b", { lang: "en-GB" }))]).toEqual([
-      "US English",
-      "UK English",
+      "American English",
+      "British English",
     ]);
     expect(previewText("Heart")).toBe("Hello, I am Heart. This is how I sound when reading to you.");
   });

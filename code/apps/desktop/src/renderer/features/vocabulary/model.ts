@@ -1,9 +1,10 @@
 import { FILLER_LANGUAGES, FORMATTING_LANGUAGES, MAX_TERMS, MAX_WORD, SYMBOL_LANGUAGES, validateWord, type ImportResult, type Term } from "@speakkit/dictation";
-import type { StringKey } from "../../../shared/i18n";
+import { at, type StringKey } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
 import type { Cleanup } from "../../../shared/dictation/settings";
+import { languageName } from "../../speech-text";
 
-const LANGUAGE_NAMES: Record<string, string> = { en: "English", de: "German", es: "Spanish", ar: "Arabic" };
-const names = (codes: readonly string[]) => codes.map((c) => LANGUAGE_NAMES[c] ?? c).join(", ");
+const names = (codes: readonly string[]) => codes.map(languageName).join(", ");
 
 export interface Draft {
   word: string;
@@ -67,18 +68,17 @@ export interface CleanupRow {
 /** The clean-up switches for the dictation language. Filler removal, spoken symbols and spoken formatting are language rules; the rest apply to every language. */
 export function cleanupRows(language: string): CleanupRow[] {
   const lang = language === "auto" ? "en" : language;
-  const name = LANGUAGE_NAMES[lang] ?? lang;
   const scoped = (list: readonly string[]): { scope: string; unavailable?: string } => ({
-    scope: `${names(list)}${list.length === 1 ? " only" : ""}`,
-    ...(!list.includes(lang) && { unavailable: `Not available for ${name} yet.` }),
+    scope: list.length === 1 ? at("cu.only", { names: names(list) }) : names(list),
+    ...(!list.includes(lang) && { unavailable: at("cu.na", { name: languageName(lang) }) }),
   });
   return [
-    { key: "fillers", label: "Remove filler words", description: 'Takes out "um", "uh" and "you know".', ...scoped(FILLER_LANGUAGES) },
-    { key: "spokenSymbols", label: "Spoken symbols", description: 'Say "question mark" to type ?', ...scoped(SYMBOL_LANGUAGES) },
-    { key: "spokenFormatting", label: "Spoken formatting", description: 'Say "new line" or "bullet". Numbers and lists you say are never reworded.', ...scoped(FORMATTING_LANGUAGES) },
-    { key: "autoCapitalize", label: "Capitalise sentences", description: "A capital letter at the start of each sentence." },
-    { key: "stripFinalStop", label: "No full stop at the end", description: "Removes only the last character of the whole dictation, never one inside it." },
-    { key: "trailingSpace", label: "Space after the text", description: "So the next dictation does not run into this one." },
+    { key: "fillers", label: at("cu.fillers"), description: at("cu.fillersSub"), ...scoped(FILLER_LANGUAGES) },
+    { key: "spokenSymbols", label: at("cu.symbols"), description: at("cu.symbolsSub"), ...scoped(SYMBOL_LANGUAGES) },
+    { key: "spokenFormatting", label: at("cu.format"), description: at("cu.formatSub"), ...scoped(FORMATTING_LANGUAGES) },
+    { key: "autoCapitalize", label: at("cu.caps"), description: at("cu.capsSub") },
+    { key: "stripFinalStop", label: at("cu.stop"), description: at("cu.stopSub") },
+    { key: "trailingSpace", label: at("cu.space"), description: at("cu.spaceSub") },
   ];
 }
 

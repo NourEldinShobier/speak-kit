@@ -55,10 +55,15 @@ export function setPopoverOpen(open: boolean): void {
   emit();
 }
 
+let devices: Partial<PerTrack<string>> | undefined;
+/** The device names the start dialog showed; the recording popover shows the same ones. */
+export const rememberDevices = (d: Partial<PerTrack<string>>): void => void (devices = d);
+export const recordingDevices = (): Partial<PerTrack<string>> | undefined => devices;
+
 let requested: string | null = null;
 const requestListeners = new Set<() => void>();
 
-/** Asks the Library to show this meeting's text. */
+/** Asks the Library to show this meeting's text; "" asks for the list. */
 export function requestMeeting(id: string | null): void {
   requested = id;
   requestListeners.forEach((l) => l());
@@ -71,5 +76,24 @@ export function useRequestedMeeting(): string | null {
       return () => void requestListeners.delete(l);
     },
     () => requested,
+  );
+}
+
+let recordAsked = false;
+const recordListeners = new Set<() => void>();
+
+/** The tray panel asked for a recording: the Library button opens the start dialog. */
+export function requestRecord(asked = true): void {
+  recordAsked = asked;
+  recordListeners.forEach((l) => l());
+}
+
+export function useRecordRequest(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      recordListeners.add(l);
+      return () => void recordListeners.delete(l);
+    },
+    () => recordAsked,
   );
 }

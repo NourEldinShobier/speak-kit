@@ -1,63 +1,132 @@
-.sk-voice-tabs {
+.vo-bar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
   gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--float-ring);
 }
-.sk-voice-tools {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.sk-voice-count {
+.vo-search {
+  inline-size: 240px;
   margin-inline-start: auto;
-  color: var(--text-secondary);
 }
-.sk-voice__icon {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: rgb(127 127 127 / 10%);
+.vo-title {
+  margin-block: 0 12px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
 }
-.sk-voice__icon[data-default] {
-  background: rgb(45 108 255 / 10%);
-  color: var(--accent-default);
-}
-
-/* Float v2 cards for the Voices grid; higher specificity beats legacy .sk-voice in pages.css regardless of CSS order. */
-.sk-voices .sk-voice {
-  box-shadow: var(--shadow-card);
-  border: 0;
-  border-radius: var(--radius-card);
-  cursor: default;
-  gap: 16px;
-}
-/* the voice cards sit in the grey tray: outer radius = card radius + padding */
-.sk-voices.sk-voices {
-  gap: 4px;
-  padding: 4px;
-  border-radius: calc(var(--radius-card) + 4px);
+/* one white card with dividers on a 3 px tray */
+.vo-tray {
+  padding: 3px;
+  border-radius: var(--radius-tray, 15px);
   background: var(--surface-tray);
 }
-/* "Words said wrong?" (N-G1): the accent banner with a white icon tile */
-.lm-banner:has(+ .sk-voices) {
-  min-height: 60px;
-  border-color: transparent;
-  background: var(--accent-subtle);
-}
-.lm-banner:has(+ .sk-voices) .lm-icon {
-  box-sizing: content-box;
-  padding: 8px;
-  border-radius: var(--radius-item);
+.vo-card {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
   background: var(--surface-card);
-  color: var(--accent-default);
+  box-shadow: var(--shadow-card);
+  list-style: none;
 }
-.lm-banner:has(+ .sk-voices) .lm-banner__title {
-  color: color-mix(in srgb, var(--accent-default) 85%, var(--text-primary));
+.vo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 56px;
+  padding-inline: 13px 12px;
+}
+.vo-row + .vo-row {
+  border-block-start: 1px solid var(--shadow-card-ring-color, #ebebeb);
+}
+.vo-row .vo-play {
+  flex: none;
+  box-shadow: inset 0 0 0 1px #d0d5dd;
+}
+.vo-row .vo-play[aria-pressed="true"] {
+  background: var(--accent-default);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #2459e0;
+}
+.vo-row__body {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+.vo-row__name,
+.vo-row__sub {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.vo-row__name {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.vo-row__sub {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.vo-row__sub--error {
+  color: #a61b1b;
+}
+.vo-row__state,
+.vo-default {
+  color: var(--accent-default);
+  font-size: 12px;
+  font-weight: 500;
+}
+.vo-default {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  font-size: 13px;
+}
+.vo-more {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: 8px 13px;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.vo-more:focus-visible {
+  outline: 2px solid var(--accent-default);
+  outline-offset: -2px;
+}
+.vo-more[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.vo-accent {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 9px;
+}
+.vo-skel i {
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 8px;
+  background: var(--surface-tray);
+}
+.vo-skel .vo-row__body {
+  gap: 8px;
+}
+.vo-skel b {
+  inline-size: 40%;
+  block-size: 10px;
+  border-radius: 5px;
+  background: var(--track);
+}
+.vo-skel b + b {
+  inline-size: 20%;
+  block-size: 8px;
 }

@@ -78,7 +78,7 @@ export function EmptyState({ icon, title, children, primary, secondary, classNam
   return (
     <div className={cx("lm-empty", className)}>
       <div className="lm-empty__tile">
-        <Icon name={icon} size={26} />
+        <Icon name={icon} size={20} />
       </div>
       <h3 className="lm-empty__title">{title}</h3>
       {children ? <div className="lm-empty__body">{children}</div> : null}

@@ -401,7 +401,7 @@ button.vocab-row__main {
   min-width: 0;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--stroke-control);
+  border: 1px solid var(--stroke-field);
   border-radius: var(--radius-control);
   background: var(--surface-input);
   color: inherit;
@@ -424,3 +424,4 @@ button.vocab-row__main {
   background: var(--surface-well);
   color: var(--text-secondary);
 }
+.lm div.lm-empty.vocab-empty-card { margin: 3px; border-radius: 12px; background: var(--surface-card); box-shadow: 0 0 0 1px var(--stroke-divider), 0 0 0 4px var(--surface-tray); }

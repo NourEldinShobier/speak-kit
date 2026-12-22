@@ -37,7 +37,7 @@ function AddForm({ list, onSave }: { list: readonly Pronunciation[]; onSave(next
   };
   return (
     <form
-      className="lm-card lm-card--plain vocab-add"
+      className="lm-card vocab-add"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -162,7 +162,7 @@ function PronunciationList({ s, voice }: { s: DictationStatus; voice: string }) 
       {error ? <Banner tone="error">{error}</Banner> : null}
       <AddForm list={list} onSave={(next) => update(() => next)} />
       {list.length === 0 ? (
-        <EmptyState icon="adjustments-horizontal" title={t("v.p.empty")} secondary={{ label: t("v.p.how"), onClick: () => setHow(true) }}>
+        <EmptyState className="vocab-empty-card" icon="adjustments-horizontal"title={t("v.p.empty")} secondary={{ label: t("v.p.how"), onClick: () => setHow(true) }}>
           {t("v.p.emptyBody")}
         </EmptyState>
       ) : (

@@ -83,6 +83,11 @@
   flex-direction: column;
   gap: 12px;
 }
+/* The value sits at the end of the popover's "Speed" title row. */
+.rd-pop--speed .rd-speed {
+  align-self: flex-end;
+  margin-block-start: -30px;
+}
 /* the voice list is the whole popover: one border, no clipping, scrollbar 3 px from the right edge */
 .lm-popover.rd-voicepop {
   gap: 0;
@@ -112,24 +117,19 @@
   justify-content: space-between;
   gap: 12px;
 }
-.rd-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.rd-speed {
+  justify-self: end;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
-.rd-preset {
-  all: unset;
-  box-sizing: border-box;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--stroke-control);
-  cursor: pointer;
+.rd-presets.lm-seg {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
-.rd-preset:active {
-  scale: 0.97;
-}
-.rd-preset[aria-pressed="true"] {
-  background: var(--fill-selected);
+.rd-presets .lm-seg__opt {
+  min-width: 0;
+  padding-inline: 0;
+  justify-content: center;
 }
 .rd-option {
   all: unset;

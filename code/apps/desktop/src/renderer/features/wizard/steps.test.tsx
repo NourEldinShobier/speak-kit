@@ -73,7 +73,7 @@ describe("SpeechModelStep", () => {
 });
 
 describe("BrowserStep", () => {
-  it("offers Add the extension and Skip while not connected", () => {
+  it("shows the install steps and Skip while not connected", () => {
     const h = browser(null);
     expect(h).toContain("Skip");
     expect(h).not.toContain("sk-chip-tag--green");

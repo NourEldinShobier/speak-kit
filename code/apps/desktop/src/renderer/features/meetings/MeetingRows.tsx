@@ -4,6 +4,7 @@ import type { Meeting } from "../../../shared/meetings/contract";
 import type { Row } from "@speakkit/transcripts";
 import { useT } from "../../i18n";
 import "../library/library.css";
+import { dayLabel } from "../library/model";
 import { meetings, timeLabel } from "./api";
 import { Confirm } from "./parts";
 import { useMeeting } from "./useMeeting";
@@ -18,7 +19,7 @@ export function useUnfinished() {
   return { list, reload };
 }
 
-function Shell({ title, sub, day, onOpen, menu, children }: { title: string; sub: string; day?: string; onOpen?: (() => void) | undefined; menu?: RowMenuState; children: ReactNode }) {
+function Shell({ title, sub, day, onOpen, menu, children }: { title: string; sub: ReactNode; day?: string; onOpen?: (() => void) | undefined; menu?: RowMenuState; children: ReactNode }) {
   const inner = (
     <>
       <span className="lib-row__tile">
@@ -53,13 +54,23 @@ export function UnfinishedRow({ meeting, onChanged }: { meeting: Meeting; onChan
   const { t, locale } = useT();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const recover = () => {
+    setBusy(true);
+    setFailed(false);
+    void meetings()
+      .recover(meeting.id)
+      .then((r) => setFailed(!r.ok))
+      .catch(() => setFailed(true))
+      .finally(() => (setBusy(false), onChanged()));
+  };
   const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(meeting.startedAt);
   return (
-    <Shell title={meeting.title} sub={t("meet.unfinished", { time })}>
+    <Shell title={meeting.title} sub={failed ? <span role="alert" className="meet-row__error">{t("meet.recoverFailed")}</span> : t("meet.unfinished", { time })}>
       <Button size="sm" disabled={busy} onClick={() => setConfirm(true)}>
         {t("meet.discard")}
       </Button>
-      <Button size="sm" iconLeft="refresh" loading={busy} onClick={() => (setBusy(true), void meetings().recover(meeting.id).finally(() => (setBusy(false), onChanged())))}>
+      <Button size="sm" iconLeft="refresh" loading={busy} onClick={recover}>
         {t("meet.recover")}
       </Button>
       {confirm ? <Confirm title={t("meet.discardTitle")} body={t("meet.discardBody")} action={t("meet.discard")} onClose={() => setConfirm(false)} onConfirm={() => (setConfirm(false), void meetings().discard(meeting.id).then(onChanged))} /> : null}
@@ -69,15 +80,16 @@ export function UnfinishedRow({ meeting, onChanged }: { meeting: Meeting; onChan
 
 /** A meeting of the transcripts library: queued or transcribing, failed, or finished. */
 export function MeetingRow({ row, onOpen }: { row: Row; onOpen(id: string): void }) {
-  const { t, locale } = useT();
+  const lang = useT();
+  const { t } = lang;
   const [confirm, setConfirm] = useState(false);
   const menu = useRowMenu();
-  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(row.createdAt);
+  const day = dayLabel(row.createdAt, Date.now(), lang);
   const busy = row.status === "queued" || row.status === "transcribing";
   const failed = !busy && row.status !== "done";
   const percent = row.chunksTotal ? Math.floor((100 * row.chunksDone) / row.chunksTotal) : 0;
   return (
-    <Shell title={row.title} sub={t(busy ? "meet.transcribing" : failed ? "meet.failed" : "meet.recorded")} onOpen={failed ? undefined : () => onOpen(row.id)} menu={menu}>
+    <Shell title={row.title} sub={t(busy ? "meet.transcribing" : failed ? "meet.failed" : "meet.recorded")} onOpen={failed ? undefined : () => onOpen(row.id)} menu={menu} day={day}>
       {busy ? (
         <span className="meet-row__progress">
           <ProgressBar value={percent} thin label={t("meet.transcribing")} />

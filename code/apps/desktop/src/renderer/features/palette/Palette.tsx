@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Icon, Kbd } from "@speakkit/ui";
+import { Icon, Kbd, openerOf } from "@speakkit/ui";
 import type { Voice } from "@speakkit/protocol";
 import type { DocMeta } from "../../../shared/library/contract";
 import { buildCommands, paletteView, rememberCommand, type Command } from "./model";
@@ -205,6 +205,16 @@ function Footer({ count }: { count: number | null }) {
 export function Palette({ onRun, onClose }: { onRun: (c: Command) => void; onClose: () => void }) {
   const p = usePalette(onRun, onClose);
   const { t } = useT();
+  // Read before the input's autoFocus; restored only when closing left focus nowhere (a command may have moved it on purpose).
+  const [opener] = useState(() => openerOf(document.activeElement));
+  useEffect(
+    () => () => {
+      queueMicrotask(() => {
+        if (document.activeElement === document.body && opener?.isConnected) opener.focus();
+      });
+    },
+    [opener],
+  );
   // Escape works wherever focus is, e.g. after a click on the backdrop moved it out of the dialog.
   useEffect(() => {
     const f = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();

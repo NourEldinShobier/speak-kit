@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { Button, Icon, Kbd } from "@speakkit/ui";
+import { Button, DropdownMenu, DropdownMenuItem, Icon, IconButton, Kbd } from "@speakkit/ui";
 import { findConflict, type Slot } from "../../../shared/dictation/conflicts";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { hotkeyLabels, usesAdvancedKey } from "../../../shared/dictation/keys";
 import { interpretKeys, REFUSAL_TEXT, type Refusal } from "../../../shared/dictation/recorder-model";
+import { useT } from "../../i18n";
 import { dictation, platformName } from "./api";
 import { allShortcuts, conflictText } from "./shortcuts-model";
 
@@ -85,6 +86,7 @@ interface Props {
   confirmAdvanced?: (hotkey: string) => Promise<boolean>;
   onRecording?: (on: boolean) => void;
   /** Offers a Logitech mouse button as the shortcut (Windows only), next to the keys. */
+  mouseOnly?: boolean;
   mouse?: boolean;
 }
 
@@ -120,7 +122,7 @@ function RecordingRow({ label, prompt, stop, line }: { label: string; prompt: st
  * One shortcut as keycaps and Change, a recorder while changing, and a line for the result: refused keys, a clash with another shortcut, saving, saved,
  * could not save. The row has a fixed width so the buttons never move while the state changes.
  */
-export function HotkeyRecorder({ slot, label, value, status, save, restore, confirmAdvanced, onRecording, mouse }: Props) {
+export function HotkeyRecorder({ slot, label, value, status, save, restore, confirmAdvanced, onRecording, mouse, mouseOnly }: Props) {
   const [recording, setRecordingState] = useState(false);
   const [note, setNote] = useState<RecorderNote | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -165,6 +167,7 @@ export function HotkeyRecorder({ slot, label, value, status, save, restore, conf
         start={() => (setNote(null), setRecording(true))}
         mouse={mouse && platformName() === "win32" ? mouseLearn.start : undefined}
         commit={(v) => void commit(v)}
+        mouseOnly={mouseOnly}
       />
       {line}
     </div>
@@ -179,14 +182,29 @@ interface RestingProps {
   /** Learns a mouse button; absent where the shortcut cannot be one. */
   mouse: (() => void) | undefined;
   commit(value: string): void;
+  /** Only the mouse button, for a row of its own. */
+  mouseOnly?: boolean | undefined;
 }
 
 /** The row when nothing is being recorded: keycaps with Change (and Restore default), or Not set with an add button. */
-function Resting({ label, value, restore, start, mouse, commit }: RestingProps) {
-  const mouseButton = mouse && (
+function Resting({ label, value, restore, start, mouse, commit, mouseOnly }: RestingProps) {
+  const { t } = useT();
+  const button = mouse && (
     <Button aria-label={`Use a mouse button for ${label}`} onClick={mouse}>
       Mouse button
     </Button>
+  );
+  if (mouseOnly) return <>{button}</>;
+  // Under 900 px the button moves into the row's "..." menu (CSS shows one of the two).
+  const mouseButton = mouse && (
+    <>
+      <span className="dict-hotkey__wide">{button}</span>
+      <span className="dict-hotkey__menu">
+        <DropdownMenu trigger={<IconButton name="dots" label={`${t("shortcuts.change")}: ${label}`} />}>
+          <DropdownMenuItem onSelect={mouse}>Mouse button</DropdownMenuItem>
+        </DropdownMenu>
+      </span>
+    </>
   );
   if (!value)
     return (
@@ -201,8 +219,8 @@ function Resting({ label, value, restore, start, mouse, commit }: RestingProps) 
   return (
     <>
       <Chips value={value} />
-      <Button aria-label={`Change ${label}`} onClick={start}>
-        Change
+      <Button aria-label={`${t("shortcuts.change")} ${label}`} onClick={start}>
+        {t("shortcuts.change")}
       </Button>
       {mouseButton}
       {restore !== undefined && value !== restore && (

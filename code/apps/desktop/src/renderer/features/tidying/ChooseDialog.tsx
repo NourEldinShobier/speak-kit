@@ -56,7 +56,7 @@ export function ChooseDialog({ list, reload, onOnline, onClose }: { list: Rewrit
       </div>
       {local && list.providers.some((p) => p.hasKey) && (
         <p className="tdy-note">
-          <Icon name="lock" size={14} />
+          <Icon name="lock" size={16} />
           {t("tidy.staysSaved")}
         </p>
       )}

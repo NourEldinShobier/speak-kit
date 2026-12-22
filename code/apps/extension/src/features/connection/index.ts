@@ -7,4 +7,5 @@ export { deriveView, headerBadge, classifyProbeError, type PopupView } from "./p
 export { useHealth, useUpdateGaveUp } from "./hooks";
 export { recheckConnection, pairThenCheck } from "./auto-pair";
 export { ConnectionCard } from "./ConnectionCard";
+export { PinkBanner } from "./PinkBanner";
 export { createPageReporter, hostOf, postPage } from "./page-report";

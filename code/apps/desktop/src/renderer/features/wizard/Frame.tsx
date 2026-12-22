@@ -19,7 +19,7 @@ function Chips({ at }: { at: number }) {
   );
 }
 
-/** Setup window frame: 32 px window title bar, white body with the stepper chips above the hero card with a hero card, and a footer with a note on the left and the actions on the right. */
+/** Setup window frame: 32 px window title bar, white body with the stepper chips above a plain heading, and a footer with a note on the left and the actions on the right. */
 export function Frame({ at, title, sub, foot, children }: { at: number; title: string; sub: ReactNode; foot: ReactNode; children?: ReactNode }) {
   const { t } = useT();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -36,9 +36,6 @@ export function Frame({ at, title, sub, foot, children }: { at: number; title: s
         <div className="sk-setup__col">
           <Chips at={at} />
           <div className="sk-hero">
-            <span className="sk-hero__logo">
-              <Logo size={40} />
-            </span>
             <div>
               <h1 ref={heading} tabIndex={-1}>{title}</h1>
               <p>{sub}</p>

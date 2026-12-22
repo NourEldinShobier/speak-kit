@@ -25,7 +25,7 @@ function voiceRow(v: VoiceInfo, sel: boolean, on: { pick: () => void; preview: (
     "button",
     { type: "button", class: "sk-vopt", "aria-current": sel ? "true" : undefined },
     avatar(v.name, 28, sel ? "accent" : "purple"),
-    h("div", { class: "sk-vname" }, h("b", null, v.name), h("span", null, `${v.desc} · Quality ${v.quality}`)),
+    h("div", { class: "sk-vname" }, h("b", null, v.name), h("span", null, v.desc)),
     sel && icon("check", 16, "sk-vcheck"),
   );
   const row = h(

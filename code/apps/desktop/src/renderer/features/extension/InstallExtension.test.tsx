@@ -12,16 +12,17 @@ const info = (over: Partial<ExtensionInfo> = {}): ExtensionInfo => ({ ready: tru
 const view = (i: ExtensionInfo, connected = false, error: string | null = null) => renderToStaticMarkup(<InstallView info={i} connected={connected} browser={i.selected} error={error} onPick={() => {}} onOpen={() => {}} onOpenBrowser={() => {}} onCopy={() => {}} onShow={() => {}} />);
 
 describe("InstallView", () => {
-  it("shows the status, the actions, the three steps with the folder, and nothing draggable", () => {
+  it("shows the actions, the three steps with the folder, and nothing draggable", () => {
     const html = view(info());
-    for (const text of ["Not connected", "Open extensions page", "Copy folder path", "Show path", "Developer mode", "Load unpacked", "SpeakKit\\extension"]) expect(html).toContain(text);
-    expect(html).not.toContain("Connected<");
+    for (const text of ["Open extensions page", "Copy the address", "chrome://extensions", "Copy folder path", "Show path", "Developer mode", "Load unpacked", "SpeakKit\\extension"]) expect(html).toContain(text);
     expect(html).not.toContain("draggable");
     expect(html).not.toContain("extension-drag");
   });
 
-  it("says Connected once the extension has called", () => {
-    expect(view(info(), true)).toContain("Connected");
+  it("once the extension has called, shows how to pin it and keeps the steps behind a button", () => {
+    const html = view(info(), true);
+    for (const text of ["Your browser is connected", "puzzle icon", "Show setup steps", "Set up"]) expect(html).toContain(text);
+    expect(html).not.toContain("Load unpacked</span>");
   });
 
   it("without a browser keeps the steps and the copy actions but no Open button", () => {

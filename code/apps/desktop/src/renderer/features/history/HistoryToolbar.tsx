@@ -1,12 +1,18 @@
-import { Button, DropdownMenu, DropdownMenuItem, IconButton, TextInput } from "@speakkit/ui";
+import { Button, DropdownMenu, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, IconButton, TextInput } from "@speakkit/ui";
 import "../../../shared/i18n/packs/dictpages";
 import { useT } from "../../i18n";
-import { dictation } from "../dictation";
+import type { DictationStatus } from "../../../shared/dictation/contract";
+import { RETENTION_OPTIONS, dictation, patchDictation } from "../dictation";
 
 interface ToolbarProps {
   search: string;
   setSearch: (s: string) => void;
   empty: boolean;
+  /** Nothing was dictated yet: only the menu stays. */
+  none: boolean;
+  /** The entries are not here yet: the whole toolbar waits. */
+  loading: boolean;
+  retention: DictationStatus["settings"]["retention"];
   keepRecordings: boolean;
   onClear: () => void;
   onRecordings: () => void;
@@ -35,16 +41,28 @@ function Tools(p: ToolbarProps) {
     );
   return (
     <>
-      <Button disabled={p.empty} onClick={() => p.setSelecting(true)}>
-        {t("hp.select")}
-      </Button>
-      <Button iconLeft="download" disabled={p.empty} onClick={() => void dictation.historyExport()}>
-        {t("hp.export")}
-      </Button>
-      <DropdownMenu trigger={<IconButton name="dots" label={t("hp.moreActions")} />}>
+      {p.none ? null : (
+        <>
+          <Button disabled={p.empty} onClick={() => p.setSelecting(true)}>
+            {t("hp.select")}
+          </Button>
+          <Button iconLeft="download" disabled={p.empty} onClick={() => void dictation.historyExport()}>
+            {t("hp.export")}
+          </Button>
+        </>
+      )}
+      <DropdownMenu trigger={<IconButton name="dots" label={t("hp.moreActions")} disabled={p.loading} />}>
         <DropdownMenuItem icon="microphone" onSelect={p.onRecordings}>
           {t("hp.keepRec", { state: p.keepRecordings ? t("hp.stateOn") : t("hp.stateOff") })}
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>{t("hp.keepFor")}</DropdownMenuLabel>
+        {RETENTION_OPTIONS.map((o) => (
+          <DropdownMenuItem key={o.value} selected={o.value === p.retention} onSelect={() => void patchDictation({ retention: o.value })}>
+            {o.label}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
         <DropdownMenuItem icon="trash" disabled={p.empty} onSelect={p.onClear}>
           {t("hp.clearAll")}
         </DropdownMenuItem>
@@ -57,8 +75,8 @@ function Tools(p: ToolbarProps) {
 export function Toolbar(p: ToolbarProps) {
   const { t } = useT();
   return (
-    <div className="dict-hist__bar">
-      <TextInput icon="search" aria-label={t("hp.search")} placeholder={t("hp.search")} value={p.search} disabled={p.empty} onChange={(e) => p.setSearch(e.target.value)} frameClassName="dict-hist__search" />
+    <div className="dict-hist__bar" data-selecting={p.picked ? "" : undefined}>
+      {p.none ? null : <TextInput icon="search" aria-label={t("hp.search")} placeholder={t("hp.search")} value={p.search} disabled={p.empty} onChange={(e) => p.setSearch(e.target.value)} frameClassName="dict-hist__search" />}
       <div className="dict-hist__tools">
         <Tools {...p} />
       </div>

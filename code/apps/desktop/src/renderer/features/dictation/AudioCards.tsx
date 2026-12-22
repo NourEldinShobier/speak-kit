@@ -3,6 +3,7 @@ import { Banner, Button, Segmented, Select, SettingRow, SettingsSection, Toggle 
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { dictation, patchDictation, platformName } from "./api";
 import { useT } from "../../i18n";
+import { at } from "../../../shared/i18n";
 import { isMac } from "../../../shared/platform";
 import { watchMeter } from "./meter-watch";
 import { NoticeStrip } from "./NoticeStrip";
@@ -35,7 +36,7 @@ export function Meter({ bars = BARS }: { bars?: number }) {
 
 /** Automatic first, then what is plugged in. A saved device that is not plugged in stays listed, so the choice is not lost silently. */
 export function micOptions(devices: DictationStatus["devices"], saved: string) {
-  const options = [{ value: AUTO, label: "Automatic" }, ...devices.map((d) => ({ value: d.id, label: d.label || "Microphone" }))];
+  const options = [{ value: AUTO, label: at("dp.automatic") }, ...devices.map((d) => ({ value: d.id, label: d.label || "Microphone" }))];
   if (saved && !devices.some((d) => d.id === saved)) options.push({ value: saved, label: "Saved microphone (not connected)" });
   return options;
 }
@@ -124,13 +125,13 @@ export function OutputCard({ s }: { s: DictationStatus }) {
       <SettingRow
         className="lm-row--control"
         label="After you speak"
-        description={OUTPUT_HELP[c.output]}
+        description={t(OUTPUT_HELP[c.output])}
         control={
           <Segmented
             label="After you speak"
             value={c.output}
             onChange={(output) => void patchDictation({ output: output as typeof c.output })}
-            items={OUTPUT_OPTIONS.map((o) => ({ id: o.id, label: o.label }))}
+            items={OUTPUT_OPTIONS.map((o) => ({ id: o.id, label: t(o.label) }))}
           />
         }
       />
@@ -149,13 +150,14 @@ export function OutputCard({ s }: { s: DictationStatus }) {
 }
 
 const INDICATOR_OPTIONS = [
-  { value: "bottom", label: "Bottom of the screen" },
-  { value: "top", label: "Top of the screen" },
-  { value: "off", label: "Hidden" },
-];
+  { value: "bottom", label: "dp.indBottom" },
+  { value: "top", label: "dp.indTop" },
+  { value: "off", label: "dp.indOff" },
+] as const;
 
 /** What you see and hear while dictating. */
 export function FeedbackCard({ s }: { s: DictationStatus }) {
+  const { t } = useT();
   const c = s.settings;
   return (
     <SettingsSection title="Feedback">
@@ -163,7 +165,7 @@ export function FeedbackCard({ s }: { s: DictationStatus }) {
         className="lm-row--control"
         label="Recording indicator"
         description="Where the small recording bar appears, on the screen the pointer is on. Hidden still shows failures that need you."
-        control={<Select label="Recording indicator" value={c.indicator} onChange={(indicator) => void patchDictation({ indicator: indicator as typeof c.indicator })} options={INDICATOR_OPTIONS} />}
+        control={<Select label="Recording indicator" value={c.indicator} onChange={(indicator) => void patchDictation({ indicator: indicator as typeof c.indicator })} options={INDICATOR_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} />}
       />
     </SettingsSection>
   );

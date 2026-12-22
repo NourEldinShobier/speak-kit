@@ -107,6 +107,7 @@ export function createAppHandlers(d: HandlerDeps) {
     applySettings: (change) => applyChange(changeTargets(d), change),
     setLaunchAtLogin: async (on) => applyLaunchAtLogin(d, on),
     retryEngine: () => runtime.retry(),
+    uiReady: async () => mainWindow.uiReady(),
     downloadModel: async () => {
       const engine = runtime.engine ?? runtime.createEngine();
       const st = engine.status().state;
@@ -130,11 +131,6 @@ export function createAppHandlers(d: HandlerDeps) {
       await shell.openPath(dir);
     },
     storage: () => storageInfo(d),
-    deleteDownloads: async () => {
-      const report = await runtime.removeDownloads();
-      d.addActivity("info", "Downloaded models removed", report.failed.length ? "Some files could not be removed." : "The voice model was deleted from this computer.");
-      return report;
-    },
     ...voiceChatHandlers(d.voiceChat),
     ...createSettingsHandlers(d),
     ...createSystemDialogHandlers({

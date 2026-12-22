@@ -1,4 +1,4 @@
-import { memo, type MouseEvent } from "react";
+import { Fragment, memo, type MouseEvent, type ReactNode } from "react";
 import type { Block } from "../../../shared/library/contract";
 
 export interface TextClick {
@@ -32,7 +32,8 @@ function BlockView({ block: b, index: i }: { block: Block; index: number }) {
 }
 
 /** One element per block with a single text node, so highlight ranges address plain character offsets. */
-export const ReaderText = memo(function ReaderText({ blocks, onPick }: { blocks: Block[]; onPick(c: TextClick): void }) {
+/** `after` is shown under the first block: the word count, when that block is the title. */
+export const ReaderText = memo(function ReaderText({ blocks, onPick, after }: { blocks: Block[]; onPick(c: TextClick): void; after?: ReactNode }) {
   const click = (e: MouseEvent<HTMLElement>) => {
     if (!window.getSelection()?.isCollapsed) return;
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-block]");
@@ -43,7 +44,10 @@ export const ReaderText = memo(function ReaderText({ blocks, onPick }: { blocks:
   return (
     <div className="rd-text" onClick={click}>
       {blocks.map((b, i) => (
-        <BlockView key={i} block={b} index={i} />
+        <Fragment key={i}>
+          <BlockView block={b} index={i} />
+          {i === 0 && after}
+        </Fragment>
       ))}
     </div>
   );

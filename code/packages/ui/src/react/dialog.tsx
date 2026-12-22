@@ -1,5 +1,5 @@
 import { Dialog as RDialog } from "radix-ui";
-import { isValidElement, useId, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
+import { isValidElement, useId, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { IconButton } from "./controls";
 import { cx, Icon } from "./shared";
 
@@ -67,13 +67,23 @@ export interface ModalProps extends Omit<DialogProps, "titleId" | "onClose"> {
   onClose: () => void;
 }
 
+/** The control to give focus back to. A menu item is gone once its menu closes, so the menu's own trigger stands in for it. */
+export function openerOf(active: Element | null): HTMLElement | null {
+  const menu = active?.closest('[role="menu"]');
+  const by = menu?.getAttribute("aria-labelledby");
+  return (by ? document.getElementById(by) : (active as HTMLElement | null)) ?? null;
+}
+
 /** Scrim + dialog on Radix Dialog: focus moves in (to the element marked data-autofocus, else the first control), Tab is trapped, Escape and scrim click close, focus returns to the opener. */
 export function Modal({ open, onClose, title, sub, footer, hint, icon, iconTone, width, children, className, style }: ModalProps) {
   // Radix returns focus only to a Dialog.Trigger; this modal is opened from state, so remember the opener.
   const opener = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    if (open) opener.current = document.activeElement as HTMLElement | null;
-  }, [open]);
+  // Read during render: an autoFocus field inside the dialog takes focus before any effect of this component runs.
+  const wasOpen = useRef(false);
+  if (open !== wasOpen.current) {
+    wasOpen.current = open;
+    if (open && typeof document !== "undefined") opener.current = openerOf(document.activeElement);
+  }
   return (
     <RDialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <RDialog.Overlay className="lm-scrim">

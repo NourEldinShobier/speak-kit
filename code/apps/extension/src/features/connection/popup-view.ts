@@ -8,6 +8,7 @@ export type PopupView =
   | "token"
   | "version"
   | "unreadable"
+  | "read-error"
   | "pdf"
   | "fileurl"
   | "engine-missing"
@@ -98,8 +99,10 @@ function playbackView(i: PopupInputs, code: string | undefined): PopupView | und
 
 function pageView(i: PopupInputs, code: string | undefined): PopupView {
   if (isPdfUrl(i.tabUrl)) return "pdf";
-  if (code === "page-unreadable" || isUnreadableUrl(i.tabUrl)) return "unreadable";
+  if (isUnreadableUrl(i.tabUrl)) return "unreadable";
   if (code === "file-access" || (i.tabUrl?.startsWith("file:") && !i.fileAccess)) return "fileurl";
+  // Any other failed reading of an ordinary page gets the error with "Try again"; connection errors are handled above.
+  if (code && !CONNECTION_VIEW[code] && code !== "file-access") return "read-error";
   return i.selection ? "selection" : "idle";
 }
 

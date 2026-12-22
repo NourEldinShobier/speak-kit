@@ -63,7 +63,7 @@ export function ReaderTop({ meta, panel, displayOpen, blocked, dispatch, onBack,
         <IconButton name="search" label="Find in text" data-find-trigger="" onClick={() => dispatch({ type: "find-open" })} />
         <IconButton name="text-size" label="Display settings" aria-expanded={displayOpen} aria-haspopup="dialog" data-display-trigger="" onClick={() => dispatch({ type: "toggle-display" })} />
         <IconButton name="download" label="Export audio" disabled={blocked} onClick={onExport} />
-        <IconButton name="layout-sidebar-right" label="Outline" aria-pressed={panel === "outline"} onClick={() => dispatch({ type: "toggle-panel", panel: "outline" })} />
+        <IconButton name="layout-sidebar-right" label="Outline" data-outline-trigger="" aria-pressed={panel === "outline"} onClick={() => dispatch({ type: "toggle-panel", panel: "outline" })} />
       </div>
     </header>
   );
@@ -80,15 +80,25 @@ interface ArticleProps {
 }
 
 export function ReaderArticle({ meta, doc, error, textRef, dispatch, onRetry, onOcrDone }: ArticleProps) {
+  // A document that opens with its own title as a heading must not show it twice: that heading is the title then.
+  const first = doc.blocks[0];
+  const titled = first?.kind === "heading" && first.text.trim().toLowerCase() === meta.title.trim().toLowerCase();
+  const counts = (
+    <p className="rd-meta">
+      <span className="rd-count">{meta.wordCount.toLocaleString()} words</span>
+      {meta.pages ? <span className="rd-count">{meta.pages} pages</span> : null}
+    </p>
+  );
   return (
-    <article className="rd-article" ref={textRef}>
-      <h1 className="rd-title" dir="auto" title={meta.title}>
-        {meta.title}
-      </h1>
-      <p className="rd-meta">
-        <span className="rd-count">{meta.wordCount.toLocaleString()} words</span>
-        {meta.pages ? <span className="rd-count">{meta.pages} pages</span> : null}
-      </p>
+    <article className={titled ? "rd-article rd-article--titled" : "rd-article"} ref={textRef}>
+      {!titled && (
+        <>
+          <h1 className="rd-title" dir="auto" title={meta.title}>
+            {meta.title}
+          </h1>
+          {counts}
+        </>
+      )}
       {meta.needsOcr && <OcrPanel id={meta.id} pages={meta.pages ?? 0} onDone={onOcrDone} />}
       {error && (
         <Banner
@@ -103,7 +113,7 @@ export function ReaderArticle({ meta, doc, error, textRef, dispatch, onRetry, on
           {error.message}
         </Banner>
       )}
-      <ReaderText blocks={doc.blocks} onPick={(c) => dispatch({ type: "pick", pick: { ...c, sentence: sentenceAt(doc, c.block, c.offset) } })} />
+      <ReaderText blocks={doc.blocks} after={titled ? counts : undefined}onPick={(c) => dispatch({ type: "pick", pick: { ...c, sentence: sentenceAt(doc, c.block, c.offset) } })} />
     </article>
   );
 }

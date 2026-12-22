@@ -1,4 +1,7 @@
-/* The three install cards: they stack when the column is narrow (setup window, 720 px). */
+/* The three install cards: one column when the space is narrow (setup window, 720 px). */
+.sk-guide {
+  container-type: inline-size;
+}
 .sk-guide__head {
   display: flex;
   flex-wrap: wrap;
@@ -6,19 +9,29 @@
   justify-content: space-between;
   gap: 12px;
 }
+.sk-guide__pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .sk-step-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-  margin: 12px 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 25px;
+  margin: 16px 3px;
   padding: 0;
   list-style: none;
+}
+@container (min-width: 660px) {
+  .sk-step-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .sk-step-card {
   display: flex;
   flex-direction: column;
   min-height: 326px;
-  padding: 16px;
+  padding: 12px;
   border-radius: 12px;
   background: var(--surface-card);
   box-shadow: 0 0 0 1px var(--stroke-divider), 0 0 0 4px var(--surface-tray);
@@ -27,7 +40,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 8px;
+  margin: 10px 0 8px;
   font-size: 13px;
 }
 .sk-step-card h3 span {
@@ -50,9 +63,166 @@
   gap: 8px;
   min-height: 72px;
   margin-block-start: auto;
+  padding-block-start: 12px;
   text-align: center;
   overflow-wrap: anywhere;
 }
 .sk-step-card small {
   color: var(--text-tertiary);
+}
+.sk-step-card small:empty {
+  margin-block-start: -8px;
+}
+.sk-pic {
+  display: grid;
+  place-items: center;
+  height: 108px;
+  border-radius: 8px;
+  background: var(--surface-tray);
+  font-size: 12px;
+}
+.sk-pic__win {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(200px, calc(100% - 24px));
+  padding: 8px;
+  border: 1px solid var(--stroke-divider);
+  border-radius: 8px;
+  background: var(--surface-card);
+}
+.sk-pic__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-tray);
+  color: var(--text-secondary);
+}
+.sk-pic__switch {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.sk-pic__switch i {
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 24px 10px, #fff 7px, var(--accent-default) 8px);
+}
+.sk-pic__btn {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1.5px solid var(--accent-default);
+  border-radius: 6px;
+  color: var(--accent-default);
+}
+.sk-pic__line {
+  width: 70%;
+  height: 7px;
+  border-radius: 4px;
+  background: #e6e8ec;
+}
+.sk-pic__line--long {
+  width: 90%;
+}
+
+/* Connected state: one card for the connected browser, then the others. */
+.sk-conn,
+.sk-install .sk-browsers {
+  border-radius: 12px;
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--stroke-divider), 0 0 0 4px var(--surface-tray);
+  margin: 3px;
+}
+.sk-conn__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 13px;
+  border-bottom: 1px solid var(--stroke-divider);
+}
+.sk-conn__tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--surface-tray);
+  color: var(--text-secondary);
+}
+.sk-conn__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sk-conn__text span,
+.sk-conn__text small {
+  color: var(--text-tertiary);
+}
+.sk-conn__head {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.sk-conn__pic {
+  padding: 12px 13px;
+}
+.sk-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  width: min(302px, 100%);
+}
+.sk-pin__bar {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--surface-tray);
+}
+.sk-pin__bar span {
+  flex: 1;
+  border-radius: 6px;
+  background: var(--surface-card);
+}
+.sk-pin__bar b {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--accent-default);
+  border-radius: 6px;
+  color: var(--accent-default);
+}
+.sk-pin__menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 67%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  box-shadow: var(--shadow-card);
+}
+.sk-pin__menu svg {
+  color: var(--accent-default);
+}
+.sk-pin__menu svg:last-child {
+  margin-inline-start: auto;
+}
+/* "Another browser" shares the edges of the connected card above it. */
+.sk-conn__head + .sk-browsers {
+  border-radius: 12px;
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--stroke-divider), 0 0 0 4px var(--surface-tray);
+  margin: 3px;
+}
+.sk-guide .sk-link {
+  color: var(--accent-default);
 }

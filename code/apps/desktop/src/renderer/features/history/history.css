@@ -1,20 +1,8 @@
-.hist-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-}
-/* Embedded under the History frame's title row: the Keep for select sits at the right. */
-.dict-hist--embedded > .hist-head {
-  justify-content: flex-end;
-}
-.hist-keep {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-secondary);
-  font-size: 14px;
-}
+/* One line down to 720 px; only the selection buttons may wrap. */
+.dict-hist .dict-hist__bar { flex-wrap: nowrap; gap: 8px; }
+.dict-hist .dict-hist__bar[data-selecting] { flex-wrap: wrap; }
+.dict-hist .dict-hist__bar > .lm-field { flex: 1; min-inline-size: 0; }
+.dict-hist .dict-hist__tools { min-inline-size: 0; }
 .hist-row {
   display: flex;
   align-items: center;
@@ -105,14 +93,6 @@
   background: var(--surface-well);
   color: var(--text-secondary);
 }
-.hist-toast {
-  position: fixed;
-  inset-block-end: 24px;
-  inset-inline: 0;
-  margin-inline: auto;
-  inline-size: fit-content;
-  z-index: 40;
-}
 .hist-skeleton__row {
   min-block-size: 56px;
 }
@@ -123,6 +103,7 @@
   border-radius: 6px;
   background: var(--surface-well);
 }
-.hist-error .lm-icon {
+.hist-error .lm-empty__tile {
+  background: #ffe4e5;
   color: #a61b1b;
 }

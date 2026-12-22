@@ -1,2 +1,2 @@
 export { makeRootRuntime, runApp, type DownloadsRuntime, type RootRuntime } from "./runtime";
-export { DownloadsLive, DownloadsService, ExportService, ExportSlot } from "./services";
+export { DownloadsService, ExportService, ExportSlot } from "./services";

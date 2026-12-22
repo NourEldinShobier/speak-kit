@@ -20,7 +20,7 @@ describe("voices page", () => {
     await l.page.getByTestId("voices").locator("[data-voice=af_heart]").waitFor();
     expect(await l.page.getByRole("textbox", { name: "Search voices" }).count()).toBe(1);
     expect(await l.page.getByRole("combobox", { name: "Filter voices" }).count()).toBe(0);
-    await l.page.locator("[data-voice=af_heart] b").click();
+    await l.page.locator("[data-voice=af_heart] .vo-row__name").click();
     expect(await l.page.getByRole("dialog").count()).toBe(0);
   });
 });

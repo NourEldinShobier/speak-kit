@@ -147,7 +147,8 @@ export const ARGS = {
   openExternal: v.tuple([v.picklist(EXTERNAL_LINKS)]),
   openPath: v.tuple([v.picklist(OPEN_PATHS)]),
   storage: v.tuple([]),
-  deleteDownloads: v.tuple([]),
+  storageItems: v.tuple([]),
+  deleteStorageItem: v.tuple([v.pipe(v.string(), v.minLength(1), v.maxLength(80))]),
   hideWindow: v.tuple([]),
   quit: v.tuple([]),
   setShortcut: v.tuple([ShortcutIdSchema, v.pipe(v.string(), v.maxLength(64))]),
@@ -191,4 +192,5 @@ export const ARGS = {
   chooseModelsFolder: v.tuple([]),
   repairModel: v.tuple([v.pipe(v.string(), v.maxLength(64))]),
   cancelRepair: v.tuple([v.pipe(v.string(), v.maxLength(64))]),
+  uiReady: v.tuple([]),
 } as const;

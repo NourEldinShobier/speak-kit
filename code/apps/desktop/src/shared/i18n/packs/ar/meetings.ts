@@ -44,6 +44,7 @@ export const AR_MEETINGS: Record<keyof typeof MEETINGS, string> = {
   "meet.discardBody": "سيُحذف الصوت ولن يُنشأ نص.",
   "meet.discard": "تجاهل",
   "meet.recover": "استرداد",
+  "meet.recoverFailed": "تعذّر استرداد هذا التسجيل. تم الاحتفاظ به.",
   "meet.unfinished": "تسجيل غير مكتمل من {time}. أُغلق Speak Kit أثناء التسجيل.",
   "meet.transcribing": "جارٍ التفريغ على هذا الحاسوب",
   "meet.failed": "تعذّر إنشاء النص. تم الاحتفاظ بالصوت.",

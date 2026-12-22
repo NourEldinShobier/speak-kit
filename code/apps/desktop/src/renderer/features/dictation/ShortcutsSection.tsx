@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Banner, Button, Modal, Select, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { hotkeyText, logiCid } from "../../../shared/dictation/keys";
-import { Advanced, IconRow } from "../settings";
+import { Advanced } from "../settings";
 import type { DictationPatch } from "../../../shared/dictation/settings";
 import { patchDictation } from "./api";
 import { HotkeyRecorder } from "./HotkeyRecorder";
@@ -128,18 +128,16 @@ export function DictationKeyRows({ s }: { s: DictationStatus }) {
   const c = s.settings;
   return (
     <>
-      <IconRow
-        icon="keyboard"
-        tint="blue"
+      <SettingRow
+        className="lm-row--control"
         label="Dictation"
         description={shortcutLead[c.mode]}
         control={<HotkeyRecorder slot="dictation" label="Dictation shortcut" value={c.hotkey} restore="ControlRight" status={s} save={(hotkey) => patch({ hotkey })} confirmAdvanced={confirm} mouse />}
       />
-      <IconRow
-        icon="copy"
-        tint="green"
-        label="Paste last dictation"
-        description="Also in the tray and in History."
+      <SettingRow
+        className="lm-row--control"
+        label="Paste again"
+        description="Pastes your last dictation"
         control={
           <HotkeyRecorder
             slot="pasteLast"
@@ -153,11 +151,10 @@ export function DictationKeyRows({ s }: { s: DictationStatus }) {
           />
         }
       />
-      <IconRow
-        icon="x"
-        tint="grey"
+      <SettingRow
+        className="lm-row--control"
         label="Cancel key"
-        description={cancelHint(c.cancelKey)}
+        description="Cancels a recording."
         control={<HotkeyRecorder slot="cancel" label="Cancel key" value={c.cancelKey} restore="Escape" status={s} save={(cancelKey) => patch({ cancelKey })} />}
       />
       <AdvancedKeysDialog ask={ask} close={(ok) => (ask?.resolve(ok), setAsk(null))} />

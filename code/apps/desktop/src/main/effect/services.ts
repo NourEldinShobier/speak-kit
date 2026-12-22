@@ -1,7 +1,6 @@
 import { Context, Effect, Layer } from "effect";
 import type { ExportView, ExportOptions } from "../../shared/export";
-import type { DownloadsReport } from "../../shared/app-data";
-import { measureDownloads, removeDownloads } from "../downloads";
+import { measureDownloads } from "../downloads";
 import { ExportJobs, type ExportDeps } from "../export/jobs";
 import type { ConfigPatch } from "../../shared/schemas";
 import type { ConfigStore } from "../config";
@@ -13,15 +12,11 @@ export class DownloadsService extends Context.Service<
   DownloadsService,
   {
     measure(root: string, modelsDir?: string): Effect.Effect<{ modelsBytes: number; cacheBytes: number }, StorageError>;
-    /** Interrupting the fiber aborts the run between folders. */
-    remove(root: string, modelsDir?: string): Effect.Effect<DownloadsReport, StorageError>;
   }
 >()("speakkit/Downloads") {}
 
 export const DownloadsLive = Layer.succeed(DownloadsService)({
   measure: (root, modelsDir) => Effect.tryPromise({ try: () => measureDownloads(root, modelsDir), catch: (cause) => new StorageError({ cause }) }),
-  remove: (root, modelsDir) =>
-    Effect.tryPromise({ try: (signal) => removeDownloads(root, modelsDir, undefined, signal), catch: (cause) => new StorageError({ cause }) }),
 });
 
 export class ExportService extends Context.Service<

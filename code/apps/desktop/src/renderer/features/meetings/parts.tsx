@@ -1,6 +1,5 @@
 import { createPortal } from "react-dom";
-import { Button, Icon, IconButton, Modal, type ModalProps } from "@speakkit/ui";
-import type { ReactNode } from "react";
+import { Button, Icon, Modal, type ModalProps, Toast } from "@speakkit/ui";
 import type { PerTrack } from "../../../shared/meetings/contract";
 import { useT } from "../../i18n";
 import "./meetings.css";
@@ -61,20 +60,16 @@ export function Confirm({ title, body, action, onConfirm, onClose }: { title: st
   );
 }
 
-export function MeetingToast({ tone, icon, title, body, action, onClose }: { tone: "ok" | "red" | "orange"; icon: "circle-check" | "alert-circle" | "info-circle"; title: string; body: string; action?: ReactNode; onClose(): void }) {
+const TOAST_TONE = { ok: "success", red: "error", orange: "warning" } as const;
+
+export function MeetingToast({ tone, icon, title, body, action, onClose }: { tone: "ok" | "red" | "orange"; icon: "circle-check" | "alert-circle" | "info-circle"; title: string; body: string; action?: { label: string; onClick(): void } | undefined; onClose(): void }) {
   const { t } = useT();
   // In document.body: the title bar that owns the end toasts dims its content and must not hold them.
   return createPortal(
-    <div className="meet-toast" role={tone === "red" ? "alert" : "status"}>
-      <span className={`meet-toast__tile meet-toast__tile--${tone}`}>
-        <Icon name={icon} size={16} />
-      </span>
-      <div className="meet-toast__text">
-        <strong>{title}</strong>
+    <div className="lm-toast-slot">
+      <Toast tone={TOAST_TONE[tone]} icon={icon} title={title} action={action} onClose={onClose} closeLabel={t("common.close")}>
         <span dir="auto">{body}</span>
-      </div>
-      {action}
-      <IconButton name="x" variant="ghost" size={28} label={t("common.close")} onClick={onClose} />
+      </Toast>
     </div>,
     document.body,
   );

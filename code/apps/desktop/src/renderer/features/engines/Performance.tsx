@@ -72,8 +72,8 @@ export function Performance({ v, run }: { v: SpeechModelsView; run: Run }) {
         <IdleRows v={v} run={run} />
         <button type="button" className="lm-row sk-advanced" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="lm-row__text">
-            <span className="lm-row__label">Advanced</span>
-            <span className="lm-row__desc">Graphics card or CPU, and devices Speak Kit stopped using.</span>
+            <span className="lm-row__label">Graphics card or CPU</span>
+            <span className="lm-row__desc">What speech runs on, and devices Speak Kit stopped using.</span>
           </span>
           <Icon name={open ? "chevron-down" : "chevron-right"} size={16} />
         </button>

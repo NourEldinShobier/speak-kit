@@ -43,6 +43,7 @@ function HomeRoute({ s, dispatch }: PageProps) {
       onAdd={() => go("library")}
       onConnect={() => go("browser")}
       onTry={() => go("dictation")}
+      onHistory={() => go("history")}
     />,
   );
 }

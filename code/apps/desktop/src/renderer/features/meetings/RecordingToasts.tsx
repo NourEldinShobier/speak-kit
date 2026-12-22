@@ -1,4 +1,3 @@
-import { Button } from "@speakkit/ui";
 import { useEffect, useState } from "react";
 import type { MeetingState } from "../../../shared/meetings/contract";
 import { useT } from "../../i18n";
@@ -26,6 +25,13 @@ function useTextReady(state: MeetingState) {
     check();
     return api.onPush(check);
   }, [waiting]);
+  const shownId = ready?.id;
+  // A meeting deleted while its toast is up takes the toast with it.
+  useEffect(() => {
+    const api = window.speakkitTranscripts;
+    if (!shownId || !api) return;
+    return api.onPush(() => void api.list({}).then((rows) => !rows.some((r) => r.id === shownId) && setReady(null), () => {}));
+  }, [shownId]);
   return [ready, () => setReady(null)] as const;
 }
 
@@ -57,7 +63,7 @@ export function RecordingToasts({ state, onOpenMeeting }: { state: MeetingState;
       dismissReady();
       onOpenMeeting(ready.id);
     };
-    return <MeetingToast tone="ok" icon="circle-check" title={t("meet.readyTitle")} body={t("meet.readyBody", { title: ready.title, minutes: ready.minutes })} onClose={dismissReady} action={<Button size="sm" onClick={open}>{t("meet.open")}</Button>} />;
+    return <MeetingToast tone="ok" icon="circle-check" title={t("meet.readyTitle")} body={t("meet.readyBody", { title: ready.title, minutes: ready.minutes })} onClose={dismissReady} action={{ label: t("meet.open"), onClick: open }} />;
   }
   const [tone, icon, title, body] = ends[shown];
   return <MeetingToast tone={tone} icon={icon} title={t(title)} body={t(body)} onClose={() => setShown(null)} />;

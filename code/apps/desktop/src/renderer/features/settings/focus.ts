@@ -25,7 +25,10 @@ export const takeRow = (): string | null => {
 export { arrowTarget } from "@speakkit/ui";
 
 /** True when `row` is a row behind the Advanced fold of `page`. */
-export const isAdvancedRow = (page: string, row: string | null): boolean => !!row && SETTING_ROWS.some((r) => r.id === row && r.page === page && r.advanced);
+export const isAdvancedRow = (page: string, row: string | null): boolean => !!row &&
+  // General's fold also holds what used to be the About page, apart from the version row above it.
+  ((page === "general" && row.startsWith("about/") && row !== "about/notes") ||
+    SETTING_ROWS.some((r) => r.id === row && r.page === page && r.advanced));
 
 /** The data attribute that ties a rendered row to its entry in the search index. */
 export const rowAttr = (id: string) => ({ "data-setting-row": id }) as const;

@@ -1,5 +1,6 @@
-import { Icon, Slider } from "@speakkit/ui";
+import { Icon, Segmented, Slider } from "@speakkit/ui";
 import { MAX_SPEED, MIN_SPEED, type Voice } from "@speakkit/protocol";
+import { voiceLine } from "../voices/model";
 
 const SPEED_PRESETS = [0.8, 1, 1.2, 1.5, 2, 3];
 
@@ -7,18 +8,11 @@ const SPEED_PRESETS = [0.8, 1, 1.2, 1.5, 2, 3];
 export function SpeedControls({ speed, onSpeed }: { speed: number; onSpeed(v: number): void }) {
   return (
     <>
-      <div className="rd-pop__row">
-        <span>Speed</span>
-        <b data-testid="speed-value">{speed.toFixed(1)}x</b>
-      </div>
+      <b className="rd-speed" data-testid="speed-value">
+        {speed.toFixed(1)}x
+      </b>
       <Slider min={MIN_SPEED} max={MAX_SPEED} step={0.1} value={speed} aria-label="Speed" onChange={(v) => onSpeed(Math.round(v * 10) / 10)} />
-      <div className="rd-presets">
-        {SPEED_PRESETS.map((v) => (
-          <button key={v} type="button" className="rd-preset" aria-pressed={speed === v} onClick={() => onSpeed(v)}>
-            {v}x
-          </button>
-        ))}
-      </div>
+      <Segmented className="rd-presets" label="Speed presets" items={SPEED_PRESETS.map((v) => ({ id: String(v), label: `${v}x` }))} value={String(speed)} onChange={(id) => onSpeed(Number(id))} />
     </>
   );
 }
@@ -29,9 +23,7 @@ export function VoiceList({ voices, voiceId, onVoice }: { voices: Voice[]; voice
       {voices.map((v) => (
         <button key={v.id} type="button" role="option" aria-selected={v.id === voiceId} className="rd-option" onClick={() => onVoice(v.id)}>
           <span>{v.name}</span>
-          <small>
-            {v.lang === "en-GB" ? "UK" : "US"} · {v.gender}
-          </small>
+          <small>{voiceLine(v)}</small>
           {v.id === voiceId && <Icon name="check" size={14} />}
         </button>
       ))}

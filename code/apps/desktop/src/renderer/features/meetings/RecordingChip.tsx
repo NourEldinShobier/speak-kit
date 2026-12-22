@@ -5,7 +5,7 @@ import { useT } from "../../i18n";
 import { meetings, timeLabel } from "./api";
 import { Confirm, LevelMeters } from "./parts";
 import { RecordingToasts } from "./RecordingToasts";
-import { setPopoverOpen, useMeeting, useMeetingLevels, usePopoverOpen } from "./useMeeting";
+import { recordingDevices, setPopoverOpen,useMeeting, useMeetingLevels, usePopoverOpen } from "./useMeeting";
 
 type Recording = Extract<MeetingState, { state: "recording" }>;
 const CHANGED_MS = 6000;
@@ -26,7 +26,7 @@ function useWarning(s: Recording) {
 }
 
 function Meters() {
-  return <LevelMeters levels={useMeetingLevels()} />;
+  return <LevelMeters levels={useMeetingLevels()} devices={recordingDevices()} />;
 }
 
 function Chip({ s }: { s: Recording }) {

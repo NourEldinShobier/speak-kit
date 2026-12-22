@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ERROR_TEXT, PinkBanner, useHealth } from "../../features/connection";
 import { usePlayerState } from "../../features/player";
 import { QueuePanel, useQueue, type PanelActions } from "../../features/queue";
 import { useSettings } from "../../features/settings";
@@ -11,6 +12,7 @@ export function SidePanelApp() {
   const state = usePlayerState();
   const fetched = useQueue(state);
   const { update } = useSettings();
+  const { result: health, refresh } = useHealth();
   const [autoPlay, setAuto] = useState<boolean | null>(null);
   const queue = fetched ? { ...fetched, autoPlay: autoPlay ?? fetched.autoPlay } : null;
 
@@ -43,5 +45,17 @@ export function SidePanelApp() {
     [state?.elapsedMs, state?.speed, update],
   );
 
-  return <QueuePanel state={state} queue={queue} a={actions} />;
+  const offline = health && !health.ok && health.error === "app-not-running";
+  const failed = !offline && state?.status === "error" ? state.error?.code : undefined;
+  const readAgain = async () => {
+    const tab = await activeTab();
+    if (tab?.id !== undefined) void send({ t: "read-tab", tabId: tab.id, mode: "page" });
+  };
+  return (
+    <>
+      {offline && <PinkBanner onAction={() => void send({ t: "launch-app" }).then(refresh)} />}
+      {failed && <PinkBanner title="Reading stopped" body={ERROR_TEXT[failed]} action="Try again" variant="secondary" onAction={() => void readAgain()} />}
+      <QueuePanel state={state} queue={queue} a={actions} />
+    </>
+  );
 }

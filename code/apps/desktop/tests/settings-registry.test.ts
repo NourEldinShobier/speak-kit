@@ -30,7 +30,7 @@ describe("interface language", () => {
     await l.page.getByRole("heading", { name: "General", level: 1 }).waitFor();
     await l.page.getByRole("combobox", { name: "Idioma" }).waitFor();
     await l.page.getByRole("navigation", { name: "Principal" }).waitFor();
-    await l.page.getByText("Abrir al iniciar sesión").waitFor();
+    await l.page.getByText(process.platform === "win32" ? "Iniciar con Windows" : "Abrir al iniciar sesión").waitFor();
     expect(await l.page.evaluate(() => document.documentElement.lang)).toBe("es");
     await expect.poll(() => configOf(l).language).toBe("es");
   }, 60_000);

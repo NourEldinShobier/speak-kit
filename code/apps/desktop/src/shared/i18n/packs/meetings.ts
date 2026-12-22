@@ -45,6 +45,7 @@ export const MEETINGS = definePack({
   "meet.discardBody": "The audio is deleted. No text is made.",
   "meet.discard": "Discard",
   "meet.recover": "Recover",
+  "meet.recoverFailed": "Could not recover this recording. It is kept.",
   "meet.unfinished": "Unfinished recording from {time}. Speak Kit closed while recording.",
   "meet.transcribing": "Transcribing on this computer",
   "meet.failed": "Could not make the text. The audio is kept.",

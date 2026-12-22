@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Banner, StatusPill } from "@speakkit/ui";
+import { Banner } from "@speakkit/ui";
 import type { ExtensionInfo, Pairing } from "../../../shared/ipc";
 import { errorText } from "../../../shared/error-text";
 import { useT } from "../../i18n";
 import { api } from "../../ui";
 import "../../../shared/i18n/packs/settings";
 import { BrowserRows } from "./BrowserRows";
+import { Connected } from "./Connected";
 import { InstallSteps } from "./InstallSteps";
 
 interface ViewProps {
@@ -21,6 +22,8 @@ interface ViewProps {
   onShow(): void;
   /** Inline success text, e.g. "Path copied". */
   note?: string | null;
+  /** time of the extension's last call, shown once connected */
+  lastSeen?: string | undefined;
 }
 
 function Notices({ info, has }: { info: ExtensionInfo; has: boolean }) {
@@ -32,18 +35,19 @@ function Notices({ info, has }: { info: ExtensionInfo; has: boolean }) {
 }
 
 /** What the person sees, from the state main reported; nothing here talks to main except the drag. */
-export function InstallView({ info, connected, browser, error, onPick, onOpen, onOpenBrowser, onCopy, onShow, note }: ViewProps) {
-  const { t } = useT();
+export function InstallView({ info, connected, browser, error, onPick, onOpen, onOpenBrowser, onCopy, onShow, note, lastSeen }: ViewProps) {
   const has = info.browsers.length > 0;
+  const steps = info.folder !== null && <InstallSteps info={info} browser={browser} onPick={onPick} onOpen={onOpen} onCopy={onCopy} onShow={onShow} />;
   return (
     <div className="sk-install" data-testid="install-extension">
-      <StatusPill tone={connected ? "green" : "neutral"} icon={connected ? "circle-check" : undefined}>
-        {t(connected ? "ext.status.on" : "s.browser.notConnected")}
-      </StatusPill>
       <Notices info={info} has={has} />
-      <BrowserRows info={info} onOpen={onOpenBrowser} />
-      {info.folder !== null && (
-        <InstallSteps info={info} browser={browser} onPick={onPick} onOpen={onOpen} onCopy={onCopy} onShow={onShow} />
+      {connected ? (
+        <Connected info={info} lastSeen={lastSeen} onPick={onPick} onOpenBrowser={onOpenBrowser} steps={steps} />
+      ) : (
+        <>
+          <BrowserRows info={info} onOpen={onOpenBrowser} />
+          {steps}
+        </>
       )}
       {note && (
         <p className="sk-note" role="status">
@@ -82,12 +86,12 @@ export function ExtensionStatus() {
   return info && <BrowserRows info={info} onOpen={(id) => void api.openExtensionsPage(id)} />;
 }
 
-/** The one place the extension is installed from: status, browser, open and copy actions, the three steps and the experimental drag. */
+/** The one place the extension is installed from: browser, open and copy actions, the three steps and the experimental drag. */
 export function InstallExtension({ pairing }: { pairing: Pairing }) {
   const info = useExtensionInfo();
   const [pick, setPick] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { t } = useT();
+  const { t, locale } = useT();
   const [note, setNote] = useState<string | null>(null);
   if (!info) return null;
   const act = (run: () => Promise<{ ok: boolean }>, ok: string | null) => async () => {
@@ -100,5 +104,5 @@ export function InstallExtension({ pairing }: { pairing: Pairing }) {
     const r = id ? await api.openExtensionsPage(id) : null;
     setError(r && !r.ok ? errorText(r.error) : null);
   };
-  return <InstallView info={info} connected={!!pairing.lastSeenMs} browser={browser} error={error} onPick={setPick} onOpen={() => void openBrowser(browser)} onOpenBrowser={(id) => void openBrowser(id)} onCopy={act(() => api.copyExtensionPath(), t("ext.copied"))} onShow={act(() => api.showExtensionFolder(), null)} note={note} />;
+  return <InstallView info={info} connected={!!pairing.lastSeenMs} browser={browser} error={error} onPick={setPick} onOpen={() => void openBrowser(browser)} onOpenBrowser={(id) => void openBrowser(id)} onCopy={act(() => api.copyExtensionPath(), t("ext.copied"))} onShow={act(() => api.showExtensionFolder(), null)} note={note} lastSeen={pairing.lastSeenMs ? new Date(pairing.lastSeenMs).toLocaleTimeString(locale) : undefined} />;
 }

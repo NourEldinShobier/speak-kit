@@ -18,7 +18,7 @@ interface Deps {
 export class HistoryFacade {
   readonly #d: Deps;
   #count = 0;
-  #recent: { id: string; text: string }[] = [];
+  #recent: { id: string; text: string; at: number; app?: string }[] = [];
 
   constructor(deps: Deps) {
     this.#d = deps;
@@ -33,6 +33,12 @@ export class HistoryFacade {
     return this.#recent.map((r) => r.text);
   }
 
+  /** The newest dictation, for the tray panel. */
+  latest(): { text: string; at: number; app?: string } | undefined {
+    const [e] = this.#recent;
+    return e && { text: e.text, at: e.at, ...(e.app && { app: e.app }) };
+  }
+
   copyRecent(index: number): void {
     const id = this.#recent[index]?.id;
     if (id) void this.#d.core()?.history.copy(id);
@@ -45,7 +51,10 @@ export class HistoryFacade {
         ?.history.list()
         .catch(() => [])) ?? [];
     this.#count = all.length;
-    this.#recent = all.slice(0, RECENT).map((e) => ({ id: e.id, text: e.text }));
+    this.#recent = all.slice(0, RECENT).map((e) => {
+      const app = e.app && (e.displayName ?? friendlyAppName(e.app) ?? e.app);
+      return { id: e.id, text: e.text, at: e.at, ...(app && { app }) };
+    });
     this.#d.changed();
   }
 

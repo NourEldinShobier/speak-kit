@@ -116,6 +116,24 @@ body {
   background: var(--surface-card);
   box-shadow: var(--shadow-card);
 }
+.sk-pink {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--chip-red);
+}
+.sk-pink p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.pp-transport {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
 .pp-now {
   display: flex;
   align-items: center;
@@ -332,7 +350,7 @@ body {
   border: 0;
   background: var(--stroke-divider);
 }
-.pp section[role="alert"] {
+.pp section[role="alert"]:not(.sk-pink) {
   padding: 0;
 }
 .pp .lm-empty {
@@ -354,7 +372,7 @@ body {
 }
 /* The popup footer link takes the accent, like the design. */
 .pp-foot .sk-link {
-  color: var(--accent-default);
+  color: var(--primary-edge) /* darker accent: 4.5:1 on grey */;
 }
 /* Message tiles are tinted by what is wrong, like the design; the rest stay grey. */
 .pp:is([data-view="offline"], [data-view="version"], [data-view="engine-missing"]) .lm-empty__tile {
@@ -596,6 +614,9 @@ body {
   gap: 16px;
   padding: 14px 16px;
 }
+.op-card > .sk-pink {
+  margin: 12px;
+}
 .op-conn-l {
   min-width: 0;
   flex: 1 1 240px;
@@ -734,9 +755,16 @@ body {
   align-items: center;
   gap: 8px;
 }
+.op-preview {
+  flex: 1;
+  min-width: 0;
+}
 .op-preview .lm-field {
   flex: 1 1 160px;
   min-width: 0;
+}
+.op-preview input {
+  text-overflow: ellipsis;
 }
 .op-prev-h {
   display: flex;
@@ -857,7 +885,7 @@ body {
   border: 0;
   border-radius: var(--radius-chip);
   background: var(--chip-gray);
-  color: var(--accent-button);
+  color: var(--primary-edge);
   font:
     500 12px/15px Inter,
     "Inter Variable",
@@ -1357,7 +1385,7 @@ body {
 }
 .sp-outline li.cur button {
   background: var(--accent-subtle);
-  color: var(--accent-default);
+  color: var(--primary-edge);
   font-weight: 600;
 }
 .sp-outline .n {
@@ -1366,7 +1394,7 @@ body {
 }
 .sp-outline li.cur .n,
 .sp-outline li.cur svg {
-  color: var(--accent-default);
+  color: var(--primary-edge);
 }
 .sp-outline .tx {
   flex: 1;

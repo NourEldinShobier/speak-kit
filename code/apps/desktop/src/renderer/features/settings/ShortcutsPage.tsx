@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { Banner, Button, Kbd, Modal, SettingRow, SettingsSection } from "@speakkit/ui";
+import { Banner, Button, Kbd, Modal, SettingRow } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import type { DesktopError } from "../../../shared/errors";
 import { errorText } from "../../../shared/error-text";
@@ -10,7 +10,6 @@ import { resetShortcuts } from "../../change";
 import { useDictation } from "../dictation-bridge";
 import { KeyboardMap } from "./AccessibilityPage";
 import { rowAttr } from "./focus";
-import { IconRow } from "./IconRow";
 import "../../../shared/i18n/packs/settings";
 import "./pages.css";
 
@@ -75,8 +74,6 @@ function useRecorder(
   }, [recording, cancel, invalid, accept, platform]);
 }
 
-const ROW_ICON = { "read-selection": "book", "open-app": "app-window", "play-pause": "player-play" } as const;
-
 interface RowProps {
   s: AppState;
   id: ShortcutId;
@@ -91,9 +88,8 @@ function ShortcutRow({ s, id, recording, problem, onChange, onUse }: RowProps) {
   const name = t(`shortcut.${id}.title`);
   return (
     <div data-shortcut={id} {...rowAttr(`shortcuts/${id}`)}>
-      <IconRow
-        icon={ROW_ICON[id]}
-        tint={id === "read-selection" ? "purple" : "blue"}
+      <SettingRow
+        className="lm-row--control"
         label={name}
         description={t(`shortcut.${id}.description`)}
         control={
@@ -105,7 +101,7 @@ function ShortcutRow({ s, id, recording, problem, onChange, onUse }: RowProps) {
             ) : s.shortcuts.bindings[id] ? (
               <Keys accelerator={s.shortcuts.bindings[id]} platform={s.platform} scope="global" />
             ) : (
-              <span className="sk-note">{t("s.keys.notSet")}</span>
+              <span className="sk-unset">{t("s.keys.notSet")}</span>
             )}
             <Button aria-label={t("shortcuts.changeLabel", { name })} onClick={onChange}>
               {recording ? t("shortcuts.cancel") : t(s.shortcuts.bindings[id] ? "shortcuts.change" : "shortcuts.set")}
@@ -156,7 +152,7 @@ export function ShortcutsPage({ s }: { s: AppState }) {
 
   return (
     <Page title={t("shortcuts.title")} lead={t("shortcuts.lead")}>
-      <SettingsSection title={t("shortcuts.title")}>
+      <div className="lm-card">
         {dictation && (
           <Suspense fallback={null}>
             <DictationKeyRows s={dictation} />
@@ -176,10 +172,10 @@ export function ShortcutsPage({ s }: { s: AppState }) {
         <SettingRow
           className="lm-row--control"
           label={t("s.keys.resetLabel")}
-          description={t("s.keys.resetBody")}
+          description={t("s.keys.resetHint")}
           control={<Button onClick={() => setAsking(true)}>{t("shortcuts.resetAll")}</Button>}
         />
-      </SettingsSection>
+      </div>
       <KeyboardMap />
       <Modal
         open={asking}

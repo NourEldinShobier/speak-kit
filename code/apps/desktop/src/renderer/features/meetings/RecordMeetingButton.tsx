@@ -1,10 +1,11 @@
 import { Button } from "@speakkit/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import "./api";
+import { focusLater, recordButton } from "./focus";
 import { NoticeDialog } from "./NoticeDialog";
 import { StartDialog } from "./StartDialog";
-import { setPopoverOpen, useMeeting } from "./useMeeting";
+import { requestRecord, setPopoverOpen, useMeeting, useRecordRequest } from "./useMeeting";
 
 const NOTICE_SEEN = "meetings.noticeSeen";
 
@@ -14,9 +15,16 @@ export function RecordMeetingButton({ onDownloadModel }: { onDownloadModel(): vo
   const running = useMeeting().state === "recording";
   const [step, setStep] = useState<"notice" | "start" | null>(null);
   const close = () => setStep(null);
+  const open = () => (running ? setPopoverOpen(true) : setStep(localStorage.getItem(NOTICE_SEEN) ? "start" : "notice"));
+  const asked = useRecordRequest();
+  useEffect(() => {
+    if (!asked) return;
+    requestRecord(false);
+    open();
+  }, [asked]);
   return (
     <>
-      <Button iconLeft="microphone" onClick={() => (running ? setPopoverOpen(true) : setStep(localStorage.getItem(NOTICE_SEEN) ? "start" : "notice"))}>
+      <Button iconLeft="microphone" onClick={open} data-record-meeting>
         {t(running ? "meet.showRecording" : "meet.record")}
       </Button>
       {step === "notice" ? (
@@ -28,7 +36,7 @@ export function RecordMeetingButton({ onDownloadModel }: { onDownloadModel(): vo
           }}
         />
       ) : null}
-      {step === "start" ? <StartDialog onClose={close} onInfo={() => setStep("notice")} onDownloadModel={onDownloadModel} /> : null}
+      {step === "start" ? <StartDialog onClose={() => (close(), focusLater(recordButton))}onInfo={() => setStep("notice")} onDownloadModel={onDownloadModel} /> : null}
     </>
   );
 }

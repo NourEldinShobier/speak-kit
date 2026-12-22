@@ -5,12 +5,8 @@ import type { VoiceInfo } from "../../shared/internal";
 export type AccentFilter = "any" | "en-US" | "en-GB";
 export type GenderFilter = "any" | "female" | "male";
 
-// Sub-grades shown for the top voices.
-const SUB: Record<string, string> = { af_bella: "A-", af_nicole: "B-", bf_emma: "B-" };
-
 export const langLabel = (l: Voice["lang"]) => (l === "en-US" ? "US English" : "UK English");
-export const qualityLabel = (x: Pick<Voice, "id" | "quality">) => SUB[x.id] ?? x.quality;
-export const toInfo = (v: Voice): VoiceInfo => ({ id: v.id, name: v.name, desc: langLabel(v.lang), quality: qualityLabel(v), gender: v.gender, lang: v.lang });
+export const toInfo = (v: Voice): VoiceInfo => ({ id: v.id, name: v.name, desc: langLabel(v.lang), quality: v.quality, gender: v.gender, lang: v.lang });
 
 interface VoiceQuery {
   q: string;

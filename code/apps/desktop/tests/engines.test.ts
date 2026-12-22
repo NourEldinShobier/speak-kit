@@ -161,7 +161,7 @@ describe("Dictation, Models tab", () => {
   it("Advanced shows the detected hardware and the device choice", async () => {
     const l = await start({ config: DONE });
     await open(l);
-    await l.page.getByRole("button", { name: /^Advanced Graphics card or CPU/ }).click();
+    await l.page.getByRole("button", { name: /^Graphics card or CPU/ }).click();
     expect(await l.page.getByRole("combobox", { name: "Run speech on" }).count()).toBe(1);
     await shot(l, "engines-advanced");
   });

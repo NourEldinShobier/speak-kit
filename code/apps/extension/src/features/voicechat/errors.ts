@@ -10,7 +10,7 @@ export const PROBLEMS: Record<VoiceProblem, { text: string; label: string; actio
   "rate-limited": { text: "Too many requests", label: "Retry", action: "retry" },
   offline: { text: "You are offline", label: "Retry", action: "retry" },
   unavailable: { text: "Voice chat is unavailable", label: "Retry", action: "retry" },
-  "app-not-running": { text: "Speak Kit isn't running", label: "Open Speak Kit", action: "open-app" },
+  "app-not-running": { text: "Speak Kit isn't running", label: "Open app", action: "open-app" },
   unpaired: { text: "Pair Speak Kit first", label: "Settings", action: "settings" },
   "mic-blocked": { text: "Microphone blocked", label: "How to allow", action: "allow-mic" },
   "mic-missing": { text: "No microphone found", label: "Retry", action: "retry" },

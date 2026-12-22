@@ -376,7 +376,7 @@ test.describe("problems", () => {
     const page = await ext.open("/article");
     await talk(page);
     await says(page, "Speak Kit isn't running");
-    await expect(sk(page, "voice-action")).toHaveText("Open Speak Kit");
+    await expect(sk(page, "voice-action")).toHaveText("Open app");
   });
 
   test("a page with no text cannot be read", async ({ vc: { ext } }) => {

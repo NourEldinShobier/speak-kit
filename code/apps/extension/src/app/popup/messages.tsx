@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import type { PopupView } from "../../features/connection";
+import { Button, IconButton } from "@speakkit/ui";
+import { ERROR_TEXT, PinkBanner, type PopupView } from "../../features/connection";
 import { isMacBrowser } from "../../shared/links";
 import { Foot, Msg, type MsgProps } from "./parts";
 import type { PopupActions, PopupModel } from "./types";
 
 /** The views that replace the whole body with one message and its actions. */
-type MessageView = "install" | "offline" | "token" | "version" | "pdf" | "unreadable" | "fileurl" | "engine-missing";
+type MessageView = "install" | "token" | "version" | "pdf" | "unreadable" | "fileurl" | "engine-missing";
 
 interface Footer {
   left?: string | undefined;
@@ -31,15 +32,6 @@ const MESSAGES: Record<MessageView, (m: PopupModel, a: PopupActions) => MessageS
     secondary: { label: "I already installed it", onClick: a.recheck },
     launchNote: true,
     footer: { left: "Free. Works offline.", right: "Learn more", onRight: a.learn },
-  }),
-  offline: (m, a) => ({
-    icon: "power",
-    title: "Speak Kit isn't running",
-    body: "Open the app. This connects by itself.",
-    primary: { label: m.launch === "starting" ? "Starting..." : "Open app", onClick: a.openApp },
-    secondary: { label: "Download the app", onClick: a.download },
-    launchNote: true,
-    footer: { right: "Troubleshooting", onRight: a.help },
   }),
   token: (_m, a) => ({
     icon: "link",
@@ -109,9 +101,40 @@ function LaunchNote({ launch }: { launch: PopupModel["launch"] }) {
 
 const isMessageView = (view: PopupView): view is MessageView => view in MESSAGES;
 
+/** App not running and failed reading: the pink banner over the resting transport. */
+function bannerFor(m: PopupModel, a: PopupActions): { body: ReactNode; foot: ReactNode } | null {
+  if (m.view !== "offline" && m.view !== "read-error") return null;
+  const offline = m.view === "offline";
+  const code = m.player?.error?.code;
+  const unread = !code || code === "page-unreadable";
+  return {
+    body: (
+      <>
+        {offline ? (
+          <PinkBanner action={m.launch === "starting" ? "Starting..." : "Open app"} onAction={a.openApp} />
+        ) : (
+          <PinkBanner title={unread ? "Speak Kit could not read this page" : "Reading stopped"} body={unread ? "Reload the page, then try again." : ERROR_TEXT[code]} action="Try again" variant="secondary" onAction={a.listenPage} />
+        )}
+        {offline && <LaunchNote launch={m.launch} />}
+        {offline && (
+          <Button variant="ghost" size="sm" onClick={a.download}>
+            Download the app
+          </Button>
+        )}
+        <div className="pp-transport">
+          <IconButton name="rewind-backward-10" label="Back 10 seconds" disabled />
+          <IconButton name="player-play" label="Play" disabled />
+          <IconButton name="rewind-forward-10" label="Forward 10 seconds" disabled />
+        </div>
+      </>
+    ),
+    foot: offline ? <Foot right="Troubleshooting" onRight={a.help} /> : <Foot onRight={a.openApp} />,
+  };
+}
+
 /** The body and footer for a message view; null for the views that show the player. */
 export function messageFor(m: PopupModel, a: PopupActions): { body: ReactNode; foot: ReactNode } | null {
-  if (!isMessageView(m.view)) return null;
+  if (!isMessageView(m.view)) return bannerFor(m, a);
   const { launchNote, footer, ...msg } = MESSAGES[m.view](m, a);
   return {
     body: <Msg {...msg} note={launchNote ? <LaunchNote launch={m.launch} /> : undefined} />,

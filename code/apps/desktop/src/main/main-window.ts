@@ -69,6 +69,8 @@ export class MainWindow {
   quitting = false;
   #win: BrowserWindow | null = null;
   #pendingUi: UiEvent[] = [];
+  /** The renderer has subscribed to UI events. Until then they wait: a rebuilt window loads long before its screens listen. */
+  #ready = false;
   #config: Config;
   #events: MainWindowEvents;
 
@@ -102,8 +104,16 @@ export class MainWindow {
 
   sendUi(e: UiEvent): void {
     const w = this.window;
-    if (w && !w.webContents.isLoading()) w.webContents.send(UI_EVENT, e);
+    if (w && this.#ready) w.webContents.send(UI_EVENT, e);
     else this.#pendingUi.push(e);
+  }
+
+  /** The renderer says it listens: everything that waited is delivered. */
+  uiReady(): void {
+    const w = this.window;
+    if (!w) return;
+    this.#ready = true;
+    for (const e of this.#pendingUi.splice(0)) w.webContents.send(UI_EVENT, e);
   }
 
   show(): void {
@@ -160,11 +170,11 @@ export class MainWindow {
         ...(process.platform === "darwin" ? { trafficLightPosition: { x: 16, y: 14 } } : { titleBarOverlay: this.#overlay() }),
         webPreferences: { backgroundThrottling: true }, // hidden window: timers and rendering are throttled by Chromium
       },
-      (loaded) => {
-        for (const e of this.#pendingUi.splice(0)) loaded.webContents.send(UI_EVENT, e);
-      },
+      () => {}, // UI events wait for uiReady(), not for the load
     ));
     this.applyMode(true);
+    this.#ready = false;
+    w.webContents.on("did-start-loading", () => (this.#ready = false));
     const restored = restoreWindow(w, () => this.#config.setupDone);
     if (devDir() && restored?.visible) hidden = false;
     if (hidden) app.dock?.hide(); // launched with --hidden: menu bar only
@@ -189,7 +199,10 @@ export class MainWindow {
     // Closing hides to the tray; only Quit (tray menu or app.quit) really exits.
     w.on("close", (e) => this.#onClose(e));
     w.on("closed", () => {
-      if (this.#win === w) this.#win = null;
+      if (this.#win === w) {
+        this.#win = null;
+        this.#ready = false;
+      }
       // Once the closed page's objects are let go.
       setTimeout(trimMemory, 1000).unref();
     });

@@ -58,6 +58,7 @@ describe("desktop app", () => {
     await page.getByRole("link", { name: "Voices" }).click();
     const cards = page.locator("[data-voice]");
     await cards.first().waitFor();
+    await page.getByRole("button", { name: /^More voices/ }).click();
     expect(await cards.count()).toBeGreaterThan(10);
     const heart = page.locator("[data-voice=af_heart]");
     expect(await heart.textContent()).toContain("Default");

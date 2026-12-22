@@ -285,6 +285,23 @@
   border-inline-start: 1px solid var(--stroke-hairline);
   background: var(--surface-card);
 }
+/* Narrow window: a sheet over the panel, from under the title bar to its foot, so the text keeps its width. */
+@media (max-width: 999px) {
+  .rd-outline {
+    position: fixed;
+    inset-block: 44px 8px;
+    inset-inline-end: 8px;
+    z-index: 61; /* above the toast slot */
+    box-sizing: border-box;
+    border-radius: var(--radius-card);
+    border-inline-start: 0;
+    box-shadow: var(--shadow-popover);
+  }
+}
+.rd-article--titled .rd-text > [data-block="0"] {
+  margin: 0 0 8px;
+  font-size: 1.5em;
+}
 .rd-outline__head {
   display: flex;
   align-items: center;

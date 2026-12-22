@@ -698,6 +698,9 @@
 .lm-toggle[aria-checked="true"] .lm-toggle__knob {
   translate: 16px 0;
 }
+.lm-toggle[aria-checked="true"]:dir(rtl) .lm-toggle__knob {
+  translate: -16px 0;
+}
 .lm-toggle:is(:disabled, .is-disabled) {
   cursor: not-allowed;
 }
@@ -1263,7 +1266,7 @@
   margin: 0;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   white-space: nowrap;
   cursor: pointer;
   border-radius: 7px;
@@ -1624,6 +1627,22 @@
   color: var(--text-primary);
   font-size: 13px;
   line-height: 18px;
+}
+.lm-toast--warning .lm-toast__tile {
+  --tone: var(--tag-orange);
+  background: var(--chip-orange);
+}
+/* The one place a toast appears: bottom centre, 24 px up, and above the player bar while a reading is open. */
+.lm-toast-slot {
+  position: fixed;
+  z-index: 60;
+  inset-block-end: 24px;
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+}
+body:has(.rd-bar) .lm-toast-slot {
+  inset-block-end: 112px;
 }
 /* ---------- loading ---------- */
 
@@ -2067,7 +2086,7 @@ button.lm-listrow {
 }
 .lm-pop > .lm-popover {
   position: absolute;
-  z-index: 30;
+  z-index: 61; /* above the toast slot (60) */
   top: calc(100% + 6px);
   inset-inline-start: 0;
   animation: lm-pop var(--dur-fade-in) var(--ease-enter);
@@ -2158,9 +2177,9 @@ button.lm-listrow {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-tray);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
   background: var(--surface-well);
   color: var(--text-secondary);
 }

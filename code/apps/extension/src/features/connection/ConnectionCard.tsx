@@ -3,6 +3,7 @@ import { Icon, Button, StatusPill } from "@speakkit/ui";
 import { maskToken, usePaired, usePort } from "../settings";
 import { send, type HealthResult } from "../../shared/client";
 import { ConnAlert } from "./ConnAlert";
+import { PinkBanner } from "./PinkBanner";
 import { usePairing } from "./auto-pair";
 import { engineText } from "./errors";
 import { connState } from "./hooks";
@@ -18,15 +19,14 @@ interface Props {
 type ConnState = ReturnType<typeof connState>;
 type Connected = Extract<HealthResult, { ok: true }>;
 
-const STATUS_TEXT: Record<Exclude<ConnState, "ok">, { title: string; sub: string; chip: string; tone: "neutral" | "orange" | "red" }> = {
+const STATUS_TEXT: Record<"token" | "checking", { title: string; sub: string; chip: string; tone: "neutral" | "orange" | "red" }> = {
   token: { title: "Pairing token rejected", sub: "This browser's token doesn't match the app.", chip: "Not paired", tone: "red" },
-  offline: { title: "Speak Kit isn't running", sub: "Open the app. This connects by itself.", chip: "Not running", tone: "orange" },
   checking: { title: "Checking connection", sub: "Looking for Speak Kit on this computer.", chip: "Checking", tone: "neutral" },
 };
 
 /** The text of the status line; `ok` is the health answer when connected. */
 function statusText(st: ConnState, ok: Connected | null) {
-  if (!ok) return STATUS_TEXT[st === "ok" ? "checking" : st];
+  if (!ok) return STATUS_TEXT[st === "token" ? st : "checking"];
   const { state, progress } = ok.health.engine;
   const sub = state === "ready" ? "Paired automatically on this computer. Nothing to copy or paste." : engineText(state, progress);
   return { title: "Connected to Speak Kit", sub, chip: "Connected", tone: "green" as const };
@@ -80,6 +80,8 @@ function ConnStatus(p: StatusProps) {
       setLaunching(false);
     }
   };
+  if (p.st === "offline")
+    return <PinkBanner action={launching ? "Starting..." : undefined} onAction={launch} />;
   return (
     <div className="op-conn" data-state={p.st}>
       <div className="op-conn-l">
@@ -90,13 +92,7 @@ function ConnStatus(p: StatusProps) {
       </div>
       <div className="op-conn-r">
         <StatusPill tone={tone}>{chip}</StatusPill>
-        {p.st === "offline" ? (
-          <Button size="sm" variant="primary" loading={launching} onClick={launch}>
-            Open Speak Kit
-          </Button>
-        ) : (
-          <TestButton busy={p.busy} onTest={p.onTest} />
-        )}
+        <TestButton busy={p.busy} onTest={p.onTest} />
       </div>
     </div>
   );

@@ -133,15 +133,12 @@ export class Ext {
     await this.sw.evaluate((p) => chrome.storage.local.set({ "speakkit.port": p }), port);
   }
 
-  /** Pair through the real options page: the token is pasted into its field, as a user would. */
+  /** Stores the token and opens the options page. The page pairs by itself and hides the manual field once it is connected. */
   async pair(app: { port: number; token: string }, expectOk = true): Promise<Page> {
     await this.setPort(app.port);
+    await this.sw.evaluate((t) => chrome.storage.local.set({ "speakkit.token": t }), app.token);
     const opt = await this.ctx.newPage();
     await opt.goto(this.url("options"));
-    const tok = opt.locator("#token");
-    await tok.click();
-    await tok.fill(app.token);
-    await tok.press("Enter");
     if (expectOk) await expect(opt.getByRole("status").first()).toContainText("Connected to Speak Kit", { timeout: 10_000 });
     return opt;
   }

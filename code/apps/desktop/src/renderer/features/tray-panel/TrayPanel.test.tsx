@@ -11,11 +11,15 @@ import { TrayPanel } from "./TrayPanel";
 const panel = (view: TrayPanelView) => renderToStaticMarkup(<TrayPanel view={view} act={() => {}} />);
 
 describe("TrayPanel", () => {
-  it("idle: the dictation key and only Open Speak Kit", () => {
-    const html = panel({ mode: "idle", key: "Right Ctrl" });
-    expect(html).toContain("Hold Right Ctrl to dictate");
-    expect(html).toContain("Open Speak Kit");
+  it("idle: the dictation switch, the meeting row, Open and Quit", () => {
+    const html = panel({ mode: "idle", dictation: { on: true, key: "Right Ctrl" }, last: { text: "Can we move it", app: "Outlook", at: Date.now() } });
+    for (const text of ["Hold Right Ctrl and talk", "Record a meeting", "Last dictation", "Outlook", "Open Speak Kit", "Quit Speak Kit"]) expect(html).toContain(text);
     expect(html).not.toContain("Cancel");
+  });
+  it("recording, reading and a stopped hotkey", () => {
+    const html = panel({ mode: "idle", dictation: { on: true, key: "Right Ctrl", failed: true }, meeting: { title: "Planning call", seconds: 751 }, reading: { paused: false, n: 1, total: 3, title: "One short sentence" } });
+    for (const text of ["Recording 12:31", "Planning call", "You and computer sound", "Reading, sentence 1 of 3", "Pause", "Dictation stopped", "Not working", "Restart"]) expect(html).toContain(text);
+    expect(html).not.toContain("Record a meeting");
   });
   it("dictating: what is happening, with Cancel beside Open Speak Kit", () => {
     const html = panel({ mode: "dictating", key: "Right Ctrl", app: "Notepad" });

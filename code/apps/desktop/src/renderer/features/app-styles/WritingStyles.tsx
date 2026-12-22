@@ -27,13 +27,14 @@ export function WritingStyleRow({ s }: { s: DictationStatus }) {
     else if (id === "off") void patchDictation({ rewriteDefault: "off" });
     else set(id);
   };
+  const needsKey = on && rewriteWriter !== "local" && !s.rewriteKey;
   const writer = view?.writer;
   return (
     <div>
       <SettingRow
-        className="lm-row--control dp-style"
+        className={`lm-row--control dp-style${on ? "" : " dp-style--off"}${needsKey ? " dp-style--warn" : ""}`}
         label={t("dp.style")}
-        description={on && rewriteWriter !== "local" && !s.rewriteKey ? t("apps.polishNeeds") : t("dp.styleSub")}
+        description={needsKey ? t("apps.polishNeeds") : t(on ? "dp.styleSub" : "dp.styleOff")}
         control={
           <Segmented
             label={t("dp.style")}

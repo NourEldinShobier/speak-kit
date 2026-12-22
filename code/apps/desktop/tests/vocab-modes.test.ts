@@ -52,7 +52,7 @@ describe("Vocabulary page", () => {
     await dialog.getByRole("button", { name: "Add word" }).click();
     const row = l.page.locator("[data-term]").filter({ hasText: "Kubernetes" });
     await row.waitFor();
-    expect(await row.textContent()).toContain("Say: cooper netties, kuber nettys");
+    expect(await row.textContent()).toContain("You say: cooper netties, kuber nettys");
     expect((await settings(l)).terms.map((t) => t.word)).toEqual(["Kubernetes"]);
 
     await addWord(l);
@@ -113,7 +113,7 @@ describe("Vocabulary page", () => {
   it("keeps pronunciations for the reader on the Voices page, shows the spoken wording and refuses a repeat", async () => {
     const l = await start();
     await open(l, "Voices");
-    await l.page.getByRole("tab", { name: "Pronunciations" }).click();
+    await l.page.getByRole("radio", { name: "Pronunciations" }).click();
     const word = l.page.getByRole("textbox", { name: "Word" });
     const say = l.page.getByRole("textbox", { name: "Say it like" });
     const add = l.page.getByRole("button", { name: "Add", exact: true });
@@ -130,11 +130,11 @@ describe("Vocabulary page", () => {
     await l.page.getByText("That written form is already in the list.").waitFor();
   });
 
-  it("the Voices page shows Fix a pronunciation, which opens the Pronunciations tab, and Vocabulary has no tabs", async () => {
+  it("the pronunciations are a section of the Voices page only: Vocabulary has no tabs", async () => {
     const l = await start();
     await open(l, "Voices");
-    await l.page.getByRole("button", { name: "Fix a pronunciation" }).click();
-    await l.page.getByRole("tab", { name: "Pronunciations", selected: true }).waitFor();
+    await l.page.getByRole("radio", { name: "Pronunciations" }).click();
+    await l.page.getByRole("radio", { name: "Pronunciations", checked: true }).waitFor();
     await open(l, "Vocabulary");
     expect(await l.page.getByRole("radio").count()).toBe(0);
   });
@@ -157,8 +157,8 @@ describe("Dictation clean-up", () => {
     const l = await start();
     await open(l, "Dictation");
     await l.page.getByRole("button", { name: /^More options/ }).click();
-    await l.page.getByRole("button", { name: "Open", exact: true }).click();
-    await l.page.getByRole("heading", { name: "Clean-up" }).waitFor();
+    await l.page.getByRole("button", { name: "Choose: Clean-up rules" }).click();
+    await l.page.getByRole("dialog", { name: "Clean-up rules" }).waitFor();
     expect(await l.page.getByText("English only").count()).toBeGreaterThan(0); // one chip on each English-only rule
     await l.page.evaluate(() => window.speakkitDictation.patchSettings({ language: "de" }));
     await l.page.getByText("Not available for German yet.").waitFor();
@@ -211,14 +211,16 @@ describe("History page", () => {
     { id: "e2", at: now - 3_600_000, text: "Deploy Kubernetes today.", raw: "deploy cooper netties today", durationMs: 2000, app: "chrome.exe", rewrite: "skipped" },
   ];
 
-  it("shows the retention choice in the header and finds a word by its sounds-like spelling", async () => {
+  it("shows the retention choice in the header menu and finds a word by its sounds-like spelling", async () => {
     const userData = tmp();
     seed(userData, entries);
     const l = await start({ userData });
     await l.page.evaluate(() => window.speakkitDictation.patchSettings({ terms: [{ id: "k", word: "Kubernetes", soundsLike: ["cooper netties"] }] }));
     await open(l, "History");
     // retention is one "Keep for" choice in the header (default 7 days), not a line on every entry
-    await l.page.getByRole("combobox", { name: "Keep for" }).filter({ hasText: "7 days" }).waitFor();
+    await l.page.getByRole("button", { name: "More history actions", exact: true }).click();
+    await l.page.getByRole("menuitem", { name: "7 days" }).or(l.page.getByRole("menuitemcheckbox", { name: "7 days" })).or(l.page.getByRole("menuitemradio", { name: "7 days" })).waitFor();
+    await l.page.keyboard.press("Escape");
     expect(await l.page.locator(".hist-row__meta").first().textContent()).toContain("Notepad");
 
     await l.page.getByLabel("Search what you dictated").fill("cooper netties");

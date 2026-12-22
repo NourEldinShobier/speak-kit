@@ -1,7 +1,7 @@
 import { type BrowserWindow, ipcMain, type Rectangle, screen } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { TRAY_PANEL_ACTION, TRAY_PANEL_ACTIONS, TRAY_PANEL_SIZE, TRAY_PANEL_SIZE_EVENT, TRAY_PANEL_VIEW, type TrayPanelAction, type TrayPanelView } from "../shared/tray-panel";
+import { TRAY_PANEL_ACTION, TRAY_PANEL_ACTIONS, TRAY_PANEL_SIZE, TRAY_PANEL_SIZE_EVENT, TRAY_PANEL_STAYS, TRAY_PANEL_VIEW, type TrayPanelAction, type TrayPanelView } from "../shared/tray-panel";
 import { loadRenderer } from "./renderer-page";
 import { createSecureWindow } from "./secure-window";
 import { placePanel } from "./tray-panel-place";
@@ -18,7 +18,7 @@ const sizeOf = (v: TrayPanelView, card?: { mode: string; height: number }) => ({
 });
 
 /**
- * The panel a left click on the tray icon opens: what is happening now, and Open Speak Kit. One window, created on the first click
+ * The panel a left click on the tray icon opens: what is happening now, the quick actions, and Open Speak Kit. One window, created on the first click
  * (so startup pays nothing) and then only hidden. It closes when it loses focus and on Esc.
  */
 export function createTrayPanel(d: { view(): TrayPanelView; language(): string; act(a: TrayPanelAction): void }) {
@@ -46,7 +46,7 @@ export function createTrayPanel(d: { view(): TrayPanelView; language(): string; 
   };
   const onAction = (e: Electron.IpcMainEvent, a: unknown) => {
     if (e.sender !== alive()?.webContents || !TRAY_PANEL_ACTIONS.includes(a as TrayPanelAction)) return;
-    hide();
+    if (!TRAY_PANEL_STAYS.includes(a as TrayPanelAction)) hide();
     d.act(a as TrayPanelAction);
   };
   const place = (w: BrowserWindow) => w.setBounds(placePanel(icon, sizeOf(view, card), screen.getDisplayMatching(icon).workArea));

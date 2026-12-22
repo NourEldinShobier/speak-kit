@@ -13,7 +13,7 @@ describe("requested row", () => {
     expect(isAdvancedRow("about", "about/log")).toBe(true);
     expect(isAdvancedRow("about", "about/models-folder")).toBe(true);
     expect(isAdvancedRow("about", "about/updates")).toBe(false);
-    expect(isAdvancedRow("general", "about/log")).toBe(false);
+    expect(isAdvancedRow("general", "about/log")).toBe(true);
     expect(isAdvancedRow("about", null)).toBe(false);
   });
 });

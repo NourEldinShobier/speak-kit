@@ -52,7 +52,7 @@ export function LibraryHead({ count, dispatch, pickFiles, onDownloadModel }: Hea
     <header className="lib-head">
       <div>
         <h1>{t("lib.title")}</h1>
-        <p>{count === null ? " " : t("lib.items", { n: count })}</p>
+        <p>{count ? t("lib.items", { n: count }) : " "}</p>
       </div>
       <div className="lib-head__actions">
         {window.speakkitMeetings ? <RecordMeetingButton onDownloadModel={onDownloadModel} /> : null}

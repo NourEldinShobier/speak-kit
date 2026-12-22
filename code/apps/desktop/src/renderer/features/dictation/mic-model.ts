@@ -2,16 +2,16 @@ import type { MicStatus } from "@speakkit/dictation";
 import type { DictationConfig } from "../../../shared/dictation/settings";
 
 export const OUTPUT_OPTIONS = [
-  { id: "restore", label: "Paste and restore" },
-  { id: "keep", label: "Paste and keep" },
-  { id: "copy", label: "Copy only" },
+  { id: "restore", label: "dp.outRestore" },
+  { id: "keep", label: "dp.outKeep" },
+  { id: "copy", label: "dp.outCopy" },
 ] as const;
 
-export const OUTPUT_HELP: Record<DictationConfig["output"], string> = {
-  restore: "Pastes the text, then puts back what was on your clipboard.",
-  keep: "Pastes the text and leaves it on your clipboard.",
-  copy: "Only copies the text. Nothing is typed into the app.",
-};
+export const OUTPUT_HELP = {
+  restore: "dp.outRestoreHelp",
+  keep: "dp.outKeepHelp",
+  copy: "dp.outCopyHelp",
+} as const satisfies Record<DictationConfig["output"], string>;
 
 /** The line under the microphone row, and whether it is a problem. `off` is given while dictation is off: how many inputs the system lists, when counted. `link` means the operating system privacy page can be opened. */
 export function micLine(mic: MicStatus, canOpenPrivacy: boolean, off?: { inputs?: number | undefined }): { text: string; problem: boolean; link: boolean } {

@@ -47,7 +47,7 @@ function Online() {
   const { t } = useT();
   return (
     <span className="hud__online">
-      <Icon name="world" size={13} />
+      <Icon name="world" size={16} />
       {t("hud.online")}
     </span>
   );
@@ -64,7 +64,7 @@ const Hint = ({ children }: { children: ReactNode }) => <span className="hud__hi
 /** Hold mode ends on key release; its X (RV01/H1) cancels. A locked recording is ended by the key or the blue Done button. */
 function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) {
   const { t } = useT();
-  const hint = view.locked ? t("hud.tapToFinish") : view.cancel ? t("hud.stopHint", { cancel: view.cancel }) : t("hud.release");
+  const hint = view.locked ? t("hud.tapToFinish", { key: view.hotkey }) : t("hud.release");
   return (
     <>
       {view.locked ? <Lead name="lock" /> : <i className="hud__dot" />}

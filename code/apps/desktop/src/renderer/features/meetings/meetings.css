@@ -29,13 +29,6 @@
 .meet-pop { display: flex; flex-direction: column; gap: 12px; }
 .meet-pop__head { display: flex; justify-content: space-between; gap: 12px; }
 
-.meet-toast { position: fixed; z-index: 50; inset-block-end: 24px; inset-inline: 0; margin-inline: auto; inline-size: min(360px, calc(100% - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--radius-card); background: var(--surface-card); box-shadow: 0 0 0 1px var(--lm-ink-sm), 0 12px 32px rgb(0 0 0 / 0.16); }
-.meet-toast__tile { display: grid; place-items: center; flex: none; inline-size: 32px; block-size: 32px; border-radius: var(--radius-control); }
-.meet-toast__tile--ok { background: var(--chip-green); color: var(--tag-green); }
-.meet-toast__tile--red { background: var(--chip-red); color: var(--tag-red); }
-.meet-toast__tile--orange { background: var(--chip-orange); color: var(--tag-orange); }
-.meet-toast__text { display: flex; flex-direction: column; flex: 1; min-inline-size: 0; }
-.meet-toast__text span { color: var(--text-secondary); font-size: 12px; }
 
 .meet-row .lib-row__main { cursor: default; }
 .meet-row button.lib-row__main { cursor: pointer; }
@@ -47,7 +40,7 @@
 .meet-row__progress { display: inline-flex; align-items: center; gap: 8px; }
 
 .meet-view { inline-size: 100%; max-inline-size: calc(920px + 2 * var(--page-pad-x)); margin-inline: auto; padding: var(--page-pad-top) var(--page-pad-x) var(--page-pad-bottom); box-sizing: border-box; }
-.meet-view__back { margin-block-end: 12px; }
+.meet-view__back { margin-block-end: 12px; margin-inline-start: -8px; }
 .meet-view__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-block-end: 16px; }
 .meet-view__head h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; }
 .meet-view__head p { margin: 4px 0 0; color: var(--text-tertiary); }
@@ -63,3 +56,4 @@
 .meet-line__edit { inline-size: 100%; resize: vertical; font: inherit; border: 1px solid var(--stroke-field); border-radius: var(--radius-control); padding: 4px 8px; }
 .meet-line__pencil { opacity: 0; }
 @media (hover: hover) and (pointer: fine) { .meet-line:hover .meet-line__pencil, .meet-line__pencil:focus-visible { opacity: 1; } }
+.meet-row__error { color: var(--tag-red); white-space: normal; }

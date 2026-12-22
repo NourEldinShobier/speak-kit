@@ -24,7 +24,7 @@ export const errorText = (code?: ErrorCode, message?: string): { title: string; 
     case "engine-not-ready":
       return { title: "Voice engine is still loading", sub: "Retry in a moment.", actions: ["retry"] };
     case "page-unreadable":
-      return { title: "Speak Kit can't read this page", sub: "There is no text here that it can read.", actions: [] };
+      return { title: "Speak Kit could not read this page", sub: "Reload the page, then try again.", actions: ["retry"] };
     case "file-access":
       return { title: "Allow file access for Speak Kit", sub: "Turn it on in the extension details.", actions: ["settings"] };
     default:

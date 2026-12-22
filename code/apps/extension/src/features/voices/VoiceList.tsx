@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { plural, type Voice } from "@speakkit/protocol";
 import { Avatar, Icon, IconButton, Select, TextInput, type SelectOption } from "@speakkit/ui";
-import { filterVoices, langLabel, qualityLabel, type AccentFilter, type GenderFilter } from "./catalog";
+import { filterVoices, langLabel,type AccentFilter, type GenderFilter } from "./catalog";
 import type { VoicesState } from "./hooks";
 
 const ACCENTS = [
@@ -34,7 +34,7 @@ function VoiceRow({ v, selected, onSelect, onPreview }: { v: Voice; selected: bo
         <span className="sk-voice__text">
           <b>{v.name}</b>
           <span>
-            {langLabel(v.lang)} · Quality {qualityLabel(v)}
+            {langLabel(v.lang)}
           </span>
         </span>
         {selected ? <Icon name="check" size={16} className="sk-voice__check" /> : null}

@@ -29,6 +29,8 @@ const settings = async (l: Launched, page: string) => {
   const link = page === "About" ? "General" : page;
   await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: link }).click();
   await l.page.getByRole("heading", { name: link, level: 1 }).waitFor();
+  // the former About content sits in the General page's Advanced fold
+  if (page === "About") await l.page.getByRole("button", { name: /^Advanced/ }).click();
 };
 const until = async (f: () => Promise<boolean> | boolean, ms = 15_000) => {
   for (const end = Date.now() + ms; Date.now() < end;) {
@@ -64,7 +66,8 @@ describe("global shortcuts (the OS is simulated; a real key press cannot be sent
     expect(await hook<string[]>(l, "registeredShortcuts")).toContain("Ctrl+Alt+Q");
     expect(await hook<string[]>(l, "registeredShortcuts")).not.toContain("Ctrl+Alt+Space");
 
-    await l.page.getByRole("button", { name: "Reset" }).click();
+    await l.page.getByRole("button", { name: "Reset all" }).click();
+    await l.page.getByRole("dialog").getByRole("button", { name: "Reset all" }).click();
     await expect.poll(() => configOf(l).shortcuts["play-pause"]).toBe("Ctrl+Alt+Space");
   });
 
@@ -277,13 +280,13 @@ describe("updates (electron-updater is replaced by a fake that reports a new ver
 });
 
 describe("the extension", () => {
-  it("Show folder reveals the extension folder (nothing opens under test) and the three steps name it", async () => {
+  it("Show path reveals the extension folder (nothing opens under test) and the three steps name it", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Browser", exact: true }).click();
     const guide = l.page.getByTestId("install-guide");
-    await guide.getByText("Load unpacked").waitFor();
+    await guide.getByText("Load unpacked").first().waitFor();
     expect(await guide.locator("code").textContent()).toBe(path.join(l.userData, "extension")); // the stable copy, not the build folder
-    await l.page.getByRole("button", { name: "Show folder" }).click();
+    await l.page.getByRole("button", { name: "Show path" }).click();
     // A missing folder would show the error banner; a drag and drop is gone (owner decision).
     await l.page.getByTestId("install-extension").waitFor();
     expect(await l.page.getByText(/folder is missing or incomplete/).count()).toBe(0);

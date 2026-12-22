@@ -5,7 +5,7 @@ import { useT } from "../../i18n";
 import { meetings } from "./api";
 import { LevelMeters, MeetingDialog } from "./parts";
 import { StartNotes } from "./StartNotes";
-import { takeState } from "./useMeeting";
+import { rememberDevices, takeState } from "./useMeeting";
 import { usePreview } from "./usePreview";
 
 const HEADPHONES_SEEN = "meetings.headphonesSeen";
@@ -28,11 +28,14 @@ export function StartDialog({ onClose, onInfo, onDownloadModel }: { onClose(): v
   const only: MeetingTrack | undefined = preview && preview.mic !== "ok" ? "others" : preview && !preview.system ? "you" : undefined;
   const nothing = !!preview && preview.mic !== "ok" && !preview.system;
 
+  const ready = !!title.trim() && !!preview && !preview.lowSpace && !nothing;
+
   async function start() {
     setBusy(true);
     setFailed(false);
     const s = await meetings().start({ title: title.trim(), ...(only && { only }) });
     takeState(s);
+    if (preview) rememberDevices(preview.devices);
     if (cancelled.current) {
       if (s.state === "recording") void meetings().stopAndDelete();
       return;
@@ -50,14 +53,14 @@ export function StartDialog({ onClose, onInfo, onDownloadModel }: { onClose(): v
       footer={
         <>
           <Button onClick={close}>{t("common.cancel")}</Button>
-          <Button variant="primary" loading={busy} disabled={!title.trim() || !preview || preview.lowSpace || nothing} onClick={() => void start()}>
+          <Button variant="primary" loading={busy} disabled={!ready} onClick={() => void start()}>
             {t(only === "others" ? "meet.startComputer" : "meet.start")}
           </Button>
         </>
       }
     >
       <IconButton name="info-circle" variant="ghost" size={24} className="meet-dialog__info" label={t("meet.about")} onClick={onInfo} />
-      <TextInput label={t("meet.titleLabel")} value={title} maxLength={200} dir="auto" data-autofocus onChange={(e) => setTitle(e.target.value)} />
+      <TextInput label={t("meet.titleLabel")} value={title} maxLength={200} dir="auto" data-autofocus onChange={(e) => setTitle(e.target.value)} onKeyDown={({ key }) => key === "Enter" && ready && !busy && void start()} />
       <LevelMeters levels={preview?.levels ?? { you: 0, others: 0 }} devices={preview?.devices} />
       {headphones ? <p className="meet-hint meet-hint--strong">
           <Icon name="headphones" size={16} />

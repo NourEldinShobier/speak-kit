@@ -17,6 +17,8 @@
   align-items: center;
   padding-inline: 10px;
   font-size: 12px;
+  color: var(--text-primary);
+  border: 1px solid #e0e0e0;
 }
 .dict-hotkey__field {
   display: flex;
@@ -532,4 +534,23 @@
   .dict-hist__head-acts {
     flex-wrap: wrap;
   }
+}
+.dict-hotkey__menu {
+  display: none;
+}
+@media (max-width: 899px) {
+  .dict-hotkey__wide {
+    display: none;
+  }
+  .dict-hotkey__menu {
+    display: inline-flex;
+  }
+}
+@media (max-width: 899px) {
+  .dict-hotkey {
+    inline-size: auto;
+  }
+}
+.dict-hist__tools {
+  margin-inline-start: auto;
 }

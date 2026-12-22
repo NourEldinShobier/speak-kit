@@ -4,6 +4,7 @@ import { friendlyAppName } from "./dictation";
 import { applyLanguage } from "../shared/i18n";
 import { ignore } from "../shared/ignore";
 import type { TrayAction, TrayContext } from "../shared/tray";
+import type { MeetingState } from "../shared/meetings/contract";
 import type { Ctx } from "./context";
 import type { createExports } from "./export/service";
 import type { createReading } from "./reader/service";
@@ -18,7 +19,7 @@ interface TrayParts {
   exports: ReturnType<typeof createExports>;
   updates: ReturnType<typeof createUpdates>;
   dictation: DictationService;
-  meetings: { active(): boolean; stop(): Promise<unknown> };
+  meetings: { active(): boolean; state(): MeetingState; stop(): Promise<unknown> };
   /** The notice to show in the menu, if any. */
   notice(): string | undefined;
   requestQuit(): void;
@@ -93,17 +94,38 @@ export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, meet
     quit: requestQuit,
     "stop-meeting": () => void meetings.stop(),
   };
+  const live = () => {
+    const m = meetings.state();
+    const last = dictation.history.latest();
+    return {
+      hotkeyFailed: !!dictation.status().hotkeyFailed,
+      ...(m.state === "recording" && { meeting: { title: m.title, seconds: Math.floor(m.elapsedMs / 1000) } }),
+      ...(last && { last }),
+    };
+  };
   const panelActions: Record<TrayPanelAction, () => void> = {
+    dictation: actions.dictation,
+    "restart-dictation": () => void dictation.retryHotkey(true),
+    "record-meeting": () => {
+      ctx.showWindow();
+      ctx.sendUi({ type: "record-meeting" });
+    },
+    "stop-meeting": actions["stop-meeting"],
+    "copy-last": actions["dictation-copy-0"],
+    pause: actions.pause,
+    resume: actions.resume,
+    stop: actions.stop,
+    quit: actions.quit,
     open: actions.open,
     settings: actions.settings,
     "cancel-export": actions["cancel-export"],
     "cancel-dictation": () => dictation.actions.hudAction("cancel-recording"),
   };
-  const panel = createTrayPanel({ view: () => trayPanelView(context(), ctx.state.exports), language: () => ctx.config.language, act: (a) => panelActions[a]() });
+  const panel = createTrayPanel({ view: () => trayPanelView(context(), ctx.state.exports, live()), language: () => ctx.config.language, act: (a) => panelActions[a]() });
   const tray = createTray(context, actions, panel.toggle);
   const refresh = () => (tray.refresh(), panel.refresh());
   void applyLanguage(ctx.config.language, app.getPreferredSystemLanguages()).then(refresh); // the menu is rebuilt in the chosen language once its table has loaded
   ctx.sinks.add(refresh);
   nativeTheme.on("updated", refresh); // the taskbar theme changed
-  return { ...tray, refresh, dispose: () => (panel.dispose(), tray.dispose()) };
+  return { ...tray, refresh, refreshPanel: panel.refresh, dispose: () => (panel.dispose(), tray.dispose()) };
 }

@@ -54,7 +54,7 @@ describe("General in Spanish", () => {
         <Settings s={appState({ config: parseConfig({ setupDone: true, language: "es" }) })} sub="general" />
       </LocaleProvider>,
     );
-    for (const text of ["Abrir al iniciar sesión", "Idioma"]) expect(html).toContain(text);
+    for (const text of ["Iniciar con Windows", "Idioma"]) expect(html).toContain(text);
     expect(html).not.toContain("Launch at login");
   });
 });
@@ -62,7 +62,7 @@ describe("General in Spanish", () => {
 describe("General", () => {
   it("shows the startup and language settings, and nothing about the tray or closing the window", () => {
     const html = page("general");
-    for (const text of ["Launch at login", "Language", "Run setup again"]) expect(html).toContain(text);
+    for (const text of ["Start with Windows", "Language of Speak Kit", "Run setup again"]) expect(html).toContain(text);
     expect(renderToStaticMarkup(<Settings s={appState({ update: { kind: "idle", checkedAtMs: 1 } })} sub="general" />)).toContain("Up to date"); // the hero pill follows the update state
     for (const text of ["Start minimized", "Closing the window", "Tray icon", "Show in folder", "Import settings"]) expect(html).not.toContain(text);
     expect(html).not.toMatch(/clipboard/i); // Speak Kit never reads the clipboard
@@ -100,7 +100,8 @@ describe("settings pages of the surface package", () => {
 
   it("Accessibility lists the keyboard map and has no motion setting", () => {
     const html = pageWith("shortcuts");
-    for (const t of ["Inside Speak Kit", "Ctrl+K", "no full session with a screen reader"]) expect(html).toContain(t);
+    for (const t of ["Inside Speak Kit", ">Ctrl</kbd><kbd class=\"lm-kbd\">K</kbd>"]) expect(html).toContain(t);
+    expect(html).not.toContain("screen reader");
     expect(html).not.toContain("Reduce motion");
   });
 
@@ -114,16 +115,16 @@ describe("settings pages of the surface package", () => {
     const html = pageWith("general");
     expect(html).toContain("Update channel");
     expect(html).not.toContain("Check automatically");
-    expect(html).toMatch(/aria-expanded="false"[^>]*aria-controls="advanced-about"/);
-    expect(html).toContain('id="advanced-about" hidden=""');
+    expect(html).toMatch(/aria-expanded="false"[^>]*aria-controls="advanced-general"/);
+    expect(html).toContain('id="advanced-general" hidden=""');
     for (const row of ["about/models-folder", "about/log-folder", "about/log"]) expect(html).toContain(`data-setting-row="${row}"`);
     for (const text of ["Models folder", "Open models folder", "Open log folder", "Log (last lines)"]) expect(html).toContain(text);
-    expect(html).toContain("Folders and the live log.");
+    expect(html).toContain("Speech engines, updates, folders and the log");
   });
 
   it("About shows the version, the channel, release notes and the network table", () => {
     const html = pageWith("general");
-    for (const t of ["See what&#x27;s new", "Update channel", "Stable", "Report a security issue", "Report a problem"]) expect(html).toContain(t);
+    for (const t of ["What&#x27;s new", "Update channel", "Stable", "Report a security issue", "Report a problem"]) expect(html).toContain(t);
     expect(pageWith("general", { config: parseConfig({ setupDone: true, updateChannel: "early" }) })).toContain("Early builds come first");
   });
 

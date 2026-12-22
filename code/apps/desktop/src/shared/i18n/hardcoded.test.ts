@@ -30,7 +30,7 @@ const PAGES = [
   "features/settings/AccessibilityPage.tsx",
   "features/settings/Advanced.tsx",
   "features/settings/BrowserPage.tsx",
-  "features/settings/DeleteDownloadsDialog.tsx",
+  "features/settings/FreeSpaceDialog.tsx",
   "features/settings/GeneralPage.tsx",
   "features/settings/PrivacyPage.tsx",
   "features/settings/SettingsFrame.tsx",

@@ -86,7 +86,7 @@ describe("about and privacy", () => {
     const l = await start({ config: { ...DONE, updateChannel: "early" } });
     await openSettings(l, "About");
     expect(await l.page.getByTestId("about-channel").textContent()).toBe("Early");
-    expect(await l.page.getByRole("main").getByRole("button", { name: "See what's new" }).count()).toBe(1); // once: What is new is a dialog, not a second page
+    expect(await l.page.getByRole("main").getByRole("button", { name: "What's new" }).count()).toBe(1); // once: What is new is a dialog, not a second page
     await l.page.getByRole("button", { name: "Advanced" }).click();
     await l.page.getByRole("combobox", { name: "Update channel" }).click();
     await l.page.getByRole("option", { name: "Stable" }).click();

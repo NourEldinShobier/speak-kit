@@ -51,7 +51,7 @@ export function VoicePanel({ m, a, onDone }: { m: PopupModel; a: PopupActions; o
       <VoiceList state={m.voices} selected={m.voice} onSelect={a.setVoice} onPreview={a.preview} />
       <p className="pp-note">
         <Icon name="info-circle" size={14} />
-        <span>Quality is Kokoro's own rating, from A (best) to C. Previewing a voice pauses the reading.</span>
+        <span>Previewing a voice pauses the reading.</span>
       </p>
     </>
   );

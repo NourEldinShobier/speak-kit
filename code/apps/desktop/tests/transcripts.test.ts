@@ -157,7 +157,7 @@ describe("import", () => {
     try {
       const { l } = await app({ config: { transcripts: { notes: true } }, env: { SPEAKKIT_OPENAI_BASE_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}` } });
       await l.page.getByRole("link", { name: "Voices" }).click();
-      await l.page.getByRole("tab", { name: "Voice chat" }).click();
+      await l.page.getByRole("radio", { name: "Voice chat" }).click();
       await l.page.getByLabel("OpenAI API key").fill("sk-proj-E2E_good_key-0123456789abcdef");
       await l.page.getByRole("button", { name: "Save", exact: true }).click();
       await l.page.getByTestId("voice-chat-notice").waitFor();

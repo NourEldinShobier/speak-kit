@@ -251,7 +251,7 @@ test.describe("deep link", () => {
     await app.stop();
     await popup.reload();
     await expect(popup.locator(".pp")).toHaveAttribute("data-view", "offline", { timeout: 10_000 });
-    await popup.getByRole("button", { name: "Open Speak Kit" }).click();
+    await popup.getByRole("button", { name: "Open app" }).click();
     // The fake protocol handler: when Chrome is sent to speakkit://launch, the "OS" starts the app.
     await expect.poll(() => ext.sw.evaluate(() => (globalThis as unknown as { __created: string[] }).__created), { timeout: 8000 }).toContain("speakkit://launch");
     await app.start();

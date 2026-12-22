@@ -1,4 +1,5 @@
 import { Button, Icon, IconButton, TextInput } from "@speakkit/ui";
+import { useEffect, useRef } from "react";
 import type { OutlineItem } from "./model";
 
 interface OutlineProps {
@@ -10,8 +11,32 @@ interface OutlineProps {
 
 export function OutlinePanel({ items, current, onPick, onClose }: OutlineProps) {
   const active = items.findLast((o) => o.block <= current);
+  const panel = useRef<HTMLElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  // Under 1000 px the outline is a sheet over the text: it takes focus, and Esc or a click outside closes it.
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 999px)").matches) return;
+    const trigger = () => document.querySelector<HTMLElement>("[data-outline-trigger]");
+    panel.current?.querySelector("button")?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      close.current();
+      trigger()?.focus();
+    };
+    const down = (e: PointerEvent) => {
+      const at = e.target as Node;
+      if (!panel.current?.contains(at) && !trigger()?.contains(at)) close.current();
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerdown", down);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("pointerdown", down);
+    };
+  }, []);
   return (
-    <aside className="rd-outline" aria-label="Outline">
+    <aside ref={panel} className="rd-outline" aria-label="Outline">
       <div className="rd-outline__head">
         <b>Outline</b>
         <IconButton name="x" label="Close outline" size={28} onClick={onClose} />

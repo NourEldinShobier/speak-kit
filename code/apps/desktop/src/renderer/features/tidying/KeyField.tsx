@@ -29,7 +29,7 @@ export function KeyField({ id, entry, value, check, onChange, onRecheck }: Props
         {entry && (
           <button type="button" className="tdy-link" onClick={() => void api.openExternal(`${id}-key`)}>
             {t("tidy.getKey")}
-            <Icon name="external-link" size={14} />
+            <Icon name="external-link" size={16} />
           </button>
         )}
       </div>

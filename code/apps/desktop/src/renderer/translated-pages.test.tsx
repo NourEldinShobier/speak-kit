@@ -55,7 +55,7 @@ describe("language choice", () => {
 describe("pages in Spanish", () => {
   it("Browser integration, with no pairing token (the extension pairs itself)", () => {
     const html = es(<BrowserPage s={appState()} />);
-    for (const text of ["Navegador vinculado", "Instalar la extensión"]) expect(html).toContain(text);
+    for (const text of ["Escucha páginas web", "Sin conexión"]) expect(html).toContain(text);
     for (const text of ["Pairing token", "Token de vinculación", "Server port", "Regenerate"]) expect(html).not.toContain(text);
   });
 
@@ -73,13 +73,13 @@ describe("pages in Spanish", () => {
 
   it("Privacy", () => {
     const html = settings("privacy");
-    for (const text of ["Privacidad", "Acceso al micrófono", "Comprobando...", "Abrir la configuración de Windows", "Dirección"]) expect(html).toContain(text);
+    for (const text of ["Privacidad", "Micrófono", "Comprobando...", "Abrir la configuración de Windows", "Conexiones de red"]) expect(html).toContain(text);
     expect(html).not.toContain("Microphone access");
   });
 
   it("General", () => {
     const html = settings("general");
-    for (const text of ["Abrir al iniciar sesión", "Idioma"]) expect(html).toContain(text);
+    for (const text of ["Iniciar con Windows", "Idioma"]) expect(html).toContain(text);
     expect(html).not.toContain("Launch at login");
   });
 });

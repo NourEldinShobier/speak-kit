@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Select, SettingRow } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { useT } from "../../i18n";
+import { languageName } from "../../speech-text";
 import { WritingStyleRow } from "../app-styles";
 import { dictation, patchDictation, platformName } from "./api";
 import { AUTO, micOptions } from "./AudioCards";
@@ -12,10 +13,12 @@ const HINT = { hold: "dp.hintHold", "hold-only": "dp.hintHoldOnly", toggle: "dp.
 
 /** Shortcut, Microphone, Language, Writing style: the settings people change. */
 export function MainRows({ s }: { s: DictationStatus }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const c = s.settings;
   const model = s.models.find((m) => m.selected);
-  const languages = LANGUAGE_OPTIONS.filter((l) => l.value === "auto" || l.value === "keyboard" || !model || model.languages.includes(l.value));
+  const languages = LANGUAGE_OPTIONS.filter((l) => l.value === "auto" || l.value === "keyboard" || !model || model.languages.includes(l.value)).map((l) =>
+    locale === "en" ? l : { value: l.value, label: l.value === "auto" ? t("dp.automatic") : languageName(l.value) },
+  );
   useEffect(() => {
     void dictation.micDevices();
   }, [s.enabled]);
@@ -25,7 +28,7 @@ export function MainRows({ s }: { s: DictationStatus }) {
         className="lm-row--control"
         label={t("dp.shortcut")}
         description={t(HINT[c.mode])}
-        control={<HotkeyRecorder slot="dictation" label={t("dp.shortcut")} value={c.hotkey} restore="ControlRight" status={s} save={(hotkey) => patchDictation({ hotkey })} mouse />}
+        control={<HotkeyRecorder slot="dictation" label={t("dp.shortcut")} value={c.hotkey} restore="ControlRight" status={s} save={(hotkey) => patchDictation({ hotkey })} />}
       />
       <SettingRow
         className="lm-row--control"

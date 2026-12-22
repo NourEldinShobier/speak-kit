@@ -3,11 +3,8 @@ import { Button, Modal, Select, SettingRow, SettingsSection } from "@speakkit/ui
 import type { AppState } from "../../../shared/ipc";
 import type { Config } from "../../../shared/schemas";
 import { api, useVisible } from "../../ui";
-import { UpdateCard } from "../../UpdateCard";
-import { UpdateHero, WhatsNew } from "../about";
-import { Advanced } from "./Advanced";
+import { UpdateHero } from "../about";
 import { rowAttr } from "./focus";
-import { IconRow } from "./IconRow";
 import { change } from "../../change";
 import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
@@ -87,11 +84,10 @@ function Versions({ s }: { s: AppState }) {
   );
 }
 
-/** Check for updates, what is new and reporting a problem, in one card. */
+/** Check for updates and reporting a problem, in one card. */
 function HelpCard({ s }: { s: AppState }) {
   const { t, locale } = useT();
   const u = s.update;
-  const notes = s.config.whatsNew.version === s.version ? s.config.whatsNew.notes.length : 0;
   return (
     <div className="lm-card">
       {u.kind === "idle" && (
@@ -104,22 +100,8 @@ function HelpCard({ s }: { s: AppState }) {
           />
         </div>
       )}
-      {/* a banner of its own for these; the hero shows checking, progress and restarting, and the ready banner sits above it */}
-      {(u.kind === "available" || u.kind === "manual" || u.kind === "error") && (
-        <div {...rowAttr("about/updates")} className="sk-pad" data-testid="update-section">
-          <UpdateCard s={s} />
-        </div>
-      )}
       <SettingRow
-        {...rowAttr("about/notes")}
         className="lm-row--control"
-        label={t("update.whatsNewTitle", { version: s.version })}
-        description={notes ? t("s.about.changes", { n: notes }) : undefined}
-        control={<WhatsNew s={s} />}
-      />
-      <IconRow
-        icon="alert-circle"
-        tint="amber"
         label={t("s.about.report")}
         description={t("s.about.reportHint")}
         control={
@@ -171,11 +153,11 @@ function LogTail() {
   );
 }
 
-/** The Advanced fold: versions, update channel, uninstalling, security reports, the folders and the log as it grows. */
-function AdvancedFold({ s }: { s: AppState }) {
+/** Behind General's Advanced fold: versions, update channel, uninstalling, security reports, the folders and the log as it grows. */
+function Details({ s }: { s: AppState }) {
   const { t } = useT();
   return (
-    <Advanced page="about" subtitle={t("s.about.advancedLead")}>
+    <>
       <Versions s={s} />
       <SettingsSection title={t("s.about.updates")} description={t(s.platform === "darwin" ? "s.about.updatesMac" : "s.about.updatesWin")}>
         <Channel s={s} />
@@ -220,17 +202,17 @@ function AdvancedFold({ s }: { s: AppState }) {
           <LogTail />
         </div>
       </SettingsSection>
-    </Advanced>
+    </>
   );
 }
 
 export function AboutContent({ s }: { s: AppState }) {
   return (
     <>
-      {s.update.kind === "ready" && <UpdateCard s={s} />}
-      <UpdateHero s={s} embedded />
+      {/* The hero only while something is moving; the other states are on the General page itself. */}
+      {["checking", "downloading", "restarting"].includes(s.update.kind) ? <UpdateHero s={s} embedded /> : null}
       <HelpCard s={s} />
-      <AdvancedFold s={s} />
+      <Details s={s} />
     </>
   );
 }

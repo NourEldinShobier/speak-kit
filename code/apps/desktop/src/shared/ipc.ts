@@ -1,5 +1,5 @@
+import type { StorageItem } from "./storage-items";
 import type { Health, VoiceList } from "@speakkit/protocol";
-import type { DownloadsReport } from "./app-data";
 import type { DesktopError } from "./errors";
 import type { RendererLogEntry } from "./log-record";
 import type { Config } from "./schemas";
@@ -116,6 +116,8 @@ export type OpenPath = "models" | "logs" | "data";
 export type UiEvent =
   | { type: "nav"; page: Page | "settings"; sub?: SettingsSub; tab?: DictationTab }
   | { type: "fix-key"; provider: "openai" | "groq" }
+  /** The tray panel asked to record a meeting: the window opens the start dialog. */
+  | { type: "record-meeting" }
   | { type: "confirm-quit"; recording?: boolean; exporting?: boolean; meeting?: boolean }
   | { type: "system-dialog"; dialog: SystemDialogEvent }
   | { type: "pause" }
@@ -140,7 +142,9 @@ export interface Api {
   openPath(which: OpenPath): Promise<void>;
   storage(): Promise<StorageInfo>;
   /** Stops the engine and deletes the downloaded model, OCR data and exports. The library and settings stay. */
-  deleteDownloads(): Promise<DownloadsReport>;
+  /** The "Free up space" list, and deleting one of its items by id; main refuses items in use. */
+  storageItems(): Promise<StorageItem[]>;
+  deleteStorageItem(id: string): Promise<StorageItem[]>;
   hideWindow(): Promise<void>;
   /** Really quits (after the renderer's confirmation dialog). */
   quit(): Promise<void>;
@@ -186,6 +190,8 @@ export interface Api {
   cancelRepair(id: string): Promise<void>;
   onState(cb: (s: AppState) => void): () => void;
   onUi(cb: (e: UiEvent) => void): () => void;
+  /** The screens listen for UI events: what waited for them is sent now. */
+  uiReady(): Promise<void>;
 }
 
 export const METHODS = [
@@ -200,7 +206,8 @@ export const METHODS = [
   "openExternal",
   "openPath",
   "storage",
-  "deleteDownloads",
+  "storageItems",
+  "deleteStorageItem",
   "hideWindow",
   "quit",
   "setShortcut",
@@ -229,6 +236,7 @@ export const METHODS = [
   "chooseModelsFolder",
   "repairModel",
   "cancelRepair",
+  "uiReady",
 ] as const;
 export type Method = (typeof METHODS)[number];
 export const STATE_EVENT = "speakkit:state";

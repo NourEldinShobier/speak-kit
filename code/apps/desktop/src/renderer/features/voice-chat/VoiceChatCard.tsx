@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from "react";
-import { Button, Icon, IconButton, Select, StatusPill, TextInput } from "@speakkit/ui";
+import { Button, IconButton, Select, StatusPill, TextInput } from "@speakkit/ui";
 import { VOICE_CHAT_MODEL, VOICE_CHAT_VOICES, type VoiceChatVoice } from "@speakkit/protocol";
 import type { AppState } from "../../../shared/ipc";
 import { normalizeApiKey } from "../../../shared/voice-chat";
@@ -74,43 +74,40 @@ export function VoiceChatKeyRows({ st, dispatch }: { st: CardState; dispatch: Di
   const idle = st.busy === null;
   const canEncrypt = st.status?.canEncrypt !== false;
   return (
-    <section className="lm-card lm-card--plain sk-vc">
-      <div className="sk-vc__head">
-        <span className="sk-vc__icon">
-          <Icon name="key" size={20} />
-        </span>
-        <div className="sk-vc__text">
-          <h3>{t("vc.account")}</h3>
-          <p>
-            {t("vc.accountLead")} {canEncrypt ? keyHelp() : noEncryption()}
-          </p>
+    <div className="sk-vc__tray">
+      <section className="sk-vc__card sk-vc__account">
+        <div className="sk-vc__head">
+          <div className="sk-vc__text">
+            <h3>{t("vc.account")}</h3>
+            <p>
+              {t("vc.accountLead")} {canEncrypt ? keyHelp() : noEncryption()}
+            </p>
+          </div>
+          <StatusPill tone={hasKey ? "green" : "neutral"}>{keyLine(st)}</StatusPill>
         </div>
-        <StatusPill tone={hasKey ? "green" : "neutral"} {...(hasKey && { icon: "check" as const })}>
-          {keyLine(st)}
-        </StatusPill>
-      </div>
-      <label className="sk-vc__label" htmlFor="voice-chat-key">
-        {t("vc.keyLabel")}
-      </label>
-      <div className="sk-vc__row">
-        <KeyField st={st} dispatch={dispatch} save={save} />
-        {st.draft ? (
-          <Button variant="primary" loading={st.busy === "save"} disabled={!canEncrypt || !idle || !st.draft.trim()} onClick={() => void save()}>
-            {t("vc.save")}
+        <label className="sk-vc__label" htmlFor="voice-chat-key">
+          {t("vc.keyLabel")}
+        </label>
+        <div className="sk-vc__row">
+          <KeyField st={st} dispatch={dispatch} save={save} />
+          {st.draft ? (
+            <Button variant="primary" loading={st.busy === "save"} disabled={!canEncrypt || !idle || !st.draft.trim()} onClick={() => void save()}>
+              {t("vc.save")}
+            </Button>
+          ) : null}
+          <Button loading={st.busy === "test"} disabled={!hasKey || !idle} onClick={() => void test()}>
+            {t("vc.test")}
           </Button>
-        ) : null}
-        <Button loading={st.busy === "test"} disabled={!hasKey || !idle} onClick={() => void test()}>
-          {t("vc.test")}
-        </Button>
-        <Button loading={st.busy === "remove"} disabled={!hasKey || !idle} onClick={() => void remove()}>
-          {t("vc.remove")}
-        </Button>
-      </div>
-      {/* The live region is always there, so a screen reader announces the text when it appears. */}
-      <span role="status" className="sk-vckey__notice" data-tone={st.notice?.tone} data-testid="voice-chat-notice">
-        {st.notice?.text}
-      </span>
-    </section>
+          <Button loading={st.busy === "remove"} disabled={!hasKey || !idle} onClick={() => void remove()}>
+            {t("vc.remove")}
+          </Button>
+        </div>
+        {/* The live region is always there, so a screen reader announces the text when it appears. */}
+        <span role="status" className="sk-vckey__notice" data-tone={st.notice?.tone} data-testid="voice-chat-notice">
+          {st.notice?.text}
+        </span>
+      </section>
+    </div>
   );
 }
 
@@ -127,22 +124,21 @@ export function VoiceChatCard({ s }: { s: AppState }) {
   return (
     <>
       <VoiceChatKeyRows st={st} dispatch={dispatch} />
-      <section className="lm-card lm-card--plain sk-vc">
-        <div className="sk-vc__head">
-          <span className="sk-vc__icon sk-vc__icon--voice">
-            <Icon name="microphone" size={20} />
-          </span>
-          <div className="sk-vc__text">
-            <h3>{t("vc.voice")}</h3>
-            <p>{t("vc.voiceHint")}</p>
+      <div className="sk-vc__tray">
+        <section className="sk-vc__card">
+          <div className="sk-vc__setting">
+            <div className="sk-vc__text">
+              <h3>{t("vc.voice")}</h3>
+              <p>{t("vc.voiceHint")}</p>
+            </div>
+            <Select label={t("vc.voiceAria")} value={s.config.voiceChatVoice} onChange={(v) => void changeSystem({ voiceChatVoice: v as VoiceChatVoice })} options={VOICE_OPTIONS} />
           </div>
-          <Select label={t("vc.voiceAria")} value={s.config.voiceChatVoice} onChange={(v) => void changeSystem({ voiceChatVoice: v as VoiceChatVoice })} options={VOICE_OPTIONS} />
-        </div>
-        <dl className="sk-vc__model">
-          <dt>{t("vc.model")}</dt>
-          <dd>{VOICE_CHAT_MODEL}</dd>
-        </dl>
-      </section>
+          <dl className="sk-vc__setting sk-vc__model">
+            <dt>{t("vc.model")}</dt>
+            <dd>{VOICE_CHAT_MODEL}</dd>
+          </dl>
+        </section>
+      </div>
     </>
   );
 }

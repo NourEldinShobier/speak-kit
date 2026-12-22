@@ -1,51 +1,59 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Button, SettingRow, SettingsSection } from "@speakkit/ui";
+import { Button, Select, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { StorageInfo } from "../../../shared/ipc";
-import { api, cleanError, formatBytes } from "../../ui";
+import type { StorageItem } from "../../../shared/storage-items";
+import { api, formatBytes } from "../../ui";
+import { patchDictation, useDictation } from "../dictation-bridge";
+import { RETENTION_OPTIONS } from "../dictation/model";
 import { rowAttr } from "./focus";
-import { IconRow } from "./IconRow";
-import { storageSizes, storageTotal } from "./page-model";
-import { DeleteDownloadsDialog, type DeletePhase } from "./DeleteDownloadsDialog";
+import { storageParts, storageTotal } from "./page-model";
+import { FreeSpaceDialog } from "./FreeSpaceDialog";
 import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
 
 // Transcript settings load with the transcripts feature, which is rarely needed.
 const TranscriptSettings = lazy(() => import("../transcripts").then((m) => ({ default: m.TranscriptSettings })));
 
-function useDeleteFlow(reload: () => void) {
-  const [phase, setPhase] = useState<DeletePhase>({ step: "closed" });
-  const remove = () => {
-    setPhase({ step: "working" });
-    api
-      .deleteDownloads()
-      .then(
-        (report) => setPhase({ step: "done", report }),
-        (e) => setPhase({ step: "failed", message: cleanError(e) }),
-      )
-      .finally(reload);
-  };
-  return { phase, setPhase, remove };
+function useStorage() {
+  const [info, setInfo] = useState<StorageInfo | null>(null);
+  const [items, setItems] = useState<StorageItem[]>([]);
+  const load = useCallback(() => {
+    void api.storage().then(setInfo, () => {});
+    void api.storageItems().then(setItems, () => {});
+  }, []);
+  useEffect(() => load(), [load]);
+  return { info, items, load };
 }
 
-/** The Storage part of Privacy and storage: what is used, the button that frees it, and the transcript settings. */
+function KeepRow() {
+  const { t } = useT();
+  const retention = useDictation()?.settings.retention ?? "7d";
+  return (
+    <SettingRow
+      className="lm-row--control"
+      label={t("s.privacy.keep")}
+      description={t("s.privacy.keepHint")}
+      control={<Select label={t("s.privacy.keep")} value={retention} onChange={(r) => void patchDictation({ retention: r as typeof retention })} options={RETENTION_OPTIONS} />}
+    />
+  );
+}
+
+/** The "Stored on this computer" part of Privacy: history retention, what is used, the button that frees it, and the transcript settings. */
 export function StorageSection() {
   const { t } = useT();
-  const [st, setSt] = useState<StorageInfo | null>(null);
-  const load = useCallback(() => api.storage().then(setSt, () => {}), []);
-  useEffect(() => void load(), [load]);
-  const { phase, setPhase, remove } = useDeleteFlow(load);
-  const total = st ? storageTotal(st) : 0;
+  const { info, items, load } = useStorage();
+  const [open, setOpen] = useState(false);
   return (
     <>
       <SettingsSection title={t("s.privacy.stored")}>
-        <IconRow
+        <KeepRow />
+        <SettingRow
           {...rowAttr("storage/models")}
-          icon="download"
-          tint="blue"
-          label={st ? t("s.store.used", { size: formatBytes(total) }) : t("s.store.measuring")}
-          description={st ? t("s.store.breakdown", storageSizes(st, formatBytes)) : ""}
+          className="lm-row--control"
+          label={info ? t("s.store.used", { size: formatBytes(storageTotal(info)) }) : t("s.store.measuring")}
+          description={info ? t("s.store.parts", storageParts(info, items, formatBytes)) : undefined}
           control={
-            <Button disabled={!st} onClick={() => setPhase({ step: "confirm" })}>
+            <Button disabled={!info} onClick={() => setOpen(true)}>
               {t("s.store.free")}
             </Button>
           }
@@ -54,19 +62,7 @@ export function StorageSection() {
       <Suspense fallback={null}>
         <TranscriptSettings />
       </Suspense>
-      {st ? <DeleteDownloadsDialog phase={phase} storage={st} onConfirm={remove} onClose={() => setPhase({ step: "closed" })} /> : null}
+      <FreeSpaceDialog open={open} onClose={() => setOpen(false)} onChanged={load} />
     </>
-  );
-}
-
-/** Where the downloads live, shown in the page's details fold. */
-export function StorageFolder() {
-  const { t } = useT();
-  const [dir, setDir] = useState<string>();
-  useEffect(() => void api.storage().then((st) => setDir(st.modelsDir), () => {}), []);
-  return (
-    <SettingsSection title={t("s.store.folder")} description={dir}>
-      <SettingRow label={t("s.store.speechModels")} description={t("s.store.speechModelsHint")} />
-    </SettingsSection>
   );
 }

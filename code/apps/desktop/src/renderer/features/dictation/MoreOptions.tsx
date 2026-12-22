@@ -1,23 +1,24 @@
-import { useState } from "react";
-import { Button, Icon, Segmented, Select, SettingRow, Slider, Toggle } from "@speakkit/ui";
+import { useState, type ReactNode } from "react";
+import { Button, Icon, Modal, Segmented, Select, SettingRow, Slider, Toggle } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { useT, type Translator } from "../../i18n";
 import { AppStylesDialog } from "../app-styles";
 import { SpeechModelsSection } from "../engines";
 import { TidyingRow } from "../tidying";
-import { Cleanup, cleanupRows } from "../vocabulary";
-import { patchDictation } from "./api";
+import { Cleanup } from "../vocabulary";
+import { patchDictation, platformName } from "./api";
 import { FeedbackCard, Meter, MicrophoneCard, OutputCard } from "./AudioCards";
+import { HotkeyRecorder } from "./HotkeyRecorder";
 import { OtherAudioCard } from "./OtherAudioCard";
 import { ShortcutsSections } from "./ShortcutsSection";
 import { SpeechQuality } from "./SpeechQuality";
 
 const DUCK = [
-  { value: "nothing", label: "Do nothing" },
-  { value: "lower", label: "Lower the volume" },
-  { value: "mute", label: "Mute" },
-  { value: "pause", label: "Pause playback" },
-];
+  { value: "nothing", label: "dp.duckNothing" },
+  { value: "lower", label: "dp.duckLower" },
+  { value: "mute", label: "dp.duckMute" },
+  { value: "pause", label: "dp.duckPause" },
+] as const;
 
 type Id = Parameters<Translator["t"]>[0];
 
@@ -26,13 +27,25 @@ function Switch({ label, sub, checked, onChange }: { label: Id; sub: Id; checked
   return <SettingRow label={t(label)} description={t(sub)} control={<Toggle aria-label={t(label)} checked={checked} onChange={onChange} />} />;
 }
 
-/** The frame's rows: writer, quality, per-app styles, other sound, recordings and hold only. */
-function FrameRows({ s }: { s: DictationStatus }) {
+/** A small heading over its rows. */
+function Group({ title, children }: { title: Id; children: ReactNode }) {
+  const { t } = useT();
+  return (
+    <div className="dp-group" role="group" aria-label={t(title)}>
+      <h3 className="dp-group__title">{t(title)}</h3>
+      {children}
+    </div>
+  );
+}
+
+/** Who tidies, how well speech is heard, per-app styles, the clean-up rules and what happens with the text. */
+function TextRows({ s }: { s: DictationStatus }) {
   const { t } = useT();
   const c = s.settings;
   const [apps, setApps] = useState(false);
+  const [rules, setRules] = useState(false);
   return (
-    <>
+    <Group title="dp.group.text">
       <TidyingRow className="lm-row--control" />
       <SpeechQuality s={s} />
       <SettingRow
@@ -45,21 +58,16 @@ function FrameRows({ s }: { s: DictationStatus }) {
           </Button>
         }
       />
-      <Switch label="dp.lower" sub="dp.lowerSub" checked={c.duckAudio !== "nothing"} onChange={(on) => void patchDictation({ duckAudio: on ? "lower" : "nothing" })} />
-      <Switch label="dp.keepRec" sub="dp.keepRecSub" checked={c.keepRecordings} onChange={(keepRecordings) => void patchDictation({ keepRecordings })} />
-      <Switch label="dp.holdKey" sub="dp.holdOnlySub" checked={c.mode === "hold-only"} onChange={(on) => void patchDictation({ mode: on ? "hold-only" : "tap-or-hold" })} />
-      {apps && <AppStylesDialog s={s} onClose={() => setApps(false)} />}
-    </>
-  );
-}
-
-/** Working settings the frame does not draw; kept here so none is lost. */
-function ExtraRows({ s }: { s: DictationStatus }) {
-  const { t } = useT();
-  const c = s.settings;
-  const rows = cleanupRows(c.language).filter((r) => !r.unavailable);
-  return (
-    <>
+      <SettingRow
+        className="lm-row--control"
+        label={t("dp.rules")}
+        description={t("dp.rulesSub")}
+        control={
+          <Button aria-haspopup="dialog" aria-label={`${t("dp.rulesChoose")}: ${t("dp.rules")}`} onClick={() => setRules(true)}>
+            {t("dp.rulesChoose")}
+          </Button>
+        }
+      />
       <SettingRow
         className="lm-row--control"
         label={t("dp.after")}
@@ -75,7 +83,21 @@ function ExtraRows({ s }: { s: DictationStatus }) {
           />
         }
       />
-      <Switch label="dp.tidy" sub="dp.tidyHint" checked={rows.some((r) => c.cleanup[r.key])} onChange={(on) => void patchDictation({ cleanup: { ...c.cleanup, ...Object.fromEntries(rows.map((r) => [r.key, on])) } })} />
+      {apps && <AppStylesDialog s={s} onClose={() => setApps(false)} />}
+      {rules && (
+        <Modal open onClose={() => setRules(false)} title={t("dp.rules")} width={520} footer={<Button onClick={() => setRules(false)}>{t("vp.done")}</Button>}>
+          <Cleanup s={s} />
+        </Modal>
+      )}
+    </Group>
+  );
+}
+
+function SoundRows({ s }: { s: DictationStatus }) {
+  const { t } = useT();
+  const c = s.settings;
+  return (
+    <Group title="dp.group.sound">
       <Switch label="dp.sounds" sub="dp.soundsHint" checked={c.sounds.enabled} onChange={(enabled) => void patchDictation({ sounds: { ...c.sounds, enabled } })} />
       {c.sounds.enabled && (
         <SettingRow
@@ -85,11 +107,61 @@ function ExtraRows({ s }: { s: DictationStatus }) {
           control={<Slider min={0} max={100} step={5} defaultValue={c.sounds.volume} aria-label={t("dp.soundVolume")} onCommit={(volume) => void patchDictation({ sounds: { ...c.sounds, volume } })} />}
         />
       )}
-      <SettingRow className="lm-row--control" label={t("dp.music")} control={<Select label={t("dp.music")} value={c.duckAudio} onChange={(duckAudio) => void patchDictation({ duckAudio: duckAudio as typeof c.duckAudio })} options={DUCK} />} />
-      <Switch label="dp.noStop" sub="dp.noStopSub" checked={c.cleanup.stripFinalStop} onChange={(stripFinalStop) => void patchDictation({ cleanup: { ...c.cleanup, stripFinalStop } })} />
+      <SettingRow
+        className="lm-row--control"
+        label={t("dp.lower")}
+        description={t("dp.lowerSub")}
+        control={<Select label={t("dp.lower")} value={c.duckAudio} onChange={(duckAudio) => void patchDictation({ duckAudio: duckAudio as typeof c.duckAudio })} options={DUCK.map((o) => ({ value: o.value, label: t(o.label) }))} />}
+      />
+    </Group>
+  );
+}
+
+function MicRows({ s }: { s: DictationStatus }) {
+  const { t } = useT();
+  const c = s.settings;
+  return (
+    <Group title="dp.mic">
+      <Switch label="dp.holdKey" sub="dp.holdOnlySub" checked={c.mode === "hold-only"} onChange={(on) => void patchDictation({ mode: on ? "hold-only" : "tap-or-hold" })} />
       <Switch label="dp.micOpen" sub="dp.micOpenSub" checked={c.keepReady} onChange={(keepReady) => void patchDictation({ keepReady })} />
       {c.enabled && <SettingRow className="lm-row--control" label={t("dp.level")} control={<Meter bars={10} />} />}
-    </>
+    </Group>
+  );
+}
+
+interface AdvancedProps {
+  s: DictationStatus;
+  dev: boolean;
+  setDev(on: boolean): void;
+  openHistory(): void;
+}
+
+function AdvancedRows({ s, dev, setDev, openHistory }: AdvancedProps) {
+  const { t } = useT();
+  const c = s.settings;
+  return (
+    <Group title="dp.group.advanced">
+      {platformName() === "win32" && (
+        <SettingRow
+          className="lm-row--control"
+          label={t("dp.mouse")}
+          description={t("dp.mouseSub")}
+          control={<HotkeyRecorder mouseOnly mouse slot="dictation" label={t("dp.shortcut")} value={c.hotkey} status={s} save={(hotkey) => patchDictation({ hotkey })} />}
+        />
+      )}
+      <Switch label="dp.keepRec" sub="dp.keepRecSub" checked={c.keepRecordings} onChange={(keepRecordings) => void patchDictation({ keepRecordings })} />
+      <SettingRow className="lm-row--control" label={t("dp.historyKept", { n: s.historyCount })} control={<Button onClick={openHistory}>{t("dp.viewHistory")}</Button>} />
+      <SettingRow
+        className="lm-row--control"
+        label={t("dp.developer")}
+        description={t("dp.developerSub")}
+        control={
+          <Button aria-expanded={dev} onClick={() => setDev(!dev)}>
+            {t(dev ? "dp.hide" : "dp.open")}
+          </Button>
+        }
+      />
+    </Group>
   );
 }
 
@@ -114,19 +186,10 @@ export function MoreOptions({ s, open, setOpen, dev, setDev, openHistory }: Prop
         </button>
         {open && (
           <>
-            <FrameRows s={s} />
-            <ExtraRows s={s} />
-            <SettingRow className="lm-row--control" label={t("dp.historyKept", { n: s.historyCount })} control={<Button onClick={openHistory}>{t("dp.viewHistory")}</Button>} />
-            <SettingRow
-              className="lm-row--control"
-              label={t("dp.developer")}
-              description={t("dp.developerSub")}
-              control={
-                <Button aria-expanded={dev} onClick={() => setDev(!dev)}>
-                  {t(dev ? "dp.hide" : "dp.open")}
-                </Button>
-              }
-            />
+            <TextRows s={s} />
+            <SoundRows s={s} />
+            <MicRows s={s} />
+            <AdvancedRows s={s} dev={dev} setDev={setDev} openHistory={openHistory} />
           </>
         )}
       </div>
@@ -137,7 +200,6 @@ export function MoreOptions({ s, open, setOpen, dev, setDev, openHistory }: Prop
           <OutputCard s={s} />
           <FeedbackCard s={s} />
           <OtherAudioCard s={s} />
-          <Cleanup s={s} />
           <SpeechModelsSection />
         </div>
       )}

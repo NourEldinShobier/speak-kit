@@ -64,6 +64,7 @@ describe("problem screens", () => {
     ["version", "Speak Kit needs an update", "Download the latest app", "download"],
     ["pdf", "Chrome's PDF viewer can't be read", "Paste text in the app", "openApp"],
     ["unreadable", "Can't read this page", "Paste text in the app", "openApp"],
+    ["read-error", "Speak Kit could not read this page", "Try again", "listenPage"],
     ["fileurl", "Allow access to file URLs", "Open extension settings", "extSettings"],
     ["engine-missing", "The voice engine isn't ready", "Open Speak Kit", "openApp"],
   ];

@@ -13,3 +13,58 @@
 [data-shortcut] .sk-row-actions .lm-btn {
   min-width: 76px;
 }
+.sk-net {
+  inline-size: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.sk-net__body {
+  padding-block-end: 12px;
+  padding-inline: var(--card-pad-x);
+  color: var(--text-secondary);
+}
+.sk-net__body ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-net__body li {
+  display: flex;
+  flex-direction: column;
+  padding-block: 6px;
+}
+.sk-net__body b {
+  align-self: flex-start;
+  color: var(--text-primary);
+}
+/* Advanced on General: a heading over sibling cards, not a card around cards. */
+.sk-general-fold .sk-fold--row {
+  box-shadow: none;
+  background: none;
+}
+.sk-general-fold .sk-fold--row > .sk-fold__toggle,
+.sk-general-fold .sk-fold--row > .sk-fold__body {
+  padding-inline: 0;
+}
+.sk-general-first {
+  margin-block-start: calc(32px - var(--page-gap, 24px));
+}
+@media (max-width: 899px) {
+  .sk-general-fold .sk-fold__text span {
+    display: none;
+  }
+}
+.sk-unset {
+  color: var(--text-secondary);
+}
+.sk-pill-dot::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+}

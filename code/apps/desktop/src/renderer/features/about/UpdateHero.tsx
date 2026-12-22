@@ -16,7 +16,7 @@ export function WhatsNew({ s }: { s: AppState }) {
   const notes = kept.version === s.version ? kept.notes : [];
   return (
     <>
-      <Button variant="ghost" onClick={() => setOpen(true)} data-testid="about-whats-new">
+      <Button onClick={() => setOpen(true)} data-testid="about-whats-new">
         {t("s.about.seeNew")}
       </Button>
       <Modal

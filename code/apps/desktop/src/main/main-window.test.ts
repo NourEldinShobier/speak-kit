@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   bg: [] as string[],
   overlay: [] as number[],
   mins: [] as [number, number][],
+  sent: [] as unknown[],
 }));
 vi.mock("electron", () => ({
   app: {
@@ -20,6 +21,7 @@ vi.mock("./secure-window", () => ({
     {
       on: (name: string, fn: (e: { preventDefault(): void }) => void) => void (h.on[name] = fn),
       once: () => {},
+      webContents: { on: () => {}, send: (_: string, e: unknown) => void h.sent.push(e) },
       loadFile: () => {},
       hide: () => {},
       show: () => {},
@@ -145,5 +147,17 @@ describe("MainWindow minimum size", () => {
     make(true).create(false);
     make(false).create(false);
     expect(h.mins).toEqual([[720, 520], [960, 660]]);
+  });
+});
+
+describe("MainWindow UI events", () => {
+  it("keeps an event until the renderer listens, then delivers it", () => {
+    h.sent.length = 0;
+    const w = make();
+    w.create(false);
+    w.sendUi({ type: "record-meeting" });
+    expect(h.sent).toEqual([]);
+    w.uiReady();
+    expect(h.sent).toEqual([{ type: "record-meeting" }]);
   });
 });

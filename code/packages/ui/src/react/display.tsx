@@ -165,11 +165,12 @@ export function StreamingCaret() {
   return <span className="lm-caret" aria-hidden="true" />;
 }
 
-export type ToastTone = "neutral" | "success" | "error" | "delete";
+export type ToastTone = "neutral" | "success" | "error" | "warning" | "delete";
 const TOAST_ICON: Record<ToastTone, IconName> = {
   neutral: "info-circle",
   success: "circle-check",
   error: "alert-circle",
+  warning: "info-circle",
   delete: "trash",
 };
 

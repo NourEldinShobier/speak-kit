@@ -6,7 +6,7 @@ import { Palette, runCommand } from "./features/palette";
 
 import { SystemDialogHost } from "./features/system-dialogs";
 import { FixKeyHost } from "./features/tidying";
-import { requestMeeting } from "./features/meetings";
+import { requestMeeting, requestRecord } from "./features/meetings";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { UpdatingCard } from "./UpdateCard";
@@ -50,16 +50,23 @@ function PageView({ s, page, doc, dispatch }: { s: AppState; page: Page; doc: Op
 function useShellEvents(dispatch: Dispatch<ShellAction>, halt: () => void) {
   const haltRef = useRef(halt);
   haltRef.current = halt;
-  useEffect(
-    () =>
-      api.onUi((e: UiEvent) => {
-        if (e.type === "nav") navigate(dispatch, e);
-        else if (e.type === "confirm-quit") dispatch({ type: "quit", open: true, recording: !!e.recording });
-        else if (e.type === "export") dispatch({ type: "export", open: { text: e.text ?? "" } });
-        else if (e.type === "pause") haltRef.current();
-      }),
-    [dispatch],
-  );
+  useEffect(() => {
+    const off = api.onUi((e: UiEvent) => {
+      if (e.type === "nav") navigate(dispatch, e);
+      else if (e.type === "confirm-quit") dispatch({ type: "quit", open: true, recording: !!e.recording });
+      else if (e.type === "export") dispatch({ type: "export", open: { text: e.text ?? "" } });
+      else if (e.type === "pause") haltRef.current();
+      else if (e.type === "record-meeting") {
+        // The Library header holds the button that opens the start dialog, so show the list itself.
+        requestMeeting("");
+        dispatch({ type: "go", page: "library" });
+        dispatch({ type: "open-doc", doc: null });
+        requestRecord();
+      }
+    });
+    void api.uiReady();
+    return off;
+  }, [dispatch]);
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -128,7 +135,10 @@ function Shell({ s }: { s: AppState }) {
               s={s}
               hidden={!st.side}
               page={page}
-              go={(p) => dispatch({ type: "go", page: p })}
+              go={(p) => {
+                if (p === "library") requestMeeting("");
+                dispatch({ type: "go", page: p });
+              }}
               onOpenExport={(jobId) => dispatch({ type: "export", open: { text: "", jobId } })}
             />
             <main className="sk-main">

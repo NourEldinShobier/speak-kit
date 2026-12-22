@@ -53,9 +53,11 @@ function InUse({ view, onDeleteAudio }: { view: SettingsView; onDeleteAudio(): v
         label="In use now"
         description={`${s.count} ${s.count === 1 ? "transcript" : "transcripts"}, ${sizeText(s.audioBytes)} of audio.`}
         control={
-          <Button variant="danger" disabled={s.audioBytes === 0} onClick={onDeleteAudio}>
-            Delete all audio
-          </Button>
+          s.audioBytes > 0 && (
+            <Button variant="danger" onClick={onDeleteAudio}>
+              Delete all audio
+            </Button>
+          )
         }
       />
     </>

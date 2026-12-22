@@ -125,7 +125,7 @@ describe("Dictation shortcuts page", () => {
         [...document.querySelectorAll<HTMLElement>(".dict-hotkey .lm-btn")].filter((b) => {
           const row = b.closest(".lm-row")!.getBoundingClientRect();
           const r = b.getBoundingClientRect();
-          return r.right > row.right || r.left < row.left;
+          return r.width > 0 && (r.right > row.right || r.left < row.left);
         }).length,
     );
     expect(overflow).toBe(0);

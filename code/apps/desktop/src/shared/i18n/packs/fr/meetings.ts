@@ -44,6 +44,7 @@ export const FR_MEETINGS: Record<keyof typeof MEETINGS, string> = {
   "meet.discardBody": "L'audio est supprimé. Aucun texte n'est créé.",
   "meet.discard": "Supprimer",
   "meet.recover": "Récupérer",
+  "meet.recoverFailed": "Impossible de récupérer cet enregistrement. Il est conservé.",
   "meet.unfinished": "Enregistrement inachevé de {time}. Speak Kit s'est fermé pendant l'enregistrement.",
   "meet.transcribing": "Transcription sur cet ordinateur",
   "meet.failed": "Impossible de créer le texte. L'audio est conservé.",

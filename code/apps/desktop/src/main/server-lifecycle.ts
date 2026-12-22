@@ -2,7 +2,6 @@ import { access } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Health } from "@speakkit/protocol";
-import type { DownloadsReport } from "../shared/app-data";
 import { toDesktopError } from "../shared/errors";
 import { toNull } from "../shared/ignore";
 import { createServer, type AutomationHost, type StreamsHost, type VoiceChatService } from "@speakkit/server";
@@ -13,7 +12,6 @@ import type { Config } from "../shared/schemas";
 import { lateAutomation, lateStreams } from "./automation";
 import { createActivePage } from "./page-context";
 import type { Logger } from "./context";
-import { DownloadsService, runApp, type DownloadsRuntime } from "./effect";
 import { listenWithFallback } from "./ports";
 import { getOnDiskVersion } from "./extension-disk";
 import type { ServerApi } from "./server-api";
@@ -22,8 +20,6 @@ type Srv = Awaited<ReturnType<typeof listenWithFallback<ReturnType<typeof create
 type EngineState = Health["engine"]["state"];
 
 interface RuntimeDeps {
-  /** Runs the downloads service (the Effect pilot); disposed by the owner on quit. */
-  downloads: DownloadsRuntime;
   state: AppState;
   config: Config;
   /** The first port the server tries; it moves up to the next free one while that is busy. */
@@ -65,7 +61,6 @@ export class ServerRuntime {
   #server: Srv | null = null;
   #engine: TtsEngine | null = null; // outlives token/port changes; recreated on retry
   #firstEngine = true;
-  #keepMissing = false; // after the person deleted the models, do not fetch them again until asked
   #unsubEngine: (() => void) | null = null;
   #lastEngineState: EngineState | undefined;
   #healthTimer: NodeJS.Timeout | undefined;
@@ -95,9 +90,8 @@ export class ServerRuntime {
     this.#firstEngine = false;
     this.#lastEngineState = engine.status().state;
     this.#unsubEngine = engine.onStatus(() => void this.#onEngineEvent());
-    // The model loads at startup. A model that is missing is fetched only after setup, and not after the person deleted the models.
-    const refetch = this.#d.config.setupDone && !this.#keepMissing;
-    this.#keepMissing = false;
+    // The model loads at startup. A model that is missing is fetched only after setup.
+    const refetch = this.#d.config.setupDone;
     if (engine.status().state !== "missing" || refetch) this.startEngine();
     return engine;
   }
@@ -156,21 +150,6 @@ export class ServerRuntime {
     await this.start(this.#d.state.token || undefined);
     this.startEngine();
     return this.#d.publish();
-  }
-
-  /**
-   * Settings > Storage > Delete downloaded models: stops the server and the engine (its files are open while it runs), deletes the
-   * downloads, then starts again with the engine in the "missing" state. The library and settings stay.
-   */
-  async removeDownloads(): Promise<DownloadsReport> {
-    await this.stop();
-    await this.#engine?.close().catch((e) => this.#d.log.warn("engine close failed", e instanceof Error ? e.message : e));
-    this.#engine = null;
-    const report = await runApp(this.#d.downloads, DownloadsService.use((s) => s.remove(this.#d.dataDir, this.#d.modelsDir)));
-    this.#keepMissing = true;
-    await this.start(this.#d.state.token || undefined);
-    this.#d.publish();
-    return report;
   }
 
   async shutdown(): Promise<void> {

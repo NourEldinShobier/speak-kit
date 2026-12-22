@@ -301,7 +301,7 @@ export class Dock {
     const open = et.actions.includes("open-app");
     if (open) d.append(act({ label: "Open app", sk: "dock-open-app", run: () => this.hd.openApp(), primary: true }));
     if (et.actions.includes("settings")) d.append(act({ label: "Settings", sk: "dock-settings", run: () => this.hd.openOptions(), primary: true }));
-    if (et.actions.includes("retry") && !open) d.append(act({ label: "Retry", sk: "dock-retry", run: () => this.hd.retry(), primary: true }));
+    if (et.actions.includes("retry") && !open) d.append(act({ label: m.error?.code === "page-unreadable" ? "Try again" : "Retry", sk: "dock-retry", run: () => this.hd.retry(), primary: m.error?.code !== "page-unreadable" }));
     d.append(this.moreButton());
     this.shell.root.append(d);
     if (this.details) {

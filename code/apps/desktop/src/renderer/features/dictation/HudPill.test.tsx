@@ -20,17 +20,17 @@ describe("HUD pill", () => {
     expect(text({ kind: "ready", hotkey: "Ctrl Alt Space" })).toBe("Dictation ready Ctrl Alt Space");
   });
 
-  it("shows seven level bars, a timer and the release hint while holding", () => {
+  it("shows seven level bars, a timer and the let-go hint while holding", () => {
     const h = html({ kind: "recording", locked: false, startedAt: Date.now() - 4000, level: 0.5, hotkey: "x" });
     expect(h.match(/<i style=/g)).toHaveLength(7);
     expect(h).toContain("hud__dot");
-    expect(h).toContain("Release to finish");
+    expect(h).toContain("Let go to finish");
     expect(h).toMatch(/0:0[34]/);
   });
 
   it("locked: Tap to finish, the time and a Done button, no X", () => {
     const h = html({ kind: "recording", locked: true, startedAt: Date.now(), level: 0, hotkey: "x", cancel: "Esc" });
-    expect(text({ kind: "recording", locked: true, startedAt: Date.now(), level: 0, hotkey: "x" })).toBe("Tap to finish 0:00 Done");
+    expect(text({ kind: "recording", locked: true, startedAt: Date.now(), level: 0, hotkey: "x" })).toBe("Tap x to finish 0:00 Done");
     expect(h).toContain("hud__act");
     expect(h).not.toContain("hud__close");
     expect(h).not.toContain("Cancel recording");

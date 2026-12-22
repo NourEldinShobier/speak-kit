@@ -1,6 +1,7 @@
 // Runs only the tests a change can affect: `vp test related` for unit tests, plus end-to-end files picked from MAP.
 // Usage: pnpm test:changed [commit] [--list]   (default commit: HEAD, with uncommitted files; --list prints the choice and runs nothing; --files=a,b names the changes instead of git)
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const D = "apps/desktop/";
@@ -36,6 +37,21 @@ export function pickE2e(files) {
   return [...picked].sort();
 }
 
+/** Splits the file list so that each command stays under the Windows shell's line limit (8191 characters). */
+export function batches(files, max = 6000) {
+  const out = [];
+  let size = 0;
+  for (const f of files) {
+    if (!out.length || size + f.length + 1 > max) {
+      out.push([]);
+      size = 0;
+    }
+    out.at(-1).push(f);
+    size += f.length + 1;
+  }
+  return out;
+}
+
 const git = (...a) => spawnSync("git", a, { encoding: "utf8" }).stdout.split("\n").filter(Boolean);
 // Paths from the repo root, made relative to code/; staged, unstaged and untracked files all count.
 const changedSince = (base) =>
@@ -46,11 +62,13 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const given = args.find((a) => a.startsWith("--files="));
   const files = given ? given.slice(8).split(",") : changedSince(args.find((a) => !a.startsWith("--")) ?? "HEAD");
   const e2e = pickE2e(files);
-  const unit = files.filter((f) => /\.(tsx?|mjs|json)$/.test(f) && !f.startsWith(T) && !f.includes("/e2e/"));
+  // A deleted file has no importers left to follow.
+  const unit = files.filter((f) => /\.(tsx?|mjs|json)$/.test(f) && !f.startsWith(T) && !f.includes("/e2e/") && (given || existsSync(f)));
   console.log(`changed: ${files.length} files\nunit (vp test related): ${unit.length ? unit.join(" ") : "none"}\nend-to-end: ${e2e.length ? "\n  " + e2e.join("\n  ") : "none"}`);
   if (args.includes("--list")) process.exit(0);
   const run = (a, cwd = ".") => spawnSync("pnpm", ["exec", "vp", ...a], { stdio: "inherit", shell: true, cwd }).status ?? 1;
-  let status = unit.length ? run(["test", "related", "--run", "--passWithNoTests", ...unit]) : 0;
+  let status = 0;
+  for (const part of batches(unit)) status ||= run(["test", "related", "--run", "--passWithNoTests", "--project", "main", ...part]);
   // Electron files run one at a time, from the desktop folder.
   for (const f of e2e) status ||= run(["test", "run", f.slice(D.length)], D);
   process.exit(status);

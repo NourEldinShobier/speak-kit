@@ -21,13 +21,14 @@ const openSettings = async (l: Launched, page = "General") => {
   const name = page === "About" ? "General" : page === "Privacy and storage" ? "Privacy" : page;
   await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
   await l.page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
+  // the former About content sits in the General page's Advanced fold
+  if (page === "About") await l.page.getByRole("button", { name: /^Advanced/ }).click();
 };
 
 describe("settings edited outside the app", () => {
   it("a valid edit to config.json shows up in the open window and in the bell; a broken one changes nothing", async () => {
     const l = await start({ config: DONE });
     await openSettings(l, "About");
-    await l.page.getByTestId("advanced-fold").last().getByRole("button").first().click(); // the channel is inside the About fold, below the engines fold
     const channel = l.page.getByRole("combobox", { name: "Update channel" });
     await expect.poll(() => channel.textContent(), { timeout: 10_000 }).toContain("Stable");
 
@@ -52,12 +53,12 @@ describe("What is new", () => {
   it("What is new is a dialog on About: it lists the notes kept for the running version also when none were kept", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
     await openSettings(l, "About");
-    expect(await l.page.getByRole("button", { name: "See what's new" }).count()).toBe(1);
+    expect(await l.page.getByRole("button", { name: "What's new" }).count()).toBe(1);
     const version = await l.app.evaluate(({ app }) => app.getVersion());
 
     const withNotes = await start({ config: { ...DONE, whatsNew: { version, notes: ["fix(tray): keep the menu open", "feat: a new page"] } }, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
     await openSettings(withNotes, "About");
-    await withNotes.page.getByRole("button", { name: "See what's new" }).click();
+    await withNotes.page.getByRole("button", { name: "What's new" }).click();
     await expect.poll(() => withNotes.page.getByTestId("whatsnew-notes").innerText()).toContain("fix(tray): keep the menu open");
   }, 60_000);
 

@@ -12,15 +12,8 @@ export const DOWNLOAD_ENTRIES = {
   ocr: "IndexedDB",
 } as const;
 
-/** Never removed: the person's own data. */
-export const KEPT_ENTRIES = ["library", "config.json", "token", "logs"] as const;
 
 export type DownloadKind = keyof typeof DOWNLOAD_ENTRIES;
 
-/** What the delete routine reports per entry. */
-export interface DownloadsReport {
-  removed: { kind: DownloadKind; bytes: number }[];
-  /** Entries that could not be removed (in use, no permission) or that sit outside the data folder. */
-  failed: { kind: DownloadKind; reason: "outside" | "busy" }[];
-  freedBytes: number;
-}
+/** Never removed: the person's own data. */
+export const KEPT_ENTRIES = ["library", "config.json", "token", "logs"] as const;

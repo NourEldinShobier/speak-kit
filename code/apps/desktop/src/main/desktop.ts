@@ -23,6 +23,7 @@ import { registerDictationIpc } from "./dictation";
 import { hotkeyPermissionsReady } from "../shared/permissions/guide";
 import { setupPermissions } from "./system/permissions";
 import { registerSpeechModelsIpc } from "./speech-models/ipc";
+import { deleteStorageItem, listStorageItems, type StorageItemDeps } from "./storage-items";
 import { DictationService, type DictationServiceOptions } from "./dictation";
 import { setupTranscripts } from "./transcripts";
 import { setupMeetings, type MeetingService } from "./meetings";
@@ -104,14 +105,34 @@ function desktopHandlers(f: {
   updates: ReturnType<typeof createUpdates>;
   shortcuts: ReturnType<typeof setupShortcuts>;
   extension: ReturnType<typeof createExtensionInstall>;
+  storage: StorageItemDeps;
 }) {
   return {
+    storageItems: () => listStorageItems(f.storage),
+    deleteStorageItem: (id) => deleteStorageItem(f.storage, id),
     ...f.exports.handlers,
     ...f.updates.handlers,
     ...f.shortcuts.handlers,
     ...readerHandlers(f.reading),
     ...f.extension,
   } satisfies Partial<Api>;
+}
+
+/** What the "Free up space" list reads and deletes through. */
+function storageDeps(ctx: Ctx, o: DesktopOptions, p: { dictation: DictationService; exports: ReturnType<typeof createExports> }): StorageItemDeps {
+  const speech = p.dictation.speech;
+  return {
+    dataDir: o.dictation.dataDir,
+    modelsDir: o.dictation.modelsDir,
+    speech,
+    neededModels: () => {
+      const { autoSwitch } = ctx.config.engines;
+      const rules = autoSwitch.enabled ? autoSwitch.rules.map((r) => r.model) : [];
+      return speech.switcher.switching ? [...rules, speech.switcher.switching] : rules;
+    },
+    writerWanted: () => ctx.config.dictation.rewrite.enabled && ctx.config.dictation.rewriteWriter === "local",
+    exporting: () => p.exports.runningCount() > 0,
+  };
 }
 
 /** Stops every feature. */
@@ -182,7 +203,8 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
       },
       setDuckingBlocked: (on) => void (duckingBlocked = on),
     },
-    onState: (_, active) => {
+    onState: (s, active) => {
+      if (s.state === "recording") tray.refreshPanel(); // its timer
       if (active === !!ctx.state.meetingRecording) return;
       ctx.state.meetingRecording = active;
       if (!active) reading.controller.block(false);
@@ -198,7 +220,7 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
   wireDictation(o.parent, dictation);
 
   return {
-    handlers: desktopHandlers({ reading, exports, updates, shortcuts, extension: createExtensionInstall(ctx, { test: o.test }) }),
+    handlers: desktopHandlers({ reading, exports, updates, shortcuts, extension: createExtensionInstall(ctx, { test: o.test }), storage: storageDeps(ctx, o, { dictation, exports }) }),
     /** What scripts and AI apps may do; the server calls it. */
     automation: automation.host,
     /** Live transcription for other apps on the engine dictation holds. */

@@ -182,7 +182,6 @@ const rewriteProviders = createRewriteProviders({
 const exportSlot = new ExportSlot();
 const root = makeRootRuntime({ config: store, log, exports: exportSlot });
 const runtime: ServerRuntime = new ServerRuntime({
-  downloads: root,
   state,
   config,
   startPort: startPort(process.env, app.isPackaged),

@@ -2,14 +2,13 @@ import { ExportJobs } from "../export/jobs";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { Effect, Exit, Fiber, Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { AppError } from "../../shared/errors";
 import { StorageError, toAppError } from "./errors";
 import { makeRootRuntime, runApp } from "./runtime";
 import type { ConfigStore } from "../config";
 import { DownloadsService, ExportService } from "./services";
-import { removeDownloads } from "../downloads";
 
 const makeAppRuntime = (exports: Parameters<typeof makeRootRuntime>[0]["exports"]) => makeRootRuntime({ config: {} as ConfigStore, log: { info() {}, warn() {}, error() {} }, exports });
 const roots: string[] = [];
@@ -57,29 +56,9 @@ describe("DownloadsService", () => {
   it("swaps to a test layer", async () => {
     const fake = Layer.succeed(DownloadsService)({
       measure: () => Effect.succeed({ modelsBytes: 1, cacheBytes: 2 }),
-      remove: () => Effect.fail(new StorageError({ cause: new AppError({ code: "no-audio" }) })),
     });
     const r = await Effect.runPromise(DownloadsService.use((s) => s.measure("x")).pipe(Effect.provide(fake)));
     expect(r).toEqual({ modelsBytes: 1, cacheBytes: 2 });
-    const exit = await Effect.runPromiseExit(DownloadsService.use((s) => s.remove("x")).pipe(Effect.provide(fake)));
-    expect(Exit.isFailure(exit)).toBe(true);
-  });
-
-  it("interrupting the fiber stops removal between folders", async () => {
-    const root = dataRoot();
-    const removed: string[] = [];
-    let release!: () => void;
-    const gate = new Promise<void>((r) => (release = r));
-    const slow = (async (dir: string) => {
-      removed.push(dir);
-      await gate;
-    }) as never;
-    const fiber = Effect.runFork(Effect.tryPromise({ try: (signal) => removeDownloads(root, undefined, slow, signal), catch: (c) => new StorageError({ cause: c }) }));
-    await new Promise((r) => setTimeout(r, 20));
-    const stopped = Effect.runPromise(Fiber.interrupt(fiber));
-    release();
-    await stopped;
-    expect(removed).toHaveLength(1);
   });
 
   it("real layer surfaces a failure as AppError", async () => {

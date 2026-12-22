@@ -117,8 +117,11 @@
 .sk-dock .sk-idle {
   min-width: 260px;
 }
+.sk .sk-dock[data-state="error"] {
+  background: var(--chip-red);
+}
 .sk-dock .sk-err-title {
-  color: var(--tag-red);
+  color: var(--text-primary);
 }
 .sk-dock[data-state="error"] .sk-col,
 .sk-dock[data-state="connecting"] .sk-col {

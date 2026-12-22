@@ -10,7 +10,6 @@ import { connectPhase } from "./model";
 /** Step 3: the Chrome extension pairs by itself; Finish ends setup. */
 export function BrowserStep({ s, onBack }: { s: AppState; onBack(): void }) {
   const { t } = useT();
-  const [adding, setAdding] = useState(false);
   const connected = connectPhase(s.pairing.lastSeenMs) === "connected";
   const [err, setErr] = useState("");
   const finish = (skipped: boolean) =>
@@ -40,16 +39,12 @@ export function BrowserStep({ s, onBack }: { s: AppState; onBack(): void }) {
             <strong>{t("setup.extName")}</strong>
             <span>{connected ? t("setup.extPaired") : t("setup.extAuto")}</span>
           </div>
-          {connected ? (
-            <span className="sk-chip-tag sk-chip-tag--green">{t("setup.extConnected")}</span>
-          ) : (
-            <Button onClick={() => setAdding((a) => !a)}>{t("setup.addExt")}</Button>
-          )}
+          <span className={`sk-chip-tag${connected ? " sk-chip-tag--green" : ""}`}>{t(connected ? "setup.extConnected" : "s.browser.notConnected")}</span>
         </div>
       </div>
       {err && <Banner tone="error" title={t("setup.saveFailed")}>{err}</Banner>}
       {connected && <ExtensionStatus />}
-      {adding && !connected && <InstallExtension pairing={s.pairing} />}
+      {!connected && <InstallExtension pairing={s.pairing} />}
     </Frame>
   );
 }

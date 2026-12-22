@@ -41,7 +41,7 @@ describe("OutlinePanel", () => {
 describe("VoiceList", () => {
   const html = renderToStaticMarkup(<VoiceList voices={voices} voiceId="bf_emma" onVoice={noop} />);
   it("lists the voices with the current one selected and a check at its end", () => {
-    expect(html).toMatch(/aria-selected="true"[^>]*><span>Emma<\/span><small>UK · female<\/small><svg/);
-    expect(html).toMatch(/aria-selected="false"[^>]*><span>Heart<\/span><small>US · female<\/small><\/button>/);
+    expect(html).toMatch(/aria-selected="true"[^>]*><span>Emma<\/span><small>British English, woman<\/small><svg/);
+    expect(html).toMatch(/aria-selected="false"[^>]*><span>Heart<\/span><small>American English, woman<\/small><\/button>/);
   });
 });

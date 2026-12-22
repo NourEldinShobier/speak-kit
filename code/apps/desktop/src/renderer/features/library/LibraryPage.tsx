@@ -60,8 +60,8 @@ export function LibraryPage({ s, onOpen, onExport = () => {}, onDownloadModel = 
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const requested = useRequestedMeeting();
   useEffect(() => {
-    if (!requested) return;
-    setMeetingId(requested);
+    if (requested === null) return;
+    setMeetingId(requested || null);
     requestMeeting(null);
   }, [requested]);
   const speed = s.config.speed;
@@ -109,7 +109,7 @@ export function LibraryPage({ s, onOpen, onExport = () => {}, onDownloadModel = 
       )}
       <Dialogs ui={ui} s={s} actions={actions} dispatch={dispatch} />
       {toast && (
-        <div className="lib-toast">
+        <div className="lm-toast-slot">
           <Toast tone="success" {...(toast.title ? { title: toast.title } : {})} onClose={() => dispatch({ type: "toast", toast: null })} closeLabel={t("lib.dismiss")} action={toast.undo ? { label: t("lib.undo"), onClick: () => void actions.undo(toast.undo!) } : undefined}>
             {toast.text}
           </Toast>
