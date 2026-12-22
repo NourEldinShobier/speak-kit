@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { byLabel, click, installDom, mount, text, typeInto } from "../../testing/dom";
-import { SiteRulesCards, SitesSection } from "./SitesSection";
+import { SitesSection } from "./SitesSection";
 import { defaultSettings, type Settings } from "./types";
 
 beforeEach(installDom);
@@ -11,7 +11,7 @@ const setup = async (over: Partial<Settings> = {}) => {
   const upd = vi.fn((fn: (s: Settings) => Settings) => {
     current = fn(current);
   });
-  const m = await mount(<SiteRulesCards s={current} upd={upd} />);
+  const m = await mount(<SitesSection saved={false} s={current} upd={upd} />);
   return {
     m,
     upd,
@@ -75,7 +75,6 @@ describe("SitesSection", () => {
       current = fn(current);
     };
     const m = await mount(<SitesSection s={current} upd={upd} saved={false} />);
-    expect(m.root.querySelector(".op-rules")).toBeNull();
     const reset = [...m.root.querySelectorAll("button")].find((b) => text(b) === "Reset section")!;
     await click(reset);
     expect([current.skip.code, current.sites, current.siteDefault]).toEqual([true, { "a.example.com": "never-read" }, "never-read"]);

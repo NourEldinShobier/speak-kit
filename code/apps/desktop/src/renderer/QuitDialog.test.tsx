@@ -14,7 +14,7 @@ import { QuitDialog } from "./QuitDialog";
 import { shellReducer, initShell } from "./shell-model";
 
 const dialog = (recording: boolean) => QuitDialog({ s: appState(), open: true, playing: false, recording, onClose: () => {} }) as ReactElement<{ children: ReactElement[] }>;
-const text = (e: ReactElement<{ children: ReactElement[] }>) => JSON.stringify(e.props.children);
+const text = (e: ReactElement<{ sub?: string; children: ReactElement[] }>) => JSON.stringify([e.props.sub, e.props.children]);
 
 describe("quit dialog", () => {
   it("lists a recording dictation with its cost and leads with it", () => {

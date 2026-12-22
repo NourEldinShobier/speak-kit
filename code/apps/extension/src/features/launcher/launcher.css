@@ -3,7 +3,7 @@
   position: absolute;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   height: 32px;
   padding: 0 4px;
   border: 1px solid var(--float-ring);
@@ -15,11 +15,16 @@
   height: 24px;
   padding-inline: 14px;
 }
-/* settings and copy: 32 x 32, radius 8 */
+/* voice and speed chip and copy: 24 high, radius 6 */
+.sk-bubble [data-sk="bubble-settings"] {
+  height: 24px;
+  padding-inline: 8px;
+  border-radius: 6px;
+}
 .sk-bubble .lm-btn--icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
 }
 .sk-tint {
   position: absolute;

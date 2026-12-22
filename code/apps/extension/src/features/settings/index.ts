@@ -3,6 +3,6 @@ export { getPort, getToken, invalidateSettings, loadSettings, migrateStoredSetti
 export { siteRule } from "./rules";
 export { maskToken } from "./storage";
 export { usePaired, usePort, useSettings, useToken } from "./hooks";
-export { SiteRulesCards, SitesSection } from "./SitesSection";
+export { SitesSection } from "./SitesSection";
 export { ShortcutsSection } from "./ShortcutsSection";
 export { useCommands, splitShortcut } from "./useCommands";

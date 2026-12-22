@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Modal, TextInput } from "@speakkit/ui";
+import { Icon, Button, Modal, TextInput} from "@speakkit/ui";
 import type { DocMeta } from "../../../shared/library/contract";
 import { useT } from "../../i18n";
 import { library } from "./api";
@@ -11,7 +11,7 @@ export function RenameDialog({ doc, onClose, onDone }: { doc: DocMeta | null; on
     <Modal
       open={!!doc}
       onClose={onClose}
-      title={t("lib.renameTitle")}
+      title={t("lib.renameTitle")} icon={<Icon name="pencil" size={18} />}
       width={440}
       footer={
         <>
@@ -40,7 +40,7 @@ export function DeleteDialog({ doc, onClose, onConfirm }: { doc: DocMeta | null;
     <Modal
       open={!!doc}
       onClose={onClose}
-      title={tr("lib.deleteTitle", { title: doc?.title ?? "" })}
+      title={tr("lib.deleteTitle", { title: doc?.title ?? "" })} icon={<Icon name="trash" size={18} />} iconTone="red"
       width={440}
       footer={
         <>

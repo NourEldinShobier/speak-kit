@@ -38,7 +38,7 @@ export function SidePanelApp() {
         const tab = await activeTab();
         if (tab?.id !== undefined) void send({ t: "read-tab", tabId: tab.id, mode: "page", queue: true });
       },
-      close: () => window.close(),
+      settings: () => void send({ t: "open-options" }),
     }),
     [state?.elapsedMs, state?.speed, update],
   );

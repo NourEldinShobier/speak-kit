@@ -9,6 +9,7 @@ const start = async (dictation: object = {}) => {
   running.push(l);
   await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dictation" }).click();
   await l.page.getByRole("button", { name: /^More options/ }).click(); // sounds, output and the rest sit under More options
+  await l.page.getByRole("button", { name: "Open", exact: true }).click(); // under Developer
   await l.page.getByRole("heading", { name: "Dictation shortcut" }).waitFor();
   return l;
 };
@@ -47,7 +48,7 @@ describe("Dictation output settings page", () => {
   it("saves what happens to other audio, and the speakers-only switch appears only when something is done", async () => {
     const l = await start();
     expect(await l.page.getByRole("switch", { name: "Only for speakers" }).count()).toBe(0);
-    await l.page.getByRole("combobox", { name: "Other audio while dictating" }).click();
+    await l.page.getByRole("combobox", { name: "Music while dictating" }).click();
     await l.page.getByRole("option", { name: "Lower the volume" }).click();
     await until(() => saved(l).duckAudio === "lower");
     const only = l.page.getByRole("switch", { name: "Only for speakers" });

@@ -45,7 +45,8 @@ function FilterBar({ ui, dispatch }: { ui: LibraryUi; dispatch: Dispatch<Library
       </div>
       <Select
         label={t("lib.sort")}
-        options={SORTS.map((o) => ({ value: o.id, label: t("lib.sortBy", { label: t(`lib.sort.${o.id}`) }) }))}
+        options={SORTS.map((o) => ({ value: o.id, label: t(`lib.sort.${o.id}`) }))}
+        renderValue={(o) => t("lib.sortBy", { label: String(o?.label ?? "") })}
         value={ui.sort}
         onChange={(v) => dispatch({ type: "sort", sort: v as SortId })}
       />

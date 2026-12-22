@@ -32,11 +32,11 @@ describe("selection bubble", () => {
         pad: bubble.padding,
         gap: bubble.columnGap,
         listen: [r("[data-sk=bubble-listen]").height, getComputedStyle(root.querySelector("[data-sk=bubble-listen]")!).paddingLeft],
-        settings: [r("[data-sk=bubble-settings]").width, r("[data-sk=bubble-settings]").height, getComputedStyle(root.querySelector("[data-sk=bubble-settings]")!).borderTopLeftRadius],
+        settings: [r("[data-sk=bubble-settings]").height, getComputedStyle(root.querySelector("[data-sk=bubble-settings]")!).borderTopLeftRadius],
         copy: [r("[data-sk=bubble-copy]").width, r("[data-sk=bubble-copy]").height],
       };
     });
-    expect(parts).toEqual({ pad: "0px 4px", gap: "6px", listen: [24, "14px"], settings: [32, 32, "8px"], copy: [32, 32] });
+    expect(parts).toEqual({ pad: "0px 4px", gap: "4px", listen: [24, "14px"], settings: [24, "6px"], copy: [24, 24] });
     expect(Math.abs(b.y + b.height - (target.top - 8))).toBeLessThan(1);
     expect(Math.abs(b.x + b.width / 2 - target.cx)).toBeLessThan(2);
     await page.hover("[data-sk=bubble-listen]");

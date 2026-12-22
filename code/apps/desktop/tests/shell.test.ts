@@ -106,7 +106,7 @@ describe("command palette", () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.keyboard.press("Control+K");
-    const input = l.page.getByRole("combobox", { name: "Type a command or search" });
+    const input = l.page.getByRole("combobox", { name: "Search readings, voices, commands and settings" });
     await input.waitFor();
     expect(await l.page.getByRole("option").count()).toBe(3); // the three Recent defaults
     await input.fill("contrast");
@@ -128,7 +128,7 @@ describe("command palette states", () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.keyboard.press("Control+K");
-    const input = l.page.getByRole("combobox", { name: "Type a command or search" });
+    const input = l.page.getByRole("combobox", { name: "Search readings, voices, commands and settings" });
     await input.waitFor();
     // Opened without a query: no count, no Clear, no Best match.
     expect(await l.page.getByText("Best match", { exact: true }).count()).toBe(0);
@@ -149,7 +149,7 @@ describe("command palette states", () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.keyboard.press("Control+K");
-    const input = l.page.getByRole("combobox", { name: "Type a command or search" });
+    const input = l.page.getByRole("combobox", { name: "Search readings, voices, commands and settings" });
     await input.waitFor();
     const active = () => input.getAttribute("aria-activedescendant");
     const first = await active();
@@ -170,7 +170,7 @@ describe("command palette states", () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.keyboard.press("Control+K");
-    await l.page.getByRole("combobox", { name: "Type a command or search" }).waitFor();
+    await l.page.getByRole("combobox", { name: "Search readings, voices, commands and settings" }).waitFor();
     for (let i = 0; i < 3; i++) {
       await l.page.keyboard.press("Tab");
       expect(await l.page.evaluate(() => !!document.activeElement?.closest(".sk-pal"))).toBe(true);

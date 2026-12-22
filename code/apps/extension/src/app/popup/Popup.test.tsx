@@ -79,7 +79,7 @@ describe("problem screens", () => {
 
   test.each([
     ["install", "Not set up"],
-    ["offline", "App offline"],
+    ["offline", ""],
     ["token", "Not paired"],
     ["version", "Update needed"],
     ["engine-missing", "No voice engine"],
@@ -197,7 +197,7 @@ describe("playback screens", () => {
   test("playing: times, Pause and the skip buttons send their commands", async () => {
     const { a, fn } = actions();
     const m = await mount(<PopupScreen m={model({ view: "playing", player: player() })} a={a} />);
-    expect(text(m.root.querySelector(".pp-times"))).toBe("1:003:00 left");
+    expect(text(m.root.querySelector(".pp-times"))).toBe("1:00-3:00");
     for (const l of ["Pause", "Previous paragraph", "Next paragraph", "Back 10 seconds", "Forward 10 seconds"]) await click(byLabel(m.root, l));
     expect(fn.mock.calls).toEqual([["toggle"], ["block", -1], ["block", 1], ["seekMs", -10000], ["seekMs", 10000]]);
     await m.unmount();

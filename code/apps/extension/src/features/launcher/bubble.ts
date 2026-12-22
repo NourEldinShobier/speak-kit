@@ -1,6 +1,7 @@
 import { button, h, iconButton, tooltip } from "@speakkit/ui/vanilla";
 import { speedPopover } from "../player";
 import type { Surface } from "./types";
+import { speedLabel } from "../../shared/format";
 import { shortcutLabel } from "../../shared/links";
 
 /** The selection bubble: Listen, voice and speed, copy. */
@@ -40,17 +41,27 @@ export class SelectionBubble {
     listen.dataset.sk = "bubble-listen";
     listen.classList.add("sk-listen");
     listen.addEventListener("pointerenter", () => hd.warm("selection"));
-    const set = iconButton({
-      name: "adjustments",
-      label: "Voice and speed",
-      size: 32,
-      data: { sk: "bubble-settings" },
+    const chip = () => `${this.s.model().voiceName} · ${speedLabel(this.s.model().speed)}`;
+    const set = button({
+      variant: "ghost",
+      size: "sm",
+      iconRight: "chevron-down",
+      label: chip(),
+      ariaLabel: "Voice and speed",
       onClick: () => {
         if (!this.el) return;
         shell.togglePopover({
           kind: "speed",
           anchor: set,
-          build: () => speedPopover({ speed: () => this.s.model().speed, onSet: (v) => hd.setSpeed(v) }),
+          build: () =>
+            speedPopover({
+              speed: () => this.s.model().speed,
+              onSet: (v) => {
+                hd.setSpeed(v);
+                const text = [...set.childNodes].find((n) => n.textContent?.includes(" · "));
+                if (text) text.textContent = `${this.s.model().voiceName} · ${speedLabel(v)}`;
+              },
+            }),
           place: (el, a, sh) => {
             el.style.left = `${Math.min(Math.max(8, a.right - el.offsetWidth), sh.width - el.offsetWidth - 8)}px`;
             el.style.top = `${Math.max(8, a.top - el.offsetHeight - 10)}px`;
@@ -58,10 +69,11 @@ export class SelectionBubble {
         });
       },
     });
+    set.dataset.sk = "bubble-settings";
     const copy = iconButton({
       name: "copy",
       label: "Copy selection",
-      size: 32,
+      size: 24,
       data: { sk: "bubble-copy" },
       onClick: () => {
         hd.copySelection();

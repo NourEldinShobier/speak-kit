@@ -280,5 +280,9 @@
   background: var(--tag-green);
 }
 
-.dp-more__dev { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
-.dp-more .sk-fold--row { border-radius: 0; background: none; box-shadow: none; }
+.dp-more__dev { display: flex; flex-direction: column; gap: 12px; padding: 12px 0 0; }
+.dp-more__dev .lm-section__head { display: block; padding-inline: 16px; }
+.dp-more .sk-fold--row { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.dp-more__text { display: flex; flex-direction: column; }
+.dp-more__text small { color: var(--text-tertiary); font-size: 12px; font-weight: 400; }
+.dp-tile--grey { background: #f0f0f0; color: #475467; }

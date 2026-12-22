@@ -56,8 +56,8 @@ describe("QueuePanel", () => {
     const m = await mount(<QueuePanel state={playing} queue={queue} a={a} />);
     const now = m.root.querySelector(".sp-now")!;
     expect(text(now.querySelector(".sp-now-t"))).toBe("Local-first software");
-    expect(text(now.querySelector(".sp-now-s"))).toBe("example.com · paragraph 2 of 3");
-    expect(text(now.querySelector(".sp-times"))).toBe("1:153:45 left");
+    expect(text(now.querySelector(".sp-now-s"))).toBe("example.com · Paragraph 2 of 3");
+    expect(text(now.querySelector(".sp-times"))).toBe("1:15-3:45");
     const rows = [...m.root.querySelectorAll(".sp-outline li")];
     expect(rows.map((r) => r.className)).toEqual(["", "cur", ""]);
     expect(rows[1]!.querySelector("button")!.getAttribute("aria-current")).toBe("true");
@@ -67,8 +67,8 @@ describe("QueuePanel", () => {
   test("transport buttons send their actions", async () => {
     const { a, fn } = actions();
     const m = await mount(<QueuePanel state={playing} queue={queue} a={a} />);
-    for (const label of ["Pause", "Previous paragraph", "Next paragraph", "Back 10 seconds", "Forward 10 seconds", "Speed 1.2x, click to change", "Close panel"]) await click(byLabel(m.root, label));
-    expect(fn.mock.calls).toEqual([["toggle"], ["block", -1], ["block", 1], ["seekMs", -10000], ["seekMs", 10000], ["cycleSpeed"], ["close"]]);
+    for (const label of ["Pause", "Previous paragraph", "Next paragraph", "Back 10 seconds", "Forward 10 seconds", "Speed 1.2x, click to change", "Settings"]) await click(byLabel(m.root, label));
+    expect(fn.mock.calls).toEqual([["toggle"], ["block", -1], ["block", 1], ["seekMs", -10000], ["seekMs", 10000], ["cycleSpeed"], ["settings"]]);
     await m.unmount();
   });
 

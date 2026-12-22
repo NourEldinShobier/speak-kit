@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from "react";
-import { Modal } from "@speakkit/ui";
+import { Icon, Modal} from "@speakkit/ui";
 import type { ExportConflict, ExportView } from "../../../shared/export";
 import type { AppState } from "../../../shared/ipc";
 import type { MP3_KBPS } from "../../../shared/schemas";
@@ -68,7 +68,7 @@ export function ExportDialog({ s, open, onClose }: { s: AppState; open: ExportOp
     s.exports.find((e) => e.id === jobId),
   );
   return (
-    <Modal open onClose={onClose} title={exportTitle(kind, t)} width={560} footer={footer}>
+    <Modal open onClose={onClose} title={exportTitle(kind, t)} icon={<Icon name="download" size={18} />} width={560} footer={footer}>
       {body}
     </Modal>
   );

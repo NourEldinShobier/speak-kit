@@ -19,6 +19,8 @@ export function QuitDialog({ s, open, playing, recording, onClose }: { s: AppSta
       open={open}
       onClose={onClose}
       title={t("quit.title")}
+      sub={sub}
+      iconTone="orange"
       width={480}
       className="sk-quit-dialog"
       icon={<Icon name="alert-circle" size={20} />}
@@ -31,7 +33,6 @@ export function QuitDialog({ s, open, playing, recording, onClose }: { s: AppSta
         </>
       }
     >
-      <p className="sk-modal-sub">{sub}</p>
       {rows.length ? (
         <dl className="sk-detail" data-testid="quit-list">
           {rows.map(([a, b]) => (

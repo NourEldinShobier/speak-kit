@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { PlayerState } from "@speakkit/protocol";
 import { Icon, IconButton, Slider, Button } from "@speakkit/ui";
-import { clock, timeLeft } from "../../shared/format";
+import { clock } from "../../shared/format";
 
 interface TransportActions {
   toggle(): void;
@@ -33,7 +33,7 @@ export function Scrubber({ p, finished, a }: { p: PlayerState; finished: boolean
       />
       <div className="pp-times">
         <span>{clock(v)}</span>
-        <span>{finished ? "Finished" : timeLeft(v, total)}</span>
+        <span>{finished ? "Finished" : `-${clock(total - v)}`}</span>
       </div>
     </div>
   );

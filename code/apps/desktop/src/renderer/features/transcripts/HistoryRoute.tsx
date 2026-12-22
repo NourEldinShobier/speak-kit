@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
-import { Button, DropdownMenu, DropdownMenuItem, Modal, Segmented } from "@speakkit/ui";
+import { Icon, Button, DropdownMenu, DropdownMenuItem, Modal, Segmented} from "@speakkit/ui";
 import type { Push } from "../../../shared/transcripts/contract";
 import { transcripts } from "./api";
 import { ImportDialog } from "./ImportDialog";
@@ -30,7 +30,7 @@ function DeleteDialog({ doomed, onClose, onConfirm }: { doomed: Doomed | null; o
     <Modal
       open={doomed !== null}
       onClose={onClose}
-      title="Delete this transcript?"
+      title="Delete this transcript?" icon={<Icon name="trash" size={18} />} iconTone="red"
       width={400}
       footer={
         <>
@@ -55,7 +55,7 @@ function DeleteAllDialog({ open, count, onClose, onConfirm }: { open: boolean; c
     <Modal
       open={open}
       onClose={onClose}
-      title="Delete all transcripts?"
+      title="Delete all transcripts?" icon={<Icon name="trash" size={18} />} iconTone="red"
       width={400}
       footer={
         <>

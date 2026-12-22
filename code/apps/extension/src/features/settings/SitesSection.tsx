@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { compareNames, plural, type SiteDefault, type SiteRule } from "@speakkit/protocol";
-import { Icon, IconButton, Select, SettingRow, TextInput } from "@speakkit/ui";
+import { Button, Icon, IconButton, Select, SettingRow, TextInput } from "@speakkit/ui";
 import { Card, PageHead, ToggleGrid, ToggleRow } from "../../shared/ui";
 import { hasTabsPermission, recentWebTabs, removeTabsPermission, requestTabsPermission } from "./tabs-access";
 import { defaultSettings, type SectionProps, type Settings } from "./types";
@@ -129,16 +129,19 @@ function RuleRow({ host, rule, upd }: { host: string; rule: SiteRule; upd: Upd }
           </span>
         )}
       />
-      <IconButton
-        name="trash"
-        label={`Remove rule for ${host}`}
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label={`Remove rule for ${host}`}
         onClick={() =>
           upd((x) => {
             const { [host]: _, ...rest } = x.sites;
             return { ...x, sites: rest };
           })
         }
-      />
+      >
+        Remove
+      </Button>
     </li>
   );
 }
@@ -148,12 +151,11 @@ function RulesCard({ s, upd }: Pick<SectionProps, "s" | "upd">) {
   const entries = Object.entries(s.sites);
   const shown = entries.filter(([h]) => h.includes(q.trim().toLowerCase())).sort(([a], [b]) => compareNames(a, b));
   return (
-    <section className="lm-card op-card" aria-labelledby="rules-h">
+    <section className="op-sec" aria-labelledby="rules-h">
+      <h2 id="rules-h">Rules</h2>
+      <div className="lm-card op-card">
       <div className="op-card-top">
-        <div>
-          <h2 id="rules-h">Site permissions</h2>
-          <p className="op-card-d">Applies to the site and its subdomains.</p>
-        </div>
+        <p className="op-card-d">Applies to the site and its subdomains.</p>
         {entries.length > 0 && <TextInput icon="search" aria-label="Search rules" placeholder={`Search ${plural(entries.length, "rule", "rules")}`} value={q} onChange={(e) => setQ(e.target.value)} />}
       </div>
       <RuleAdder upd={upd} />
@@ -161,8 +163,10 @@ function RulesCard({ s, upd }: Pick<SectionProps, "s" | "upd">) {
         {shown.map(([h, r]) => (
           <RuleRow key={h} host={h} rule={r} upd={upd} />
         ))}
-        {entries.length === 0 && <li className="empty">No site rules yet. Sites you add here override the defaults above.</li>}
+        {entries.length === 0 && <li className="empty">No site rules yet. Sites you add here override the default above.</li>}
       </ul>
+      </div>
+      <p className="op-hint">Sites you read can get their own writing style on the Dictation page.</p>
     </section>
   );
 }
@@ -185,32 +189,27 @@ function SiteAwareCard() {
   );
 }
 
-/** What to skip and the site-aware switch. */
+const focusAdder = () => document.querySelector<HTMLInputElement>(".op-add input")?.focus();
+
+/** The default for other sites and the per-site rules, then what to skip and the site-aware switch. */
 export function SitesSection({ s, upd, saved }: SectionProps) {
   return (
     <>
-      <PageHead title="Sites and filters" desc="Choose what Speak Kit skips when it reads." saved={saved} onReset={() => upd((x) => ({ ...x, skip: defaultSettings().skip }))} />
-      <SkipCard s={s} upd={upd} />
-      <SiteAwareCard />
-    </>
-  );
-}
-
-/** Per-site rules and the default for sites without one; shown under Advanced on the General page. */
-export function SiteRulesCards({ s, upd }: Pick<SectionProps, "s" | "upd">) {
-  return (
-    <>
-      <RulesCard s={s} upd={upd} />
-      <Card
-        title="Sites not in the list"
-        id="default-h"
-        desc="Ask each time shows the controls but reads nothing until you press play. Never read keeps Speak Kit off every site you did not add above."
-      >
+      <PageHead title="Sites and filters" desc="Where Speak Kit stays quiet or reads on its own." saved={saved} onReset={() => upd((x) => ({ ...x, skip: defaultSettings().skip }))}>
+        <Button variant="primary" iconLeft="plus" onClick={focusAdder}>
+          Add site
+        </Button>
+      </PageHead>
+      <div className="lm-card op-card">
         <SettingRow
-          label="Default for other sites"
+          label="Sites not in the list"
+          description="What happens on every other site."
           control={<Select label="Default for other sites" options={DEFAULTS} value={s.siteDefault} onChange={(v) => upd((x) => ({ ...x, siteDefault: v as SiteDefault }))} />}
         />
-      </Card>
+      </div>
+      <RulesCard s={s} upd={upd} />
+      <SkipCard s={s} upd={upd} />
+      <SiteAwareCard />
     </>
   );
 }

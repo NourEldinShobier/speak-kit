@@ -1,5 +1,5 @@
 import { useReducer } from "react";
-import { Banner, Button, Modal, TextInput } from "@speakkit/ui";
+import { Banner, Button, Icon, Modal, TextInput } from "@speakkit/ui";
 import type { DocMeta } from "../../../shared/library/contract";
 import { errorText } from "../../../shared/error-text";
 import { useT } from "../../i18n";
@@ -52,6 +52,9 @@ export function UrlDialog({ open, onClose, onAdded, onPasteInstead }: UrlProps) 
       open={open}
       onClose={onClose}
       title={t("lib.urlTitle")}
+      sub={t("lib.urlSub")}
+      icon={<Icon name="world" size={18} />}
+      iconTone="info"
       width={520}
       footer={
         <>
@@ -78,6 +81,7 @@ export function UrlDialog({ open, onClose, onAdded, onPasteInstead }: UrlProps) 
           placeholder="https://example.com/article"
           icon="link"
           autoFocus
+          data-autofocus
         />
         {failed && <FailedBanner message={failed.message} details={st.details} onToggle={() => dispatch({ type: "toggle-details" })} />}
       </div>

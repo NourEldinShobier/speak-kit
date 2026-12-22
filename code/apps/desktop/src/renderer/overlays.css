@@ -297,11 +297,6 @@
   justify-content: space-between;
 }
 
-/* The detail card spans the whole dialog, under the icon column too (icon 40 + gap 12; close inset 28). */
-.lm-dialog__icon ~ .lm-dialog__text .sk-detail {
-  margin-inline: -52px -28px;
-}
-
 /* N-L2: icon tiles, blue selection, uppercase group labels, grey footer */
 .sk-pal__label { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .sk-pal__row > .lm-icon { box-sizing: content-box; flex: none; padding: 4px; border-radius: 6px; background: #f0f0f0; }

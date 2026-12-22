@@ -12,7 +12,7 @@ describe("ConnectionCard", () => {
   test("has no port field and no reveal, copy or re-pair buttons; the token is one field", async () => {
     const m = await mount(<ConnectionCard health={offline} refresh={vi.fn()} token="abcd1234efgh5678" setToken={vi.fn()} />);
     expect(m.root.querySelector("#port")).toBeNull();
-    expect([...m.root.querySelectorAll("button")].map(text)).toEqual(["Test connection", "Download app", "Open Speak Kit", "Copy details"]);
+    expect([...m.root.querySelectorAll("button")].map(text)).toEqual(["Open Speak Kit", "Copy details", "Download app", "Test connection"]);
     expect(m.root.querySelector("[aria-label='Reveal token']")).toBeNull();
     expect((m.root.querySelector("#token") as HTMLInputElement).value).toBe("••••••••5678");
     expect(m.root.textContent).not.toContain("abcd1234efgh5678");

@@ -17,7 +17,7 @@ export function ToggleGrid({ items }: { items: { title: string; desc?: string; o
   );
 }
 
-export function PageHead({ title, desc, saved, onReset, resetLabel = "Reset section" }: { title: string; desc: string; saved?: boolean; onReset?: () => void; resetLabel?: string }) {
+export function PageHead({ title, desc, saved, onReset, resetLabel = "Reset section", children }: { title: string; desc: string; saved?: boolean; onReset?: () => void; resetLabel?: string; children?: ReactNode }) {
   return (
     <div className="op-head">
       <div>
@@ -25,6 +25,7 @@ export function PageHead({ title, desc, saved, onReset, resetLabel = "Reset sect
         <p>{desc}</p>
       </div>
       <div className="op-head-r">
+        {children}
         {saved && (
           <span className="op-saved" role="status">
             <Icon name="circle-check" size={14} />

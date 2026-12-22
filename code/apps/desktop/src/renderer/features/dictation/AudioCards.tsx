@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Banner, Button, Segmented, Select, SettingRow, SettingsSection, Slider, Toggle } from "@speakkit/ui";
+import { Banner, Button, Segmented, Select, SettingRow, SettingsSection, Toggle } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { dictation, patchDictation, platformName } from "./api";
 import { useT } from "../../i18n";
@@ -85,7 +85,6 @@ function CaptureRows({ c }: { c: DictationStatus["settings"] }) {
 }
 
 export function MicrophoneCard({ s }: { s: DictationStatus }) {
-  const { t } = useT();
   const c = s.settings;
   useEffect(() => {
     void dictation.micDevices();
@@ -111,11 +110,6 @@ export function MicrophoneCard({ s }: { s: DictationStatus }) {
         label="Avoid headset microphones"
         description="A Bluetooth headset switches to a call profile when its microphone opens, which makes music and calls sound worse. Speak Kit uses the built-in or a wired microphone instead, unless you pick the headset above."
         control={<Toggle aria-label="Avoid headset microphones" checked={c.avoidBluetooth} onChange={(avoidBluetooth) => void patchDictation({ avoidBluetooth })} />}
-      />
-      <SettingRow
-        label="Keep the microphone ready"
-        description={t(isMac(platformName()) ? "dictation.keepOpenMac" : "dictation.keepOpenWin")}
-        control={<Toggle aria-label="Keep the microphone ready" checked={c.keepReady} onChange={(keepReady) => void patchDictation({ keepReady })} />}
       />
       <CaptureRows c={c} />
     </SettingsSection>
@@ -171,15 +165,6 @@ export function FeedbackCard({ s }: { s: DictationStatus }) {
         description="Where the small recording bar appears, on the screen the pointer is on. Hidden still shows failures that need you."
         control={<Select label="Recording indicator" value={c.indicator} onChange={(indicator) => void patchDictation({ indicator: indicator as typeof c.indicator })} options={INDICATOR_OPTIONS} />}
       />
-      {/* The Sounds switch is on the front page; only the volume lives here. */}
-      {c.sounds.enabled && (
-        <SettingRow
-          className="lm-row--control"
-          label="Volume"
-          description={c.sounds.volume === 0 ? "Volume 0 plays nothing." : `${c.sounds.volume} percent`}
-          control={<Slider min={0} max={100} step={5} defaultValue={c.sounds.volume} aria-label="Volume" onCommit={(volume) => void patchDictation({ sounds: { ...c.sounds, volume } })} />}
-        />
-      )}
     </SettingsSection>
   );
 }

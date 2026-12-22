@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Modal, Select, Toggle } from "@speakkit/ui";
+import { Icon, Button, Modal, Select, Toggle} from "@speakkit/ui";
 import { AUDIO_CAPS_MB } from "../../../shared/dictation/settings";
 import { dictation, patchDictation } from "../dictation";
 
@@ -8,7 +8,7 @@ export function ClearDialog({ open, count, onClose, onConfirm }: { open: boolean
     <Modal
       open={open}
       onClose={onClose}
-      title="Clear all dictation history?"
+      title="Clear all dictation history?" icon={<Icon name="trash" size={18} />} iconTone="red"
       width={400}
       footer={
         <>
@@ -31,7 +31,7 @@ export function DeleteSelectedDialog({ count, onClose, onConfirm }: { count: num
     <Modal
       open={count > 0}
       onClose={onClose}
-      title={`Delete ${count} ${count === 1 ? "entry" : "entries"}?`}
+      title={`Delete ${count} ${count === 1 ? "entry" : "entries"}?`} icon={<Icon name="trash" size={18} />} iconTone="red"
       width={400}
       footer={
         <>
@@ -64,7 +64,7 @@ export function RecordingsDialog({ open, on, capMb, onClose }: { open: boolean; 
     <Modal
       open={open}
       onClose={onClose}
-      title="Keep recordings"
+      title="Keep recordings" icon={<Icon name="history" size={18} />}
       width={440}
       footer={
         <>

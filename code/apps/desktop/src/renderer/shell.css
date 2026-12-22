@@ -287,6 +287,10 @@ html[data-platform="darwin"] .sk-title__r {
   .sk-exportpill {
     display: none;
   }
+  /* the rail is icons only (N-WN1): no counts */
+  .sk-side .lm-nav__item .lm-badge {
+    display: none;
+  }
   .sk-side .lm-nav__item {
     justify-content: center;
     padding-inline: 0;
@@ -297,4 +301,11 @@ html[data-platform="darwin"] .sk-title__r {
   .sk-side__head {
     justify-content: center;
   }
+}
+
+/* Sidebar counts are plain grey text, also on the selected row (newSidebar). */
+.sk-side .lm-nav__item[aria-current] .lm-badge,
+.sk-side .lm-nav__item.is-selected .lm-badge {
+  padding: 0;
+  background: transparent;
 }

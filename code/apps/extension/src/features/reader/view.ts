@@ -1,7 +1,11 @@
-import { h, iconButton, popoverSurface, segmented, slider, toggle } from "@speakkit/ui/vanilla";
+import { h, iconButton, popoverSurface, segmented, toggle } from "@speakkit/ui/vanilla";
 import type { Extraction } from "./extract";
 import type { Shell } from "../../shared/ui-types";
 import type { ReaderSettings } from "../settings";
+
+const FONTS = [["sans", "Sans"], ["serif", "Serif"], ["dyslexic", "Dyslexic"]] as const;
+const SIZES: [number, string][] = [[16, "S"], [18, "M"], [22, "L"]];
+const WIDTHS: [number, string][] = [[640, "Narrow"], [800, "Wide"]];
 
 export const READER_FONT_STACK: Record<ReaderSettings["font"], string> = {
   sans: 'Inter, "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif',
@@ -94,6 +98,9 @@ export class ReaderView {
     this.scroller.tabIndex = 0; // a scrollable region must be reachable by keyboard
     // The reader is modal: the page behind it (the host sits outside body) leaves the tab order and the accessibility tree.
     document.body.inert = true;
+    // Focus moved by opening the reader draws no ring; once it leaves, keyboard focus draws it again.
+    this.scroller.dataset.opened = "";
+    this.scroller.addEventListener("blur", () => delete this.scroller.dataset.opened, { once: true });
     this.scroller.focus({ preventScroll: true });
   }
 
@@ -209,6 +216,7 @@ export class ReaderView {
       build: () => this.panel(),
       place: (el, a, sh) => {
         el.style.top = `${a.bottom + 8}px`;
+        // flush with the right edge of the Reader view bar control (B24)
         el.style.left = `${Math.max(8, Math.min(a.right - el.offsetWidth, sh.width - el.offsetWidth - 8))}px`;
       },
     });
@@ -216,16 +224,9 @@ export class ReaderView {
 
   private panel(): HTMLElement {
     const r = this.d.settings();
-    const font = segmented({
-      label: "Font",
-      value: r.font,
-      items: [
-        { id: "sans", label: "Sans" },
-        { id: "serif", label: "Serif" },
-        { id: "dyslexic", label: "Dyslexic" },
-      ],
-      onChange: (id) => this.change({ font: id as ReaderSettings["font"] }),
-    });
+    const font = h("select", { class: "sk-reader-font", "aria-label": "Font" }, ...FONTS.map(([id, label]) => h("option", { value: id }, label)));
+    font.value = r.font;
+    font.addEventListener("change", () => this.change({ font: font.value as ReaderSettings["font"] }));
     const theme = segmented({
       label: "Theme",
       value: r.theme,
@@ -236,29 +237,18 @@ export class ReaderView {
       onChange: (id) => this.change({ theme: id as ReaderSettings["theme"] }),
     });
     const hl = toggle({ checked: r.highlight, label: "Highlight sentence", onChange: (on) => this.change({ highlight: on }) });
-    const size = this.pixelRow({ key: "size", row: "Size", label: "Text size", min: 14, max: 28, step: 1, value: r.size });
-    const width = this.pixelRow({ key: "width", row: "Width", label: "Page width", min: 480, max: 960, step: 20, value: r.width });
-    const pop = popoverSurface("Reading", font.el, size, width, theme.el, panelRow("Highlight sentence", hl));
+    const size = this.stepRow("size", "Text size", SIZES, r.size);
+    const width = this.stepRow("width", "Page width", WIDTHS, r.width);
+    const pop = popoverSurface("Reading settings", panelRow("Font", font), size, width, panelRow("Theme", theme.el), panelRow("Highlight sentence", hl));
     pop.classList.add("sk-pop-reading");
     return pop;
   }
 
-  /** A labelled slider in px whose value is previewed while dragging and saved on release. */
-  private pixelRow(o: { key: "size" | "width"; row: string; label: string; min: number; max: number; step: number; value: number }) {
-    const out = h("output", { class: "sk-pval" }, `${o.value}px`);
-    const sl = slider({
-      min: o.min,
-      max: o.max,
-      step: o.step,
-      value: o.value,
-      label: o.label,
-      onInput: (v) => {
-        out.textContent = `${v}px`;
-        this.preview({ [o.key]: v });
-      },
-      onCommit: (v) => this.change({ [o.key]: v }),
-    });
-    return h("div", { class: "sk-pgroup" }, panelRow(o.row, out), sl.el);
+  /** A few named sizes (B24); a value saved by an earlier version shows as the nearest one. */
+  private stepRow(key: "size" | "width", label: string, steps: [number, string][], value: number) {
+    const near = steps.reduce((a, b) => (Math.abs(b[0] - value) < Math.abs(a[0] - value) ? b : a))[0];
+    const seg = segmented({ label, value: String(near), items: steps.map(([v, text]) => ({ id: String(v), label: text })), onChange: (id) => this.change({ [key]: Number(id) }) });
+    return panelRow(label, seg.el);
   }
 
   private preview(patch: Partial<ReaderSettings>) {

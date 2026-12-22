@@ -199,10 +199,6 @@
   background: var(--tint-blue);
   border: 1px solid var(--tint-blue-line);
 }
-/* the setup window styles its own .sk-hero, without a tint */
-.sk-setup .sk-hero {
-  border-color: transparent;
-}
 .sk-hero__tile {
   display: grid;
   place-items: center;

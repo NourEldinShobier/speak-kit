@@ -20,10 +20,10 @@ const saved = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "co
 const group = (l: Launched, name: string) => l.page.getByRole("group", { name });
 
 describe("Dictation shortcuts page", () => {
-  it("shows the default rows, and Restore default disabled", async () => {
+  it("shows the default rows, and no Restore default until a shortcut is changed", async () => {
     const l = await start();
     for (const t of ["Dictation shortcut", "Shortcut mode", "Paste last dictation"]) expect(await l.page.getByText(t, { exact: true }).first().isVisible()).toBe(true);
-    expect(await l.page.getByRole("button", { name: "Restore the default Dictation shortcut" }).isDisabled()).toBe(true);
+    expect(await l.page.getByRole("button", { name: "Restore the default Dictation shortcut" }).count()).toBe(0);
   });
 
   it("records the Paste last shortcut and shows Saved only after it is written", async () => {

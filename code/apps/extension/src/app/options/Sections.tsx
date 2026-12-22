@@ -2,7 +2,7 @@ import { Segmented, SettingRow } from "@speakkit/ui";
 import { HighlightSection } from "../../features/highlight";
 import { AppearsCard } from "../../features/launcher";
 import { ReaderSection } from "../../features/reader";
-import { ShortcutsSection, SiteRulesCards, SitesSection, type Settings } from "../../features/settings";
+import { ShortcutsSection, SitesSection, type Settings } from "../../features/settings";
 import { VoiceChatSection } from "../../features/voicechat";
 import { VoiceSection } from "../../features/voices";
 import { Card, PageHead } from "../../shared/ui";
@@ -33,7 +33,6 @@ export default function Sections({ id, ...common }: Common & { id: string }) {
       return (
         <>
           <SitesSection {...common} />
-          <SiteRulesCards s={common.s} upd={common.upd} />
         </>
       );
     default:

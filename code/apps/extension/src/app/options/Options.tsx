@@ -11,10 +11,10 @@ const ShowCard = lazy(() => import("./Sections").then((m) => ({ default: m.ShowC
 
 const NAV: [id: string, label: string, icon: IconName][] = [
   ["general", "General", "adjustments"],
-  ["voice", "Voice and speed", "volume"],
+  ["voice", "Voice and speed", "microphone"],
   ["reader", "Reader view", "book"],
   ["highlight", "Highlighting", "highlight"],
-  ["launcher", "Edge launcher", "app-window"],
+  ["launcher", "Edge launcher", "layout-sidebar-right"],
   ["shortcuts", "Shortcuts", "keyboard"],
   ["sites", "Sites and filters", "world"],
   ["voicechat", "Voice chat", "microphone"],

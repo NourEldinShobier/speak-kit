@@ -23,8 +23,9 @@ const CPU_ONLY = { SPEAKKIT_HARDWARE: JSON.stringify({ platform: "win32", arch: 
 const configOf = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "config.json"), "utf8"));
 const open = async (l: Launched) => {
   await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dictation" }).click();
-  // Speech models live under "More options" on the Dictation page; it stays closed until asked.
+  // Speech models live under "More options" > "Developer" on the Dictation page; both stay closed until asked.
   await l.page.getByRole("button", { name: /^More options/ }).click();
+  await l.page.getByRole("button", { name: "Open", exact: true }).click();
   await l.page.getByRole("heading", { name: "Speech models" }).waitFor();
 };
 const shot = (l: Launched, name: string) => (process.env.SPEAKKIT_SHOTS ? l.page.screenshot({ path: path.join(process.env.SPEAKKIT_SHOTS, `${name}.png`) }) : Promise.resolve(undefined));

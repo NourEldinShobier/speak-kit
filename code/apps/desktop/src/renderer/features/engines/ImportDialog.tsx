@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Modal, Segmented, TextInput } from "@speakkit/ui";
+import { Icon, Button, Modal, Segmented, TextInput} from "@speakkit/ui";
 import { models } from "./api";
 
 type Kind = "multilingual" | "english";
@@ -75,7 +75,7 @@ export function ImportDialog({ open, onClose, run }: { open: boolean; onClose():
     </>
   );
   return (
-    <Modal open={open} onClose={onClose} title="Import a model file" width={480} footer={footer}>
+    <Modal open={open} onClose={onClose} title="Import a model file" icon={<Icon name="download" size={18} />} width={480} footer={footer}>
       <ImportForm kind={kind} name={name} error={error} setKind={setKind} setName={setName} />
     </Modal>
   );

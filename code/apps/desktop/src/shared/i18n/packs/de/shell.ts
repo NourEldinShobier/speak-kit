@@ -238,7 +238,7 @@ export const DE_SHELL: Record<keyof typeof SHELL, string> = {
   "pal.noneHint": "Versuche einen Befehlsnamen, eine Lesung oder eine Stimme.",
   "pal.results": "Ergebnisse",
   "pal.dialog": "Befehlspalette",
-  "pal.input": "Befehl eingeben oder suchen",
+  "pal.input": "Lesetexte, Stimmen, Befehle und Einstellungen durchsuchen",
   "pal.count": "{n, plural, one {# Ergebnis} other {# Ergebnisse}}",
   "pal.openPage": "{label} öffnen",
   "pal.openPageDoes": "Öffnet die Seite „{label}“.",

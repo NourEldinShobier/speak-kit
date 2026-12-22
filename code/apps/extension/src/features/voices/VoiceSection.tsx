@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { type Voice } from "@speakkit/protocol";
-import { Avatar, Button, SettingRow, Segmented, Select, Slider, TextInput } from "@speakkit/ui";
+import { Avatar, Button, SettingRow, Select, Slider, TextInput } from "@speakkit/ui";
 import { defaultSettings, type SectionProps } from "../settings";
 import { previewVoice } from "../../shared/client";
 import { clampSpeed, speedLabel, wordsPerMinute } from "../../shared/format";
@@ -11,9 +11,9 @@ import { useVoices, type VoicesState } from "./hooks";
 const PAUSES = { none: 0, short: 0.4, long: 0.8 } as const;
 
 const PAUSE_ITEMS = [
-  { id: "none", label: "None" },
-  { id: "short", label: "Short" },
-  { id: "long", label: "Long" },
+  { value: "none", label: "None" },
+  { value: "short", label: "Short" },
+  { value: "long", label: "Long" },
 ];
 
 function voiceOptions(voices: Voice[], current: string, status: VoicesState["status"]) {
@@ -65,27 +65,31 @@ function PlaybackCard({ s, upd, list }: Pick<SectionProps, "s" | "upd"> & { list
         label="Pause between paragraphs"
         description={`${s.pauseBetweenParagraphs.charAt(0).toUpperCase()}${s.pauseBetweenParagraphs.slice(1)}${pause ? `, ${pause} s` : ""}`}
         control={
-          <Segmented
+          <Select
             label="Pause between paragraphs"
             value={s.pauseBetweenParagraphs}
             onChange={(p) => upd((x) => ({ ...x, pauseBetweenParagraphs: p as "none" | "short" | "long" }))}
-            items={PAUSE_ITEMS}
+            options={PAUSE_ITEMS}
           />
         }
       />
+      <PreviewRow voice={s.voice} speed={s.speed} />
     </Card>
   );
 }
 
-function PreviewCard({ voice, speed }: { voice: string; speed: number }) {
+function PreviewRow({ voice, speed }: { voice: string; speed: number }) {
   const [text, setText] = useState("Notes, documents and even voices lived on someone else's server.");
   const [pv, setPv] = useState(false);
   return (
-    <Card title="Preview" id="preview-h">
+    <SettingRow
+      label="Preview"
+      description="Hear the voice at this speed."
+      control={
       <div className="op-preview">
         <TextInput aria-label="Sample text" value={text} onChange={(e) => setText(e.target.value)} />
         <Button
-          variant="primary"
+          size="sm"
           iconLeft="player-play"
           disabled={!text.trim() || pv}
           onClick={async () => {
@@ -97,7 +101,8 @@ function PreviewCard({ voice, speed }: { voice: string; speed: number }) {
           Play sample
         </Button>
       </div>
-    </Card>
+      }
+    />
   );
 }
 
@@ -109,7 +114,6 @@ export function VoiceSection({ s, upd, saved }: SectionProps) {
     <>
       <PageHead title="Voice and speed" desc="Defaults for every page. You can still change them from the popup." saved={saved} onReset={reset} />
       <PlaybackCard s={s} upd={upd} list={list} />
-      <PreviewCard voice={s.voice} speed={s.speed} />
     </>
   );
 }

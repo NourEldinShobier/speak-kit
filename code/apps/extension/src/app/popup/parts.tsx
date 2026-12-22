@@ -14,7 +14,7 @@ export const Header = ({ view, engine, onOptions }: { view: PopupView; engine?: 
         <span>Speak Kit</span>
       </div>
       {/* a ready engine needs no badge; only states that matter are shown */}
-      {b.tone !== "ok" && <StatusPill tone={TONE[b.tone]}>{b.label}</StatusPill>}
+      {b.tone !== "ok" && view !== "offline" && <StatusPill tone={TONE[b.tone]}>{b.label}</StatusPill>}
       <IconButton name="adjustments" label="Open settings" onClick={onOptions} />
     </header>
   );

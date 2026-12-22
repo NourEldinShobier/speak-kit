@@ -240,7 +240,7 @@ code {
 .sk-hero.sk-hero--green .sk-hero__tile { color: var(--tag-green); }
 .sk-tile--green { background: var(--chip-green); color: var(--tag-green); }
 .sk-fold--row { box-shadow: var(--shadow-card-ring); border-radius: var(--radius-card); background: var(--surface-card); }
-.lm-card > .sk-fold--row { box-shadow: none; border-radius: 0; background: none; } /* already in a group card: no second card */
+.lm-card > .sk-fold.sk-fold--row { margin: 0; box-shadow: none; border-radius: inherit; background: none; } /* already in a group card: no second card */
 .sk-fold--row > .sk-fold__toggle { display: flex; align-items: center; gap: 8px; width: 100%; padding: 16px 20px; }
 .sk-fold--row > .sk-fold__toggle .sk-fold__text { display: flex; flex: 1; flex-direction: row; justify-content: space-between; gap: 12px; }
 .sk-fold--row > .sk-fold__body { display: flex; flex-direction: column; gap: var(--page-gap); padding: 0 20px 20px; }
@@ -265,4 +265,6 @@ div.lm-empty .lm-empty__actions { margin-top: 6px; }
 .vocab-row.vocab-row { min-block-size: 60px; padding-inline: 14px; }
 .vocab-row .vocab-row__word { font-weight: 500; }
 /* Neutral icon tile has a visible fill (DS.tones.neutral). */
-.home-tile:not([data-tone="accent"]), .sk-hero:not([class*="sk-hero--"]) .sk-hero__tile { background: #f0f0f0; }
+.home-tile:not([data-tone="accent"]) { background: #f0f0f0; }
+/* tiles on a tinted hero are white (RV24); the grey "Dictation is off" hero needs a darker neutral one (N-CV05) */
+.sk-hero .sk-hero__tile { background: #fff; }

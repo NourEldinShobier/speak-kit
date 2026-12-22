@@ -153,7 +153,7 @@ function Words({ terms, update, dialog, setDialog, t, onImport, onError }: { onE
       <Modal
         open={deleting !== null}
         onClose={() => setDeleting(null)}
-        title={t("vp.deleteTitle")}
+        title={t("vp.deleteTitle")} icon={<Icon name="trash" size={18} />} iconTone="red"
         width={400}
         footer={
           <>

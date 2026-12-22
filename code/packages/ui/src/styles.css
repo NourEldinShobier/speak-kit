@@ -1886,6 +1886,8 @@ button.lm-listrow {
   flex-direction: column;
   width: 384px;
   max-width: 100%;
+  /* a tall body scrolls inside the well; the title and footer stay on screen */
+  max-height: calc(100vh - 48px);
   padding: 20px 20px 0;
   overflow: hidden;
   border: 1px solid var(--stroke-control);
@@ -1905,6 +1907,7 @@ button.lm-listrow {
 }
 .lm-dialog__head {
   display: flex;
+  flex: none;
   align-items: flex-start;
   gap: 12px;
   /* room for the close box: 24 wide + 16 right inset */
@@ -1922,15 +1925,43 @@ button.lm-listrow {
   display: grid;
   flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
+  background: #eaf0ff;
+  color: #1f3fd1;
+}
+.lm-dialog__icon--info {
+  background: #daeffe;
+  color: #0b5cad;
+}
+.lm-dialog__icon--purple {
+  background: #efe4fb;
+  color: #5b3fc4;
+}
+.lm-dialog__icon--orange {
   background: var(--chip-orange);
   color: var(--tag-orange);
 }
 .lm-dialog__icon--red {
   background: var(--chip-red);
   color: var(--tag-red);
+}
+.lm-dialog__well > * {
+  flex-shrink: 0;
+}
+.lm-dialog__well {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin-top: 16px;
+  padding: 14px;
+  overflow-y: auto;
+  border-radius: 10px;
+  background: #f7f7f7;
+  box-shadow: inset 0 0 0 1px #ebebeb;
+  font-size: 13px;
 }
 .lm-dialog__text {
   flex: 1;
@@ -1957,6 +1988,7 @@ button.lm-listrow {
 }
 .lm-dialog__foot {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: flex-end;
   height: 64px;

@@ -237,7 +237,7 @@ export const SHELL = definePack({
   "pal.noneHint": "Try a command name, a reading or a voice.",
   "pal.results": "Results",
   "pal.dialog": "Command palette",
-  "pal.input": "Type a command or search",
+  "pal.input": "Search readings, voices, commands and settings",
   "pal.count": "{n, plural, one {# result} other {# results}}",
   "pal.openPage": "Open {label}",
   "pal.openPageDoes": "Opens the {label} page.",

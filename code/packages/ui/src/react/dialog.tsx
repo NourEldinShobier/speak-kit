@@ -1,9 +1,9 @@
 import { Dialog as RDialog } from "radix-ui";
-import { useId, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
+import { isValidElement, useId, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { IconButton } from "./controls";
-import { cx } from "./shared";
+import { cx, Icon } from "./shared";
 
-/* The one dialog: title, body, optional hint under the body, and an action-row-only footer. Behaviour (focus, Escape, scrim) comes from Radix; Modal adds the scrim. */
+/* The one dialog: tinted icon tile, title and subtitle, body in a grey well, optional hint under the body, and an action-row-only footer. Behaviour (focus, Escape, scrim) comes from Radix; Modal adds the scrim. */
 
 export interface DialogProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   title: string;
@@ -11,26 +11,23 @@ export interface DialogProps extends Omit<HTMLAttributes<HTMLDivElement>, "title
   footer?: ReactNode;
   /** Small line under the body text; never goes in the footer. */
   hint?: ReactNode;
-  /** Optional leading icon tile, drawn before the title. */
+  /** Line under the title. A body that is plain text or one paragraph is drawn here too. */
+  sub?: ReactNode;
+  /** Glyph for the 36 px tile before the title. */
   icon?: ReactNode;
-  /** Tile colour for `icon`: orange (default) for cautions, red for failures. */
-  iconTone?: "orange" | "red" | undefined;
+  /** Tile colour: accent by default, orange for cautions, red for failures and removals. */
+  iconTone?: "accent" | "info" | "purple" | "orange" | "red" | undefined;
   width?: number;
   onClose?: () => void;
   titleId?: string;
 }
 
-function Parts({ title, hint, icon, iconTone, footer, titleId, close, children }: Pick<DialogProps, "title" | "hint" | "icon" | "iconTone" | "footer" | "children"> & { titleId?: string | undefined; close: ReactNode }) {
-  const bodyEl = (
-    <>
-      <div className="lm-dialog__body">{children}</div>
-      {hint ? <p className="lm-dialog__hint">{hint}</p> : null}
-    </>
-  );
+function Parts({ title, sub, hint, icon, iconTone, footer, titleId, close, children }: Pick<DialogProps, "title" | "sub" | "hint" | "icon" | "iconTone" | "footer" | "children"> & { titleId?: string | undefined; close: ReactNode }) {
+  const text = typeof children === "string" || (isValidElement(children) && children.type === "p");
   return (
     <>
       <div className="lm-dialog__head">
-        {icon ? <span className={cx("lm-dialog__icon", iconTone === "red" && "lm-dialog__icon--red")}>{icon}</span> : null}
+        <span className={cx("lm-dialog__icon", iconTone && `lm-dialog__icon--${iconTone}`)}>{icon ?? <Icon name="info-circle" size={18} />}</span>
         <div className="lm-dialog__text">
           {titleId === undefined ? (
             <RDialog.Title className="lm-dialog__title">{title}</RDialog.Title>
@@ -39,24 +36,26 @@ function Parts({ title, hint, icon, iconTone, footer, titleId, close, children }
               {title}
             </h2>
           )}
-          {icon ? bodyEl : null}
+          {sub ? <div className="lm-dialog__body">{sub}</div> : null}
+          {text ? <div className="lm-dialog__body">{children}</div> : null}
+          {hint ? <p className="lm-dialog__hint">{hint}</p> : null}
         </div>
         {close}
       </div>
-      {icon ? null : bodyEl}
+      {text || !children ? null : <div className="lm-dialog__well">{children}</div>}
       {footer ? <div className="lm-dialog__foot">{footer}</div> : null}
     </>
   );
 }
 
 /** The dialog surface (no scrim, no focus handling); Modal adds those. */
-export function Dialog({ title, footer, hint, icon, iconTone, width, onClose, titleId, children, className, style, ...rest }: DialogProps) {
+export function Dialog({ title, sub, footer, hint, icon, iconTone, width, onClose, titleId, children, className, style, ...rest }: DialogProps) {
   const autoId = useId();
   const id = titleId ?? autoId;
   const close = onClose ? <IconButton name="x" label="Close" size={24} onClick={onClose} /> : null;
   return (
     <div className={cx("lm-dialog", className)} style={{ width, ...style }} role="dialog" aria-modal="true" aria-labelledby={id} {...rest}>
-      <Parts title={title} hint={hint} icon={icon} iconTone={iconTone} footer={footer} titleId={id} close={close}>
+      <Parts title={title} sub={sub} hint={hint} icon={icon} iconTone={iconTone} footer={footer} titleId={id} close={close}>
         {children}
       </Parts>
     </div>
@@ -69,7 +68,7 @@ export interface ModalProps extends Omit<DialogProps, "titleId" | "onClose"> {
 }
 
 /** Scrim + dialog on Radix Dialog: focus moves in (to the element marked data-autofocus, else the first control), Tab is trapped, Escape and scrim click close, focus returns to the opener. */
-export function Modal({ open, onClose, title, footer, hint, icon, iconTone, width, children, className, style }: ModalProps) {
+export function Modal({ open, onClose, title, sub, footer, hint, icon, iconTone, width, children, className, style }: ModalProps) {
   // Radix returns focus only to a Dialog.Trigger; this modal is opened from state, so remember the opener.
   const opener = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -97,6 +96,7 @@ export function Modal({ open, onClose, title, footer, hint, icon, iconTone, widt
         >
           <Parts
             title={title}
+            sub={sub}
             hint={hint}
             icon={icon}
             iconTone={iconTone}

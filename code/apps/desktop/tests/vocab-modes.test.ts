@@ -89,7 +89,7 @@ describe("Vocabulary page", () => {
     writeFileSync(file, `Grafana | gruh fan ah\nKubernetes | cooper netties\n${"y".repeat(201)}\nGrafana\n`);
     await open(l, "Vocabulary");
     await hook(l, "files", { open: file });
-    await l.page.getByRole("button", { name: "Import", exact: true }).first().click();
+    await l.page.getByRole("button", { name: "Import a list" }).click();
     const result = l.page.getByRole("dialog", { name: "Import finished" });
     await result.getByText("Added: 2").waitFor();
     await result.getByText("Duplicates skipped: 1").waitFor();
@@ -157,6 +157,7 @@ describe("Dictation clean-up", () => {
     const l = await start();
     await open(l, "Dictation");
     await l.page.getByRole("button", { name: /^More options/ }).click();
+    await l.page.getByRole("button", { name: "Open", exact: true }).click();
     await l.page.getByRole("heading", { name: "Clean-up" }).waitFor();
     expect(await l.page.getByText("English only").count()).toBeGreaterThan(0); // one chip on each English-only rule
     await l.page.evaluate(() => window.speakkitDictation.patchSettings({ language: "de" }));

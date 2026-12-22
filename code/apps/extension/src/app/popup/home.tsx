@@ -43,8 +43,10 @@ const sentenceCount = (text: string) => (text ? Math.max(1, text.split(/[.!?]+(?
 function homeSub(m: PopupModel): string {
   const { view, host } = m;
   if (view === "selection") return `${host} · ${plural(sentenceCount(m.selection), "sentence", "sentences")}, about ${Math.max(1, Math.round(estimateMs(m.selection.length, m.speed) / 1000))} s`;
-  if (view === "finished") return `${host} · finished`;
-  if (view === "playing" || view === "paused") return `${host} · ${clock(m.player?.totalMs ?? 0)} at ${speedLabel(m.speed)}`;
+  if (view === "finished") return `${host} · Finished`;
+  if (view === "playing") return `${host} · Reading`;
+  if (view === "paused") return `${host} · Paused`;
+  if (view === "preparing") return busyInfo(m).text;
   if (m.chars) return `${host} · ${clock(estimateMs(m.chars, m.speed))} at ${speedLabel(m.speed)}`;
   return `${host} · ${speedLabel(m.speed)}`;
 }
@@ -93,7 +95,7 @@ function Busy({ m }: { m: PopupModel }) {
   return (
     <div className="pp-prog">
       <ProgressBar block label={label} value={value} />
-      <p>{text}</p>
+      {m.view !== "preparing" && <p>{text}</p>}
     </div>
   );
 }
@@ -110,7 +112,6 @@ function Controls({ m, a }: { m: PopupModel; a: PopupActions }) {
           Cancel
         </Button>
       )}
-      {view === "finished" && <span className="pp-hint">Replay from the start</span>}
     </section>
   );
 }

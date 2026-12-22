@@ -5,7 +5,7 @@ import { cleanupRows } from "./model";
 
 /** The clean-up switches after the text is heard, with the language rules for the dictation language. */
 export function Cleanup({ s }: { s: DictationStatus }) {
-  const rows = cleanupRows(s.settings.language);
+  const rows = cleanupRows(s.settings.language).filter((r) => r.label !== "No full stop at the end"); // that one is a More options row on Dictation
   const c = s.settings.cleanup;
   return (
     <section className="lm-section" aria-labelledby="cleanup-title">

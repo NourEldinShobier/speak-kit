@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Banner, Button, Icon, Segmented, Select, SettingsSection, Toggle } from "@speakkit/ui";
+import { Banner, Button, Icon, Segmented, Select, SettingsSection, Toggle, SettingRow, Slider } from "@speakkit/ui";
 import type { DictationStatus, HistoryItem } from "../../../shared/dictation/contract";
 import { hotkeyLabels } from "../../../shared/dictation/keys";
 import "../../../shared/i18n/packs/dictpages";
@@ -268,13 +268,66 @@ function Main({ s, t, showShortcuts }: { s: DictationStatus; t: T; showShortcuts
   );
 }
 
+const DUCK = [
+  { value: "nothing", label: "Do nothing" },
+  { value: "lower", label: "Lower the volume" },
+  { value: "mute", label: "Mute" },
+  { value: "pause", label: "Pause playback" },
+];
+
+/** The first two More options rows: tick volume and what happens to music. */
+function MoreRows({ s, t }: { s: DictationStatus; t: T }) {
+  const c = s.settings;
+  return (
+    <div>
+      {c.sounds.enabled && (
+        <SettingRow
+          className="lm-row--control"
+          label={t("dp.soundVolume")}
+          description={t("dp.soundVolumeSub")}
+          control={<Slider min={0} max={100} step={5} defaultValue={c.sounds.volume} aria-label={t("dp.soundVolume")} onCommit={(volume) => void patchDictation({ sounds: { ...c.sounds, volume } })} />}
+        />
+      )}
+      <SettingRow
+        className="lm-row--control"
+        label={t("dp.music")}
+        control={<Select label={t("dp.music")} value={c.duckAudio} onChange={(duckAudio) => void patchDictation({ duckAudio: duckAudio as typeof c.duckAudio })} options={DUCK} />}
+      />
+    </div>
+  );
+}
+
+/** Hold only, No full stop and the open microphone. */
+function ModeRows({ s, t }: { s: DictationStatus; t: T }) {
+  const c = s.settings;
+  return (
+    <div>
+      <SettingRow label={t("dp.holdOnly")} description={t("dp.holdOnlySub")} control={<Toggle aria-label={t("dp.holdOnly")} checked={c.mode === "hold-only"} onChange={(on) => void patchDictation({ mode: on ? "hold-only" : "tap-or-hold" })} />} />
+      <SettingRow
+        label={t("dp.noStop")}
+        description={t("dp.noStopSub")}
+        control={<Toggle aria-label={t("dp.noStop")} checked={c.cleanup.stripFinalStop} onChange={(stripFinalStop) => void patchDictation({ cleanup: { ...c.cleanup, stripFinalStop } })} />}
+      />
+      <SettingRow label={t("dp.micOpen")} description={t("dp.micOpenSub")} control={<Toggle aria-label={t("dp.micOpen")} checked={c.keepReady} onChange={(keepReady) => void patchDictation({ keepReady })} />} />
+    </div>
+  );
+}
+
 /** Dictation: status, today's numbers, a try-it field, the few settings people change, and the rest under More options. */
 export function DictationPage({ openHistory }: { openHistory: () => void }) {
   const s = useDictation();
   const { t } = useT();
   const [more, setMore] = useState(() => takeDictationTab() === "models");
-  const [dev, setDev] = useState(false);
-  useEffect(() => onDictationTab((tab) => tab === "models" && setMore(true)), []);
+  const [dev, setDev] = useState(more); // a jump to the speech models lands inside Developer
+  useEffect(
+    () =>
+      onDictationTab((tab) => {
+        if (tab !== "models") return;
+        setMore(true);
+        setDev(true);
+      }),
+    [],
+  );
   if (!s)
     return (
       <Page title={t("dp.title")} lead={t("dp.lead")}>
@@ -296,7 +349,10 @@ export function DictationPage({ openHistory }: { openHistory: () => void }) {
           </div>
         </div>
       )}
-      <Main s={s} t={t} showShortcuts={() => setMore(true)} />
+      <Main s={s} t={t} showShortcuts={() => {
+          setMore(true);
+          setDev(true);
+        }} />
       <WritingStyles s={s} />
       <div className="lm-card dp-more">
         <button type="button" className="dp-more__toggle" aria-expanded={more} onClick={() => setMore(!more)}>
@@ -307,32 +363,40 @@ export function DictationPage({ openHistory }: { openHistory: () => void }) {
         </button>
         {more && (
           <>
-            <ShortcutsSections s={s} />
-            <MicrophoneCard s={s} />
-            <OutputCard s={s} />
-            <FeedbackCard s={s} />
-            <OtherAudioCard s={s} />
-            <Cleanup s={s} />
+            <MoreRows s={s} t={t} />
             <div className="dp-more__history">
               <span className="dp-tile dp-tile--blue" aria-hidden="true">
                 <Icon name="history" size={16} />
               </span>
-              <span>{t("dp.historyRow")}</span>
+              <span className="dp-more__text">
+                {t("dp.historyRow")}
+                <small>{t("dp.historyKept", { n: s.historyCount })}</small>
+              </span>
               <Button variant="ghost" iconRight="arrow-right" onClick={openHistory}>
-                {t("dp.history", { n: s.historyCount })}
+                {t("dp.viewHistory")}
               </Button>
             </div>
+            <ModeRows s={s} t={t} />
             <div className="dp-more__history">
-              <span className="dp-tile dp-tile--blue" aria-hidden="true">
+              <span className="dp-tile dp-tile--grey" aria-hidden="true">
                 <Icon name="settings" size={16} />
               </span>
-              <span>{t("dp.developer")}</span>
-              <Button variant="ghost" aria-expanded={dev} onClick={() => setDev(!dev)}>
+              <span className="dp-more__text">
+                {t("dp.developer")}
+                <small>{t("dp.developerSub")}</small>
+              </span>
+              <Button aria-expanded={dev} iconRight="arrow-right" onClick={() => setDev(!dev)}>
                 {t(dev ? "dp.hide" : "dp.open")}
               </Button>
             </div>
             {dev && (
               <div className="dp-more__dev">
+                <ShortcutsSections s={s} />
+                <MicrophoneCard s={s} />
+                <OutputCard s={s} />
+                <FeedbackCard s={s} />
+                <OtherAudioCard s={s} />
+                <Cleanup s={s} />
                 <SpeechModelsSection />
               </div>
             )}

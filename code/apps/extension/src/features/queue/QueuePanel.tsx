@@ -1,6 +1,6 @@
 import { plural, type PlayerState } from "@speakkit/protocol";
 import { Button, EmptyState, Icon, IconButton, Logo, Slider, Toggle } from "@speakkit/ui";
-import { clock, hostOf, minutes, speedLabel, timeLeft } from "../../shared/format";
+import { clock, hostOf, minutes, speedLabel } from "../../shared/format";
 import type { QueueSnapshot } from "../../shared/client";
 import { currentParagraph, totalMinutes } from "./hooks";
 
@@ -16,7 +16,7 @@ export interface PanelActions {
   clear(): void;
   setAutoPlay(on: boolean): void;
   addPage(): void;
-  close(): void;
+  settings(): void;
 }
 
 type Outline = NonNullable<QueueSnapshot["outline"]>;
@@ -25,17 +25,24 @@ function NowPlaying({ state, outline, para, a }: { state: PlayerState; outline: 
   const total = Math.max(state.totalMs, 1);
   return (
     <section className="sp-now" aria-label="Now playing">
-      <div className="sp-now-t" dir="auto">
-        {state.title || hostOf(state.url)}
-      </div>
-      <div className="sp-now-s">
-        {hostOf(state.url)}
-        {outline.length ? ` · paragraph ${para + 1} of ${outline.length}` : ""}
+      <div className="sp-now-h">
+        <span className="sp-tile sp-tile--now">
+          <Icon name="world" size={18} />
+        </span>
+        <div className="sp-now-x">
+          <div className="sp-now-t" dir="auto">
+            {state.title || hostOf(state.url)}
+          </div>
+          <div className="sp-now-s">
+            {hostOf(state.url)}
+            {outline.length ? ` · Paragraph ${para + 1} of ${outline.length}` : ""}
+          </div>
+        </div>
       </div>
       <Slider aria-label="Seek" value={Math.min(state.elapsedMs, total)} min={0} max={total} step={100} onCommit={a.seekTo} />
       <div className="sp-times">
         <span>{clock(state.elapsedMs)}</span>
-        <span>{timeLeft(state.elapsedMs, state.totalMs)}</span>
+        <span>-{clock(Math.max(0, state.totalMs - state.elapsedMs))}</span>
       </div>
       <div className="sp-ctl">
         <IconButton name="player-skip-back" label="Previous paragraph" size={28} onClick={() => a.block(-1)} />
@@ -55,7 +62,7 @@ function NowPlaying({ state, outline, para, a }: { state: PlayerState; outline: 
 
 function ParagraphList({ outline, para, playing, onSeek }: { outline: Outline; para: number; playing: boolean; onSeek: (index: number) => void }) {
   return (
-    <>
+    <section className="sp-card">
       <h2 className="sp-lbl">This page · {plural(outline.length, "paragraph", "paragraphs")}</h2>
       <ol className="sp-outline">
         {outline.map((o, i) => (
@@ -68,13 +75,13 @@ function ParagraphList({ outline, para, playing, onSeek }: { outline: Outline; p
           </li>
         ))}
       </ol>
-    </>
+    </section>
   );
 }
 
 function UpNext({ queue, a }: { queue: QueueSnapshot; a: PanelActions }) {
   return (
-    <>
+    <section className="sp-card">
       <div className="sp-lblrow">
         <h2 className="sp-lbl">
           Up next · {queue.items.length} · {totalMinutes(queue)}
@@ -86,18 +93,22 @@ function UpNext({ queue, a }: { queue: QueueSnapshot; a: PanelActions }) {
       <ul className="sp-queue" aria-label="Up next">
         {queue.items.map((it) => (
           <li key={it.docId}>
-            <IconButton name="player-play" label={`Play ${it.title} now`} onClick={() => a.playItem(it.docId)} />
-            <div className="tx">
-              <b dir="auto">{it.title}</b>
-              <span>
-                {hostOf(it.url)} · {minutes(it.estMs)}
+            <button type="button" className="sp-item" aria-label={`Play ${it.title} now`} onClick={() => a.playItem(it.docId)}>
+              <span className="sp-tile">
+                <Icon name="world" size={16} />
               </span>
-            </div>
-            <IconButton name="x" label={`Remove ${it.title}`} size={28} onClick={() => a.removeItem(it.docId)} />
+              <span className="tx">
+                <b dir="auto">{it.title}</b>
+                <span>
+                  {hostOf(it.url)} · {minutes(it.estMs)}
+                </span>
+              </span>
+            </button>
+            <IconButton name="x" label={`Remove ${it.title}`} size={24} onClick={() => a.removeItem(it.docId)} />
           </li>
         ))}
       </ul>
-    </>
+    </section>
   );
 }
 
@@ -105,7 +116,6 @@ function Current({ state, outline, a }: { state: PlayerState; outline: Outline; 
   const para = currentParagraph(outline, state.sentenceIndex);
   return (
     <>
-      <h2 className="sp-lbl">Now playing</h2>
       <NowPlaying state={state} outline={outline} para={para} a={a} />
       {outline.length > 0 && <ParagraphList outline={outline} para={para} playing={state.status === "playing"} onSeek={a.seekSentence} />}
     </>
@@ -132,7 +142,7 @@ export function QueuePanel({ state, queue, a }: { state: PlayerState | null; que
           <Logo size={24} />
           <span>Speak Kit</span>
         </div>
-        <IconButton name="x" label="Close panel" onClick={a.close} />
+        <IconButton name="adjustments" label="Settings" onClick={a.settings} />
       </header>
       {empty ? (
         <section className="sp-empty">

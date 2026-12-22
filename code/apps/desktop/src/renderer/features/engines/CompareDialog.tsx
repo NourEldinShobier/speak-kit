@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Checkbox, Modal, Select } from "@speakkit/ui";
+import { Icon, Button, Checkbox, Modal, Select} from "@speakkit/ui";
 import type { ModelCard, SpeechModelsView } from "../../../shared/speech-models/contract";
 import { compareLanguages, compareTable, defaultCompare, languageName, MAX_COMPARED, sampleText, togglePicked } from "../../speech-text";
 
@@ -64,7 +64,7 @@ export function CompareDialog({ open, v, cards, onClose }: { open: boolean; v: S
     </Button>
   );
   return (
-    <Modal open={open} onClose={onClose} title="Compare models" width={720} footer={footer}>
+    <Modal open={open} onClose={onClose} title="Compare models" icon={<Icon name="adjustments-horizontal" size={18} />} width={720} footer={footer}>
       <Picker cards={cards} ids={ids} onPick={setPicked} />
       <p className="sk-compare-pick__lead">Test language for the accuracy row</p>
       <Select label="Test language" value={test} onChange={setAsked} options={languages.map((c) => ({ value: c, label: languageName(c) }))} />

@@ -237,7 +237,7 @@ export const AR_SHELL: Record<keyof typeof SHELL, string> = {
   "pal.noneHint": "جرّب اسم أمر أو قراءة أو صوت.",
   "pal.results": "النتائج",
   "pal.dialog": "لوحة الأوامر",
-  "pal.input": "اكتب أمرًا أو ابحث",
+  "pal.input": "ابحث في القراءات والأصوات والأوامر والإعدادات",
   "pal.count": "{n, plural, one {نتيجة واحدة} two {نتيجتان} few {# نتائج} other {# نتيجة}}",
   "pal.openPage": "فتح {label}",
   "pal.openPageDoes": "يفتح صفحة {label}.",

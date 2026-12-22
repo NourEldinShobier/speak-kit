@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { MAX_SOUNDS } from "@speakkit/dictation";
-import { Banner, Button, IconButton, Modal, Select } from "@speakkit/ui";
+import { Icon, Banner, Button, IconButton, Modal, Select} from "@speakkit/ui";
 import type { HistoryItem } from "../../../shared/dictation/contract";
 import "../../../shared/i18n/packs/dictpages";
 import { useT, type Translator } from "../../i18n";
@@ -63,7 +63,7 @@ export function FixDialog({ item, onClose }: { item: HistoryItem | null; onClose
     <Modal
       open={item !== null}
       onClose={onClose}
-      title={t.t("fx.title")}
+      title={t.t("fx.title")} icon={<Icon name="pencil" size={18} />}
       width={520}
       footer={
         learned ? (
