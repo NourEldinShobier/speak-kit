@@ -79,7 +79,7 @@ interface Props {
   status?: DictationStatus;
   /** Saves the shortcut; resolves with the status after the save. The page shows Saved only after this resolves. */
   save(value: string): Promise<DictationStatus | void>;
-  /** The value Restore default goes back to; the button is disabled while it is already in use. */
+  /** The value Restore default goes back to; the button is hidden while it is already in use. */
   restore?: string;
   /** Called with the keys of a shortcut that needs the advanced warning before it is saved. */
   confirmAdvanced?: (hotkey: string) => Promise<boolean>;
@@ -205,8 +205,8 @@ function Resting({ label, value, restore, start, mouse, commit }: RestingProps) 
         Change
       </Button>
       {mouseButton}
-      {restore !== undefined && (
-        <Button aria-label={`Restore the default ${label}`} disabled={value === restore} onClick={() => commit(restore)}>
+      {restore !== undefined && value !== restore && (
+        <Button aria-label={`Restore the default ${label}`} onClick={() => commit(restore)}>
           Restore default
         </Button>
       )}

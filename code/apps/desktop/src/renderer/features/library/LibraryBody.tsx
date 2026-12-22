@@ -58,18 +58,23 @@ function Empty({ kind, ui, dispatch, pickFiles }: { kind: "library-empty" | "no-
   const dialog = (k: "paste" | "url") => dispatch({ type: "dialog", dialog: { kind: k } });
   if (kind === "library-empty") {
     const ways = [
-      { icon: "upload", title: t("lib.chooseFile"), sub: t("lib.emptyFileSub"), run: pickFiles },
-      { icon: "file-text", title: t("lib.pasteText"), sub: t("lib.emptyPasteSub"), run: () => dialog("paste") },
-      { icon: "world", title: t("lib.emptyUrl"), sub: t("lib.emptyUrlSub"), run: () => dialog("url") },
+      { icon: "upload", tint: "blue", title: t("lib.chooseFile"), sub: t("lib.emptyFileSub"), run: pickFiles },
+      { icon: "file-text", tint: "purple", title: t("lib.pasteText"), sub: t("lib.emptyPasteSub"), run: () => dialog("paste") },
+      { icon: "world", tint: "info", title: t("lib.emptyUrl"), sub: t("lib.emptyUrlSub"), run: () => dialog("url") },
     ] as const;
     return (
       <div className="lib-ways">
+        <span className="lib-ways__icon" aria-hidden="true">
+          <span>
+            <Icon name="book" size={22} />
+          </span>
+        </span>
         <h2>{t("lib.emptyTitle")}</h2>
         <p>{t("lib.emptyPick")}</p>
         <div>
           {ways.map((w) => (
             <button key={w.icon} type="button" className="lm-card lib-way" aria-label={w.title} title={w.sub} onClick={w.run}>
-              <span className="sk-tile" aria-hidden="true">
+              <span className={`sk-tile lib-way__tile lib-way__tile--${w.tint}`} aria-hidden="true">
                 <Icon name={w.icon} size={16} />
               </span>
               <b>{w.title}</b>

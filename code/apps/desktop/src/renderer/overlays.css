@@ -301,3 +301,16 @@
 .lm-dialog__icon ~ .lm-dialog__text .sk-detail {
   margin-inline: -52px -28px;
 }
+
+/* N-L2: icon tiles, blue selection, uppercase group labels, grey footer */
+.sk-pal__label { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.sk-pal__row > .lm-icon { box-sizing: content-box; flex: none; padding: 4px; border-radius: 6px; background: #f0f0f0; }
+.sk-pal__row.is-active,
+.sk-pal__best.is-active { background: #eaf0ff; box-shadow: none; }
+.sk-pal__row.is-active > .lm-icon { background: var(--surface-card); color: var(--cta); }
+.sk-pal__foot { background: #fafafa; }
+
+.sk-caughtup { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 8px 12px; text-align: center; }
+.sk-caughtup__tile { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 4px; border-radius: 10px; background: #f0f0f0; color: var(--text-secondary); }
+.sk-caughtup b { font-size: 13px; font-weight: 600; }
+.sk-caughtup span:last-child { font-size: 12px; color: var(--text-secondary); }

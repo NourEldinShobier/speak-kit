@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { plural, type Voice } from "@speakkit/protocol";
-import { Avatar, Button, SettingRow, Segmented, Select, Slider, StatusPill, TextInput } from "@speakkit/ui";
+import { type Voice } from "@speakkit/protocol";
+import { Avatar, Button, SettingRow, Segmented, Select, Slider, TextInput } from "@speakkit/ui";
 import { defaultSettings, type SectionProps } from "../settings";
 import { previewVoice } from "../../shared/client";
 import { clampSpeed, speedLabel, wordsPerMinute } from "../../shared/format";
@@ -15,22 +15,6 @@ const PAUSE_ITEMS = [
   { id: "short", label: "Short" },
   { id: "long", label: "Long" },
 ];
-
-function EngineCard({ count }: { count: number }) {
-  return (
-    <Card title="Engine" id="engine-h">
-      <div className="op-engines" role="group" aria-label="Engine">
-        <div className="op-engine on" aria-current="true">
-          <div className="op-engine-h">
-            <b>Kokoro-82M</b>
-            <StatusPill tone="green">Installed</StatusPill>
-          </div>
-          <p>Fast, runs on any computer. {count ? `${plural(count, "voice", "voices")}.` : "Voices from the app."} The model loads when you press play and is released when idle.</p>
-        </div>
-      </div>
-    </Card>
-  );
-}
 
 function voiceOptions(voices: Voice[], current: string, status: VoicesState["status"]) {
   if (voices.length) return voices.map((x) => ({ value: x.id, label: `${x.name} (${langLabel(x.lang)}) · Quality ${qualityLabel(x)}` }));
@@ -64,7 +48,7 @@ function DefaultVoiceRow({ s, upd, list: { voices, status } }: Pick<SectionProps
 function PlaybackCard({ s, upd, list }: Pick<SectionProps, "s" | "upd"> & { list: VoicesState }) {
   const pause = PAUSES[s.pauseBetweenParagraphs];
   return (
-    <Card title="Voice and playback" id="vp-h">
+    <Card>
       <DefaultVoiceRow s={s} upd={upd} list={list} />
       <SettingRow
         className="lm-row--control"
@@ -124,7 +108,6 @@ export function VoiceSection({ s, upd, saved }: SectionProps) {
   return (
     <>
       <PageHead title="Voice and speed" desc="Defaults for every page. You can still change them from the popup." saved={saved} onReset={reset} />
-      <EngineCard count={list.voices.length} />
       <PlaybackCard s={s} upd={upd} list={list} />
       <PreviewCard voice={s.voice} speed={s.speed} />
     </>

@@ -75,6 +75,8 @@ function useRecorder(
   }, [recording, cancel, invalid, accept, platform]);
 }
 
+const ROW_ICON = { "read-selection": "book", "open-app": "app-window", "play-pause": "player-play" } as const;
+
 interface RowProps {
   s: AppState;
   id: ShortcutId;
@@ -90,7 +92,7 @@ function ShortcutRow({ s, id, recording, problem, onChange, onUse }: RowProps) {
   return (
     <div data-shortcut={id} {...rowAttr(`shortcuts/${id}`)}>
       <IconRow
-        icon={id === "read-selection" ? "book" : "player-play"}
+        icon={ROW_ICON[id]}
         tint={id === "read-selection" ? "purple" : "blue"}
         label={name}
         description={t(`shortcut.${id}.description`)}
@@ -100,11 +102,11 @@ function ShortcutRow({ s, id, recording, problem, onChange, onUse }: RowProps) {
               <span className="sk-rec" role="status" data-testid="recording">
                 {t("shortcuts.pressNew")} <Kbd small>Esc</Kbd> {t("shortcuts.toCancel")}
               </span>
-            ) : (
+            ) : s.shortcuts.bindings[id] && (
               <Keys accelerator={s.shortcuts.bindings[id]} platform={s.platform} scope="global" />
             )}
             <Button aria-label={t("shortcuts.changeLabel", { name })} onClick={onChange}>
-              {recording ? t("shortcuts.cancel") : t("shortcuts.change")}
+              {recording ? t("shortcuts.cancel") : t(s.shortcuts.bindings[id] ? "shortcuts.change" : "shortcuts.set")}
             </Button>
           </div>
         }

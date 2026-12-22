@@ -273,6 +273,7 @@ export function DictationPage({ openHistory }: { openHistory: () => void }) {
   const s = useDictation();
   const { t } = useT();
   const [more, setMore] = useState(() => takeDictationTab() === "models");
+  const [dev, setDev] = useState(false);
   useEffect(() => onDictationTab((tab) => tab === "models" && setMore(true)), []);
   if (!s)
     return (
@@ -297,11 +298,11 @@ export function DictationPage({ openHistory }: { openHistory: () => void }) {
       )}
       <Main s={s} t={t} showShortcuts={() => setMore(true)} />
       <WritingStyles s={s} />
-      <div className="dp-more">
-        <button type="button" className="lm-card dp-more__toggle" aria-expanded={more} onClick={() => setMore(!more)}>
+      <div className="lm-card dp-more">
+        <button type="button" className="dp-more__toggle" aria-expanded={more} onClick={() => setMore(!more)}>
           <span>{t("dp.more")}</span>
           <span>
-            {t("dp.moreHint")} <Icon name={more ? "chevron-up" : "chevron-down"} size={16} />
+            {more ? t("dp.hide") : t("dp.moreHint")} <Icon name={more ? "chevron-up" : "chevron-down"} size={16} />
           </span>
         </button>
         {more && (
@@ -312,16 +313,31 @@ export function DictationPage({ openHistory }: { openHistory: () => void }) {
             <FeedbackCard s={s} />
             <OtherAudioCard s={s} />
             <Cleanup s={s} />
-            <SettingsSection title={t("dp.developer")}>
-              <SpeechModelsSection />
-            </SettingsSection>
+            <div className="dp-more__history">
+              <span className="dp-tile dp-tile--blue" aria-hidden="true">
+                <Icon name="history" size={16} />
+              </span>
+              <span>{t("dp.historyRow")}</span>
+              <Button variant="ghost" iconRight="arrow-right" onClick={openHistory}>
+                {t("dp.history", { n: s.historyCount })}
+              </Button>
+            </div>
+            <div className="dp-more__history">
+              <span className="dp-tile dp-tile--blue" aria-hidden="true">
+                <Icon name="settings" size={16} />
+              </span>
+              <span>{t("dp.developer")}</span>
+              <Button variant="ghost" aria-expanded={dev} onClick={() => setDev(!dev)}>
+                {t(dev ? "dp.hide" : "dp.open")}
+              </Button>
+            </div>
+            {dev && (
+              <div className="dp-more__dev">
+                <SpeechModelsSection />
+              </div>
+            )}
           </>
         )}
-      </div>
-      <div className="dp-links">
-        <Button variant="ghost" onClick={openHistory}>
-          {t("dp.history", { n: s.historyCount })}
-        </Button>
       </div>
     </Page>
   );

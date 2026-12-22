@@ -403,3 +403,8 @@ button.vocab-row__main {
   font: inherit;
   font-size: 13px;
 }
+.vocab-empty {
+  display: grid;
+  place-content: center;
+  min-block-size: 376px;
+}

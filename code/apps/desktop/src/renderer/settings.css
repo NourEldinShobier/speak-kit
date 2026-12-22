@@ -197,7 +197,11 @@
   padding: 20px;
   border-radius: var(--radius-card);
   background: var(--tint-blue);
-  border: 1px solid transparent;
+  border: 1px solid var(--tint-blue-line);
+}
+/* the setup window styles its own .sk-hero, without a tint */
+.sk-setup .sk-hero {
+  border-color: transparent;
 }
 .sk-hero__tile {
   display: grid;
@@ -226,7 +230,7 @@
   line-height: 17px;
   color: var(--text-secondary);
 }
-.sk-hero .lm-pill::before {
+.sk-pill--ok::before {
   content: "";
   width: 6px;
   height: 6px;
@@ -237,10 +241,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 500;
-  padding: 2px 8px;
-  border-radius: 8px;
+  line-height: 16px;
+  padding: 2px 7px;
+  border-radius: 6px;
   background: color-mix(in srgb, #1a9d57 16%, var(--surface-card));
   color: var(--text-primary);
 }

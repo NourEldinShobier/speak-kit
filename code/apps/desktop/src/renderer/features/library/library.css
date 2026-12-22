@@ -363,10 +363,16 @@
 
 .lib-search-wrap { position: relative; }
 .lib-search__hint { position: absolute; top: 50%; inset-inline-end: 8px; transform: translateY(-50%); pointer-events: none; }
-.lib-ways { display: grid; gap: 6px; justify-items: center; padding: 48px 0; text-align: center; }
-.lib-ways h2 { margin: 0; font-size: 15px; line-height: 20px; }
-.lib-ways p { margin: 0 0 12px; color: var(--text-secondary); }
-.lib-ways > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 640px; }
-.lib-way { display: grid; justify-items: center; gap: 6px; padding: 16px 12px; border: 0; font: inherit; color: inherit; cursor: pointer; }
-.lib-way b { font-weight: 500; }
-.lib-way > span:last-child { font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.lib-ways { display: grid; justify-items: center; padding: 48px 0; text-align: center; }
+.lib-ways__icon { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 22px; background: var(--tint-blue); color: var(--cta); }
+.lib-ways__icon > span { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; background: var(--surface-card); }
+.lib-ways h2 { margin: 20px 0 0; font-size: 15px; line-height: 20px; }
+.lib-ways p { max-width: 420px; margin: 6px 0 28px; color: var(--text-secondary); }
+.lib-ways > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; width: 100%; max-width: 920px; padding: 3px; border-radius: calc(var(--radius-card) + 3px); background: #f4f4f4; text-align: start; }
+.lib-way { display: grid; justify-items: start; align-content: start; gap: 8px; padding: 14px; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.lib-way__tile { width: 32px; height: 32px; border-radius: 10px; }
+.lib-way__tile--blue { background: #eaf0ff; color: var(--cta); }
+.lib-way__tile--purple { background: #f0e6ff; color: #6b3fc4; }
+.lib-way__tile--info { background: #dff0fd; color: #1666a8; }
+.lib-way b { font-size: 14px; line-height: 18px; font-weight: 600; }
+.lib-way > span:last-child { font-size: 12.5px; line-height: 16px; color: var(--text-secondary); }

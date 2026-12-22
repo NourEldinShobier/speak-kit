@@ -41,12 +41,12 @@ const queue = {
 };
 
 describe("QueuePanel", () => {
-  test("empty: says nothing is queued and Add this page calls addPage", async () => {
+  test("empty: says nothing is queued and Listen to this page calls addPage", async () => {
     const { a, fn } = actions();
     const m = await mount(<QueuePanel state={null} queue={null} a={a} />);
     expect(text(m.root.querySelector(".sp-empty"))).toContain("Nothing queued");
     expect(m.root.querySelector(".sp-foot")).toBeNull();
-    await click([...m.root.querySelectorAll("button")].find((b) => text(b) === "Add this page") ?? null);
+    await click([...m.root.querySelectorAll("button")].find((b) => text(b) === "Listen to this page") ?? null);
     expect(fn).toHaveBeenCalledWith("addPage");
     await m.unmount();
   });

@@ -36,6 +36,7 @@ export class ShortcutRegistry {
     const claimed = new Set<string>();
     for (const id of SHORTCUT_IDS) {
       const acc = normalize(bindings[id]) ?? bindings[id];
+      if (!acc) continue; // unassigned
       if (dup.has(id) && claimed.has(acc)) {
         conflicts[id] = { accelerator: acc, reason: "duplicate", suggestion: suggestAlternative(acc, taken) };
         continue;

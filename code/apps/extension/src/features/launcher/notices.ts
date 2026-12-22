@@ -55,7 +55,7 @@ export class Notices {
       return;
     }
     if (!this.backEl) {
-      this.backEl = button({ variant: "secondary", size: "sm", iconLeft: "arrow-up", label: "Back to current", onClick: () => this.s.hd.backToCurrent() });
+      this.backEl = button({ variant: "secondary", size: "sm", iconLeft: "chevron-up", label: "Back to the current sentence", onClick: () => this.s.hd.backToCurrent() });
       this.backEl.classList.add("sk-back");
       this.backEl.dataset.sk = "back-to-current";
       this.s.shell.root.append(this.backEl);

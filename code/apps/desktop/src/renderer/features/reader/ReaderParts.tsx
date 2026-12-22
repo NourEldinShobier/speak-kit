@@ -86,8 +86,8 @@ export function ReaderArticle({ meta, doc, error, textRef, dispatch, onRetry, on
         {meta.title}
       </h1>
       <p className="rd-meta">
-        <span className="rd-chip">{meta.wordCount.toLocaleString()} words</span>
-        {meta.pages ? <span className="rd-chip">{meta.pages} pages</span> : null}
+        <span className="rd-count">{meta.wordCount.toLocaleString()} words</span>
+        {meta.pages ? <span className="rd-count">{meta.pages} pages</span> : null}
       </p>
       {meta.needsOcr && <OcrPanel id={meta.id} pages={meta.pages ?? 0} onDone={onOcrDone} />}
       {error && (

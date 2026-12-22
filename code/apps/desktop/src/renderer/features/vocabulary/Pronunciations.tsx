@@ -37,7 +37,7 @@ function AddForm({ list, onSave }: { list: readonly Pronunciation[]; onSave(next
   };
   return (
     <form
-      className="lm-card vocab-add"
+      className="lm-card lm-card--plain vocab-add"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -133,7 +133,7 @@ function TryReader({ list, voice, play }: { list: readonly Pronunciation[]; voic
         <h3 className="lm-section__title">{t("v.p.try")}</h3>
         <p className="lm-section__desc">{t("v.p.tryHint")}</p>
       </header>
-      <div className="lm-card vocab-tester__card">
+      <div className="lm-card lm-card--plain vocab-tester__card">
         <div className="vocab-tester__in">
           <TextInput aria-label={t("v.p.sentence")} value={test} onChange={(e) => setTest(e.target.value)} maxLength={300} autoComplete="off" spellCheck={false} />
         </div>

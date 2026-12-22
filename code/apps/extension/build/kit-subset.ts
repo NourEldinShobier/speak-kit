@@ -27,6 +27,21 @@ export const CONTENT_SECTIONS = [
   "reduced motion",
 ];
 
+/** Kit sections no extension page renders; they are cut from the pages' stylesheet (size budget). */
+export const PAGE_UNUSED = ["checkbox", "tabs", "composer", "source card"];
+
+export function pageCss(): Plugin {
+  return {
+    name: "speakkit-page-css",
+    enforce: "pre",
+    transform(code, id) {
+      if (!id.split("?")[0]!.replaceAll("\\", "/").endsWith("packages/ui/src/styles.css")) return undefined;
+      const parts = code.split(/(?=\/\* ---------- )/);
+      return { code: parts.filter((p) => !PAGE_UNUSED.some((n) => p.startsWith(`/* ---------- ${n}`))).join(""), map: null };
+    },
+  };
+}
+
 /** Splits the kit stylesheet by section marker and keeps `names`; strips comments and collapses whitespace. */
 export function kitSubset(css: string, names: string[] = CONTENT_SECTIONS): string {
   const parts = css.split(/(?=\/\* ---------- )/);

@@ -154,3 +154,21 @@
 .sk-dock[data-size="compact"] .sk-idle {
   min-width: 0;
 }
+/* Preparing: skips fade with no grey tile; the blue play button stays blue (generator hdock: 0.4 and 0.7). */
+.sk .sk-dock .lm-btn--icon:not(.sk-play):disabled {
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.4;
+}
+.sk .sk-dock .sk-play:disabled {
+  background: var(--accent-default);
+  border-color: transparent;
+  color: var(--text-on-cta);
+  opacity: 0.7;
+}
+/* Error card: 12px title over 12px grey line. */
+.sk .sk-dock .sk-err-title {
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 15px;
+}

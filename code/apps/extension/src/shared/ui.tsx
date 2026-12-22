@@ -43,10 +43,12 @@ export function PageHead({ title, desc, saved, onReset, resetLabel = "Reset sect
 
 /** A titled r12 card. Rows go inside as SettingRow / ToggleRow. */
 export const Card = ({ title, children, desc, id }: { title?: string; desc?: string; children: ReactNode; id?: string }) => (
-  <section className="lm-card op-card" aria-labelledby={id}>
+  <section className="op-sec" aria-labelledby={id}>
     {title && <h2 id={id}>{title}</h2>}
-    {desc && <p className="op-card-d">{desc}</p>}
-    {children}
+    <div className="lm-card op-card">
+      {desc && <p className="op-card-d">{desc}</p>}
+      {children}
+    </div>
   </section>
 );
 

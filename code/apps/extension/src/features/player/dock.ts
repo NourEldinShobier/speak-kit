@@ -120,13 +120,13 @@ export class Dock {
       ...(failed ? [item("Details", "adjustments", details)] : []),
       ...(fold
         ? [
-            menuItem({ label: `Speed ${speedLabel(this.m.speed)}`, icon: "adjustments", onSelect: () => more("speed") }),
-            menuItem({ label: `Voice ${this.m.voiceName || ""}`.trim(), icon: "user", onSelect: () => more("voice") }),
+            menuItem({ label: `Speed · ${speedLabel(this.m.speed)}`, icon: "adjustments", onSelect: () => more("speed") }),
+            menuItem({ label: this.m.voiceName ? `Voice · ${this.m.voiceName}` : "Voice", icon: "microphone", onSelect: () => more("voice") }),
           ]
         : []),
       menuItem({
         label: "Settings",
-        icon: "adjustments",
+        icon: "settings",
         onSelect: () => {
           this.shell.closePopover();
           this.hd.openOptions();
@@ -142,7 +142,7 @@ export class Dock {
       }),
       menuItem({
         label: "Hide for this tab",
-        icon: "x",
+        icon: "eye-off",
         onSelect: () => {
           this.shell.closePopover();
           this.hd.closeTab();
@@ -150,7 +150,7 @@ export class Dock {
       }),
       menuItem({
         label: "Hide on this site",
-        icon: "eye-off",
+        icon: "world",
         onSelect: () => {
           this.shell.closePopover();
           this.hd.hideOnSite();
@@ -158,6 +158,7 @@ export class Dock {
       }),
     );
     m.classList.add("sk-menu");
+    m.querySelectorAll("button")[m.querySelectorAll("button").length - 2]!.before(h("div", { class: "sk-msep", role: "separator" }));
     m.querySelectorAll<HTMLElement>("button").forEach((b, i) => (b.dataset.sk = [...extras, "menu-settings", "menu-close", "menu-hide-tab", "menu-hide-site"][i]!));
     return m;
   }
@@ -289,7 +290,7 @@ export class Dock {
   private buildError(d: HTMLElement) {
     const m = this.m;
     const et = errorText(m.error?.code, m.error?.message);
-    const ic = icon("alert-triangle", 24, "sk-err-ic");
+    const ic = icon("alert-triangle", 18, "sk-err-ic");
     d.append(ic, h("div", { class: "sk-col" }, h("span", { class: "sk-msg sk-err-title" }, et.title), ...(et.sub ? [h("span", { class: "sk-sub" }, et.sub)] : [])));
     const act = (a: { label: string; sk: string; run: () => void; primary?: boolean }) => {
       const b = button({ variant: a.primary ? "primary" : "secondary", size: "sm", label: a.label, onClick: a.run });
@@ -299,7 +300,7 @@ export class Dock {
     const open = et.actions.includes("open-app");
     if (open) d.append(act({ label: "Open app", sk: "dock-open-app", run: () => this.hd.openApp(), primary: true }));
     if (et.actions.includes("settings")) d.append(act({ label: "Settings", sk: "dock-settings", run: () => this.hd.openOptions(), primary: true }));
-    if (et.actions.includes("retry") && !open) d.append(act({ label: "Retry", sk: "dock-retry", run: () => this.hd.retry() }));
+    if (et.actions.includes("retry") && !open) d.append(act({ label: "Retry", sk: "dock-retry", run: () => this.hd.retry(), primary: true }));
     d.append(this.moreButton());
     this.shell.root.append(d);
     if (this.details) {

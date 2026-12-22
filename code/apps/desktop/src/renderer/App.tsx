@@ -1,14 +1,14 @@
-import { Suspense, useEffect, useReducer, useRef, type Dispatch } from "react";
+import { lazy, Suspense, useEffect, useReducer, useRef, type Dispatch } from "react";
 import type { AppState, Page, UiEvent } from "../shared/ipc";
 import { directionOf } from "../shared/i18n";
-import { ExportDialog } from "./features/export";
+
 import { Palette, runCommand } from "./features/palette";
-import { QuitDialog } from "./QuitDialog";
+
 import { SystemDialogHost } from "./features/system-dialogs";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { UpdatingCard } from "./UpdateCard";
-import { StartupState, Wizard } from "./features/wizard";
+import { StartupState } from "./features/wizard/StartupState";
 import { initDevShell, useSaveLoc } from "./dev-loc";
 import { LocaleProvider, useT } from "./i18n";
 import { PAGE_REGISTRY } from "./page-registry";
@@ -16,6 +16,10 @@ import { PreviewCtx } from "./pages";
 import { currentLoc, navigate, shellReducer, type OpenDoc, type ShellAction, type ShellState } from "./shell-model";
 import { api, useAppState, usePreview, useVisible } from "./ui";
 import { setPlatform } from "../shared/platform";
+
+const QuitDialog = lazy(() => import("./QuitDialog").then((m) => ({ default: m.QuitDialog })));
+const Wizard = lazy(() => import("./features/wizard/Wizard").then((m) => ({ default: m.Wizard })));
+const ExportDialog = lazy(() => import("./features/export/ExportDialog").then((m) => ({ default: m.ExportDialog })));
 
 export function App() {
   const s = useAppState();
@@ -30,7 +34,7 @@ export function App() {
   return (
     <div className="lm" style={{ height: "100%" }}>
       {!s && <StartupState />}
-      {s && (s.config.setupDone ? <Shell s={s} /> : <Wizard s={s} />)}
+      {s && (s.config.setupDone ? <Shell s={s} /> : <Suspense fallback={<StartupState />}><Wizard s={s} /></Suspense>)}
     </div>
   );
 }
@@ -74,9 +78,9 @@ function Overlays({ s, st, dispatch, player }: { s: AppState; st: ShellState; di
           <Palette onRun={(c) => runCommand(c, { dispatch, preview: (v, t) => void player.toggle(v, t) })} onClose={() => dispatch({ type: "palette", open: false })} />
         </Suspense>
       )}
-      {st.exporting && <ExportDialog s={s} open={st.exporting} onClose={() => dispatch({ type: "export", open: null })} />}
+      {st.exporting && (<Suspense fallback={null}><ExportDialog s={s} open={st.exporting} onClose={() => dispatch({ type: "export", open: null })} /></Suspense>)}
       <SystemDialogHost s={s} onOpenVoices={() => dispatch({ type: "go", page: "voices" })} onOpenStorage={() => dispatch({ type: "go", page: "privacy" })} />
-      <QuitDialog s={s} open={st.quit} recording={st.quitRecording} playing={!!player.playing} onClose={() => dispatch({ type: "quit", open: false })} />
+      {st.quit && (<Suspense fallback={null}><QuitDialog s={s} open={st.quit} recording={st.quitRecording} playing={!!player.playing} onClose={() => dispatch({ type: "quit", open: false })} /></Suspense>)}
     </>
   );
 }

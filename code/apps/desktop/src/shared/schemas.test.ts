@@ -28,12 +28,12 @@ describe("config defaults and repair", () => {
 
   it("a bad shortcut falls back to its own default, a good one is normalized", () => {
     const c = parseConfig({ shortcuts: { "read-selection": "S", "play-pause": 12 } });
-    expect(c.shortcuts).toEqual({ "read-selection": "Ctrl+Alt+S", "play-pause": "Ctrl+Alt+Space" });
+    expect(c.shortcuts).toEqual({ "read-selection": "Ctrl+Alt+S", "open-app": "", "play-pause": "Ctrl+Alt+Space" });
     expect(parseConfig({ shortcuts: { "play-pause": "alt+ctrl+q" } }).shortcuts["play-pause"]).toBe("Ctrl+Alt+Q");
   });
 
   it("a saved config that still has the removed record shortcut loads and drops it", () => {
-    const c = parseConfig({ shortcuts: { "read-selection": "Ctrl+Alt+S", "play-pause": "Ctrl+Alt+Space", "record-toggle": "Ctrl+Alt+W" } });
+    const c = parseConfig({ shortcuts: { "read-selection": "Ctrl+Alt+S", "open-app": "", "play-pause": "Ctrl+Alt+Space", "record-toggle": "Ctrl+Alt+W" } });
     expect(c.shortcuts).toEqual(DEFAULT_SHORTCUTS);
     expect("record-toggle" in c.shortcuts).toBe(false);
   });
@@ -54,7 +54,7 @@ describe("config defaults and repair", () => {
     const c = parseConfig({ ...removed, updateChannel: "early", shortcuts: { stop: "Ctrl+Alt+Q", "play-pause": "Ctrl+Alt+W" } });
     for (const key of Object.keys(removed)) expect(key in c).toBe(false);
     expect(c.updateChannel).toBe("early");
-    expect(c.shortcuts).toEqual({ "read-selection": "Ctrl+Alt+S", "play-pause": "Ctrl+Alt+W" });
+    expect(c.shortcuts).toEqual({ "read-selection": "Ctrl+Alt+S", "open-app": "", "play-pause": "Ctrl+Alt+W" });
     for (const [key, value] of Object.entries(removed)) expect(v.safeParse(ConfigPatchSchema, { [key]: value }).success).toBe(false);
   });
 

@@ -57,7 +57,8 @@ interface DesktopOptions {
   voiceChat: Pick<VoiceChat, "complete">;
 }
 
-const shortcutActions = (reading: ReturnType<typeof createReading>): Record<ShortcutId, () => void> => ({
+const shortcutActions = (reading: ReturnType<typeof createReading>, showWindow: () => void): Record<ShortcutId, () => void> => ({
+  "open-app": showWindow,
   "read-selection": () => void reading.readSelection(),
   "play-pause": () => reading.controller.command({ type: "toggle" }),
 });
@@ -144,7 +145,7 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
   let installedByTest = 0;
   const stopWork = () => stopForRestart(reading, exports);
   const updates = createUpdates(ctx, toasts, () => tray.refresh(), stopWork, __TEST_CODE__ && o.fakeUpdate ? () => fakeUpdater(o.fakeUpdate!, () => void installedByTest++) : undefined);
-  const shortcuts = setupShortcuts(ctx, shortcutActions(reading), o.test);
+  const shortcuts = setupShortcuts(ctx, shortcutActions(reading, () => ctx.showWindow()), o.test);
   // The dictation service reaches the tray only through this callback, so the tray can be built after it.
   const dictation = new DictationService(ctx, { ...o.dictation, distDir: o.distDir, parent: o.parent, test: o.test }, () => tray.refresh());
   setHudReduceMotion(ctx.config.reduceMotion);

@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, EmptyState, Kbd, Modal, Select, onArrowKeys } from "@speakkit/ui";
+import { Banner, Button, EmptyState, Kbd, Modal, Select, onArrowKeys } from "@speakkit/ui";
 import "../../../shared/i18n/packs/dictpages";
 import { useT, type Translator } from "../../i18n";
 import { StatCards } from "../stats";
@@ -22,14 +22,21 @@ function Empty({ s }: { s: DictationStatus | null }) {
   const { t } = useT();
   const key = hotkeyLabels(s?.settings.hotkey ?? DEFAULT_HOTKEY, platformName()).join(" + ");
   return (
+    <>
+    {s?.settings.retention === "off" ? (
+      <Banner tone="warning" title={t("hp.offTitle")} action={<Button onClick={() => void patchDictation({ retention: "7d" })}>{t("hp.turnOn")}</Button>}>
+        {t("hp.offBody")}
+      </Banner>
+    ) : null}
     <div className="lm-card">
-      <EmptyState icon="microphone" title={t("hp.emptyTitle")}>
+      <EmptyState icon="history" title={t("hp.emptyTitle")}>
         {t("hp.emptyHint", { key })}
         <div className="dict-keys">
           <Kbd>{key}</Kbd>
         </div>
       </EmptyState>
     </div>
+    </>
   );
 }
 

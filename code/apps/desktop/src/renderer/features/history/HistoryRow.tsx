@@ -4,7 +4,16 @@ import "../../../shared/i18n/packs/dictpages";
 import { useT } from "../../i18n";
 import { clockText, entryLabel, rowApp, timeText } from "../dictation";
 
-const tile = (item: HistoryItem) => (item.kind === "restored" ? "alert-circle" : item.outcome === "copied" ? "copy" : "keyboard");
+/** The tile follows the kind of app the words went into: chat, mail, or a document or code editor. */
+const APP_KINDS = [
+  { icon: "message", tone: "blue", match: /slack|teams|discord|whatsapp|telegram|signal|messenger/i },
+  { icon: "mail", tone: "green", match: /outlook|mail|thunderbird/i },
+  { icon: "file-text", tone: "purple", match: /code|word|notion|notepad|obsidian|docs/i },
+] as const;
+function tile(item: HistoryItem, app: string) {
+  if (item.kind === "restored") return { icon: "alert-circle", tone: "orange" } as const;
+  return APP_KINDS.find((k) => k.match.test(app)) ?? ({ icon: item.outcome === "copied" ? "copy" : "keyboard", tone: "blue" } as const);
+}
 
 /** One entry: icon tile, the text, "10:42 · Slack", and Copy / Paste again / Fix. Names carry the entry's words. */
 export function HistoryRow({
@@ -40,8 +49,8 @@ export function HistoryRow({
   return (
     <div className="lm-row hist-row" data-testid="history-row" data-row={item.id} data-recovered={recovered || undefined}>
       {selection && <Checkbox aria-label={`${t("hp.select")}: ${label}`} checked={selection.checked} onChange={selection.toggle} />}
-      <span className="hist-row__tile" aria-hidden>
-        <Icon name={tile(item)} size={16} />
+      <span className="hist-row__tile" data-tone={tile(item, rowApp(item) || "").tone} aria-hidden>
+        <Icon name={tile(item, rowApp(item) || "").icon} size={16} />
       </span>
       <div className="hist-row__body">
         <p className="hist-row__text" dir="auto">

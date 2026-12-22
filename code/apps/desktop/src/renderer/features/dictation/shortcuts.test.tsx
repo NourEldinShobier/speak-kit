@@ -54,7 +54,7 @@ describe("shortcuts page", () => {
     const t = text(base);
     for (const s of ["Dictation shortcut", "Right Ctrl", "Shortcut mode", "Hold or double-tap", "Paste last dictation", "Learn correction"]) expect(t).toContain(s);
     for (const s of ["Hold time", "Dictate without processing", "How Hold or double-tap works"]) expect(t).not.toContain(s);
-    expect(buttonOf(html, "Restore the default Dictation shortcut")).toContain("disabled");
+    expect(html).not.toContain("Restore the default Dictation shortcut");
     expect(t).toContain("Hold the key to talk. Let go to insert the text.");
     expect(t).not.toContain("Second shortcut");
     expect(t).toContain("Mouse button");

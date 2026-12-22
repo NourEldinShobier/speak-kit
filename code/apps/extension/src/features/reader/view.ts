@@ -1,4 +1,4 @@
-import { h, icon, iconButton, popoverSurface, segmented, slider, toggle } from "@speakkit/ui/vanilla";
+import { h, iconButton, popoverSurface, segmented, slider, toggle } from "@speakkit/ui/vanilla";
 import type { Extraction } from "./extract";
 import type { Shell } from "../../shared/ui-types";
 import type { ReaderSettings } from "../settings";
@@ -81,7 +81,7 @@ export class ReaderView {
     const close = iconButton({ name: "x", label: "Close reader", data: { sk: "reader-close" }, onClick: () => d.onClose() });
     this.settingsBtn = iconButton({ name: "typography", label: "Reading settings", data: { sk: "reader-settings" }, onClick: () => this.togglePanel() });
     this.settingsBtn.setAttribute("aria-haspopup", "dialog");
-    const bar = h("header", { class: "sk-reader-bar" }, close, h("div", { class: "sk-reader-src" }, icon("book", 16), h("span", null, d.host || "Reader view")), this.settingsBtn);
+    const bar = h("header", { class: "sk-reader-bar" }, h("span", { class: "sk-reader-src" }, "Reader view"), this.settingsBtn, close);
     this.el = h("div", { class: "sk-reader", "data-sk": "reader", role: "dialog", "aria-modal": "true", "aria-label": "Reader view" }, bar, this.scroller);
     this.apply();
     d.shell.root.append(this.el);

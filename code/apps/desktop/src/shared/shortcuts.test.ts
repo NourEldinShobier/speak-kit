@@ -14,7 +14,7 @@ describe("accelerators", () => {
   });
 
   it("accepts the four defaults", () => {
-    for (const acc of Object.values(DEFAULT_SHORTCUTS)) expect(checkAccelerator(acc)).toBeNull();
+    for (const acc of Object.values(DEFAULT_SHORTCUTS).filter(Boolean)) expect(checkAccelerator(acc)).toBeNull();
   });
 
   it("rejects combinations that would break typing or Windows", () => {

@@ -27,7 +27,7 @@ describe("settings edited outside the app", () => {
   it("a valid edit to config.json shows up in the open window and in the bell; a broken one changes nothing", async () => {
     const l = await start({ config: DONE });
     await openSettings(l, "About");
-    await l.page.getByTestId("advanced-fold").getByRole("button").first().click(); // the channel is inside the Advanced fold
+    await l.page.getByTestId("advanced-fold").last().getByRole("button").first().click(); // the channel is inside the About fold, below the engines fold
     const channel = l.page.getByRole("combobox", { name: "Update channel" });
     await expect.poll(() => channel.textContent(), { timeout: 10_000 }).toContain("Stable");
 

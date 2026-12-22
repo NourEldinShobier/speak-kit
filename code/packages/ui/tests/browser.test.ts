@@ -31,7 +31,7 @@ beforeAll(async () => {
   await build({ configFile: resolve(root, "vite.config.ts"), logLevel: "silent" });
   const s = await serveDir(resolve(root, "out/gallery"));
   close = () => s.server.close();
-  browser = await chromium.launch();
+  browser = await chromium.launch({ channel: "chromium" });
   page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   await page.goto(s.url);
   await page.waitForSelector("[data-spec]");
@@ -59,12 +59,12 @@ describe("Toggle (role=switch)", () => {
     expect(ring).toEqual(["solid", "1px", "2px"]);
   });
 
-  test("switch is 32x20 with a 16px knob that travels 12px, in every placement", async () => {
+  test("switch is 36x20 with a 16px knob that travels 16px, in every placement", async () => {
     for (const spec of ["pattern-settings-page-toggle-on", "toggle-on"]) {
       const sw = page.locator(`${light(spec)} [role=switch]`);
-      expect(await sw.evaluate((e) => [e.getBoundingClientRect().width, e.getBoundingClientRect().height])).toEqual([32, 20]);
+      expect(await sw.evaluate((e) => [e.getBoundingClientRect().width, e.getBoundingClientRect().height])).toEqual([36, 20]);
       const knob = sw.locator(".lm-toggle__knob");
-      expect(await knob.evaluate((k) => [k.getBoundingClientRect().width, k.getBoundingClientRect().x - (k.parentElement as HTMLElement).getBoundingClientRect().x])).toEqual([16, 14]);
+      expect(await knob.evaluate((k) => [k.getBoundingClientRect().width, k.getBoundingClientRect().x - (k.parentElement as HTMLElement).getBoundingClientRect().x])).toEqual([16, 18]);
     }
     const off = page.locator(`${light("toggle-off")} .lm-toggle__knob`);
     expect(await off.evaluate((k) => k.getBoundingClientRect().x - (k.parentElement as HTMLElement).getBoundingClientRect().x)).toBe(2);
@@ -83,7 +83,7 @@ describe("Button states (real CSS)", () => {
     const sec = page.locator(`${light("button-secondary-rest")} button`);
     await sec.hover();
     await page.waitForTimeout(200);
-    await expectColor(await sec.evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(247, 248, 250)");
+    await expectColor(await sec.evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(250, 250, 250)");
     await page.mouse.down();
     await page.waitForTimeout(250);
     await expectColor(await sec.evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(240, 240, 240)");
@@ -91,7 +91,7 @@ describe("Button states (real CSS)", () => {
     const pri = page.locator(`${light("button-primary-rest")} button`);
     await pri.hover();
     await page.waitForTimeout(200);
-    await expectColor(await pri.evaluate((e) => getComputedStyle(e).backgroundColor), "color(srgb 0.12549 0.117647 0.145098 / 0.9)");
+    await expectColor(await pri.evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(42, 95, 230)");
     await page.mouse.move(0, 0);
   });
 
@@ -135,13 +135,13 @@ describe("Button states (real CSS)", () => {
     const b = page.locator("#t-play");
     const read = () => b.evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]);
     let [fg, bg] = await read();
-    await expectColor(fg!, "rgb(250, 250, 250)");
-    await expectColor(bg!, "rgb(32, 30, 37)");
+    await expectColor(fg!, "rgb(255, 255, 255)");
+    await expectColor(bg!, "rgb(45, 105, 252)");
     await b.hover();
     await page.waitForTimeout(200);
     [fg, bg] = await read();
-    await expectColor(fg!, "rgb(250, 250, 250)");
-    await expectColor(bg!, "color(srgb 0.12549 0.117647 0.145098 / 0.9)");
+    await expectColor(fg!, "rgb(255, 255, 255)");
+    await expectColor(bg!, "rgb(42, 95, 230)");
     await page.mouse.move(0, 0);
     await b.evaluate((e) => e.remove());
   });
@@ -152,15 +152,15 @@ describe("Button states (real CSS)", () => {
     await page.keyboard.press("Tab");
     await page.keyboard.press("Shift+Tab");
     await page.waitForTimeout(250);
-    expect(await b.evaluate((e) => [getComputedStyle(e).outlineWidth, getComputedStyle(e).outlineColor])).toEqual(["1px", "rgb(0, 105, 204)"]);
+    expect(await b.evaluate((e) => [getComputedStyle(e).outlineWidth, getComputedStyle(e).outlineColor])).toEqual(["1px", "rgb(45, 105, 252)"]);
     await page.mouse.click(5, 5);
     await b.click();
     expect(await b.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("none");
   });
 
-  test("disabled is 50% and not clickable; loading keeps the width", async () => {
+  test("disabled is a grey fill and not clickable; loading keeps the width", async () => {
     const dis = page.locator(`${light("button-primary-disabled")} button`);
-    expect(await dis.evaluate((e) => getComputedStyle(e).opacity)).toBe("0.5");
+    expect(await dis.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(237, 237, 237)");
     expect(await dis.isDisabled()).toBe(true);
     const w = (spec: string) => page.locator(`${light(spec)} button`).evaluate((e) => e.getBoundingClientRect().width);
     expect(await w("button-primary-loading")).toBe(await w("button-primary-rest"));
@@ -211,10 +211,10 @@ describe("kit geometry", () => {
         expect(inner!, `${name} on ${pf}`).toBeGreaterThanOrEqual(4);
       }
     }
-    expect((await measure("win32")).palette).toEqual([10, 4]);
-    expect((await measure("darwin")).palette).toEqual([16, 8]);
-    expect((await measure("darwin")).menu).toEqual([10, 6]);
-    expect((await measure("darwin")).seg).toEqual([8, 6]);
+    expect((await measure("win32")).palette).toEqual([12, 4]);
+    expect((await measure("darwin")).palette).toEqual([12, 4]);
+    expect((await measure("darwin")).menu).toEqual([12, 8]);
+    expect((await measure("darwin")).seg).toEqual([9, 7]);
   });
 });
 
@@ -389,7 +389,7 @@ describe("Tactile refinements", () => {
 
   test("forced .is-hover still works outside the media query", async () => {
     const bg = await withHost('<button class="lm-btn lm-btn--secondary is-hover">A</button>', (h) => getComputedStyle(h.firstElementChild!).backgroundColor);
-    await expectColor(bg, "rgb(247, 248, 250)");
+    await expectColor(bg, "rgb(250, 250, 250)");
   });
 
   test("purple and yellow pill text reach 4.5:1 on their tints, and the tag colours themselves are unchanged", async () => {

@@ -24,14 +24,15 @@ const accelerator = (id: (typeof SHORTCUT_IDS)[number]) =>
   fb(
     v.pipe(
       v.string(),
-      v.check((a) => checkAccelerator(a) === null),
-      v.transform((a) => normalize(a)!),
+      v.check((a) => (a === "" && DEFAULT_SHORTCUTS[id] === "") || checkAccelerator(a) === null),
+      v.transform((a) => (a ? normalize(a)! : "")),
     ),
     DEFAULT_SHORTCUTS[id],
   );
 const ShortcutsSchema = v.object({
   "read-selection": accelerator("read-selection"),
   "play-pause": accelerator("play-pause"),
+  "open-app": accelerator("open-app"),
 });
 
 const EXPORT_FORMATS = ["wav", "mp3"] as const;

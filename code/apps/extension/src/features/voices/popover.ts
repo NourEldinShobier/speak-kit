@@ -73,7 +73,8 @@ export function voicePopover(o: VoicePopoverOptions): HTMLElement {
     if (!rows.childElementCount) rows.append(h("div", { class: "sk-vnone" }, NONE_TEXT[state]));
   };
   input.addEventListener("input", draw);
-  const pop = popoverSurface("Voice", count, search, rows);
+  const pop = popoverSurface(undefined, h("div", { class: "sk-pop-head" }, h("h3", { class: "lm-popover__title" }, "Voice"), count), search, rows);
+  pop.setAttribute("aria-label", "Voice");
   pop.classList.add("sk-pop-voice");
   draw();
   const settle = (voices: VoiceInfo[]) => {

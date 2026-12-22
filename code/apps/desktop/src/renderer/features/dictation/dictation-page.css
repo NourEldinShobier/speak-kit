@@ -159,10 +159,12 @@
   margin-block-start: auto;
   min-block-size: 32px;
 }
+/* More options: one card of flat rows (RV20). */
 .dp-more {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  padding: 0;
+  overflow: hidden;
 }
 .dp-more__toggle {
   display: flex;
@@ -170,11 +172,13 @@
   justify-content: space-between;
   gap: 16px;
   inline-size: 100%;
-  padding: 16px 24px;
+  min-block-size: 45px;
+  padding: 0 16px;
   border: 0;
+  background: none;
   color: var(--text-primary);
   font: inherit;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -185,6 +189,37 @@
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 400;
+}
+.dp-more > * + * {
+  border-block-start: 1px solid var(--border-subtle, #ececf0);
+}
+.dp-more .lm-section {
+  gap: 0;
+  margin: 0;
+}
+.dp-more .lm-section__head {
+  display: none;
+}
+.dp-more .lm-section > .lm-card,
+.dp-more > .lm-card,
+.dp-more .lm-section .lm-card {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.dp-more__history {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 59px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.dp-more__history > button {
+  margin-inline-start: auto;
 }
 .dp-row {
   gap: 12px;
@@ -244,3 +279,6 @@
 .dp-row .dict-meter i[data-on] {
   background: var(--tag-green);
 }
+
+.dp-more__dev { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
+.dp-more .sk-fold--row { border-radius: 0; background: none; box-shadow: none; }

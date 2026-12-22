@@ -7,6 +7,7 @@ import { PageHead } from "../../shared/ui";
 
 // Everything but General loads on demand, as one chunk: the page opens on General and most visits never leave it (size budget in scripts/budget.mjs).
 const Sections = lazy(() => import("./Sections"));
+const ShowCard = lazy(() => import("./Sections").then((m) => ({ default: m.ShowCard })));
 
 const NAV: [id: string, label: string, icon: IconName][] = [
   ["general", "General", "adjustments"],
@@ -80,11 +81,14 @@ interface GeneralProps {
   setToken: (t: string) => void;
 }
 
-function General({ saved, health, refresh, token, setToken }: Omit<GeneralProps, "settings" | "update">) {
+function General({ settings, update, saved, health, refresh, token, setToken }: GeneralProps) {
   return (
     <>
-      <PageHead title="General" desc="How the extension talks to the Speak Kit desktop app." />
+      <PageHead title="General" desc="Connection and where the extension shows up." />
       <ConnectionCard health={health} refresh={refresh} token={token} setToken={setToken} />
+      <Suspense fallback={null}>
+        <ShowCard settings={settings} update={update} />
+      </Suspense>
       {saved && (
         <span className="sk-sr" role="status">
           Saved
@@ -116,7 +120,7 @@ export function OptionsApp() {
       <div className="op-panel">
         <main className="op-main" id="main" data-section={sec} aria-busy={!ready}>
           {sec === "general" ? (
-            <General saved={saved} health={health} refresh={refresh} token={token} setToken={setToken} />
+            <General settings={settings} update={update} saved={saved} health={health} refresh={refresh} token={token} setToken={setToken} />
           ) : (
             <Suspense fallback={null}>
               <Sections id={sec} s={settings} upd={update} saved={saved} />

@@ -92,3 +92,11 @@
   background: var(--accent-subtle);
   color: var(--accent-default);
 }
+.hist-row__tile[data-tone="green"] {
+  background: var(--chip-green);
+  color: var(--tag-green);
+}
+.hist-row__tile[data-tone="purple"] {
+  background: var(--chip-purple, var(--chip-blue));
+  color: var(--tag-purple);
+}

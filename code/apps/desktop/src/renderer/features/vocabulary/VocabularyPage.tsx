@@ -76,6 +76,20 @@ function Words({ terms, update, dialog, setDialog, t, onImport, onError }: { onE
   const learned = saved.filter((x) => x.learned).length;
   return (
     <>
+      {saved.length === 0 && suggested.length === 0 ? (
+        <div className="lm-card vocab-empty">
+          <EmptyState icon="sparkles" title={t("vp.emptyTitle")}>
+            {t("vp.emptyHint")}
+            <div className="vocab-empty-acts">
+              <Button onClick={onImport}>{t("vp.importList")}</Button>
+              <Button variant="primary" iconLeft="plus" onClick={() => setDialog({})}>
+                {t("vp.add")}
+              </Button>
+            </div>
+          </EmptyState>
+        </div>
+      ) : (
+      <>
       <StatCards
         stats={[
           { label: t("vp.statWords"), value: String(saved.length), note: t("vp.ofMax", { max: MAX_TERMS }), icon: "sparkles", tone: "blue", good: true },
@@ -133,6 +147,8 @@ function Words({ terms, update, dialog, setDialog, t, onImport, onError }: { onE
           </ul>
         )}
       </section>
+      </>
+      )}
       <WordDialog open={dialog !== null} onClose={() => setDialog(null)} terms={terms} editing={shown.current?.term} title={shown.current?.term ? undefined : t("vp.add")} onSave={(next) => update(() => next)} />
       <Modal
         open={deleting !== null}
@@ -221,7 +237,7 @@ export function VocabularyPage() {
     }
   };
   return (
-    <Page title={t("vp.title")} lead={t("vp.lead")} action={<Transfer t={t} onAdd={() => setDialog({})} />}>
+    <Page title={t("vp.title")} lead={t("vp.lead")} action={terms.length ? <Transfer t={t} onAdd={() => setDialog({})} /> : undefined}>
       {error ? (
         <Banner tone="error" title={t("vp.failed")}>
           {error}

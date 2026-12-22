@@ -2,7 +2,7 @@ import { hotkeyKeys } from "./keys";
 
 /** Every shortcut the app owns that a recorder can set. The first four are key chords read by the key hook, the last two are the reader's global accelerators ("Ctrl+Alt+S"). */
 export const HOOK_SLOTS = ["dictation", "pasteLast", "learn", "cancel"] as const;
-export const ACCELERATOR_SLOTS = ["read-selection", "play-pause"] as const;
+export const ACCELERATOR_SLOTS = ["read-selection", "play-pause", "open-app"] as const;
 export type Slot = (typeof HOOK_SLOTS)[number] | (typeof ACCELERATOR_SLOTS)[number];
 export type Shortcuts = Partial<Record<Slot, string>>;
 
@@ -12,6 +12,7 @@ export const SLOT_NAMES: Record<Slot, string> = {
   learn: "Learn correction",
   cancel: "Cancel key",
   "read-selection": "Read selection",
+  "open-app": "Open Speak Kit",
   "play-pause": "Play or pause",
 };
 

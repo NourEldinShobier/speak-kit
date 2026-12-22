@@ -42,6 +42,9 @@
   color: var(--tag-purple);
 }
 .sk-stat__value {
+  display: flex;
+  align-items: baseline;
+  block-size: 32px; /* a unit suffix must not grow the line and push the pill down */
   margin: 0;
   color: var(--text-primary);
   font-size: 28px;
@@ -51,6 +54,7 @@
 }
 .sk-stat__value small {
   margin-inline-start: 4px;
+  line-height: 20px;
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
@@ -80,7 +84,7 @@
 }
 .sk-stat__pill--accent {
   background: var(--accent-subtle);
-  color: var(--accent-default);
+  color: color-mix(in srgb, var(--accent-default) 85%, var(--text-primary));
 }
 .sk-stat__pill--accent::before {
   background: var(--accent-default);

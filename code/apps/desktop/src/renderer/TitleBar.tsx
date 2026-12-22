@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { IconButton, Popover, onArrowKeys } from "@speakkit/ui";
+import { Icon, IconButton, Popover, onArrowKeys } from "@speakkit/ui";
 import type { AppState } from "../shared/ipc";
 import { useT } from "./i18n";
 import { UpdatePill } from "./UpdateCard";
@@ -19,7 +19,13 @@ function Bell({ s }: { s: AppState }) {
         trigger={(t) => <IconButton name="bell" label={tr("notify.title")} size={28} {...t} />}
       >
         {s.activity.length === 0 ? (
-          <span style={{ color: "var(--text-tertiary)" }}>{tr("title.caughtUp")}</span>
+          <div className="sk-caughtup">
+            <span className="sk-caughtup__tile" aria-hidden="true">
+              <Icon name="bell" size={18} />
+            </span>
+            <b>{tr("title.caughtUp")}</b>
+            <span>{tr("title.caughtUpHint")}</span>
+          </div>
         ) : (
           <div className="sk-activity" onKeyDown={onArrowKeys(".sk-activity > div")}>
             {s.activity.map((a) => (

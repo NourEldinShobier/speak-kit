@@ -18,8 +18,9 @@ export function BrowserPage({ s }: { s: AppState }) {
           control={<StatusPill tone={lastSeen ? "green" : "neutral"}>{t(lastSeen ? "s.browser.connected" : "s.browser.waiting")}</StatusPill>}
         />
       </SettingsSection>
-      <SettingsSection title={t("s.browser.install")} description={t("s.browser.installLead")}>
+      <SettingsSection title={t("s.browser.install")}>
         <div {...rowAttr("browser/token")} className="sk-pad sk-row-actions">
+          <p className="sk-install__lead">{t("s.browser.installLead")}</p>
           <InstallExtension pairing={s.pairing} />
         </div>
       </SettingsSection>

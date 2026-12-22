@@ -26,3 +26,7 @@
 .apps-adv__end { display: flex; align-items: center; gap: 12px; }
 .apps-adv__end span { color: var(--text-secondary); }
 .apps-adv__key { padding: 8px var(--card-pad-x, 16px) 16px; }
+.ws-tile[data-kind="site"] {
+  background: var(--chip-orange);
+  color: var(--tag-orange);
+}

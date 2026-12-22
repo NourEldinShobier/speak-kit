@@ -74,7 +74,7 @@ export function VoiceChatKeyRows({ st, dispatch }: { st: CardState; dispatch: Di
   const idle = st.busy === null;
   const canEncrypt = st.status?.canEncrypt !== false;
   return (
-    <section className="lm-card sk-vc">
+    <section className="lm-card lm-card--plain sk-vc">
       <div className="sk-vc__head">
         <span className="sk-vc__icon">
           <Icon name="key" size={20} />
@@ -127,7 +127,7 @@ export function VoiceChatCard({ s }: { s: AppState }) {
   return (
     <>
       <VoiceChatKeyRows st={st} dispatch={dispatch} />
-      <section className="lm-card sk-vc">
+      <section className="lm-card lm-card--plain sk-vc">
         <div className="sk-vc__head">
           <span className="sk-vc__icon sk-vc__icon--voice">
             <Icon name="microphone" size={20} />

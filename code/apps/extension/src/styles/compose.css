@@ -744,31 +744,6 @@ body {
     system-ui,
     sans-serif;
 }
-.op-engines {
-  padding: 16px;
-}
-.op-engine {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--stroke-control);
-  border-radius: var(--radius-card);
-}
-.op-engine.on {
-  border-color: var(--stroke-focus-field);
-  background: var(--fill-selected);
-}
-.op-engine-h {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.op-engine p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 12px;
-}
 .op-preview {
   display: flex;
   align-items: center;
@@ -1242,7 +1217,7 @@ body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
   }
-  .op-nav {
+  .op > .op-nav {
     display: none;
   }
   .op-top {
@@ -1383,3 +1358,40 @@ body {
   border: 0;
   padding-block: 4px;
 }
+
+/* Options captions sit above their card (generator s5Opt). */
+.op-sec > h2 {
+  margin: 0 0 8px;
+  color: var(--text-tertiary);
+  font: 600 12px/16px Inter, "Inter Variable", system-ui, sans-serif;
+}
+.op-sec > .op-card > :first-child {
+  border-top: 0;
+}
+/* Side panel: grey tray with white cards, header without divider (C9, C10). */
+.sp {
+  background: var(--surface-window);
+}
+.sp-head {
+  border-bottom: 0;
+}
+.sp-body {
+  padding: 0 8px 8px;
+}
+.sp-now,
+.sp-empty {
+  border-radius: 12px;
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+}
+.sp-now {
+  padding: 14px;
+}
+.sp-empty {
+  margin: 0 8px 8px;
+}
+.op-card > .op-card-d:first-child{margin:0;padding:12px 16px}
+.sp-empty{flex:0;justify-content:flex-start}
+.sp-empty,.sp-empty .lm-empty{background:none;box-shadow:none;border-radius:0}
+.sp-empty .lm-empty__tile{background:var(--accent-subtle);color:var(--accent-default)}
+.sp-empty .lm-empty__actions,.sp-empty .lm-empty__actions>*{width:100%}

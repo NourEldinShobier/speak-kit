@@ -79,8 +79,8 @@ export function WritingStyles({ s }: { s: DictationStatus }) {
         <ul className="ws-list">
           {rowsOf(appTones).map((row) => (
             <li className="ws-row" key={row.id} data-app={row.id}>
-              <span className="ws-tile" aria-hidden="true">
-                <Icon name={row.kind === "site" ? "world" : "device-desktop"} size={16} />
+              <span className="ws-tile" data-kind={row.kind} aria-hidden="true">
+                <Icon name={row.kind === "site" ? "world" : "message"} size={16} />
               </span>
               <span className="ws-row__text">
                 <b>{row.name}</b>

@@ -116,6 +116,9 @@ export const EN = {
   "shortcuts.and": "and",
   "shortcuts.use": "Use {keys}",
   "shortcut.read-selection.title": "Read selection",
+  "shortcut.open-app.title": "Open Speak Kit",
+  "shortcut.open-app.description": "From anywhere.",
+  "shortcuts.set": "Set",
   "shortcut.read-selection.description": "Reads the text selected in any app.",
   "shortcut.play-pause.title": "Play or pause",
   "shortcut.play-pause.description": "Pauses and resumes the current reading.",
@@ -123,6 +126,7 @@ export const EN = {
   "title.back": "Back",
   "title.forward": "Forward",
   "title.caughtUp": "All caught up.",
+  "title.caughtUpHint": "Exports and updates show up here.",
 } as const;
 
 export type StringKey = keyof typeof EN | PackKey;

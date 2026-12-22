@@ -172,3 +172,31 @@
 .sk-reader-block.is-dup {
   display: none;
 }
+/* Toolbar: a floating pill at the top right, no header band (generator s5Reader). */
+.sk .sk-reader-bar {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 24px;
+  z-index: 1;
+  height: auto;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--rd-line);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  box-shadow: var(--float-shadow);
+}
+.sk .sk-reader-bar .lm-btn {
+  width: 28px;
+  height: 28px;
+  color: var(--text-primary);
+}
+.sk .sk-reader-bar .sk-reader-src {
+  padding-inline: 4px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.sk .sk-reader-scroll {
+  padding-top: 100px;
+}

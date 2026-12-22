@@ -2,7 +2,7 @@ import { VOICE_CHAT_VOICES } from "@speakkit/protocol";
 import * as v from "valibot";
 import { DictationPatchSchema, type DictationPatch } from "../dictation/settings";
 import { ConfigPatchSchema, type ConfigPatch } from "../schemas";
-import { SHORTCUT_IDS, checkAccelerator, normalize, type ShortcutId } from "../shortcuts";
+import { DEFAULT_SHORTCUTS, SHORTCUT_IDS, checkAccelerator, normalize, type ShortcutId } from "../shortcuts";
 import { EnginesPatchSchema } from "../speech-models/config";
 import { TranscriptsPatchSchema } from "../transcripts/settings";
 
@@ -84,6 +84,10 @@ function validateShortcuts(given: Bag): { ok: true; shortcuts: Partial<Record<Sh
   const shortcuts: Partial<Record<ShortcutId, string>> = {};
   for (const [id, accelerator] of Object.entries(given)) {
     if (!(SHORTCUT_IDS as readonly string[]).includes(id)) return { ok: false, message: `shortcuts.${id}: not a shortcut.` };
+    if (accelerator === "" && DEFAULT_SHORTCUTS[id as ShortcutId] === "") {
+      shortcuts[id as ShortcutId] = "";
+      continue;
+    }
     if (typeof accelerator !== "string" || checkAccelerator(accelerator) !== null) return { ok: false, message: `shortcuts.${id}: not a usable shortcut.` };
     shortcuts[id as ShortcutId] = normalize(accelerator)!;
   }

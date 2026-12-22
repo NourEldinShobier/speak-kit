@@ -13,7 +13,7 @@
 .sk-page__bar {
   display: flex;
   gap: 16px;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
 }
 .sk-page__head h1 {
@@ -168,6 +168,7 @@ code {
   border-radius: 4px;
   overflow: hidden;
   background: var(--track);
+  box-shadow: inset 0 0 0 1px var(--stroke-divider);
   margin: 4px 0 12px;
 }
 .sk-bar i {
@@ -175,7 +176,7 @@ code {
   height: 100%;
 }
 .sk-bar i:nth-child(1) {
-  background: var(--tag-blue);
+  background: var(--accent-default);
 }
 .sk-bar i:nth-child(2) {
   background: var(--tag-orange);
@@ -239,7 +240,29 @@ code {
 .sk-hero.sk-hero--green .sk-hero__tile { color: var(--tag-green); }
 .sk-tile--green { background: var(--chip-green); color: var(--tag-green); }
 .sk-fold--row { box-shadow: var(--shadow-card-ring); border-radius: var(--radius-card); background: var(--surface-card); }
+.lm-card > .sk-fold--row { box-shadow: none; border-radius: 0; background: none; } /* already in a group card: no second card */
 .sk-fold--row > .sk-fold__toggle { display: flex; align-items: center; gap: 8px; width: 100%; padding: 16px 20px; }
 .sk-fold--row > .sk-fold__toggle .sk-fold__text { display: flex; flex: 1; flex-direction: row; justify-content: space-between; gap: 12px; }
 .sk-fold--row > .sk-fold__body { display: flex; flex-direction: column; gap: var(--page-gap); padding: 0 20px 20px; }
 .sk-fold--row > .sk-fold__body[hidden] { display: none; }
+.sk-install .sk-guide { box-shadow: none; background: #f7f7f7; }
+.sk-install__lead { margin: 0 0 10px; font-size: 12px; color: var(--text-secondary); }
+.sk-row-actions:has(> .sk-install__lead) { flex-wrap: wrap; }
+.sk-row-actions > .sk-install__lead { flex-basis: 100%; margin: 0; }
+
+/* Standalone form and settings cards have no tray ring (N-VC1, N-V2). */
+.lm .lm-card.lm-card--plain, .lm-card.lm-card.lm-card--plain { margin: 0; box-shadow: var(--shadow-card); }
+/* Shared empty state (next/n_a.ts emptyState): no own card, 88 r28 halo with a 56 r18 white tile, 18/24 title, 13/20 body. */
+div.lm-empty { gap: 8px; padding: 24px; border-radius: 0; background: none; box-shadow: none; }
+div.lm-empty .lm-empty__tile { position: relative; isolation: isolate; width: 88px; height: 88px; margin-bottom: 8px; border-radius: 28px; background: var(--accent-subtle); color: var(--accent-default); }
+div.lm-empty .lm-empty__tile::before { content: ""; position: absolute; z-index: -1; inset: 16px; border-radius: 18px; background: #fff; box-shadow: var(--shadow-card); }
+div.lm-empty .lm-empty__title { font-size: 18px; line-height: 24px; }
+div.lm-empty .lm-empty__body { line-height: 20px; }
+div.lm-empty .lm-empty__actions { margin-top: 6px; }
+/* List row heights (next/n_a.ts lbRow 64; spec rows 60). */
+.lib-row .lib-row__main { min-block-size: 64px; }
+.lm-row.hist-row { min-block-size: 60px; }
+.vocab-row.vocab-row { min-block-size: 60px; padding-inline: 14px; }
+.vocab-row .vocab-row__word { font-weight: 500; }
+/* Neutral icon tile has a visible fill (DS.tones.neutral). */
+.home-tile:not([data-tone="accent"]), .sk-hero:not([class*="sk-hero--"]) .sk-hero__tile { background: #f0f0f0; }

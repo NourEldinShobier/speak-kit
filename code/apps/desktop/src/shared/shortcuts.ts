@@ -1,18 +1,20 @@
 import type { DesktopError } from "./errors";
 
 /** Global shortcuts: ids, defaults and the pure rules (validation, conflicts, recording). Registration with the OS lives in main/shortcuts.ts. */
-export const SHORTCUT_IDS = ["read-selection", "play-pause"] as const;
+export const SHORTCUT_IDS = ["read-selection", "open-app", "play-pause"] as const;
 export type ShortcutId = (typeof SHORTCUT_IDS)[number];
 export type Bindings = Record<ShortcutId, string>;
 
 export const DEFAULT_SHORTCUTS: Bindings = {
   "read-selection": "Ctrl+Alt+S",
   "play-pause": "Ctrl+Alt+Space",
+  // The design key (Ctrl+Alt+S) is taken by read-selection, so this one starts unassigned ("").
+  "open-app": "",
 };
 
 /** "Ctrl+Alt+S and Space", built from the defaults. */
 export const resetText = (platform: string, and = "and"): string => {
-  const keys = SHORTCUT_IDS.map((id) => DEFAULT_SHORTCUTS[id]);
+  const keys = SHORTCUT_IDS.map((id) => DEFAULT_SHORTCUTS[id]).filter(Boolean);
   const head = showAccelerator(keys[0]!, platform, "global");
   const rest = keys.slice(1).map((k) => showAccelerator(k, platform, "global").split("+").pop()!);
   return `${[head, ...rest.slice(0, -1)].join(", ")} ${and} ${rest.at(-1)}`;

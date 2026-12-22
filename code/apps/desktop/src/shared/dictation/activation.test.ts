@@ -91,9 +91,10 @@ describe("conflict names and accelerators", () => {
       learn: "Learn correction",
       cancel: "Cancel key",
       "read-selection": "Read selection",
+      "open-app": "Open Speak Kit",
       "play-pause": "Play or pause",
     });
-    expect([...HOOK_SLOTS, ...ACCELERATOR_SLOTS]).toHaveLength(6);
+    expect([...HOOK_SLOTS, ...ACCELERATOR_SLOTS]).toHaveLength(7);
   });
 
   it("reads accelerator spellings: Ctrl, Control, Option, Shift, Super, Meta, Win, letters, digits and named keys", () => {

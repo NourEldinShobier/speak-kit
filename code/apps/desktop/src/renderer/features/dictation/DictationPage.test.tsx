@@ -107,8 +107,9 @@ describe("the Dictation page", () => {
     expect(page(status({ models: [{ ...turbo, installed: false, selected: false }, parakeet] }))).toContain('data-testid="model-fast"');
   });
 
-  it("links to the history with its count", () => {
-    expect(text(page(status()))).toContain("View history (128)");
+  it("keeps the history link inside More options, closed at first", () => {
+    expect(text(page(status()))).toContain("More options");
+    expect(text(page(status()))).not.toContain("View history");
   });
 });
 

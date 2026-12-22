@@ -115,7 +115,7 @@
   --bar-h: 36px;
   --panel-inset: 4px;
   --panel-inset-end: 8px;
-  --page-pad-top: 22px;
+  --page-pad-top: 26px;
   --page-pad-x: 28px;
   --page-pad-bottom: 24px;
   --page-gap: 16px;
@@ -219,11 +219,11 @@
 /* Reader "paper" theme: a warm sheet. */
 :root,
 :host {
-  --paper-bg: #f4ecd8;
-  --paper-fg: #2b2a28;
+  --paper-bg: #f8f3e8;
+  --paper-fg: #2b2a27;
   --paper-muted: #6b6557;
-  --paper-block: #ece1c4;
-  --paper-sentence: #e3d09b;
+  --paper-block: #efe8d6;
+  --paper-sentence: #ffe9a8;
   --paper-word: #f0b95a;
   --paper-line: #d9cfb4;
 }
@@ -339,7 +339,6 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
   padding: 0 14px;
   margin: 0;
   border: 1px solid transparent;
@@ -357,10 +356,7 @@
   cursor: pointer;
   user-select: none;
   text-decoration: none;
-}
-.lm-btn:is(:disabled, .is-disabled) {
-  pointer-events: none;
-  opacity: 0.5;
+  height: 32px;
 }
 .lm-btn:is(:focus-visible, .is-focus) {
   border-color: var(--accent-default);
@@ -379,15 +375,15 @@
   border-color: transparent;
 }
 .lm-btn--primary:is(.is-hover) {
-  background: color-mix(in srgb, var(--cta) 90%, black);
+  background: #2a5fe6;
 }
 @media (hover: hover) and (pointer: fine) {
   .lm-btn--primary:hover {
-    background: color-mix(in srgb, var(--cta) 90%, black);
+    background: #2a5fe6;
   }
 }
 .lm-btn--primary:is(:active, .is-pressed) {
-  background: color-mix(in srgb, var(--cta) 78%, black);
+  background: #2349c4;
 }
 .lm-btn--secondary {
   border-color: var(--stroke-control);
@@ -399,15 +395,15 @@
   color: var(--text-secondary);
 }
 .lm-btn--secondary:is(.is-hover, [aria-expanded="true"]) {
-  background: var(--fill-raised-hover);
+  background: #fafafa;
 }
 @media (hover: hover) and (pointer: fine) {
   .lm-btn--secondary:hover {
-    background: var(--fill-raised-hover);
+    background: #fafafa;
   }
 }
 .lm-btn--secondary:is(:active, .is-pressed) {
-  background: var(--fill-raised-press);
+  background: #f0f0f0;
 }
 .lm-btn--ghost {
   color: var(--text-secondary);
@@ -425,36 +421,32 @@
 .lm-btn--ghost:is(:active, .is-pressed) {
   background: var(--fill-pressed);
 }
-/* danger = destructive action: the secondary button (white, 1 px ring, soft shadow) with red text. There is no filled red button. */
+/* danger = destructive action: the red tint fill of N-DS3 */
 .lm-btn--danger {
-  border-color: var(--stroke-control);
-  background: var(--surface-raised);
-  color: var(--destructive);
-  box-shadow: var(--shadow-control);
+  border-color: transparent;
+  background: var(--chip-red);
+  color: var(--tag-red);
+  box-shadow: none;
 }
 .lm-btn--danger:is(.is-hover) {
-  border-color: var(--destructive-ring-hover);
-  background: var(--destructive-fill-hover);
+  background: #ffd3d5;
 }
 @media (hover: hover) and (pointer: fine) {
   .lm-btn--danger:hover {
-    border-color: var(--destructive-ring-hover);
-    background: var(--destructive-fill-hover);
+    background: #ffd3d5;
   }
 }
 .lm-btn--danger:is(:active, .is-pressed) {
-  border-color: var(--destructive-ring-hover);
-  background: var(--destructive-fill-pressed);
+  background: #ffc2c5;
 }
 /* focus: a 2 px solid red ring 2 px outside the button (5.6:1 on white; red at 40% was 1.97:1) */
 .lm .lm-btn--danger:is(:focus-visible, .is-focus) {
-  border-color: var(--stroke-control);
   outline: 2px solid var(--destructive);
   outline-offset: 2px;
+  border-color: transparent;
 }
-.lm-btn--danger:is(:disabled, .is-disabled) {
-  opacity: 1;
-  color: color-mix(in srgb, var(--destructive) 40%, transparent);
+.lm-btn--danger .lm-icon {
+  color: var(--tag-red);
 }
 /* toggle button: selected = white card with stroke on the grey track, like a segmented item */
 .lm-btn--toggle {
@@ -476,36 +468,36 @@
 }
 .lm-btn--sm {
   height: 28px;
-  padding: 0 12px;
+  padding: 0 10px;
 }
 .lm-btn--xs {
-  height: 24px;
   gap: 4px;
   padding: 0 8px;
   border-radius: var(--radius-chip);
   font-size: 12px;
   line-height: 15px;
+  height: 24px;
 }
 .lm-btn--xl {
-  height: 40px;
   gap: 8px;
   padding: 0 18px;
   font-size: 14px;
   line-height: 17px;
   letter-spacing: 0;
+  height: 40px;
 }
 .lm-btn--icon {
-  width: 36px;
   padding: 0;
-}
-.lm-btn--icon.lm-btn--sm {
   width: 28px;
+  height: 28px;
 }
 .lm-btn--icon.lm-btn--xs {
   width: 24px;
+  height: 24px;
 }
 .lm-btn--icon.lm-btn--xl {
   width: 40px;
+  height: 40px;
 }
 .lm-btn--icon.lm-btn--del:not(.lm-btn--danger):not(.lm-btn--solid) {
   color: var(--text-secondary);
@@ -525,23 +517,19 @@
 .lm-btn--icon.lm-btn--xl.lm-btn--round {
   width: 40px;
 }
-.lm-btn--icon.lm-btn--solid {
-  background: var(--cta);
-  color: var(--text-on-cta);
+.lm-btn:is(:disabled, .is-disabled) {
+  pointer-events: none;
+  border-color: transparent;
+  background: #ededed;
+  color: #9aa0aa;
+  box-shadow: none;
 }
+.lm-btn:is(:disabled, .is-disabled) .lm-icon { color: inherit; }
+.lm-btn--ghost:is(:disabled, .is-disabled) { background: transparent; }
 .lm-btn.is-loading {
   cursor: progress;
 }
 /* window-card action (notification card, tray): 28 px, 12.5 px text */
-.lx-btn-card {
-  height: 28px;
-  gap: 5px;
-  padding-block: 0;
-  padding-inline: 8px 10px;
-  font-size: 12.5px;
-  line-height: 15px;
-  letter-spacing: 0;
-}
 /* close button: ghost 24 px chip, 12 px glyph, 32 px hit area */
 .lm-close {
   position: relative;
@@ -613,12 +601,12 @@
   background: var(--surface-input);
   color: var(--icon);
   box-shadow: var(--shadow-control);
+  padding-inline: 12px 10px;
 }
+.lm-input__field, .lm-select__trigger { font-weight: 500 !important; font-size: 13px !important; }
 .lm-input:is(:focus-within, .is-focus) {
-  border-color: var(--stroke-focus-field);
-  box-shadow:
-    inset 0 0 0 1px var(--stroke-focus-field),
-    var(--shadow-control);
+  border-color: var(--accent-default);
+  box-shadow: 0 0 0 3px rgb(45 105 252 / 0.15);
 }
 .lm-input--sm {
   height: 28px;
@@ -664,7 +652,6 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  width: 32px;
   height: 20px;
   padding: 2px;
   margin: 0;
@@ -672,6 +659,7 @@
   border-radius: var(--radius-pill);
   background: var(--toggle-off);
   cursor: pointer;
+  width: 36px;
 }
 .lm-toggle::after {
   content: "";
@@ -697,7 +685,7 @@
     background-color var(--dur-ui) var(--ease-spring);
 }
 .lm-toggle[aria-checked="true"] .lm-toggle__knob {
-  translate: 12px 0;
+  translate: 16px 0;
 }
 .lm-toggle:is(:disabled, .is-disabled) {
   cursor: not-allowed;
@@ -745,10 +733,12 @@
   width: 16px;
   height: 16px;
   border: 1px solid var(--stroke-field);
-  border-radius: var(--radius-check);
   background: transparent;
   color: var(--text-on-cta);
   outline: var(--lm-ring) solid transparent;
+  border-width: 1.5px;
+  border-color: #8a93a3;
+  border-radius: 4px;
 }
 .lm-check__box::after {
   content: "";
@@ -918,10 +908,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 20px;
-  padding: 2px 8px;
   border: 1px solid var(--stroke-divider);
-  border-radius: var(--radius-pill);
   color: var(--text-primary);
   font:
     500 12px/16px "Inter Variable",
@@ -929,6 +916,11 @@
     system-ui,
     sans-serif;
   white-space: nowrap;
+  height: 20px;
+  padding: 2px 7px;
+  border-color: transparent;
+  border-radius: var(--radius-chip);
+  font-size: 11px;
 }
 /* badge: neutral grey pill (there is no blue badge) */
 .lm-badge {
@@ -949,51 +941,6 @@
   white-space: nowrap;
 }
 /* tag / code chip, count and tile */
-.lx-tag {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  max-width: 100%;
-  padding: 0 8px;
-  border-radius: var(--radius-chip);
-  background: var(--surface-well);
-  color: var(--text-secondary);
-  font:
-    400 12px/14px "JetBrains Mono Variable",
-    ui-monospace,
-    Consolas,
-    monospace;
-}
-.lx-count {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 2px 6px 0;
-  border-radius: var(--radius-pill);
-  background: var(--chip-gray);
-  color: var(--text-tertiary);
-  font-size: 12px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.lx-tile {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-item);
-  background: var(--surface-well);
-  color: var(--icon-quiet);
-}
-.lx-tile--amber {
-  background: var(--chip-orange);
-  color: var(--tag-orange);
-}
-.lx-tile--red {
-  background: var(--chip-red);
-  color: var(--tag-red);
-}
 /* ---------- kbd, avatar, favicon ---------- */
 
 /* key chip: solid grey, no border, 16 high; inside a dark primary button it is #3A3841 with white 11 px text, 18 high */
@@ -1001,11 +948,7 @@
 .lm-kbd--sm {
   display: inline-flex;
   align-items: center;
-  height: 16px;
   padding: 0 6px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: var(--kbd-fill);
   color: var(--text-tertiary);
   font:
     500 12px/16px Inter,
@@ -1013,13 +956,21 @@
     system-ui,
     sans-serif;
   white-space: nowrap;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid var(--stroke-control);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-control);
+  line-height: 18px;
 }
 .lm-btn--primary .lm-kbd {
   height: 18px;
-  background: var(--kbd-fill-on-cta);
   color: #fff;
   font-size: 11px;
   line-height: 18px;
+  border: 0;
+  background: var(--kbd-fill-on-cta);
+  box-shadow: none;
 }
 .lm-kbds {
   display: inline-flex;
@@ -1121,18 +1072,18 @@
   border-radius: var(--radius-menu);
   background: var(--surface-raised);
   color: var(--text-primary);
-  box-shadow: var(--shadow-menu);
   font-size: 14px;
   line-height: 20px;
+  gap: 1px;
+  border-color: transparent;
+  box-shadow: 0 0 0 1px var(--stroke-control), var(--shadow-menu);
+  border-width: 0;
 }
 .lm-menu__item {
   appearance: none;
   display: flex;
   align-items: center;
-  gap: 6px;
   width: 100%;
-  min-height: 28px;
-  padding: 4px 6px;
   margin: 0;
   border: 0;
   border-radius: var(--radius-menu-item);
@@ -1142,6 +1093,12 @@
   text-align: start;
   cursor: default;
   user-select: none;
+  gap: 8px;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
 }
 .lm-menu__item .lm-icon {
   color: var(--icon);
@@ -1280,8 +1237,8 @@
   width: fit-content;
   height: 32px;
   padding: 2px;
-  border-radius: var(--radius-track);
   background: var(--track);
+  border-radius: 9px;
 }
 .lm-seg__opt {
   appearance: none;
@@ -1294,16 +1251,12 @@
   padding: 0 12px;
   margin: 0;
   border: 1px solid transparent;
-  border-radius: var(--radius-seg-opt);
   background: transparent;
   color: var(--text-tertiary);
-  font:
-    400 14px/20px "Inter Variable",
-    Inter,
-    system-ui,
-    sans-serif;
   white-space: nowrap;
   cursor: pointer;
+  border-radius: 7px;
+  font: 500 13px/16px "Inter Variable", Inter, system-ui, sans-serif;
 }
 .lm-seg__opt:is(.is-hover) {
   background: var(--fill-hover);
@@ -1338,17 +1291,6 @@
   line-height: 0;
   visibility: hidden;
   font-weight: 500;
-}
-.lm-seg--sm {
-  height: 28px;
-  gap: 0;
-  border-radius: var(--radius-control);
-}
-.lm-seg--sm .lm-seg__opt {
-  height: 24px;
-  padding: 0 10px;
-  font-size: 13px;
-  line-height: 16px;
 }
 .lm-seg--pill {
   border-radius: var(--radius-pill);
@@ -1528,9 +1470,6 @@
 .lm-banner {
   --tone: var(--tag-blue);
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
   border: 1px solid var(--tint-sky-line);
   border-radius: var(--radius-card); /* same corner as every other card, not the 12 px float one */
   box-shadow: none; /* a tinted banner has its own outline, no grey shadow */
@@ -1541,6 +1480,10 @@
     Inter,
     system-ui,
     sans-serif;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  line-height: 18px;
 }
 .lm-banner--warning {
   --tone: var(--tag-orange);
@@ -1549,14 +1492,13 @@
 }
 .lm-banner--error {
   --tone: var(--tag-red);
-  gap: 12px;
-  padding: 10px 14px;
   border-color: var(--tint-red-line);
   background: var(--chip-red);
 }
 .lm-banner .lm-icon {
   color: var(--tone);
 }
+.lm-banner > .lm-icon { box-sizing: content-box; flex: none; width: 16px; height: 16px; padding: 5px; border-radius: 7px; background: #fff; }
 .lm-banner__body {
   display: flex;
   flex: 1;
@@ -1568,14 +1510,15 @@
   display: flex;
   flex: none;
   gap: 8px;
+  align-self: center;
 }
 .lm-banner__title {
   font-weight: 600;
 }
 .lm-banner__text {
   font-size: 12px;
-  line-height: 15px;
   color: var(--text-secondary);
+  line-height: 16px;
 }
 .lm-tip {
   position: relative;
@@ -1585,29 +1528,19 @@
 .lm-tooltip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   max-width: 320px;
-  padding: 6px 12px;
-  border-radius: var(--radius-chip);
-  background: var(--text-primary);
-  color: var(--surface-window);
-  font:
-    400 12px/16px "Inter Variable",
-    Inter,
-    system-ui,
-    sans-serif;
   white-space: nowrap;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #201e25;
+  color: #fff;
+  font: 500 12px/16px "Inter Variable", Inter, system-ui, sans-serif;
 }
 .lm-tooltip .lm-kbd {
   background: color-mix(in srgb, currentColor 18%, transparent);
   color: inherit;
-}
-.lm-tooltip__arrow {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--text-primary);
-  rotate: 45deg;
 }
 .lm-tip > .lm-tooltip {
   position: absolute;
@@ -1805,8 +1738,10 @@
   flex-direction: column;
   border-radius: var(--radius-card);
   background: var(--surface-card);
-  box-shadow: var(--shadow-card-ring);
+  margin: 3px;
+  box-shadow: var(--shadow-card), 0 0 0 3px var(--surface-tray);
 }
+button.lm-card { margin: 0; box-shadow: var(--shadow-card); }
 /* The first and last row of a card follow its corners, so a hover fill never pokes out of them. */
 .lm-card > :first-child {
   border-start-start-radius: inherit;
@@ -1817,7 +1752,11 @@
   border-end-end-radius: inherit;
 }
 .lm-card > .lm-row + .lm-row {
-  border-top: 1px solid var(--stroke-hairline);
+}
+.lm-card > * + .lm-row,
+.lm-card > * + .dp-quality,
+.lm-card > .dp-quality + * {
+  border-top: 1px solid var(--stroke-divider);
 }
 .lm-row {
   display: flex;
@@ -1839,14 +1778,14 @@
 .lm-row.lm-row--control,
 .lm-row:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))) {
   align-items: center;
-  min-height: 68px;
-  padding-block: 16px;
   padding-inline: 16px;
+  min-height: 60px;
+  padding-block: 12px;
 }
 /* A control row after the first has a 1 px divider on top: 15 px padding plus the divider keeps the control 16 px from the row edge and the row 68 high. */
 .lm-card > .lm-row + .lm-row.lm-row--control,
 .lm-card > .lm-row + .lm-row:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))) {
-  padding-top: 15px;
+  padding-top: 11px;
 }
 .lm-row__text {
   display: flex;
@@ -2007,7 +1946,8 @@ button.lm-listrow {
 }
 .lm-dialog__body {
   margin-top: 4px;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
+  font-size: 13px;
 }
 .lm-dialog__hint {
   margin: 4px 0 0;
@@ -2019,12 +1959,12 @@ button.lm-listrow {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
   height: 64px;
   margin: 20px -20px 0;
-  padding: 16px;
   border-top: 1px solid var(--stroke-control);
   background: var(--surface-dialog-foot);
+  gap: 10px;
+  padding: 16px 20px;
 }
 .lm-dialog__foot > * {
   height: 32px;
@@ -2473,144 +2413,18 @@ button.lm-listrow {
   transform: scaleX(-1);
 }
 
-/* ---------- design alignment (N-DS1..N-DS5, designs/gen/next/n_a.ts DS) ---------- */
+
 /* Settings group: the card sits in a 3 px grey tray. A spread shadow gives a concentric outer radius (card 12 + 3 = 15). The margin keeps the tray inside the column. */
-.lm-card {
-  margin: 3px;
-  box-shadow: var(--shadow-card), 0 0 0 3px var(--surface-tray);
-}
-.lm-card > * + .lm-row,
-.lm-card > * + .dp-quality,
-.lm-card > .dp-quality + * {
-  border-top: 1px solid var(--stroke-divider);
-}
-.lm-row.lm-row--control,
-.lm-row:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))) {
-  min-height: 60px;
-  padding-block: 12px;
-}
-.lm-card > .lm-row + .lm-row.lm-row--control,
-.lm-card > .lm-row + .lm-row:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))) {
-  padding-top: 11px;
-}
-.lm-btn {
-  height: 32px;
-}
-.lm-btn--sm {
-  height: 28px;
-  padding: 0 10px;
-}
-.lm-btn--xs {
-  height: 24px;
-}
-.lm-btn--xl {
-  height: 40px;
-}
-.lm-btn--icon {
-  width: 32px;
-}
-.lm-btn--icon.lm-btn--sm {
-  width: 28px;
-}
-.lm-btn--icon.lm-btn--xs {
-  width: 24px;
-}
-.lm-btn--icon.lm-btn--xl {
-  width: 40px;
-}
 .lm .lm-btn:not(.lm-btn--danger):focus-visible {
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent-button);
 }
-.lm-btn--primary:is(.is-hover, :hover) {
-  background: #2a5fe6;
-}
-.lm-btn--primary:is(:active, .is-pressed) {
-  background: #2349c4;
-}
-.lm-btn--secondary:is(.is-hover, [aria-expanded="true"], :hover) {
-  background: #fafafa;
-}
-.lm-btn--secondary:is(:active, .is-pressed) {
-  background: #f0f0f0;
-}
-.lm-btn--danger,
-.lm-btn--danger:is(.is-hover, :hover, :active, .is-pressed) {
-  border-color: transparent;
-  background: var(--chip-red);
-  color: var(--tag-red);
-  box-shadow: none;
-}
-.lm-btn--danger:is(.is-hover, :hover) {
-  background: #ffd3d5;
-}
-.lm-btn--danger:is(:active, .is-pressed) {
-  background: #ffc2c5;
-}
-.lm-btn--danger .lm-icon {
-  color: var(--tag-red);
-}
-.lm-input:is(:focus-within, .is-focus) {
-  border-color: var(--accent-default);
-  box-shadow: 0 0 0 3px rgb(45 105 252 / 0.15);
-}
-.lm-input {
-  padding-inline: 12px 10px;
-}
-.lm-menu {
-  gap: 1px;
-  border-color: transparent;
-  box-shadow: 0 0 0 1px var(--stroke-control), var(--shadow-menu);
-  border-width: 0;
-}
-.lm-menu__item {
-  gap: 8px;
-  min-height: 30px;
-  padding: 4px 8px;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 16px;
-}
-.lm-toggle {
-  width: 36px;
-}
-.lm-toggle[aria-checked="true"] .lm-toggle__knob {
-  translate: 16px 0;
-}
-.lm-check__box {
-  border-width: 1.5px;
-  border-color: #8a93a3;
-  border-radius: 4px;
-}
-.lm-kbd,
-.lm-kbd--sm {
-  height: 20px;
-  border-radius: 4px;
-}
-.lm-chip {
-  height: 20px;
-  padding: 2px 7px;
-  border-color: transparent;
-  border-radius: var(--radius-chip);
-  font-size: 11px;
-}
 /* key chip (design: the white Right Ctrl chip): 1 px border and the control shadow */
-.lm-kbd,
-.lm-kbd--sm {
-  border: 1px solid var(--stroke-control);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-control);
-  line-height: 18px;
-}
-.lm-btn--primary .lm-kbd {
-  border: 0;
-  background: var(--kbd-fill-on-cta);
-  box-shadow: none;
-}
 /* status chips and badges are never full pills (N-DS1) */
 .lm-pill,
 .lm-badge {
   border-radius: var(--radius-chip);
 }
+.lm-pill:is(.lm-pill--green, .lm-pill--orange, .lm-pill--red):not(:has(.lm-icon))::before { content: ""; width: 6px; height: 6px; margin-inline-end: 5px; border-radius: 50%; background: currentColor; }
 /* dropdown: as wide as its trigger, accent check at the far right, no fill on the current choice */
 .lm-select__menu .lm-menu__item > :not(.lm-menu__check):last-of-type {
   margin-inline-end: auto;
@@ -2622,6 +2436,6 @@ button.lm-listrow {
 .lm-select__menu .lm-menu__item .lm-menu__check .lm-icon {
   color: inherit;
 }
-.lm-select__menu .lm-menu__item[data-state="checked"]:not([data-highlighted], :hover) {
+.lm-select__menu .lm-menu__item[data-state="checked"]:not([data-highlighted], .is-hover) {
   background: transparent;
 }

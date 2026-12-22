@@ -130,14 +130,14 @@ export function QueuePanel({ state, queue, a }: { state: PlayerState | null; que
       <header className="sp-head">
         <div className="sp-brand">
           <Logo size={24} />
-          <span>Speak Kit queue</span>
+          <span>Speak Kit</span>
         </div>
         <IconButton name="x" label="Close panel" onClick={a.close} />
       </header>
       {empty ? (
         <section className="sp-empty">
-          <EmptyState icon="list" title="Nothing queued" primary={{ label: "Add this page", onClick: a.addPage }}>
-            Line up several articles. Add this page now, or right-click a page or selection and choose Speak Kit, then Add to queue.
+          <EmptyState icon="list" title="Nothing queued" primary={{ label: "Listen to this page", onClick: a.addPage }}>
+            Pages you add with Add to queue show up here, in the order they will be read.
           </EmptyState>
         </section>
       ) : (
