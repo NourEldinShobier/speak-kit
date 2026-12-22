@@ -12,6 +12,10 @@ export interface VoiceDeps {
   page(): VoicePage;
   /** a conversation opened or closed (the launcher button follows) */
   onOpen(open: boolean): void;
+  /** the voice bar appeared or went away: the player gives it its place */
+  onBar(up: boolean): void;
+  /** the Read side of the switch */
+  onRead(): void;
   post(msg: ContentToBg | ExtraToBg): void;
   openReader(): void;
 }
@@ -96,8 +100,9 @@ export class Voice {
     this.view = { phase: "connecting", muted: false };
     this.startedAt = Date.now();
     this.notice = undefined;
-    this.pill = new VoicePill(this.ensureShell(), { mute: (on) => this.mute(on), deafen: (on) => this.deafen(on), deafened: () => this.deaf, end: () => this.end(), act: (a) => this.act(a) });
+    this.pill = new VoicePill(this.ensureShell(), { mute: (on) => this.mute(on), deafen: (on) => this.deafen(on), deafened: () => this.deaf, end: () => this.end(), read: () => this.read(), talk: () => void this.start(), act: (a) => this.act(a) });
     this.show();
+    this.d.onBar(true);
     if (first) this.hint(HINT);
     this.send({ t: "start", page });
     this.d.onOpen(true);
@@ -161,6 +166,12 @@ export class Voice {
     } else this.dismiss();
   }
 
+  private read() {
+    if (this.port) this.end();
+    this.dismiss();
+    this.d.onRead();
+  }
+
   /** The page moved on (another address in a single-page app): the conversation is about the old one until Update. */
   pageMoved() {
     if (this.port) this.setNotice();
@@ -222,10 +233,12 @@ export class Voice {
     this.consent = null;
     clearTimeout(this.hintTimer);
     this.stopWatching();
+    const up = !!this.pill;
     this.pill?.destroy();
     this.pill = null;
     this.shell?.destroy();
     this.shell = null;
+    if (up) this.d.onBar(false);
   }
 
   /** The page is going away or the extension was reloaded: close the port and remove everything. */

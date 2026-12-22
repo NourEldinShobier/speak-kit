@@ -62,7 +62,14 @@ const voiceHandlers = (c: Ctx): Handlers<"setVoice" | "previewVoice" | "voices">
 
 /** Opening the app, the options page and the side panel. */
 const links = (c: Ctx): Handlers<"openApp" | "openOptions" | "openSidepanel"> => ({
-  openApp: () => c.post({ t: "open-app" }),
+  openApp: () => {
+    c.setConnecting(true);
+    // the reply arrives once the app answers or gives up: then the failed reading goes ahead by itself
+    c.post({ t: "open-app" }, (r) => {
+      c.setConnecting(false);
+      if ((r as { ok?: boolean } | undefined)?.ok && c.lastDoc && c.state?.status === "error") c.cmd({ cmd: "play", doc: c.lastDoc });
+    });
+  },
   openOptions: () => c.post({ t: "open-options" }),
   openSidepanel: () => c.post({ t: "open-sidepanel" }),
 });

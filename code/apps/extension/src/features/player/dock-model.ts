@@ -26,6 +26,8 @@ export const TOGGLE: Record<"preparing" | "playing" | "paused" | "finished", { l
  * `dismissed` is the status the user closed it in; it stays closed until the status changes (an error can be dismissed once).
  */
 export function dockVisible(m: UiModel, dismissed: PlayerStatus | null): boolean {
+  if (m.voiceOpen) return false; // the voice bar takes the player's place
+  if (m.connecting) return true;
   if (m.status === "error") return dismissed !== "error";
   if (dismissed === m.status) return false;
   if (m.alwaysDock) return true;

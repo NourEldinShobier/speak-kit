@@ -1,6 +1,7 @@
 import type { PlayerCommand, PlayerState } from "@speakkit/protocol";
 import { getPort, getToken, loadSettings, saveSettings } from "../../features/settings";
-import type { FromOffscreen, PlayerConfig } from "../../shared/internal";
+import { ignore } from "../../shared/ignore";
+import type { ConnectingMessage, FromOffscreen, PlayerConfig } from "../../shared/internal";
 import { connect } from "./connection";
 import { closeOffscreenIfIdle, createOffscreen, hasOffscreen, sendOffscreen } from "./offscreen";
 import { endVoice } from "./voice-state";
@@ -39,9 +40,15 @@ export async function runPlayerCommand(command: PlayerCommand, senderTabId?: num
   }
   if (command.cmd === "play" || command.cmd === "queue-add") rememberDoc(command.doc);
   const pausing = command.cmd === "toggle" && (await getState()).status === "playing"; // pausing needs no app, so it never waits for one
-  if ((SOUNDS.has(command.cmd) && !pausing) || command.cmd === "queue-add") await connect(); // a first use or a new pairing token must not end in an error
+  if ((SOUNDS.has(command.cmd) && !pausing) || command.cmd === "queue-add") await connect(undefined, (on) => void showConnecting(command, on)); // a first use or a new pairing token must not end in an error
   if (SOUNDS.has(command.cmd) && mine !== turn) return; // stopped, paused or replaced while connecting
   await sendOffscreen({ to: "offscreen", command, cfg: { ...(await playerConfig()), ...cfgOverride } });
+}
+
+async function showConnecting(command: PlayerCommand, on: boolean) {
+  const tabId = (command.cmd === "play" ? command.doc.tabId : undefined) ?? (await getState()).tabId;
+  const msg: ConnectingMessage = { t: "connecting", on };
+  if (tabId !== undefined) chrome.tabs.sendMessage(tabId, msg).catch(ignore); // the tab closed or has no content script
 }
 
 /** What the offscreen player reports: state, the sentence being heard, the queue, or that it has been idle long enough to close. */

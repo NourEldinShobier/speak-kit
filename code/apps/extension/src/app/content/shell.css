@@ -5,6 +5,42 @@
 * {
   box-sizing: border-box;
 }
+/* Read | Talk switch: 32 px high, shared by the player and the voice bar. */
+.sk-mode {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--sk-mode-bg, var(--fill-selected));
+}
+.sk .sk-mode button {
+  width: 50px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--sk-mode-off, var(--text-secondary));
+  font: 500 13px/16px Inter, "Inter Variable", system-ui, sans-serif;
+  cursor: pointer;
+}
+.sk .sk-mode button[aria-pressed="true"] {
+  background: var(--sk-mode-on-bg, var(--surface-raised));
+  color: var(--sk-mode-on, var(--text-primary));
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  cursor: default;
+}
+.sk .sk-mode button:focus-visible {
+  outline: 2px solid var(--stroke-focus-field, #0069cc);
+  outline-offset: 1px;
+}
+@media (forced-colors: active) {
+  .sk .sk-mode button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
 /* Float v2 tokens shared by the player, voice bar, toast, bubble and back pill: 1px ring and the one light shadow. */
 .sk {
   --float-ring: rgb(0 0 0 / 0.1);

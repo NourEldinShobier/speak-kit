@@ -27,7 +27,9 @@ export interface UiModel {
   /** settings.show.bubble / gutter, already combined with the site rule */
   showBubble: boolean;
   showGutter: boolean;
-  /** a voice conversation is open: the Talk button is filled */
+  /** waiting for the app to answer: the player shows "Connecting to Speak Kit" */
+  connecting?: boolean;
+  /** the voice bar is up: the player gives it its place */
   voiceOpen: boolean;
   /** a reader view is open (the launcher then stays out of the way) */
   readerOpen: boolean;

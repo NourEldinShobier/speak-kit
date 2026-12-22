@@ -2,7 +2,7 @@
 import { SETTINGS_KEY, type BgToContent, type ContentToBg, type PlayerCommand, type PlayerState, type ReadDoc, type SiteRule } from "@speakkit/protocol";
 import type { ReaderView } from "../../features/reader";
 import { defaultSettings, siteRule, type Settings } from "../../features/settings";
-import type { ExtraToBg, VoiceInfo } from "../../shared/internal";
+import type { ConnectingMessage, ExtraToBg, VoiceInfo } from "../../shared/internal";
 import type { UiModel } from "../../shared/ui-types";
 import type { Ctx, Current, Doc, ReadMode } from "./context";
 import { OPEN, reduceTabUi, type TabUi, type TabUiEvent } from "./dismiss";
@@ -37,6 +37,10 @@ class Controller implements Ctx {
   /** The paragraph play buttons only appear once the user has started reading on this page load. */
   private engaged = false;
   private tabUi: TabUi = OPEN;
+  /** the user picked Read on the voice bar: the player stays up, also while idle */
+  private playerAsked = false;
+  /** waiting for the app to answer */
+  private connecting = false;
   private pageUrl = pageKey();
   /** A sub-frame holds text to read, highlights it and offers the selection bubble; the rest of the page UI, input handling and the handshake belong to the top frame. */
   readonly frame = window !== window.top;
@@ -204,12 +208,15 @@ class Controller implements Ctx {
   model(): UiModel {
     const rule = this.rule();
     const st = rule === "never-read" || this.dismissed || this.frame ? null : this.state;
+    const surfaces = this.surfaces(rule);
     return {
       ...this.view.of(st),
-      ...this.surfaces(rule),
+      ...surfaces,
+      alwaysDock: surfaces.alwaysDock || (this.playerAsked && !this.dismissed && rule !== "never-read"),
+      connecting: this.connecting,
       dark: this.playback.dark,
       engineAsleep: this.wake.asleep && (st?.status ?? "idle") === "idle",
-      voiceOpen: this.voice.open,
+      voiceOpen: this.voice.open || this.voice.up,
       readerOpen: !!this.reader,
       dismissed: this.dismissed,
     };
@@ -274,8 +281,11 @@ class Controller implements Ctx {
     this.playback.onState(st);
   }
 
-  onMessage(msg: BgToContent) {
+  onMessage(msg: BgToContent | ConnectingMessage) {
     switch (msg.t) {
+      case "connecting":
+        this.setConnecting(msg.on);
+        break;
       case "state":
         this.onState(msg.state);
         break;
@@ -322,6 +332,15 @@ class Controller implements Ctx {
   extractReply(mode: ReadMode) {
     this.restoreTab();
     return this.docsPart.extractReply(mode);
+  }
+  showPlayer() {
+    this.playerAsked = true;
+    this.refresh();
+  }
+  setConnecting(on: boolean) {
+    if (this.connecting === on) return;
+    this.connecting = on;
+    this.refresh();
   }
   openReader() {
     this.session.open();

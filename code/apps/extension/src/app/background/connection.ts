@@ -57,13 +57,16 @@ export async function getHealthResult(force = false): Promise<HealthResult> {
 const BACKOFF_MS = [300, 900];
 
 /** Before the app is needed: check and pair, waiting a little for an app that is just starting. Only on demand, never on a timer. */
-export async function connect(delays = BACKOFF_MS): Promise<HealthResult> {
+export async function connect(delays = BACKOFF_MS, onWait?: (waiting: boolean) => void): Promise<HealthResult> {
   let r = await getHealthResult();
+  const waiting = !r.ok && r.error === "app-not-running" && delays.length > 0;
+  if (waiting) onWait?.(true);
   for (const ms of delays) {
     if (r.ok || r.error !== "app-not-running") break;
     await sleep(ms);
     r = await getHealthResult(true);
   }
+  if (waiting) onWait?.(false);
   return r;
 }
 

@@ -46,6 +46,7 @@ export interface Ctx {
   post(msg: ContentToBg | ExtraToBg, cb?: (r: unknown) => void): void;
   cmd(command: PlayerCommand): void;
   warm(reason: "hover" | "selection" | "dock"): void;
+  setConnecting(on: boolean): void;
   setSpeed(speed: number): void;
   closeReader(): void;
   closeTab(): void;

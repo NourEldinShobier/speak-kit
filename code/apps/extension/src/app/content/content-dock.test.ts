@@ -52,7 +52,7 @@ describe("floating dock", () => {
     expect(await page.locator("[data-sk=dock-voice] .lm-avatar").textContent()).toBe("H");
     const d = await box(page, "[data-sk=dock]");
     // The read-aloud player is one 40 px bar (Float v2).
-    expect(d.height).toBe(40);
+    expect(d.height).toBe(52);
     expect(Math.abs(d.y + d.height - (720 - 24))).toBeLessThan(1);
     expect(Math.abs(d.x + d.width / 2 - 640)).toBeLessThan(1);
     await page.context().close();
@@ -91,7 +91,7 @@ describe("floating dock", () => {
     await page.context().close();
   });
 
-  test("error shows one surface with Open app, Retry and Details", async () => {
+  test("error shows one card with Open app; Retry and Details are under More", async () => {
     const page = await open(dockSettings());
     const doc = await startPage(page);
     await deliver(page, { t: "state", state: st({ docId: doc.docId, status: "error", error: { code: "app-not-running", message: "connect ECONNREFUSED 127.0.0.1:47615" } }) });
@@ -99,8 +99,10 @@ describe("floating dock", () => {
     expect(await page.locator("[data-sk=dock]").innerText()).toContain("Speak Kit isn't running");
     await page.click("[data-sk=dock-open-app]");
     expect((await sent(page)).at(-1)).toEqual({ t: "open-app" });
+    await page.click("[data-sk=dock-more]");
     await page.click("[data-sk=dock-details]");
     expect(await page.locator("[data-sk=dock-details-text]").textContent()).toContain("ECONNREFUSED");
+    await page.click("[data-sk=dock-more]");
     await page.click("[data-sk=dock-retry]");
     expect((await sent(page)).at(-1).command.cmd).toBe("play");
     await page.context().close();

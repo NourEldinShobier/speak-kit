@@ -1,20 +1,25 @@
-/* Voice bar: 32 px high, radius 8, white with the 1px float ring and shadow; mic, headphones, dot grid, x (narrower grid in a window under 400 px). Dots: 4 px round, 8 px pitch. Light only. */
+/* Voice bar: bottom centre, 52 px high, radius 8, white with the 1px float ring and shadow; mic, headphones, dot grid, x (narrower grid in a window under 400 px). Dots: 4 px round, 8 px pitch. Light only. */
 .sk-vp {
   --vp-off: #e5e5e5;
   --vp-dim: #c9c9cf;
   --vp-mid: #6b6b73;
   --vp-on: var(--cta);
   position: absolute;
-  inset-block-start: 12px;
+  --sk-mode-bg: #f4f4f4;
+  --sk-mode-off: #6b6b73;
+  --sk-mode-on-bg: #fff;
+  --sk-mode-on: #201e25;
+  inset-block-end: 24px;
   inset-inline: 0;
   margin-inline: auto;
   box-sizing: border-box;
-  width: 214px;
-  height: 32px;
-  padding: 0 4px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  height: 52px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
   border: 1px solid var(--float-ring, #e5e5e5);
   border-radius: 8px;
   background: #fff;
@@ -25,9 +30,6 @@
     "Inter Variable",
     system-ui,
     sans-serif;
-}
-.sk-vp.is-narrow {
-  width: 168px;
 }
 .sk-vp-mute.lm-btn--icon {
   width: 24px;
@@ -87,10 +89,28 @@
 }
 /* Problem and ended bars hug their content on one line: 32 high, one action. */
 .sk-vp.sk-vp--notice {
-  width: fit-content;
+  white-space: nowrap;
   max-width: calc(100vw - 24px);
-  padding: 0 4px 0 10px;
   gap: 8px;
+}
+/* "Still there?": the choices sit in their own card above the bar. */
+.sk-vp-ask {
+  position: absolute;
+  inset-block-end: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 12px;
+  border: 1px solid var(--float-ring, #e5e5e5);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--float-shadow, 0 2px 6px rgb(0 0 0 / 0.06));
+  color: #6b6b73;
+  font-weight: 400;
 }
 .sk-vp-alert {
   display: flex;
@@ -114,7 +134,8 @@
   .sk-vp.sk-vp--notice {
     flex-wrap: wrap;
     height: auto;
-    min-height: 32px;
+    min-height: 52px;
+    padding-block: 8px;
     row-gap: 4px;
   }
   .sk-vp--notice .lm-btn {
@@ -124,7 +145,7 @@
 }
 .sk-vp-hint {
   position: absolute;
-  inset-block-start: 52px;
+  inset-block-end: 84px;
   inset-inline: 0;
   margin-inline: auto;
   width: max-content;
@@ -157,7 +178,7 @@
 }
 /* First-use consent card, under the pill position, centred. */
 .sk .lm-popover.sk-vc-card {
-  inset-block-start: 56px;
+  inset-block: auto 84px;
   inset-inline: 0;
   margin-inline: auto;
   width: min(440px, calc(100vw - 24px));

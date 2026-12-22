@@ -67,5 +67,8 @@ export interface VoiceInfo {
   lang?: "en-US" | "en-GB";
 }
 
+/** Sent to the reading tab while the worker waits for the app to answer. */
+export type ConnectingMessage = { t: "connecting"; on: boolean };
+
 /** Broadcast by the worker to extension pages (in addition to BgToContent state / sentence-start). */
 export type ExtraBroadcast = { t: "queue"; queue: QueueItem[] };

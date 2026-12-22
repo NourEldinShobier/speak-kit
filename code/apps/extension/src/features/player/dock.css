@@ -1,4 +1,4 @@
-/* The read-aloud player: one horizontal bar, 40 px high, radius 8, 1px ring and the light float shadow (Float v2). */
+/* The read-aloud player: one horizontal bar, 52 px high, radius 8, 1px ring and the light float shadow (Float v2). */
 .sk-dock {
   position: absolute;
   z-index: 2;
@@ -7,10 +7,10 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   box-sizing: border-box;
-  height: 40px;
-  padding: 0 4px 0 8px;
+  height: 52px;
+  padding: 0 12px;
   border: 1px solid var(--float-ring);
   border-radius: 8px;
   background: var(--surface-raised);
@@ -18,9 +18,6 @@
   white-space: nowrap;
   width: min(917px, calc(100% - 24px));
   animation: lm-pop var(--dur-layout, 260ms) var(--ease-layout, ease);
-}
-.sk-dock.is-raised {
-  bottom: 36px;
 }
 .sk .sk-dock .sk-play {
   width: 32px;
@@ -95,16 +92,10 @@
 .sk-err-ic {
   color: var(--tag-red);
 }
-.sk-details {
-  position: absolute;
-  left: 50%;
-  bottom: 4px;
-  transform: translateX(-50%);
-}
 .sk-dtext {
   position: absolute;
   left: 50%;
-  bottom: 100px;
+  bottom: 84px;
   transform: translateX(-50%);
   max-width: min(520px, calc(100% - 32px));
   padding: 10px 14px;
@@ -116,8 +107,26 @@
   color: var(--text-secondary);
   word-break: break-word;
 }
-.sk-dock[data-state="idle"] {
-  width: auto;
+/* Idle, error and connecting cards fit their content and stay centred. */
+.sk-dock[data-state="idle"],
+.sk-dock[data-state="error"],
+.sk-dock[data-state="connecting"] {
+  width: max-content;
+  max-width: calc(100% - 24px);
+}
+.sk-dock .sk-idle {
+  min-width: 260px;
+}
+.sk-dock .sk-err-title {
+  color: var(--tag-red);
+}
+.sk-dock[data-state="error"] .sk-col,
+.sk-dock[data-state="connecting"] .sk-col {
+  min-width: 0;
+  white-space: normal;
+}
+.sk-wait {
+  color: var(--cta);
 }
 /* Under 680 px of shell width the progress row goes on top and the controls wrap below it; under 480 px speed and voice live in More. The shell width observer sets data-size. */
 .sk-dock[data-size="narrow"],
@@ -125,17 +134,23 @@
   flex-wrap: wrap;
   justify-content: center;
   height: auto;
-  min-height: 40px;
-  padding-block: 4px;
+  min-height: 52px;
+  padding-block: 12px;
   width: calc(100% - 24px);
 }
 .sk-dock[data-size="narrow"] .sk-dock-mid,
 .sk-dock[data-size="compact"] .sk-dock-mid {
   order: -1;
-  flex: 1 1 100%;
-  width: 100%;
+  flex: 1 1 calc(100% - 120px);
   margin-inline: 0;
 }
 .sk-dock[data-size="narrow"] .sk-voice-txt {
   max-width: 72px;
+}
+.sk-dock[data-size="narrow"]:not([data-state="idle"]) .sk-mode,
+.sk-dock[data-size="compact"]:not([data-state="idle"]) .sk-mode {
+  order: -2;
+}
+.sk-dock[data-size="compact"] .sk-idle {
+  min-width: 0;
 }

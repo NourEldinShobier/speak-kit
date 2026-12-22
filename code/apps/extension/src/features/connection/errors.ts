@@ -15,10 +15,10 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
 };
 
 /** Title and offered actions of the in-page error dock. */
-export const errorText = (code?: ErrorCode, message?: string): { title: string; actions: ("open-app" | "retry" | "settings")[] } => {
+export const errorText = (code?: ErrorCode, message?: string): { title: string; sub?: string; actions: ("open-app" | "retry" | "settings")[] } => {
   switch (code) {
     case "app-not-running":
-      return { title: "Speak Kit isn't running", actions: ["open-app", "retry"] };
+      return { title: "Speak Kit isn't running", sub: "Open the app. This connects by itself.", actions: ["open-app", "retry"] };
     case "token-rejected":
       return { title: "Speak Kit needs to be paired", actions: ["settings", "retry"] };
     case "engine-not-ready":

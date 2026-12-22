@@ -1,9 +1,10 @@
 import type { PlayerStatus } from "@speakkit/protocol";
 import type { IconName } from "@speakkit/ui";
-import { avatar, button, h, icon, iconButton, logo, menu, menuItem, progress } from "@speakkit/ui/vanilla";
+import { avatar, button, h, icon, iconButton, menu, menuItem, progress } from "@speakkit/ui/vanilla";
 import { errorText } from "../connection";
 import { above } from "../../shared/placement";
 import { speedLabel } from "../../shared/format";
+import { modeSwitch } from "../../shared/mode-switch";
 import type { Shell, UiHandlers, UiModel } from "../../shared/ui-types";
 import { ACTIVE, dockSize, type DockSize, dockText, dockVisible, idleSubtitle, TOGGLE, WAKING_AFTER_MS } from "./dock-model";
 import { speedPopover } from "./speed-popover";
@@ -53,7 +54,7 @@ export class Dock {
     if (m.status === "preparing" && prev.status !== "preparing") this.preparingSince = performance.now();
     const visible = this.visible();
     this.size = dockSize(this.shell.width);
-    const key = visible ? `${m.status}|${m.error?.code ?? ""}|${m.dark}|${this.details}|${this.size}|${m.voiceOpen}` : "";
+    const key = visible ? `${m.status}|${m.error?.code ?? ""}|${m.dark}|${this.details}|${this.size}|${m.voiceOpen}|${m.connecting}` : "";
     if (key !== this.key) {
       this.key = key;
       this.build(visible);
@@ -97,7 +98,26 @@ export class Dock {
       const build = kind === "speed" ? () => speedPopover({ speed: () => this.m.speed, onSet: (v) => this.hd.setSpeed(v) }) : () => this.voices();
       this.shell.togglePopover({ kind, anchor, build, place: above(() => this.el) });
     };
+    const failed = this.m.status === "error";
+    const retry = failed && errorText(this.m.error?.code).actions.includes("open-app");
+    const extras = [...(fold ? ["menu-speed", "menu-voice"] : []), ...(retry ? ["dock-retry"] : []), ...(failed ? ["dock-details"] : [])];
+    const item = (label: string, icon: IconName, run: () => void) =>
+      menuItem({
+        label,
+        icon,
+        onSelect: () => {
+          this.shell.closePopover();
+          run();
+        },
+      });
+    const details = () => {
+      this.details = !this.details;
+      this.build(this.visible());
+      this.patch();
+    };
     const m = menu(
+      ...(retry ? [item("Retry", "refresh", () => this.hd.retry())] : []),
+      ...(failed ? [item("Details", "adjustments", details)] : []),
       ...(fold
         ? [
             menuItem({ label: `Speed ${speedLabel(this.m.speed)}`, icon: "adjustments", onSelect: () => more("speed") }),
@@ -138,7 +158,7 @@ export class Dock {
       }),
     );
     m.classList.add("sk-menu");
-    m.querySelectorAll<HTMLElement>("button").forEach((b, i) => (b.dataset.sk = [...(fold ? ["menu-speed", "menu-voice"] : []), "menu-settings", "menu-close", "menu-hide-tab", "menu-hide-site"][i]!));
+    m.querySelectorAll<HTMLElement>("button").forEach((b, i) => (b.dataset.sk = [...extras, "menu-settings", "menu-close", "menu-hide-tab", "menu-hide-site"][i]!));
     return m;
   }
 
@@ -157,9 +177,21 @@ export class Dock {
       this.watch.observe(this.shell.root);
       this.watch.observe(d);
     }
+    if (this.m.connecting) return this.buildConnecting(d);
     if (this.m.status === "error") return this.buildError(d);
     if (this.m.status === "idle") this.buildIdle(d);
     else this.buildReading(d);
+  }
+
+  private modes() {
+    return modeSwitch("read", () => {}, () => this.hd.talk(), { read: "dock-read", talk: "dock-talk" });
+  }
+
+  private buildConnecting(d: HTMLElement) {
+    d.dataset.state = "connecting";
+    d.setAttribute("role", "status");
+    d.append(icon("loader-2", 24, "lm-spin sk-wait"), h("div", { class: "sk-col" }, h("span", { class: "sk-msg" }, "Connecting to Speak Kit"), h("span", { class: "sk-sub" }, "This takes a few seconds")));
+    this.shell.root.append(d);
   }
 
   private buildIdle(d: HTMLElement) {
@@ -169,7 +201,9 @@ export class Dock {
     play.classList.add("lm-btn--primary");
     play.addEventListener("click", () => this.hd.listen());
     play.addEventListener("pointerenter", () => this.hd.warm("dock"));
-    d.append(logo(24), h("div", { class: "sk-col" }, h("span", { class: "sk-msg" }, "Read this page"), sub), play, this.moreButton());
+    const reader = iconButton({ name: "book", label: "Reader view", size: 24, data: { sk: "dock-reader" }, onClick: () => this.hd.openReader() });
+    const close = iconButton({ name: "x", label: "Close", size: 24, data: { sk: "dock-close" }, onClick: () => this.hd.closeTab() });
+    d.append(this.modes(), h("div", { class: "sk-col sk-idle" }, h("span", { class: "sk-msg" }, "Read this page"), sub), play, reader, this.moreButton(), close);
     this.shell.root.append(d);
   }
 
@@ -195,18 +229,15 @@ export class Dock {
     const text = h("span", { class: "sk-dock-text" });
     const bar = this.seekBar(!loading && !done);
     const mid = h("div", { class: "sk-dock-mid" }, text, bar.el);
-    const talk = btn("microphone", "Talk about this page", "dock-talk", () => this.hd.talk());
-    talk.setAttribute("aria-pressed", String(m.voiceOpen));
-    talk.classList.toggle("is-on", m.voiceOpen);
     const stop = btn("player-stop", "Stop", "dock-stop", () => this.hd.stop());
     const close = btn("x", "Close", "dock-close", () => this.hd.closeTab());
     if (this.size === "compact") {
-      d.append(back, toggle, fwd, mid, talk, stop);
+      d.append(this.modes(), back, toggle, fwd, mid, stop);
       this.parts = { text, bar };
     } else {
       const { voice, av, label } = this.voiceChip();
       const speed = this.speedButton();
-      d.append(prev, toggle, next, back, fwd, mid, talk, speed, voice, stop);
+      d.append(this.modes(), prev, toggle, next, back, fwd, mid, speed, voice, stop);
       this.parts = { text, speed, voice: label, av, bar };
     }
     d.append(this.moreButton(), close);
@@ -258,34 +289,19 @@ export class Dock {
   private buildError(d: HTMLElement) {
     const m = this.m;
     const et = errorText(m.error?.code, m.error?.message);
-    const ic = icon("alert-circle", 18, "sk-err-ic");
-    d.append(logo(24), ic, h("span", { class: "sk-msg" }, et.title));
+    const ic = icon("alert-triangle", 24, "sk-err-ic");
+    d.append(ic, h("div", { class: "sk-col" }, h("span", { class: "sk-msg sk-err-title" }, et.title), ...(et.sub ? [h("span", { class: "sk-sub" }, et.sub)] : [])));
     const act = (a: { label: string; sk: string; run: () => void; primary?: boolean }) => {
       const b = button({ variant: a.primary ? "primary" : "secondary", size: "sm", label: a.label, onClick: a.run });
       b.dataset.sk = a.sk;
       return b;
     };
-    if (et.actions.includes("open-app")) d.append(act({ label: "Open app", sk: "dock-open-app", run: () => this.hd.openApp(), primary: true }));
+    const open = et.actions.includes("open-app");
+    if (open) d.append(act({ label: "Open app", sk: "dock-open-app", run: () => this.hd.openApp(), primary: true }));
     if (et.actions.includes("settings")) d.append(act({ label: "Settings", sk: "dock-settings", run: () => this.hd.openOptions(), primary: true }));
-    if (et.actions.includes("retry")) d.append(act({ label: "Retry", sk: "dock-retry", run: () => this.hd.retry() }));
+    if (et.actions.includes("retry") && !open) d.append(act({ label: "Retry", sk: "dock-retry", run: () => this.hd.retry() }));
     d.append(this.moreButton());
-    d.classList.add("is-raised");
     this.shell.root.append(d);
-    const det = button({
-      variant: "ghost",
-      size: "sm",
-      label: "Details",
-      iconRight: this.details ? "chevron-up" : "chevron-down",
-      onClick: () => {
-        this.details = !this.details;
-        this.key = "";
-        this.render(this.m);
-      },
-    });
-    det.classList.add("sk-details");
-    det.dataset.sk = "dock-details";
-    this.shell.root.append(det);
-    this.extra.push(det);
     if (this.details) {
       const t = h("div", { class: "sk-dtext", "data-sk": "dock-details-text" }, `${m.error?.code ?? "error"}: ${m.error?.message ?? "No further detail was reported."}`);
       this.shell.root.append(t);

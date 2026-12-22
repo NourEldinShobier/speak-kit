@@ -3,7 +3,7 @@ import type { Docs } from "./docs";
 import type { Voice, VoiceDeps } from "./voice";
 
 /** What the voice conversation needs of the controller. */
-type Host = Ctx & { openReader(): void; showTab(): boolean };
+type Host = Ctx & { openReader(): void; showTab(): boolean; showPlayer(): void };
 
 /** The page address without its fragment: moving to #section is not a new page. */
 const pageKey = () => location.href.replace(/#.*/, "");
@@ -12,6 +12,8 @@ const pageKey = () => location.href.replace(/#.*/, "");
 export class VoiceLink {
   /** a conversation is open (the launcher's Talk button is filled) */
   open = false;
+  /** the voice bar is on screen, also after the conversation ended */
+  up = false;
   private voice: Promise<Voice> | null = null;
   private readonly host: Host;
   private readonly deps: VoiceDeps;
@@ -24,6 +26,11 @@ export class VoiceLink {
         this.open = open;
         host.refresh();
       },
+      onBar: (up) => {
+        this.up = up;
+        host.refresh();
+      },
+      onRead: () => host.showPlayer(),
       post: (msg) => host.post(msg),
       openReader: () => host.openReader(),
     };
