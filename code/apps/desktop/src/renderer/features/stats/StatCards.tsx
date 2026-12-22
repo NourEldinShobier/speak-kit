@@ -12,6 +12,8 @@ export interface Stat {
   tone: "blue" | "green" | "purple";
   /** Green pill (good news) or grey. */
   good?: boolean;
+  /** Accent pill (something waits for the user). */
+  accent?: boolean;
 }
 
 /** Three cards: label, icon tile, big number and a pill. */
@@ -30,7 +32,7 @@ export function StatCards({ stats }: { stats: Stat[] }) {
             {s.value}
             {s.unit ? <small>{s.unit}</small> : null}
           </p>
-          <span className={`sk-stat__pill${s.good ? " sk-stat__pill--good" : ""}`}>{s.note}</span>
+          <span className={`sk-stat__pill${s.good ? " sk-stat__pill--good" : s.accent ? " sk-stat__pill--accent" : ""}`}>{s.note}</span>
         </div>
       ))}
     </div>

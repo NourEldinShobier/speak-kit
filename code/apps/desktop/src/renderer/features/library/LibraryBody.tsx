@@ -56,16 +56,28 @@ function FilterBar({ ui, dispatch }: { ui: LibraryUi; dispatch: Dispatch<Library
 function Empty({ kind, ui, dispatch, pickFiles }: { kind: "library-empty" | "no-match" | "filter-empty"; ui: LibraryUi; dispatch: Dispatch<LibraryAction>; pickFiles(): void }) {
   const { t } = useT();
   const dialog = (k: "paste" | "url") => dispatch({ type: "dialog", dialog: { kind: k } });
-  const [before, after = ""] = t("lib.emptyBody").split("{link}");
   if (kind === "library-empty") {
+    const ways = [
+      { icon: "upload", title: t("lib.chooseFile"), sub: t("lib.emptyFileSub"), run: pickFiles },
+      { icon: "file-text", title: t("lib.pasteText"), sub: t("lib.emptyPasteSub"), run: () => dialog("paste") },
+      { icon: "world", title: t("lib.emptyUrl"), sub: t("lib.emptyUrlSub"), run: () => dialog("url") },
+    ] as const;
     return (
-      <EmptyState icon="book" title={t("lib.emptyTitle")} primary={{ label: t("lib.chooseFile"), onClick: pickFiles }} secondary={{ label: t("lib.pasteText"), onClick: () => dialog("paste") }}>
-        {before}
-        <button type="button" className="lib-link" onClick={() => dialog("url")}>
-          {t("lib.emptyLink")}
-        </button>
-        {after}
-      </EmptyState>
+      <div className="lib-ways">
+        <h2>{t("lib.emptyTitle")}</h2>
+        <p>{t("lib.emptyPick")}</p>
+        <div>
+          {ways.map((w) => (
+            <button key={w.icon} type="button" className="lm-card lib-way" aria-label={w.title} title={w.sub} onClick={w.run}>
+              <span className="sk-tile" aria-hidden="true">
+                <Icon name={w.icon} size={16} />
+              </span>
+              <b>{w.title}</b>
+              <span>{w.sub}</span>
+            </button>
+          ))}
+        </div>
+      </div>
     );
   }
   if (kind === "no-match") {

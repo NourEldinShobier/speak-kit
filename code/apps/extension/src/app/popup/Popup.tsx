@@ -11,7 +11,7 @@ export function PopupScreen({ m, a }: { m: PopupModel; a: PopupActions }) {
   return (
     <div className="lm pp" data-view={m.view}>
       <Header view={m.view} engine={m.engine} onOptions={a.options} />
-      <div className="pp-body">{message ? message.body : <HomeBody m={m} a={a} pickers={pickers} />}</div>
+      <div className="pp-body">{message ? <div className="pp-card">{message.body}</div> : <HomeBody m={m} a={a} pickers={pickers} />}</div>
       {message ? message.foot : <Foot onRight={a.openApp} />}
     </div>
   );

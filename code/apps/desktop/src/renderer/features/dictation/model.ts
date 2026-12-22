@@ -2,7 +2,6 @@ import { MAX_VERSIONS } from "@speakkit/dictation";
 import type { HistoryItem } from "../../../shared/dictation/contract";
 import { DICTATION_LANGUAGES, type DictationConfig } from "../../../shared/dictation/settings";
 import { SPOKEN_LANGUAGE_LABELS } from "../../../shared/speech-models/config";
-import { KEYBOARD_LANGUAGE_LABEL } from "../../speech-text";
 
 export const RETENTION_OPTIONS: { value: DictationConfig["retention"]; label: string }[] = [
   { value: "off", label: "Do not keep" },
@@ -12,14 +11,11 @@ export const RETENTION_OPTIONS: { value: DictationConfig["retention"]; label: st
   { value: "forever", label: "Forever" },
 ];
 
-const LANGUAGE_LABELS: Readonly<Record<string, string>> = { ...SPOKEN_LANGUAGE_LABELS, keyboard: KEYBOARD_LANGUAGE_LABEL };
+const LANGUAGE_LABELS: Readonly<Record<string, string>> = { ...SPOKEN_LANGUAGE_LABELS, keyboard: "Follow keyboard" };
 
 export const LANGUAGE_OPTIONS: { value: DictationConfig["language"]; label: string }[] = DICTATION_LANGUAGES.map((value) => ({ value, label: LANGUAGE_LABELS[value] ?? value }));
 
-export const languageNote = (language: DictationConfig["language"]): string =>
-  language === "keyboard"
-    ? "Uses the language of the keyboard layout in the app you dictate into. Falls back to automatic detection when the layout is unknown or the speech model cannot do it."
-    : "The language you speak.";
+export const languageNote = (language: DictationConfig["language"]) => (language === "keyboard" ? "dp.langKeyboard" : "dp.langSpoken") satisfies string;
 
 /** Shown once an entry holds the most versions: the next "Transcribe again" replaces the oldest one that is neither the original nor in use. */
 export const versionsCapNote = (count: number): string => (count >= MAX_VERSIONS ? "Oldest other version is replaced." : "");

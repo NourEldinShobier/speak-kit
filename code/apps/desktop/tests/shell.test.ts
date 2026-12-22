@@ -55,7 +55,7 @@ describe("shell", () => {
     expect(await l.page.locator(".sk-chip__label").allTextContents()).toEqual(["Welcome", "Speech model", "Browser"]);
   });
 
-  it("setup window: white page, unclipped card rings, a blue primary button of 36 px", async () => {
+  it("setup window: white page, unclipped card rings, a blue primary button of 32 px", async () => {
     const l = await start();
     await l.page.getByRole("heading", { name: "Welcome to Speak Kit" }).waitFor();
     const style = (sel: string, props: string[]) =>
@@ -70,9 +70,9 @@ describe("shell", () => {
     expect(await style(".sk-setup__scroll", ["overflow-y"])).toEqual(["auto"]);
     expect(await style(".sk-setup__col", ["overflow-x", "overflow-y"])).toEqual(["visible", "visible"]);
     const [scroll, card] = [await box(l, ".sk-setup__scroll"), await box(l, ".sk-setup .lm-card")];
-    expect([scroll.x < card.x - 1, scroll.x + scroll.width > card.x + card.width + 1, card.width]).toEqual([true, true, 640]);
+    expect([scroll.x < card.x - 1, scroll.x + scroll.width > card.x + card.width + 1, card.width]).toEqual([true, true, 634]);
     const next = await box(l, ".sk-setup__foot .lm-btn--primary");
-    expect(next.height).toBe(36);
+    expect(next.height).toBe(32);
     // Blue: the colour may be serialised as rgb, srgb or oklab, so read the pixel it paints.
     const [r, g, b] = await l.page.locator(".sk-setup__foot .lm-btn--primary").evaluate((e) => {
       const c = document.createElement("canvas").getContext("2d")!;

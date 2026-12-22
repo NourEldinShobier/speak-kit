@@ -4,17 +4,18 @@ import { ReaderSection } from "../../features/reader";
 import { ShortcutsSection, SiteRulesCards, SitesSection } from "../../features/settings";
 import { VoiceChatSection } from "../../features/voicechat";
 import { VoiceSection } from "../../features/voices";
+import { PageHead } from "../../shared/ui";
 
 type Common = Parameters<typeof SitesSection>[0];
 
-/** Every options section except General, in one lazily loaded chunk. "advanced" is the content of the fold on the General page. */
+/** Every options section except General, in one lazily loaded chunk. */
 export default function Sections({ id, ...common }: Common & { id: string }) {
   switch (id) {
-    case "advanced":
+    case "launcher":
       return (
         <>
+          <PageHead title="Edge launcher" desc="Where Speak Kit shows up on web pages." />
           <AppearsCard s={common.s} upd={common.upd} />
-          <SiteRulesCards s={common.s} upd={common.upd} />
         </>
       );
     case "voice":
@@ -28,7 +29,12 @@ export default function Sections({ id, ...common }: Common & { id: string }) {
     case "shortcuts":
       return <ShortcutsSection />;
     case "sites":
-      return <SitesSection {...common} />;
+      return (
+        <>
+          <SitesSection {...common} />
+          <SiteRulesCards s={common.s} upd={common.upd} />
+        </>
+      );
     default:
       return null;
   }

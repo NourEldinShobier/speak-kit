@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 16px 24px;
+  padding: 20px;
   border: 1px solid transparent; /* same size when the tinted outline shows (data-on) */
   border-radius: var(--radius-card);
   background: var(--surface-well);
@@ -14,9 +14,9 @@
 .dp-status__icon {
   display: grid;
   place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
-  border-radius: var(--radius-control);
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 10px;
   color: var(--text-secondary);
 }
 .dp-status[data-on] .dp-status__icon {
@@ -35,8 +35,8 @@
 }
 .dp-status__text p {
   margin: 0;
-  font-size: 14px;
-  line-height: 24px;
+  font-size: 13px;
+  line-height: 17px;
   color: var(--text-secondary);
 }
 .dp-chip {
@@ -55,15 +55,14 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px;
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card-ring);
+  padding: 12px;
 }
 .dp-try label {
+  padding-inline: 4px;
   color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.44px;
 }
 .dp-try textarea {
   box-sizing: border-box;
@@ -84,8 +83,8 @@
 .dp-quality {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px;
+  gap: 12px;
+  padding: 12px 16px;
   border-block-start: 1px solid var(--stroke-hairline);
 }
 .dp-quality__head {
@@ -99,15 +98,15 @@
   margin: 0;
 }
 .dp-quality__head h4 {
-  font-size: 15px;
-  line-height: 24px;
+  font-size: 13.5px;
+  line-height: 16px;
   font-weight: 500;
   color: var(--text-primary);
 }
 .dp-quality__head p {
   margin: 0;
-  font-size: 13px;
-  line-height: 24px;
+  font-size: 12.5px;
+  line-height: 17px;
   color: var(--text-secondary);
 }
 .dp-quality__cards {
@@ -173,9 +172,6 @@
   inline-size: 100%;
   padding: 16px 24px;
   border: 0;
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card-ring);
   color: var(--text-primary);
   font: inherit;
   font-size: 15px;
@@ -197,13 +193,13 @@
   display: grid;
   place-items: center;
   flex: none;
-  inline-size: 32px;
-  block-size: 32px;
-  border-radius: var(--radius-control);
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 7px;
 }
 .dp-tile--blue {
-  background: var(--chip-blue);
-  color: var(--tag-blue);
+  background: var(--accent-subtle);
+  color: var(--accent-default);
 }
 .dp-tile--green {
   background: var(--chip-green);

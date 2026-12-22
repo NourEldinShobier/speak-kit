@@ -128,6 +128,6 @@ describe("Dictation shortcuts page", () => {
         }).length,
     );
     expect(overflow).toBe(0);
-    expect((await l.page.getByRole("button", { name: "Change Dictation shortcut" }).boundingBox())!.height).toBe(36);
+    expect((await l.page.getByRole("button", { name: "Change Dictation shortcut" }).boundingBox())!.height).toBe(32);
   });
 });

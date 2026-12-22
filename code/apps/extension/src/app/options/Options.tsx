@@ -1,22 +1,25 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { Icon, Logo, NavItem, Select, SidebarNav, type IconName } from "@speakkit/ui";
 import { ConnectionCard, useHealth } from "../../features/connection";
 import { useSettings, useToken, type Settings } from "../../features/settings";
 import type { HealthResult } from "../../shared/client";
-import { Advanced, PageHead } from "../../shared/ui";
+import { PageHead } from "../../shared/ui";
 
 // Everything but General loads on demand, as one chunk: the page opens on General and most visits never leave it (size budget in scripts/budget.mjs).
 const Sections = lazy(() => import("./Sections"));
 
 const NAV: [id: string, label: string, icon: IconName][] = [
   ["general", "General", "adjustments"],
-  ["voice", "Voice and speed", "microphone"],
-  ["voicechat", "Voice chat", "volume"],
-  ["highlight", "Highlighting", "highlight"],
+  ["voice", "Voice and speed", "volume"],
   ["reader", "Reader view", "book"],
+  ["highlight", "Highlighting", "highlight"],
+  ["launcher", "Edge launcher", "app-window"],
   ["shortcuts", "Shortcuts", "keyboard"],
   ["sites", "Sites and filters", "world"],
+  ["voicechat", "Voice chat", "microphone"],
 ];
+/** The first entry of the "More options" group. */
+const MORE_FROM = "highlight";
 const ids = NAV.map((n) => n[0]);
 const sectionFromHash = (h: string) => {
   const x = h.replace(/^#\/?/, "");
@@ -39,7 +42,7 @@ function useSection(): string {
 
 const Brand = () => (
   <div className="op-logo">
-    <Logo size={26} />
+    <Logo size={24} />
     <span>Speak Kit</span>
   </div>
 );
@@ -50,9 +53,12 @@ function OptionsNav({ sec }: { sec: string }) {
     <SidebarNav label="Settings sections" className="op-nav">
       <Brand />
       {NAV.map(([id, label, icon]) => (
-        <NavItem key={id} href={`#${id}`} icon={icon} selected={sec === id}>
-          {label}
-        </NavItem>
+        <Fragment key={id}>
+          {id === MORE_FROM && <div className="op-group">More options</div>}
+          <NavItem href={`#${id}`} icon={icon} selected={sec === id}>
+            {label}
+          </NavItem>
+        </Fragment>
       ))}
       <div className="sk-grow" />
       <div className="op-autosave">
@@ -74,16 +80,11 @@ interface GeneralProps {
   setToken: (t: string) => void;
 }
 
-function General({ settings, update, saved, health, refresh, token, setToken }: GeneralProps) {
+function General({ saved, health, refresh, token, setToken }: Omit<GeneralProps, "settings" | "update">) {
   return (
     <>
       <PageHead title="General" desc="How the extension talks to the Speak Kit desktop app." />
       <ConnectionCard health={health} refresh={refresh} token={token} setToken={setToken} />
-      <Advanced>
-        <Suspense fallback={null}>
-          <Sections id="advanced" s={settings} upd={update} saved={saved} />
-        </Suspense>
-      </Advanced>
       {saved && (
         <span className="sk-sr" role="status">
           Saved
@@ -115,7 +116,7 @@ export function OptionsApp() {
       <div className="op-panel">
         <main className="op-main" id="main" data-section={sec} aria-busy={!ready}>
           {sec === "general" ? (
-            <General settings={settings} update={update} saved={saved} health={health} refresh={refresh} token={token} setToken={setToken} />
+            <General saved={saved} health={health} refresh={refresh} token={token} setToken={setToken} />
           ) : (
             <Suspense fallback={null}>
               <Sections id={sec} s={settings} upd={update} saved={saved} />

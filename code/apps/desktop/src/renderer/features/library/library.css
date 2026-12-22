@@ -99,12 +99,6 @@
   font-size: 12px;
   margin: 0;
 }
-.lib-link {
-  all: unset;
-  color: var(--accent-default);
-  cursor: pointer;
-  text-decoration: underline;
-}
 .lib-form {
   display: flex;
   flex-direction: column;
@@ -369,3 +363,10 @@
 
 .lib-search-wrap { position: relative; }
 .lib-search__hint { position: absolute; top: 50%; inset-inline-end: 8px; transform: translateY(-50%); pointer-events: none; }
+.lib-ways { display: grid; gap: 6px; justify-items: center; padding: 48px 0; text-align: center; }
+.lib-ways h2 { margin: 0; font-size: 15px; line-height: 20px; }
+.lib-ways p { margin: 0 0 12px; color: var(--text-secondary); }
+.lib-ways > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 640px; }
+.lib-way { display: grid; justify-items: center; gap: 6px; padding: 16px 12px; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.lib-way b { font-weight: 500; }
+.lib-way > span:last-child { font-size: 12px; line-height: 16px; color: var(--text-secondary); }

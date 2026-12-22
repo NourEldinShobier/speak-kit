@@ -17,9 +17,13 @@ export const HOME = definePack({
   "home.connect": "Connect",
   "home.tryTitle": "Try dictation",
   "home.tryBody": "Hold {key}, say a sentence, then let go.",
+  "home.tryBodyTap": "Press {key}, say a sentence, then press it again.",
+  "home.tryBodyDouble": "Double-tap {key}, say a sentence, then tap it once.",
   "home.try": "Try it",
   "home.emptyTitle": "Nothing here yet",
   "home.emptyBody": "Add something to listen to, or hold {key} and start talking.",
+  "home.emptyBodyTap": "Add something to listen to, or press {key} and start talking.",
+  "home.emptyBodyDouble": "Add something to listen to, or double-tap {key} and start talking.",
   "home.emptyBodyNoKey": "Add something to listen to.",
   "home.add": "Add a reading",
 });

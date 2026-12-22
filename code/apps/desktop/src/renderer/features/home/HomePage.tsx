@@ -38,6 +38,8 @@ export function HomePage({ s, ...go }: HomePageProps) {
       hotkey={d.enabled ? hotkeyText(d.hotkey, s.platform) : null}
       connectBrowser={s.pairing.firstSeenMs === null}
       tryDictation={d.enabled && recent.length === 0}
+      {...(d.mode === "toggle" && { tryKey: "home.tryBodyTap" as const, emptyKey: "home.emptyBodyTap" as const })}
+      {...(d.mode === "double-tap" && { tryKey: "home.tryBodyDouble" as const, emptyKey: "home.emptyBodyDouble" as const })}
       copied={copied}
       now={Date.now()}
       onCopy={(id) => void dictation.historyCopy(id).then((ok) => ok && setCopied(id))}

@@ -28,6 +28,8 @@ export const AR: Record<StringKey, string> = {
   "page.privacy": "الخصوصية",
   "page.general": "عام",
   "nav.hold": "اضغط {key} مطولًا للإملاء",
+  "nav.tap": "اضغط {key} للإملاء",
+  "nav.double": "اضغط {key} مرتين للإملاء",
   "nav.holdSub": "يعمل في أي تطبيق",
   "page.library": "المكتبة",
   "page.voices": "الأصوات",

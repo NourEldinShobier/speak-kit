@@ -29,13 +29,11 @@ describe("dictation language", () => {
   it("offers to follow the keyboard language, and explains it only once chosen", () => {
     expect(LANGUAGE_OPTIONS.slice(0, 3)).toEqual([
       { value: "auto", label: "Detect automatically" },
-      { value: "keyboard", label: "Follow keyboard language" },
+      { value: "keyboard", label: "Follow keyboard" },
       { value: "en", label: "English" },
     ]);
-    expect(languageNote("keyboard")).toBe(
-      "Uses the language of the keyboard layout in the app you dictate into. Falls back to automatic detection when the layout is unknown or the speech model cannot do it.",
-    );
-    expect(languageNote("de")).toBe("The language you speak.");
+    expect(languageNote("keyboard")).toBe("dp.langKeyboard");
+    expect(languageNote("de")).toBe("dp.langSpoken");
   });
 });
 

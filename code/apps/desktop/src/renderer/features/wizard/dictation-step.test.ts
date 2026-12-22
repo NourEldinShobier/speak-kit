@@ -64,7 +64,7 @@ describe("languageChoice", () => {
   it("follow keyboard language uses the automatic-detection model and is offered first-screen", () => {
     const c = languageChoice(view, "keyboard")!;
     expect(c.language).toBe("keyboard");
-    expect(c.title).toBe("Follow keyboard language");
+    expect(c.title).toBe("Follow keyboard");
     expect(c.model.id).toBe(whisper.id);
     expect(FIRST_LANGUAGES).toContain("keyboard");
   });

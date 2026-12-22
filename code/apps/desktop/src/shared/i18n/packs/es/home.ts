@@ -17,9 +17,13 @@ export const ES_HOME: Record<keyof typeof HOME, string> = {
   "home.connect": "Conectar",
   "home.tryTitle": "Prueba el dictado",
   "home.tryBody": "Mantén {key}, di una frase y suelta.",
+  "home.tryBodyTap": "Pulsa {key}, di una frase y vuelve a pulsar.",
+  "home.tryBodyDouble": "Toca {key} dos veces, di una frase y toca una vez.",
   "home.try": "Probar",
   "home.emptyTitle": "Todavía no hay nada",
   "home.emptyBody": "Añade algo para escuchar, o mantén {key} y empieza a hablar.",
+  "home.emptyBodyTap": "Añade algo para escuchar, o pulsa {key} y empieza a hablar.",
+  "home.emptyBodyDouble": "Añade algo para escuchar, o pulsa dos veces {key} y empieza a hablar.",
   "home.emptyBodyNoKey": "Añade algo para escuchar.",
   "home.add": "Añadir una lectura",
 };

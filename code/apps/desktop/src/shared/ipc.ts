@@ -82,6 +82,8 @@ export interface StorageInfo {
   cacheBytes: number;
   logsBytes: number;
   otherBytes: number;
+  /** Size of the disk that holds the data folder; 0 when it cannot be read. */
+  diskBytes: number;
 }
 
 export type ShortcutResult = { ok: true } | { ok: false; error: DesktopError; conflict?: ShortcutConflict };

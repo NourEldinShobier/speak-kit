@@ -61,7 +61,7 @@ export function GeneralPage({ s, children }: { s: AppState; children?: React.Rea
         )}
         <IconRow
           {...rowAttr("general/tray")}
-          icon="settings"
+          icon="app-window"
           tint="purple"
           label={t("general.startTray")}
           description={t("general.startTrayHint")}

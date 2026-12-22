@@ -50,7 +50,7 @@ export function WhatsNew({ s }: { s: AppState }) {
 }
 
 /** The pill beside the version and the plain line under it, for each stage of the update. Checking is a quiet label, never a banner. */
-export function UpdateHero({ s }: { s: AppState }) {
+export function UpdateHero({ s, embedded = false }: { s: AppState; embedded?: boolean }) {
   const { t } = useT();
   const u = s.update;
   let tone: Tone | undefined;
@@ -117,7 +117,7 @@ export function UpdateHero({ s }: { s: AppState }) {
       </span>
       <div className="sk-about-hero__text">
         <div className="sk-about-hero__title">
-          <b>Speak Kit {s.version}</b>
+          <b>{embedded ? "Speak Kit" : `Speak Kit ${s.version}`}</b>
           {tone && pill && <StatusPill tone={pillTone ?? tone}>{pill}</StatusPill>}
         </div>
         {line && <span role={u.kind === "downloading" ? undefined : "status"}>{line}</span>}

@@ -17,9 +17,13 @@ export const AR_HOME: Record<keyof typeof HOME, string> = {
   "home.connect": "ربط",
   "home.tryTitle": "جرّب الإملاء",
   "home.tryBody": "اضغط مطولًا على {key}، وقل جملة، ثم ارفع إصبعك.",
+  "home.tryBodyTap": "اضغط على {key}، وقل جملة، ثم اضغط مجددًا.",
+  "home.tryBodyDouble": "المس {key} مرتين، وقل جملة، ثم المسه مرة.",
   "home.try": "جرّبه",
   "home.emptyTitle": "لا يوجد شيء بعد",
   "home.emptyBody": "أضف شيئًا للاستماع إليه، أو اضغط مطولًا على {key} وابدأ الكلام.",
+  "home.emptyBodyTap": "أضف شيئًا للاستماع إليه، أو اضغط {key} وابدأ الكلام.",
+  "home.emptyBodyDouble": "أضف شيئًا للاستماع إليه، أو اضغط {key} مرتين وابدأ الكلام.",
   "home.emptyBodyNoKey": "أضف شيئًا للاستماع إليه.",
   "home.add": "إضافة قراءة",
 };

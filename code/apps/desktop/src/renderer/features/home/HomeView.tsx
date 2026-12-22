@@ -18,6 +18,9 @@ export interface HomeViewProps {
   hotkey: string | null;
   connectBrowser: boolean;
   tryDictation: boolean;
+  /** The "Try dictation" line for a shortcut that is tapped rather than held. */
+  tryKey?: "home.tryBodyTap" | "home.tryBodyDouble";
+  emptyKey?: "home.emptyBodyTap" | "home.emptyBodyDouble";
   copied: string | null;
   now: number;
   onContinue(id: string): void;
@@ -38,7 +41,7 @@ export function ago(at: number, now: number, locale: string): string {
 
 function Row({ icon, tone, title, sub, action }: { icon: "microphone" | "world" | "keyboard"; tone?: "accent"; title: string; sub: string; action: ReactNode }) {
   return (
-    <li className="lm-row home-row">
+    <li className="home-row">
       <span className="home-tile" data-tone={tone} aria-hidden>
         <Icon name={icon} size={16} />
       </span>
@@ -70,7 +73,7 @@ function ContinueCard({ doc, speed, onContinue }: { doc: DocMeta; speed: number;
         </p>
         <progress className="home-continue__bar" max={100} value={percent} aria-label={doc.title} />
       </div>
-      <Button variant="primary" iconLeft="player-play" onClick={() => onContinue(doc.id)}>
+      <Button variant="primary" size="lg" iconLeft="player-play" onClick={() => onContinue(doc.id)}>
         {t("home.continue")}
       </Button>
     </section>
@@ -89,8 +92,8 @@ export function HomeView(p: HomeViewProps) {
             <Icon name="headphones" size={20} />
           </span>
           <h2>{t("home.emptyTitle")}</h2>
-          <p>{p.hotkey ? t("home.emptyBody", { key: p.hotkey }) : t("home.emptyBodyNoKey")}</p>
-          <Button variant="primary" iconLeft="plus" onClick={p.onAdd}>
+          <p>{p.hotkey ? t(p.emptyKey ?? "home.emptyBody", { key: p.hotkey }) : t("home.emptyBodyNoKey")}</p>
+          <Button variant="primary" size="lg" iconLeft="plus" onClick={p.onAdd}>
             {t("home.add")}
           </Button>
         </section>
@@ -98,7 +101,7 @@ export function HomeView(p: HomeViewProps) {
       {p.recent.length > 0 && (
         <section>
           <h2 className="home-title">{t("home.recent")}</h2>
-          <ul className="lm-card home-list">
+          <ul className="home-list">
             {p.recent.map((i) => (
               <Row
                 key={i.id}
@@ -106,7 +109,7 @@ export function HomeView(p: HomeViewProps) {
                 title={i.text}
                 sub={[rowApp(i) || "Speak Kit", ago(i.at, p.now, locale)].join(", ")}
                 action={
-                  <Button aria-label={t("home.copyNamed", { text: entryLabel(i.text) })} onClick={() => p.onCopy(i.id)}>
+                  <Button size="sm" aria-label={t("home.copyNamed", { text: entryLabel(i.text) })} onClick={() => p.onCopy(i.id)}>
                     {t(p.copied === i.id ? "home.copied" : "home.copy")}
                   </Button>
                 }
@@ -118,9 +121,9 @@ export function HomeView(p: HomeViewProps) {
       {(p.connectBrowser || p.tryDictation) && (
         <section data-testid="home-setup">
           <h2 className="home-title">{t("home.finish")}</h2>
-          <ul className="lm-card home-list">
-            {p.connectBrowser && <Row icon="world" tone="accent" title={t("home.browserTitle")} sub={t("home.browserBody")} action={<Button onClick={p.onConnect}>{t("home.connect")}</Button>} />}
-            {p.tryDictation && p.hotkey && <Row icon="keyboard" tone="accent" title={t("home.tryTitle")} sub={t("home.tryBody", { key: p.hotkey })} action={<Button onClick={p.onTry}>{t("home.try")}</Button>} />}
+          <ul className="home-list">
+            {p.connectBrowser && <Row icon="world" tone="accent" title={t("home.browserTitle")} sub={t("home.browserBody")} action={<Button size="sm" onClick={p.onConnect}>{t("home.connect")}</Button>} />}
+            {p.tryDictation && p.hotkey && <Row icon="keyboard" tone="accent" title={t("home.tryTitle")} sub={t(p.tryKey ?? "home.tryBody", { key: p.hotkey })} action={<Button size="sm" onClick={p.onTry}>{t("home.try")}</Button>} />}
           </ul>
         </section>
       )}

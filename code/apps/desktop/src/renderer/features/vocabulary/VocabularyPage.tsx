@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { acceptSuggestions, exportVocabulary, importVocabulary, MAX_TERMS, removeTerm, type ExportFormat, type Term } from "@speakkit/dictation";
-import { Banner, Button, DropdownMenu, DropdownMenuItem, EmptyState, IconButton, Modal } from "@speakkit/ui";
+import { Banner, Button, DropdownMenu, DropdownMenuItem, EmptyState, Icon, IconButton, Modal } from "@speakkit/ui";
 import "../../../shared/i18n/packs/dictpages";
 import { useT, type Translator } from "../../i18n";
 import { Page } from "../../ui";
@@ -65,7 +65,8 @@ function Row({ term, t, onEdit, onDelete }: { term: Term; t: T; onEdit(): void; 
 }
 
 /** The words, the suggested fixes waiting for you, and the dialogs to add or delete. */
-function Words({ terms, update, dialog, setDialog, t, onImport }: { terms: Term[]; update(change: (current: Term[]) => Term[]): void; dialog: WordDialogState; setDialog(next: WordDialogState): void; t: T; onImport(): void }) {
+function Words({ terms, update, dialog, setDialog, t, onImport, onError }: { onError(message: string): void; terms: Term[]; update(change: (current: Term[]) => Term[]): void; dialog: WordDialogState; setDialog(next: WordDialogState): void; t: T; onImport(): void }) {
+  const [query, setQuery] = useState("");
   // While the dialog closes it keeps the title and fields of the last open state, so it does not flash back to "Add".
   const shown = useRef(dialog);
   if (dialog) shown.current = dialog;
@@ -79,7 +80,7 @@ function Words({ terms, update, dialog, setDialog, t, onImport }: { terms: Term[
         stats={[
           { label: t("vp.statWords"), value: String(saved.length), note: t("vp.ofMax", { max: MAX_TERMS }), icon: "sparkles", tone: "blue", good: true },
           { label: t("vp.statLearned"), value: String(learned), note: t("vp.fromHistory"), icon: "history", tone: "purple" },
-          { label: t("vp.statSuggested"), value: String(suggested.length), note: t("vp.waiting"), icon: "microphone", tone: "green" },
+          { label: t("vp.statSuggested"), value: String(suggested.length), note: t("vp.waiting"), icon: "message", tone: "green", accent: true },
         ]}
       />
       {suggested.length > 0 && (
@@ -88,17 +89,16 @@ function Words({ terms, update, dialog, setDialog, t, onImport }: { terms: Term[
             <h3 className="lm-section__title">{t("vp.suggestedTitle")}</h3>
             <p className="lm-section__desc">{t("vp.suggestedLead")}</p>
           </header>
-          <ul className="lm-card vocab-list" aria-label={t("vp.suggestedTitle")}>
+          <ul className="vocab-strip" aria-label={t("vp.suggestedTitle")}>
             {suggested.map((x) => (
-              <li key={x.id} className="lm-row vocab-row">
-                <span className="vocab-row__main">
-                  <span className="vocab-row__word">{x.word}</span>
-                  <span className="vocab-row__say">{t("vp.say", { say: x.learned?.heard ?? x.soundsLike.join(", ") })}</span>
-                </span>
-                <Button size="sm" onClick={() => update((list) => acceptSuggestions(list, [x.id]))}>
+              <li key={x.id} className="vocab-chip">
+                <span className="vocab-chip__heard">{x.learned?.heard ?? x.soundsLike.join(", ")}</span>
+                <Icon name="arrow-right" size={16} />
+                <b>{x.word}</b>
+                <Button size="sm" variant="primary" onClick={() => update((list) => acceptSuggestions(list, [x.id]))}>
                   {t("vp.add")}
                 </Button>
-                <IconButton name="x" label={t("vp.delete", { word: x.word })} size={28} onClick={() => update((list) => removeTerm(list, x.id))} />
+                <IconButton name="x" label={t("vp.delete", { word: x.word })} size={24} onClick={() => update((list) => removeTerm(list, x.id))} />
               </li>
             ))}
           </ul>
@@ -108,6 +108,7 @@ function Words({ terms, update, dialog, setDialog, t, onImport }: { terms: Term[
         <header className="lm-section__head">
           <h3 className="lm-section__title">{t("vp.yourWords")}</h3>
         </header>
+        <SearchRow terms={terms} t={t} query={query} onQuery={setQuery} onImport={onImport} onError={onError} />
         {saved.length === 0 ? (
           <div className="lm-card">
             <EmptyState icon="book-2" title={t("vp.emptyTitle")}>
@@ -124,7 +125,9 @@ function Words({ terms, update, dialog, setDialog, t, onImport }: { terms: Term[
           </div>
         ) : (
           <ul className="lm-card vocab-list" aria-label={t("vp.yourWords")}>
-            {saved.map((x) => (
+            {saved
+              .filter((x) => x.word.toLowerCase().includes(query.trim().toLowerCase()))
+              .map((x) => (
               <Row key={x.id} term={x} t={t} onEdit={() => setDialog({ term: x })} onDelete={() => setDeleting(x)} />
             ))}
           </ul>
@@ -157,7 +160,15 @@ function Words({ terms, update, dialog, setDialog, t, onImport }: { terms: Term[
   );
 }
 
-function Transfer({ terms, t, onImport, onAdd, onError }: { terms: Term[]; t: T; onImport(): void; onAdd(): void; onError(message: string): void }) {
+function Transfer({ onAdd, t }: { t: T; onAdd(): void }) {
+  return (
+    <Button variant="primary" iconLeft="plus" onClick={onAdd}>
+      {t("vp.add")}
+    </Button>
+  );
+}
+
+function SearchRow({ terms, t, query, onQuery, onImport, onError }: { terms: Term[]; t: T; query: string; onQuery(next: string): void; onImport(): void; onError(message: string): void }) {
   const save = async (format: ExportFormat) => {
     try {
       await dictation.vocabExport(format, exportVocabulary({ terms }, format));
@@ -167,15 +178,15 @@ function Transfer({ terms, t, onImport, onAdd, onError }: { terms: Term[]; t: T;
   };
   return (
     <div className="vocab-transfer">
-      <IconButton name="upload" label={t("vp.import")} onClick={onImport} />
-      <DropdownMenu trigger={<IconButton name="download" label={t("vp.export")} />}>
+      <input className="vocab-search" type="search" value={query} placeholder={t("vp.search")} aria-label={t("vp.search")} onChange={(e) => onQuery(e.target.value)} />
+      <Button iconLeft="upload" onClick={onImport}>
+        {t("vp.import")}
+      </Button>
+      <DropdownMenu trigger={<Button iconLeft="download">{t("vp.export")}</Button>}>
         <DropdownMenuItem onSelect={() => void save("json")}>{t("vp.expJson")}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void save("txt")}>{t("vp.expTxt")}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void save("csv")}>{t("vp.expCsv")}</DropdownMenuItem>
       </DropdownMenu>
-      <Button variant="primary" iconLeft="plus" onClick={onAdd}>
-        {t("vp.add")}
-      </Button>
     </div>
   );
 }
@@ -210,13 +221,13 @@ export function VocabularyPage() {
     }
   };
   return (
-    <Page title={t("vp.title")} lead={t("vp.lead")} action={<Transfer terms={terms} t={t} onImport={() => void importFile()} onAdd={() => setDialog({})} onError={setError} />}>
+    <Page title={t("vp.title")} lead={t("vp.lead")} action={<Transfer t={t} onAdd={() => setDialog({})} />}>
       {error ? (
         <Banner tone="error" title={t("vp.failed")}>
           {error}
         </Banner>
       ) : null}
-      <Words terms={terms} update={update} dialog={dialog} setDialog={setDialog} t={t} onImport={() => void importFile()} />
+      <Words onError={setError} terms={terms} update={update} dialog={dialog} setDialog={setDialog} t={t} onImport={() => void importFile()} />
       <ResultDialog view={result} onClose={() => setResult(null)} t={t} />
     </Page>
   );

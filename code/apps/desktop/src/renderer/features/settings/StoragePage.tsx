@@ -56,7 +56,7 @@ export function StorageSection() {
         <div className="sk-pad" data-testid="storage-bar">
           <div className="sk-bar">
             {parts.map((n, i) => (
-              <i key={i} style={{ width: share(n, total) }} />
+              <i key={i} style={{ width: share(n, st?.diskBytes || total), minWidth: n ? 3 : 0 }} />
             ))}
           </div>
         </div>

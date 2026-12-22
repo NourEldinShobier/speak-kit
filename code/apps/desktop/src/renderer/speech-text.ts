@@ -3,7 +3,7 @@ import { activeLocale, at } from "../shared/i18n";
 import "../shared/i18n/packs/speech";
 import type { AccuracyFigure, ModelCard, SpeechModelsView, WriterCard } from "../shared/speech-models/contract";
 
-export const KEYBOARD_LANGUAGE_LABEL = "Follow keyboard language";
+export const KEYBOARD_LANGUAGE_LABEL = "Follow keyboard";
 
 /** A language's name in the interface language (the system's own names); English keeps the app's labels, and a code the system does not know falls back to them. */
 export function languageName(code: string): string {

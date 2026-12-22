@@ -43,7 +43,7 @@ export const MENU: { group: string; items: MenuItemDef[] }[] = [
   },
 ];
 
-export const FOOT: MenuItemDef = { page: "general", label: "General", icon: "adjustments", lead: "Startup, language and comfort.", keywords: "settings launch login language setup version update release notes changelog about what is new" };
+export const FOOT: MenuItemDef = { page: "general", label: "General", icon: "adjustments-horizontal", lead: "Startup, language and comfort.", keywords: "settings launch login language setup version update release notes changelog about what is new" };
 
 const ALL_MENU = [...MENU.flatMap((g) => g.items), FOOT];
 export const allItems = (): MenuItemDef[] => ALL_MENU;

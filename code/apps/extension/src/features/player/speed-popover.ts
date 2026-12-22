@@ -12,7 +12,7 @@ interface SpeedPopoverOptions {
 
 /** The preset track: the preset equal to the speed is selected, between presets none is. Each button keeps its data-sk hook. */
 function presetTrack(onPick: (v: number) => void) {
-  const track = segmented({ label: "Speed presets", items: SPEED_PRESETS.map((v) => ({ id: String(v), label: speedLabel(v) })), value: "", onChange: (id) => onPick(Number(id)) });
+  const track = segmented({ label: "Speed presets", items: SPEED_PRESETS.map((v) => ({ id: String(v), label: String(v) })), value: "", onChange: (id) => onPick(Number(id)) });
   track.el.classList.add("sk-pop-presets");
   track.el.querySelectorAll<HTMLElement>("button").forEach((b) => (b.dataset.sk = `speed-${b.dataset.id}`));
   const mark = (speed: number) => {

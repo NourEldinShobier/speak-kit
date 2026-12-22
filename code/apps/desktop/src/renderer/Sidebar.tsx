@@ -33,7 +33,7 @@ function ShortcutCard({ s, onOpen }: { s: AppState; onOpen(): void }) {
   const d = s.config.dictation;
   return (
     <button type="button" className="sk-side__card" onClick={onOpen}>
-      <b>{t("nav.hold", { key: hotkeyText(d.hotkey, s.platform) })}</b>
+      <b>{t(d.mode === "toggle" ? "nav.tap" : d.mode === "double-tap" ? "nav.double" : "nav.hold", { key: hotkeyText(d.hotkey, s.platform) })}</b>
       <span>{t("nav.holdSub")}</span>
     </button>
   );

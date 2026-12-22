@@ -19,6 +19,8 @@ export const EN = {
   "page.privacy": "Privacy",
   "page.general": "General",
   "nav.hold": "Hold {key} to dictate",
+  "nav.tap": "Press {key} to dictate",
+  "nav.double": "Double-tap {key} to dictate",
   "nav.holdSub": "Works in any app",
   "page.library": "Library",
   "page.voices": "Voices",

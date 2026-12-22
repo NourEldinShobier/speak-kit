@@ -197,7 +197,7 @@ export class Dock {
   private buildIdle(d: HTMLElement) {
     const sub = h("span", { class: "sk-sub" });
     this.parts.sub = sub;
-    const play = iconButton({ name: "player-play", label: "Read this page", data: { sk: "dock-play" }, className: "lm-btn--primary sk-play", round: true });
+    const play = iconButton({ name: "player-play", label: "Read this page", data: { sk: "dock-play" }, className: "lm-btn--primary sk-play" });
     play.classList.add("lm-btn--primary");
     play.addEventListener("click", () => this.hd.listen());
     play.addEventListener("pointerenter", () => this.hd.warm("dock"));
@@ -221,7 +221,7 @@ export class Dock {
     const fwd = btn("rewind-forward-10", "Forward 10 seconds", "dock-fwd10", () => this.hd.skip(10_000), idle);
     const toggle = h(
       "button",
-      { type: "button", class: "lm-btn lm-btn--primary lm-btn--icon lm-btn--round sk-play", "aria-label": view.label, "data-sk": "dock-toggle", disabled: loading },
+      { type: "button", class: "lm-btn lm-btn--primary lm-btn--icon sk-play", "aria-label": view.label, "data-sk": "dock-toggle", disabled: loading },
       icon(view.icon, 16, loading ? "lm-spin" : undefined),
     );
     toggle.addEventListener("click", () => (done ? this.hd.replay() : this.hd.toggle()));

@@ -194,26 +194,27 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 24px 20px;
+  padding: 20px;
   border-radius: var(--radius-card);
   background: var(--tint-blue);
-  border: 1px solid var(--tint-blue-line);
+  border: 1px solid transparent;
 }
 .sk-hero__tile {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   background: var(--surface-card);
   color: var(--accent-default);
 }
 .sk-hero__tile svg {
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
 }
 .sk-hero__title {
-  font-size: 20px;
+  font-size: 18px;
+  line-height: 24px;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -221,7 +222,16 @@
 }
 .sk-hero__sub {
   margin-top: 4px;
+  font-size: 13px;
+  line-height: 17px;
   color: var(--text-secondary);
+}
+.sk-hero .lm-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 .sk-pill--ok {
   display: inline-flex;
@@ -261,10 +271,10 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--t) 14%, var(--surface-card));
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--t) 10%, var(--surface-card));
   color: var(--t);
 }
 .sk-tile--purple {
@@ -306,4 +316,12 @@ html[data-reduce-motion="1"] .lm *::after {
 html[data-reduce-motion="1"] .lm-toggle__knob,
 html[data-reduce-motion="1"] .lm-progress__bar {
   transition: none !important;
+}
+/* "Show details" sits in the same grey tray as the cards, with no hard border */
+.sk-fold.sk-fold--row {
+  margin: 3px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card), 0 0 0 3px var(--surface-tray);
 }

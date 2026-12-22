@@ -28,6 +28,8 @@ export const ES: Record<StringKey, string> = {
   "page.privacy": "Privacidad",
   "page.general": "General",
   "nav.hold": "Mantén {key} para dictar",
+  "nav.tap": "Pulsa {key} para dictar",
+  "nav.double": "Pulsa dos veces {key} para dictar",
   "nav.holdSub": "Funciona en cualquier app",
   "page.library": "Biblioteca",
   "page.voices": "Voces",

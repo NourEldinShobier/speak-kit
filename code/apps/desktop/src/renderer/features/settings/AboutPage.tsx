@@ -228,7 +228,7 @@ export function AboutContent({ s }: { s: AppState }) {
   return (
     <>
       {s.update.kind === "ready" && <UpdateCard s={s} />}
-      <UpdateHero s={s} />
+      <UpdateHero s={s} embedded />
       <HelpCard s={s} />
       <AdvancedFold s={s} />
     </>

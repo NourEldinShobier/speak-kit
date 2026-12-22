@@ -84,7 +84,7 @@
 }
 .sk-vp-end:focus-visible,
 .sk-vp-mute:focus-visible {
-  outline: 2px solid var(--stroke-focus-field, #0069cc);
+  outline: 2px solid var(--stroke-focus-field, #2d69fc);
   outline-offset: 1px;
 }
 /* Problem and ended bars hug their content on one line: 32 high, one action. */

@@ -32,7 +32,7 @@
   cursor: default;
 }
 .sk .sk-mode button:focus-visible {
-  outline: 2px solid var(--stroke-focus-field, #0069cc);
+  outline: 2px solid var(--stroke-focus-field, var(--accent-default));
   outline-offset: 1px;
 }
 @media (forced-colors: active) {
@@ -98,6 +98,12 @@
   z-index: 3;
   min-width: 200px;
   border-radius: 12px;
+}
+/* Speed and voice chips on the player: grey fill, no border or shadow. */
+.sk .sk-dock .lm-btn:is(.sk-speed, .sk-voicechip) {
+  border-color: transparent;
+  background: var(--fill-hover);
+  box-shadow: none;
 }
 /* Speed popover (300 x 184): title and value on one row, full-width slider, scale under its ends, segmented presets, reset. */
 .sk .lm-popover.sk-pop-speed {

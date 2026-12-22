@@ -41,7 +41,7 @@ function Tools(p: ToolbarProps) {
       <Button iconLeft="download" disabled={p.empty} onClick={() => void dictation.historyExport()}>
         {t("hp.export")}
       </Button>
-      <DropdownMenu trigger={<IconButton name="dots" label={t("hp.moreActions")} variant="secondary" />}>
+      <DropdownMenu trigger={<IconButton name="dots" label={t("hp.moreActions")} />}>
         <DropdownMenuItem icon="microphone" onSelect={p.onRecordings}>
           {t("hp.keepRec", { state: p.keepRecordings ? t("hp.stateOn") : t("hp.stateOff") })}
         </DropdownMenuItem>

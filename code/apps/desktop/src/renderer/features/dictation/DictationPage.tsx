@@ -28,6 +28,9 @@ import "./dictation-page.css";
 type T = Translator["t"];
 const WORDS = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 const TYPING_WPM = 40;
+/** The words under the status card and the shortcut row follow how the shortcut works. */
+const MODE_LEAD = { hold: "dp.onLead", "hold-only": "dp.onLead", toggle: "dp.leadToggle", "double-tap": "dp.leadDouble", "tap-or-hold": "dp.leadTapOrHold" } as const;
+const MODE_HINT = { hold: "dp.hintHold", "hold-only": "dp.hintHoldOnly", toggle: "dp.hintToggle", "double-tap": "dp.hintDouble", "tap-or-hold": "dp.shortcutHint" } as const;
 
 /** Today's numbers from the history the page already has: words, speaking speed and the time typing would have taken. */
 export function todayStats(items: readonly HistoryItem[], now: number) {
@@ -75,7 +78,7 @@ function StatusCard({ s, t }: { s: DictationStatus; t: T }) {
       </span>
       <div className="dp-status__text">
         <h2>{s.settings.enabled ? t("dp.on") : t("dp.off")}</h2>
-        <p>{s.settings.enabled ? t("dp.onLead") : t("dp.offLead", { key })}</p>
+        <p>{s.settings.enabled ? t(MODE_LEAD[s.settings.mode]) : t("dp.offLead", { key })}</p>
       </div>
       {key && <kbd className="dp-chip">{key}</kbd>}
       <Toggle aria-label={t("dp.toggle")} checked={s.settings.enabled} disabled={!s.supported} onChange={(on) => void dictation.setEnabled(on)} />
@@ -198,7 +201,7 @@ function Main({ s, t, showShortcuts }: { s: DictationStatus; t: T; showShortcuts
         icon="keyboard"
         tone="blue"
         label={t("dp.shortcut")}
-        description={t("dp.shortcutHint")}
+        description={t(MODE_HINT[c.mode])}
         control={
           <span className="dict-status__acts">
             <kbd className="dp-chip">{hotkeyLabels(c.hotkey, platformName()).join(" + ")}</kbd>
@@ -226,7 +229,7 @@ function Main({ s, t, showShortcuts }: { s: DictationStatus; t: T; showShortcuts
         tone="blue"
         className="lm-row--control"
         label={t("dp.language")}
-        description={languageNote(c.language)}
+        description={t(languageNote(c.language))}
         control={<Select label={t("dp.language")} value={c.language} onChange={(language) => void patchDictation({ language: language as typeof c.language })} options={languages} />}
       />
       <TileRow
@@ -284,7 +287,7 @@ export function DictationPage({ openHistory }: { openHistory: () => void }) {
       <Problems s={s} t={t} />
       {s.settings.enabled && <Stats s={s} t={t} />}
       {s.settings.enabled && (
-        <div className="dp-try">
+        <div className="lm-card dp-try">
           <label htmlFor="dict-test">{t("dp.tryIt")}</label>
           <div className="dp-try__field">
             <Icon name="microphone" size={16} />
@@ -295,7 +298,7 @@ export function DictationPage({ openHistory }: { openHistory: () => void }) {
       <Main s={s} t={t} showShortcuts={() => setMore(true)} />
       <WritingStyles s={s} />
       <div className="dp-more">
-        <button type="button" className="dp-more__toggle" aria-expanded={more} onClick={() => setMore(!more)}>
+        <button type="button" className="lm-card dp-more__toggle" aria-expanded={more} onClick={() => setMore(!more)}>
           <span>{t("dp.more")}</span>
           <span>
             {t("dp.moreHint")} <Icon name={more ? "chevron-up" : "chevron-down"} size={16} />

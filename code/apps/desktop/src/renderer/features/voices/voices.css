@@ -32,9 +32,32 @@
 
 /* Float v2 cards for the Voices grid; higher specificity beats legacy .sk-voice in pages.css regardless of CSS order. */
 .sk-voices .sk-voice {
-  box-shadow: var(--float-shadow);
-  border: 1px solid var(--float-ring);
-  border-radius: var(--float-radius-card);
+  box-shadow: var(--shadow-card);
+  border: 0;
+  border-radius: var(--radius-card);
   cursor: default;
   gap: 16px;
+}
+/* the voice cards sit in the grey tray: outer radius = card radius + padding */
+.sk-voices.sk-voices {
+  gap: 4px;
+  padding: 4px;
+  border-radius: calc(var(--radius-card) + 4px);
+  background: var(--surface-tray);
+}
+/* "Words said wrong?" (N-G1): the accent banner with a white icon tile */
+.lm-banner:has(+ .sk-voices) {
+  min-height: 60px;
+  border-color: transparent;
+  background: var(--accent-subtle);
+}
+.lm-banner:has(+ .sk-voices) .lm-icon {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: var(--radius-item);
+  background: var(--surface-card);
+  color: var(--accent-default);
+}
+.lm-banner:has(+ .sk-voices) .lm-banner__title {
+  color: var(--accent-default);
 }

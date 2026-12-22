@@ -16,6 +16,7 @@
   --surface-raised: #ffffff;
   --surface-input: #ffffff;
   --surface-tray: #f4f4f4;
+  --chip-purple: #efe4fb;
   --surface-well: #f5f5f5;
   --surface-dialog-foot: #fafafa;
   --stroke-divider: #ebebeb;
@@ -40,9 +41,9 @@
   --text-on-highlight: #1e1f20;
   --icon: #667085;
   --icon-quiet: #737373;
-  --accent-default: #0069cc;
+  --accent-default: #2d69fc;
   --accent-button: #2d69fc;
-  --accent-subtle: rgb(0 105 204 / 0.122);
+  --accent-subtle: rgb(45 105 252 / 0.122);
   --cta: #2d69fc;
   --text-on-cta: #ffffff;
   --destructive: #c62828;
@@ -99,9 +100,9 @@
   --radius-dialog: 12px;
   --radius-panel: 14px;
   --radius-tray: 14px;
-  --radius-menu: 10px;
+  --radius-menu: 12px;
   --radius-window: 12px;
-  --radius-card: 8px;
+  --radius-card: 12px;
   --radius-control: 8px;
   --radius-track: 8px;
   --radius-item: 8px;
@@ -125,9 +126,9 @@
   --radius-dialog: 12px;
   --radius-panel: 8px;
   --radius-tray: 10px;
-  --radius-menu: 10px;
+  --radius-menu: 12px;
   --radius-window: 10px;
-  --radius-card: 8px;
+  --radius-card: 12px;
 }
 
 /* Concentric inner radii: a fill that sits inside a rounded container has radius = container radius - (border + padding), at least --radius-xs.
@@ -135,7 +136,7 @@
 :root,
 :host,
 [data-platform] {
-  --radius-menu-item: 6px; /* menu rows: 6, selected row included */
+  --radius-menu-item: 8px; /* menu rows: 6, selected row included */
   --radius-seg-opt: max(var(--radius-xs), calc(var(--radius-track) - 2px)); /* segmented track: 2px padding */
   --radius-palette-item: max(var(--radius-xs), calc(var(--radius-dialog) - 8px)); /* command palette: 8px list padding */
 }
@@ -143,12 +144,12 @@
 .lm {
   /* elevation: at most two layers, blur 12 px at most */
   --shadow-card: 0 0 4px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.04);
-  --shadow-card-ring: 0 0 0 1px var(--stroke-control), 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-card-ring: var(--shadow-card);
   --shadow-control: 0 1px 2px rgb(0 0 0 / 0.06);
   /* floating cards (menu, select list, popover): the element has its own 1 px --stroke-control border, so the shadow is the drop only */
   --shadow-menu: 0 2px 6px rgb(0 0 0 / 0.06);
-  --shadow-cta: 0 2px 4px rgb(0 0 0 / 0.1);
-  --shadow-tab: 0 1px 3px rgb(0 0 0 / 0.12);
+  --shadow-cta: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-tab: 0 1px 3px rgb(0 0 0 / 0.06);
   /* the same card for a surface without a border (toast, in-page cards): the edge is the 1 px ring */
   --shadow-popover: 0 0 0 1px var(--stroke-control), var(--shadow-menu);
   --shadow-dialog: 0 2px 6px rgb(0 0 0 / 0.06);
@@ -2470,4 +2471,157 @@ button.lm-listrow {
 
 .lx-flip:dir(rtl) {
   transform: scaleX(-1);
+}
+
+/* ---------- design alignment (N-DS1..N-DS5, designs/gen/next/n_a.ts DS) ---------- */
+/* Settings group: the card sits in a 3 px grey tray. A spread shadow gives a concentric outer radius (card 12 + 3 = 15). The margin keeps the tray inside the column. */
+.lm-card {
+  margin: 3px;
+  box-shadow: var(--shadow-card), 0 0 0 3px var(--surface-tray);
+}
+.lm-card > * + .lm-row,
+.lm-card > * + .dp-quality,
+.lm-card > .dp-quality + * {
+  border-top: 1px solid var(--stroke-divider);
+}
+.lm-row.lm-row--control,
+.lm-row:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))) {
+  min-height: 60px;
+  padding-block: 12px;
+}
+.lm-card > .lm-row + .lm-row.lm-row--control,
+.lm-card > .lm-row + .lm-row:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))) {
+  padding-top: 11px;
+}
+.lm-btn {
+  height: 32px;
+}
+.lm-btn--sm {
+  height: 28px;
+  padding: 0 10px;
+}
+.lm-btn--xs {
+  height: 24px;
+}
+.lm-btn--xl {
+  height: 40px;
+}
+.lm-btn--icon {
+  width: 32px;
+}
+.lm-btn--icon.lm-btn--sm {
+  width: 28px;
+}
+.lm-btn--icon.lm-btn--xs {
+  width: 24px;
+}
+.lm-btn--icon.lm-btn--xl {
+  width: 40px;
+}
+.lm .lm-btn:not(.lm-btn--danger):focus-visible {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent-button);
+}
+.lm-btn--primary:is(.is-hover, :hover) {
+  background: #2a5fe6;
+}
+.lm-btn--primary:is(:active, .is-pressed) {
+  background: #2349c4;
+}
+.lm-btn--secondary:is(.is-hover, [aria-expanded="true"], :hover) {
+  background: #fafafa;
+}
+.lm-btn--secondary:is(:active, .is-pressed) {
+  background: #f0f0f0;
+}
+.lm-btn--danger,
+.lm-btn--danger:is(.is-hover, :hover, :active, .is-pressed) {
+  border-color: transparent;
+  background: var(--chip-red);
+  color: var(--tag-red);
+  box-shadow: none;
+}
+.lm-btn--danger:is(.is-hover, :hover) {
+  background: #ffd3d5;
+}
+.lm-btn--danger:is(:active, .is-pressed) {
+  background: #ffc2c5;
+}
+.lm-btn--danger .lm-icon {
+  color: var(--tag-red);
+}
+.lm-input:is(:focus-within, .is-focus) {
+  border-color: var(--accent-default);
+  box-shadow: 0 0 0 3px rgb(45 105 252 / 0.15);
+}
+.lm-input {
+  padding-inline: 12px 10px;
+}
+.lm-menu {
+  gap: 1px;
+  border-color: transparent;
+  box-shadow: 0 0 0 1px var(--stroke-control), var(--shadow-menu);
+  border-width: 0;
+}
+.lm-menu__item {
+  gap: 8px;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.lm-toggle {
+  width: 36px;
+}
+.lm-toggle[aria-checked="true"] .lm-toggle__knob {
+  translate: 16px 0;
+}
+.lm-check__box {
+  border-width: 1.5px;
+  border-color: #8a93a3;
+  border-radius: 4px;
+}
+.lm-kbd,
+.lm-kbd--sm {
+  height: 20px;
+  border-radius: 4px;
+}
+.lm-chip {
+  height: 20px;
+  padding: 2px 7px;
+  border-color: transparent;
+  border-radius: var(--radius-chip);
+  font-size: 11px;
+}
+/* key chip (design: the white Right Ctrl chip): 1 px border and the control shadow */
+.lm-kbd,
+.lm-kbd--sm {
+  border: 1px solid var(--stroke-control);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-control);
+  line-height: 18px;
+}
+.lm-btn--primary .lm-kbd {
+  border: 0;
+  background: var(--kbd-fill-on-cta);
+  box-shadow: none;
+}
+/* status chips and badges are never full pills (N-DS1) */
+.lm-pill,
+.lm-badge {
+  border-radius: var(--radius-chip);
+}
+/* dropdown: as wide as its trigger, accent check at the far right, no fill on the current choice */
+.lm-select__menu .lm-menu__item > :not(.lm-menu__check):last-of-type {
+  margin-inline-end: auto;
+}
+.lm-select__menu .lm-menu__item .lm-menu__check {
+  margin-inline-start: auto;
+  color: var(--accent-default);
+}
+.lm-select__menu .lm-menu__item .lm-menu__check .lm-icon {
+  color: inherit;
+}
+.lm-select__menu .lm-menu__item[data-state="checked"]:not([data-highlighted], :hover) {
+  background: transparent;
 }

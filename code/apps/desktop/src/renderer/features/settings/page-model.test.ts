@@ -7,6 +7,6 @@ describe("settings page model", () => {
   });
 
   it("adds up every storage part", () => {
-    expect(storageTotal({ modelsDir: "", logsDir: "", modelsBytes: 1, cacheBytes: 2, logsBytes: 3, otherBytes: 4 })).toBe(10);
+    expect(storageTotal({ modelsDir: "", logsDir: "", modelsBytes: 1, cacheBytes: 2, logsBytes: 3, otherBytes: 4, diskBytes: 0 })).toBe(10);
   });
 });

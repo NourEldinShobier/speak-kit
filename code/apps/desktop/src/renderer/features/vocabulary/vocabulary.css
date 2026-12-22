@@ -364,3 +364,42 @@ button.vocab-row__main {
   margin-top: 8px;
   color: var(--danger-default, #b42318);
 }
+
+/* Suggested words: one tinted strip of chips (N-DV2). */
+.vocab-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--tint-blue-line);
+  border-radius: 12px;
+  background: var(--tint-blue);
+  list-style: none;
+}
+.vocab-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 3px 3px 10px;
+  border-radius: 10px;
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+}
+.vocab-chip__heard {
+  color: var(--text-secondary);
+}
+/* the search row above the words: field, Import, Export (N-DV2) */
+.vocab-transfer .vocab-search {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-control);
+  background: var(--surface-input);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}

@@ -17,9 +17,13 @@ export const DE_HOME: Record<keyof typeof HOME, string> = {
   "home.connect": "Verbinden",
   "home.tryTitle": "Diktieren ausprobieren",
   "home.tryBody": "{key} gedrückt halten, einen Satz sprechen, dann loslassen.",
+  "home.tryBodyTap": "{key} drücken, einen Satz sprechen, dann erneut drücken.",
+  "home.tryBodyDouble": "{key} doppelt tippen, einen Satz sprechen, dann einmal tippen.",
   "home.try": "Ausprobieren",
   "home.emptyTitle": "Noch nichts da",
   "home.emptyBody": "Fügen Sie etwas zum Anhören hinzu, oder halten Sie {key} gedrückt und sprechen Sie.",
+  "home.emptyBodyTap": "Füge etwas zum Anhören hinzu oder drücke {key} und sprich los.",
+  "home.emptyBodyDouble": "Füge etwas zum Anhören hinzu oder tippe zweimal auf {key} und sprich los.",
   "home.emptyBodyNoKey": "Fügen Sie etwas zum Anhören hinzu.",
   "home.add": "Lesung hinzufügen",
 };

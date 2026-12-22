@@ -1,3 +1,4 @@
+import { statfs } from "node:fs/promises";
 import { clipboard, dialog, shell } from "electron";
 import { isModelsReadOnly } from "@speakkit/engine";
 import { checkModelsFolder, createSystemDialogHandlers } from "./system-dialogs";
@@ -89,10 +90,11 @@ export function applyExternalConfig(d: HandlerDeps, patch: Partial<Config>) {
 
 async function storageInfo(d: HandlerDeps): Promise<StorageInfo> {
   const [sizes, logsBytes, all] = await Promise.all([runApp(d.downloads, DownloadsService.use((s) => s.measure(d.dataDir, d.modelsDir))), dirSize(d.logsDir), dirSize(d.dataDir)]);
+  const diskBytes = await statfs(d.dataDir).then((f) => f.blocks * f.bsize, () => 0);
   const { modelsBytes, cacheBytes } = sizes;
   // A models folder set by SPEAKKIT_MODELS_DIR lies outside the data folder and is not part of its total.
   const inside = (d.modelsDir.startsWith(d.dataDir) ? modelsBytes : 0) + cacheBytes;
-  return { modelsDir: d.modelsDir, logsDir: d.logsDir, modelsBytes, cacheBytes, logsBytes, otherBytes: Math.max(0, all - inside - logsBytes) };
+  return { modelsDir: d.modelsDir, logsDir: d.logsDir, modelsBytes, cacheBytes, logsBytes, otherBytes: Math.max(0, all - inside - logsBytes), diskBytes };
 }
 
 /** The IPC methods of the app shell: settings, server and engine control, storage. The desktop features add their own. */
