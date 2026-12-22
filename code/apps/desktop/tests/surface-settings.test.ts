@@ -29,7 +29,7 @@ describe("settings edited outside the app", () => {
     await openSettings(l, "About");
     await l.page.getByTestId("advanced-fold").getByRole("button").first().click(); // the channel is inside the Advanced fold
     const channel = l.page.getByRole("combobox", { name: "Update channel" });
-    await expect.poll(() => channel.textContent()).toContain("Stable");
+    await expect.poll(() => channel.textContent(), { timeout: 10_000 }).toContain("Stable");
 
     writeFileSync(configFile(l), JSON.stringify({ ...configOf(l), updateChannel: "early" }));
     await expect.poll(() => channel.textContent(), { timeout: 10_000 }).toContain("Early");

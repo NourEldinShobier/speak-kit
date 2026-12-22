@@ -94,7 +94,7 @@ describe("settings pages of the surface package", () => {
   it("General has its launch and language rows", () => {
     const html = pageWith("general");
     expect((html.match(/data-setting-row="general\/(launch|language)"/g) ?? []).length).toBe(2);
-    expect(html).not.toContain("advanced-general");
+    expect(html).toContain("advanced-general");
     expect(html).not.toContain("Theme");
   });
 

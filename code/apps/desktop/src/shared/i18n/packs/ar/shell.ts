@@ -243,6 +243,8 @@ export const AR_SHELL: Record<keyof typeof SHELL, string> = {
   "pal.openPageDoes": "يفتح صفحة {label}.",
   "pal.openModels": "فتح نماذج الإملاء",
   "pal.openModelsDoes": "يفتح الإملاء على تبويب النماذج.",
+  "pal.openAppStyles": "فتح أنماط التطبيقات",
+  "pal.openAppStylesDoes": "يفتح الإملاء، حيث لكل تطبيق نمط كتابة.",
   "pal.readingDoes": "يفتح هذه القراءة في المكتبة.",
   "pal.minutes": "{n} د",
   "pal.voiceDoes": "يشغّل عيّنة قصيرة من هذا الصوت.",

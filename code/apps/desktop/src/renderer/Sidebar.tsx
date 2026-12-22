@@ -1,7 +1,9 @@
 import { IconButton, NavItem, NavSection, SidebarNav } from "@speakkit/ui";
 import type { AppState, Page } from "../shared/ipc";
 import { hotkeyText } from "../shared/dictation/keys";
+import { useDictation } from "./features/dictation-bridge";
 import { ExportPill } from "./features/export";
+import { useDocCount } from "./features/library/useLibrary";
 import { FOOT, MENU, sidebarPage, type MenuItemDef } from "./routes";
 import { useT } from "./i18n";
 
@@ -29,7 +31,6 @@ const Link = ({ href, onActivate, ...rest }: { href: string; onActivate(): void 
 function ShortcutCard({ s, onOpen }: { s: AppState; onOpen(): void }) {
   const { t } = useT();
   const d = s.config.dictation;
-  if (!d.enabled) return null;
   return (
     <button type="button" className="sk-side__card" onClick={onOpen}>
       <b>{t("nav.hold", { key: hotkeyText(d.hotkey, s.platform) })}</b>
@@ -41,8 +42,10 @@ function ShortcutCard({ s, onOpen }: { s: AppState; onOpen(): void }) {
 /** The left column: header with search, the grouped pages, then the dictation shortcut and General at the foot. */
 export function Sidebar(p: SidebarProps) {
   const { t, label } = useT();
+  // No badge for zero: the first day shows no counts.
+  const counts: Partial<Record<Page, number>> = { library: useDocCount(p.page), history: useDictation()?.historyCount ?? 0 };
   const row = (n: MenuItemDef) => (
-    <Link key={n.page} icon={n.icon} title={label(`page.${n.page}`, n.label)} href={`#${n.page}`} selected={sidebarPage(p.page) === n.page} onActivate={() => p.go(n.page)}>
+    <Link key={n.page} badge={counts[n.page] || undefined} icon={n.icon} title={label(`page.${n.page}`, n.label)} href={`#${n.page}`} selected={sidebarPage(p.page) === n.page} onActivate={() => p.go(n.page)}>
       {label(`page.${n.page}`, n.label)}
     </Link>
   );

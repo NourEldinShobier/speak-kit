@@ -1,7 +1,7 @@
 .home-hero {
-  border: 1px solid var(--accent-subtle, var(--border-subtle));
+  border: 1px solid var(--tint-blue-line);
   border-radius: 12px;
-  background: var(--accent-subtle, var(--surface-secondary));
+  background: var(--tint-blue);
 }
 .home-hero h2,
 .home-hero p {
@@ -17,8 +17,8 @@
   inline-size: 44px;
   block-size: 44px;
   border-radius: 10px;
-  background: var(--surface-primary);
-  color: var(--accent);
+  background: var(--surface-card);
+  color: var(--accent-default);
 }
 .home-continue {
   display: flex;
@@ -27,11 +27,15 @@
   padding: 20px;
 }
 .home-continue__body {
+  display: grid;
+  gap: 4px;
+  display: grid;
+  gap: 4px;
   flex: 1;
   min-inline-size: 0;
 }
 .home-kicker {
-  color: var(--accent);
+  color: var(--accent-default);
   font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
@@ -49,7 +53,7 @@
   inline-size: 100%;
   max-inline-size: 360px;
   block-size: 4px;
-  accent-color: var(--accent);
+  accent-color: var(--accent-default);
 }
 .home-empty {
   display: flex;
@@ -95,9 +99,9 @@
   inline-size: 32px;
   block-size: 32px;
   border-radius: 8px;
-  background: var(--surface-secondary);
+  background: var(--surface-sunken);
 }
 .home-tile[data-tone="accent"] {
-  background: var(--accent-subtle, var(--surface-secondary));
-  color: var(--accent);
+  background: var(--tint-blue);
+  color: var(--accent-default);
 }

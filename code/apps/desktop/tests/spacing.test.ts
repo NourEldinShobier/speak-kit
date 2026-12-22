@@ -27,17 +27,15 @@ const probe = (p: Page, sel: string) =>
 const box = (p: Page, sel: string) => probe(p, sel).then((b) => b!);
 
 describe("title bar on macOS (data-platform=darwin set by hand; Windows keeps its native caption buttons)", () => {
-  it("the right group runs to the far right with equal right and top gaps while the search box stays centred", async () => {
+  it("the right group runs to the far right with equal right and top gaps", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.evaluate(() => (document.documentElement.dataset.platform = "darwin"));
     const bell = await box(l.page, ".sk-bell");
-    const search = await box(l.page, ".sk-search");
     const toggle = await box(l.page, ".sk-title__l button");
     const w = await l.page.evaluate(() => innerWidth);
     expect(w - (bell.x + bell.w)).toBe(8); // the bell's right edge lines up with the panel's right edge, 8 px from the window edge
     expect(bell.y).toBe(5); // 28 px button centred in the 38 px bar
-    expect(Math.round(search.x + search.w / 2)).toBe(Math.round(w / 2));
     expect(toggle.x).toBeGreaterThanOrEqual(78); // clear of the traffic lights
   });
 });

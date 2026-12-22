@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
@@ -91,8 +92,21 @@ export async function launch(opts: { env?: Record<string, string>; config?: obje
   };
 }
 
+/** On Windows Playwright starts Electron through cmd.exe: killing only that process leaves the app running and holding its userData. */
+const killTree = (proc: { pid?: number | undefined; kill(): unknown }) => {
+  if (process.platform === "win32" && proc.pid) {
+    try {
+      execFileSync("taskkill", ["/pid", String(proc.pid), "/t", "/f"], { stdio: "ignore" });
+      return;
+    } catch {
+      /* already gone */
+    }
+  }
+  proc.kill();
+};
+
 /** Closes the app, or ends its process when the quit does not finish in time, so a stuck quit cannot hold the next test for a hook timeout. An app that is already closed is fine. */
-export const endApp = async (app: { close(): Promise<void> }, proc: { kill(): unknown }, port: number, waitMs = 20_000) => {
+export const endApp = async (app: { close(): Promise<void> }, proc: { pid?: number | undefined; kill(): unknown }, port: number, waitMs = 20_000) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const closed = await Promise.race([
     app.close().then(
@@ -104,7 +118,7 @@ export const endApp = async (app: { close(): Promise<void> }, proc: { kill(): un
   clearTimeout(timer);
   if (!closed) {
     console.warn(`the app did not quit within ${waitMs / 1000} s (port ${port}): ended it`);
-    proc.kill();
+    killTree(proc);
   }
 };
 

@@ -77,6 +77,12 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+.lib-continue__text [role="progressbar"] {
+  inline-size: 100%;
+}
+.lib-continue__text [role="progressbar"] {
+  inline-size: 100%;
+}
 .lib-continue__caps {
   color: var(--accent-default);
   font-size: 11px;

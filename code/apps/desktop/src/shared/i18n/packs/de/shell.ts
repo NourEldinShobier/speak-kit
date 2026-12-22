@@ -244,6 +244,8 @@ export const DE_SHELL: Record<keyof typeof SHELL, string> = {
   "pal.openPageDoes": "Öffnet die Seite „{label}“.",
   "pal.openModels": "Diktat-Modelle öffnen",
   "pal.openModelsDoes": "Öffnet das Diktat auf dem Tab „Modelle“.",
+  "pal.openAppStyles": "App-Stile öffnen",
+  "pal.openAppStylesDoes": "Öffnet das Diktat, wo jede App ihren Schreibstil hat.",
   "pal.readingDoes": "Öffnet diese Lesung in der Bibliothek.",
   "pal.minutes": "{n} Min.",
   "pal.voiceDoes": "Spielt eine kurze Hörprobe dieser Stimme ab.",

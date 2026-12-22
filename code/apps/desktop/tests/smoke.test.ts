@@ -45,7 +45,7 @@ describe("desktop app", () => {
 
     await page.getByText("Connected", { exact: true }).first().waitFor();
     await page.getByRole("button", { name: "Finish" }).click();
-    await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Home", exact: true }).waitFor();
 
     const proc = app.process();
     await app.close();

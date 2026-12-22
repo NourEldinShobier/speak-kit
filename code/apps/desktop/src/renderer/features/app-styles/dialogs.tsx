@@ -15,8 +15,7 @@ export function StylePickDialog({ title, value, groups, onClose, onPick }: { tit
       onClose={onClose}
       title={title}
       icon={<Icon name="device-desktop" size={18} />}
-      hint={t("apps.pick.hint")}
-      width={560}
+      width={640}
       footer={
         <>
           <Button onClick={onClose}>{t("apps.add.cancel")}</Button>
@@ -32,6 +31,7 @@ export function StylePickDialog({ title, value, groups, onClose, onPick }: { tit
         </>
       }
     >
+      <p style={{ margin: "0 0 8px" }}>{t("apps.pick.hint")}</p>
       <div className="ws-pick" role="radiogroup" aria-label={title}>
         {groups.map((g) => (
           <fieldset key={g.label}>

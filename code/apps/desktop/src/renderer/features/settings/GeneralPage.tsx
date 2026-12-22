@@ -5,6 +5,8 @@ import { useT } from "../../i18n";
 import { api, Page } from "../../ui";
 import { change, changeSystem } from "../../change";
 import { MoveToApplications } from "../dictation/MacNotices";
+import { PerformanceSection } from "../engines";
+import { Advanced } from "./Advanced";
 import { rowAttr } from "./focus";
 import { IconRow } from "./IconRow";
 
@@ -101,6 +103,11 @@ export function GeneralPage({ s, children }: { s: AppState; children?: React.Rea
           description={t("general.runSetupHint")}
           control={<Button onClick={() => change({ setupDone: false, setupSkipped: false, setupStep: 0 })}>{t("general.runSetupButton")}</Button>}
         />
+      </SettingsSection>
+      <SettingsSection title={t("general.more")}>
+        <Advanced page="general" title={t("general.engines")} subtitle={t("general.enginesHint")}>
+          <PerformanceSection />
+        </Advanced>
       </SettingsSection>
       {children}
     </Page>

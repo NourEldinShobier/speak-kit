@@ -43,6 +43,7 @@ describe("commands", () => {
       "page-privacy",
       "page-general",
       "page-dictation-models",
+      "page-dictation-apps",
     ]);
     expect(all.some((c) => (c.group as string) === "Settings")).toBe(false);
   });

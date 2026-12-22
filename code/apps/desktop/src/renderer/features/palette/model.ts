@@ -45,7 +45,16 @@ const pageCommands = ({ t, label }: Translator) => {
     keywords: "speech model download whisper parakeet compare import disk performance engine engines",
     action: { type: "nav", page: "dictation", tab: "models" },
   };
-  return [...pages, speechModels];
+  const appStyles: Command = {
+    id: "page-dictation-apps",
+    group: "Pages",
+    title: t("pal.openAppStyles"),
+    does: t("pal.openAppStylesDoes"),
+    icon: "keyboard",
+    keywords: "apps app styles writing style per site polish",
+    action: { type: "nav", page: "dictation" },
+  };
+  return [...pages, speechModels, appStyles];
 };
 
 const readingCommands = (docs: DocMeta[], { t }: Translator) => {

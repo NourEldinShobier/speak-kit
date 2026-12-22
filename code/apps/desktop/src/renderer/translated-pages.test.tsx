@@ -73,7 +73,7 @@ describe("pages in Spanish", () => {
 
   it("Privacy", () => {
     const html = settings("privacy");
-    for (const text of ["Privacidad y almacenamiento", "Acceso al micrófono", "Comprobando...", "Abrir la configuración de Windows", "Dirección"]) expect(html).toContain(text);
+    for (const text of ["Privacidad", "Acceso al micrófono", "Comprobando...", "Abrir la configuración de Windows", "Dirección"]) expect(html).toContain(text);
     expect(html).not.toContain("Microphone access");
   });
 

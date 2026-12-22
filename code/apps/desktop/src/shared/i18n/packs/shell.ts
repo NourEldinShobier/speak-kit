@@ -243,6 +243,8 @@ export const SHELL = definePack({
   "pal.openPageDoes": "Opens the {label} page.",
   "pal.openModels": "Open Dictation models",
   "pal.openModelsDoes": "Opens Dictation on the Models tab.",
+  "pal.openAppStyles": "Open app styles",
+  "pal.openAppStylesDoes": "Opens Dictation, where each app has its writing style.",
   "pal.readingDoes": "Opens this reading in the Library.",
   "pal.minutes": "{n} min",
   "pal.voiceDoes": "Plays a short sample of this voice.",
