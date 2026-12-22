@@ -41,9 +41,9 @@ describe("slider", () => {
 });
 
 describe("destructive button", () => {
-  test("focus is a 2px solid #C62828 ring 2px outside the button (5.6:1 on white; the earlier 40% red was 1.97:1)", async () => {
+  test("focus is the shared 2px accent ring with a 2px gap", async () => {
     const focus = '<button class="lm-btn lm-btn--danger is-focus">Delete</button>';
-    expect(await look(focus, "button", ["outline-width", "outline-style", "outline-color", "outline-offset"])).toEqual(["2px", "solid", "rgb(198, 40, 40)", "2px"]);
+    expect(await look(focus, "button", ["outline-width", "outline-style", "outline-color", "outline-offset"])).toEqual(["2px", "solid", "rgb(45, 105, 252)", "2px"]);
   });
 });
 
@@ -74,9 +74,9 @@ describe("indeterminate progress", () => {
 });
 
 describe("menu rows", () => {
-  test("the current row is full width, radius 8, with the check mark at the right", async () => {
+  test("the current row is full width, radius 6, with the check mark at the right", async () => {
     const html = '<div class="lm-menu" style="width:200px"><div class="lm-menu__item" data-state="checked"><span class="lm-menu__label">Serif</span><span class="lm-menu__check">x</span></div></div>';
-    expect(await look(html, ".lm-menu__item", ["background-color", "border-top-left-radius", "width"])).toEqual(["rgb(240, 240, 240)", "8px", "192px"]);
+    expect(await look(html, ".lm-menu__item", ["background-color", "border-top-left-radius", "width"])).toEqual(["rgb(240, 240, 240)", "6px", "192px"]);
     const check = await page.evaluate(() => {
       const r = document.querySelector(".lm-menu__check")!.getBoundingClientRect();
       const row = document.querySelector(".lm-menu__item")!.getBoundingClientRect();
@@ -93,7 +93,7 @@ describe("menu rows", () => {
       const bar = getComputedStyle(e, "::-webkit-scrollbar").width;
       return { bar, endBorder: thumb.borderInlineEndWidth, border: getComputedStyle(e).borderTopWidth, shadow: getComputedStyle(e).boxShadow };
     });
-    expect(m).toEqual({ bar: "6px", endBorder: "3px", border: "0px", shadow: "rgb(229, 229, 229) 0px 0px 0px 1px, rgba(0, 0, 0, 0.06) 0px 2px 6px 0px" });
+    expect(m).toEqual({ bar: "6px", endBorder: "3px", border: "0px", shadow: "rgba(0, 0, 0, 0.06) 0px 0px 0px 1px, rgba(0, 0, 0, 0.16) 0px 12px 32px 0px" });
   });
 });
 
@@ -143,8 +143,8 @@ describe("segmented control", () => {
 });
 
 describe("sidebar section label", () => {
-  test("is uppercase like the design (READING, DICTATION)", async () => {
+  test("is sentence case like the design (Reading, Dictation)", async () => {
     const [tt] = await look(`<div class="lm-nav__section"><span>Reading</span></div>`, ".lm-nav__section", ["text-transform"]);
-    expect(tt).toBe("uppercase");
+    expect(tt).toBe("none");
   });
 });

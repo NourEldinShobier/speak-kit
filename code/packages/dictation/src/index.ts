@@ -4,6 +4,7 @@
  * those arrive as the ports in `DictationDeps`.
  */
 export { createDictation } from "./dictation";
+export { REWRITE_MS } from "./pipeline";
 export { defaultSettings, type InsertMode, type Mode, type Replacement, type Retention, type Settings } from "./settings";
 export type { HistoryEntry, HistoryHit, HistoryQuery, HistoryStatus, RemoveReport, Version } from "./history";
 export { MAX_AUDIO_BYTES, MAX_VERSIONS, planEviction, readStoredHistory, timeLeft, WINDOW_MS } from "./history";

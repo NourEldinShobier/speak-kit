@@ -1,15 +1,11 @@
 import { useState } from "react";
 import { MAX_STYLES, type CustomStyle } from "@speakkit/dictation";
-import { Banner, Button, Icon, Select, SettingRow } from "@speakkit/ui";
+import { Banner, Button, Icon, SettingRow } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { useT } from "../../i18n";
 import { api } from "../../ui";
-import { patchDictation } from "../dictation-bridge";
 import { useSpeechModels } from "../engines";
 import { StyleDialog, WriterDownload } from "../modes";
-
-// Groq joins this list together with its key dialog: nothing here can store a Groq key yet.
-const WRITERS = ["local", "openai"] as const;
 
 function RemoveKey() {
   const { t } = useT();
@@ -31,7 +27,7 @@ function RemoveKey() {
   );
 }
 
-/** Folded: where text is tidied, the person's own styles and a stored OpenAI key. */
+/** Folded: the person's own styles and a stored OpenAI key. */
 export function Advanced({ s }: { s: DictationStatus }) {
   const { t } = useT();
   const { view } = useSpeechModels();
@@ -50,19 +46,6 @@ export function Advanced({ s }: { s: DictationStatus }) {
       </button>
       {open ? (
         <div className="apps-adv">
-          <SettingRow
-            className="lm-row--control"
-            label={t("apps.adv.writer")}
-            description={t("apps.adv.writerDesc")}
-            control={
-              <Select
-                label={t("apps.adv.writer")}
-                value={rewriteWriter}
-                onChange={(v) => void patchDictation({ rewriteWriter: v as (typeof WRITERS)[number] })}
-                options={WRITERS.map((w) => ({ value: w, label: t(`apps.adv.${w}`) }))}
-              />
-            }
-          />
           {/* While polish is on the download is shown next to its switch. */}
           {rewriteWriter === "local" && writer && !rewrite.enabled ? <WriterDownload w={writer} /> : null}
           {styles.map((c) => (

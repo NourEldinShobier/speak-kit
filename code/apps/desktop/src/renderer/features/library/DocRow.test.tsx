@@ -17,13 +17,13 @@ const doc = (over: Partial<DocMeta> = {}): DocMeta => ({
   ...over,
 });
 const row = (d: DocMeta, query = "", hit?: { id: string; snippet?: string } | undefined) =>
-  renderToStaticMarkup(<DocRow doc={d} speed={1} now={NOW} query={query} hit={hit} actions={{ onOpen() {}, onPlay() {}, onRename() {}, onFinished() {}, onReveal() {}, onDelete() {} }} />);
+  renderToStaticMarkup(<DocRow doc={d} speed={1} now={NOW} query={query} hit={hit} actions={{ onOpen() {}, onPlay() {}, onCopy() {}, onRename() {}, onSaveAudio() {}, onExportText() {}, onFinished() {}, onReveal() {}, onDelete() {} }} />);
 
 describe("DocRow", () => {
-  it("a new reading shows the New badge, its estimated length and an open button named after it", () => {
+  it("a new reading shows its estimated length and an open button named after it", () => {
     const html = row(doc());
     expect(html).toContain('aria-label="Open Local-first software"');
-    expect(html).toContain("New");
+    expect(html).not.toContain(">New<");
     expect(html).toContain("10:00");
   });
 

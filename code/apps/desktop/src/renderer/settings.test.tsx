@@ -100,7 +100,7 @@ describe("settings pages of the surface package", () => {
 
   it("Accessibility lists the keyboard map and has no motion setting", () => {
     const html = pageWith("shortcuts");
-    for (const t of ["Keyboard map", "Ctrl+K", "no full session with a screen reader"]) expect(html).toContain(t);
+    for (const t of ["Inside Speak Kit", "Ctrl+K", "no full session with a screen reader"]) expect(html).toContain(t);
     expect(html).not.toContain("Reduce motion");
   });
 

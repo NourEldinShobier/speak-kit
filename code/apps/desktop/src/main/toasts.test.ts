@@ -67,6 +67,7 @@ describe("ToastCenter", () => {
       "engine-error": { toast: true, bell: true, sound: true },
       "update-ready": { toast: true, bell: true, sound: false },
       "rewrite-error": { toast: true, bell: true, sound: false },
+      "rewrite-copied": { toast: true, bell: false, sound: false },
     });
   });
 });

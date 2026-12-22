@@ -60,7 +60,7 @@ interface Options {
   /** The saved key, read when needed and not kept; null when there is none. */
   readKey(): Promise<string | null>;
   model(key: string, signal: AbortSignal): Promise<string>;
-  failed(reason: RewriteFailureReason): void;
+  failed(reason: RewriteFailureReason, req: Parameters<Rewriter["rewrite"]>[0]): void;
   fetch: typeof fetch;
 }
 
@@ -103,7 +103,7 @@ export function createRemoteRewriter(o: Options): Rewriter {
         const timedOut = req.signal.aborted && (req.signal.reason as Error | undefined)?.name === "TimeoutError";
         let reason: RewriteFailureReason = e instanceof RewriteFailure ? e.reason : "unreachable";
         if (timedOut) reason = "timeout";
-        if (timedOut || !req.signal.aborted) o.failed(reason);
+        if (timedOut || !req.signal.aborted) o.failed(reason, req);
         throw new RewriteFailure(reason);
       }
     },

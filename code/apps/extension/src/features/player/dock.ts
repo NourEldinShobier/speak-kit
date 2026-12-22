@@ -92,15 +92,14 @@ export class Dock {
 
   private menu(): HTMLElement {
     const fold = this.size === "compact" && this.m.status !== "idle" && this.m.status !== "error";
-    const more = (kind: "speed" | "voice") => {
+    const moreVoice = () => {
       this.shell.closePopover();
       const anchor = this.el?.querySelector<HTMLElement>("[data-sk=dock-more]") ?? this.el!;
-      const build = kind === "speed" ? () => speedPopover({ speed: () => this.m.speed, onSet: (v) => this.hd.setSpeed(v) }) : () => this.voices();
-      this.shell.togglePopover({ kind, anchor, build, place: above(() => this.el) });
+      this.shell.togglePopover({ kind: "voice", anchor, build: () => this.voices(), place: above(() => this.el) });
     };
     const failed = this.m.status === "error";
     const retry = failed && errorText(this.m.error?.code).actions.includes("open-app");
-    const extras = [...(fold ? ["menu-speed", "menu-voice"] : []), ...(retry ? ["dock-retry"] : []), ...(failed ? ["dock-details"] : [])];
+    const extras = [...(fold ? ["menu-prev", "menu-next", "menu-voice"] : []), ...(retry ? ["dock-retry"] : []), ...(failed ? ["dock-details"] : [])];
     const item = (label: string, icon: IconName, run: () => void) =>
       menuItem({
         label,
@@ -120,8 +119,9 @@ export class Dock {
       ...(failed ? [item("Details", "adjustments", details)] : []),
       ...(fold
         ? [
-            menuItem({ label: `Speed · ${speedLabel(this.m.speed)}`, icon: "adjustments", onSelect: () => more("speed") }),
-            menuItem({ label: this.m.voiceName ? `Voice · ${this.m.voiceName}` : "Voice", icon: "microphone", onSelect: () => more("voice") }),
+            item("Previous paragraph", "player-skip-back", () => this.hd.prevBlock()),
+            item("Next paragraph", "player-skip-forward", () => this.hd.nextBlock()),
+            menuItem({ label: this.m.voiceName ? `Voice · ${this.m.voiceName}` : "Voice", icon: "microphone", onSelect: moreVoice }),
           ]
         : []),
       menuItem({
@@ -233,8 +233,9 @@ export class Dock {
     const stop = btn("player-stop", "Stop", "dock-stop", () => this.hd.stop());
     const close = btn("x", "Close", "dock-close", () => this.hd.closeTab());
     if (this.size === "compact") {
-      d.append(this.modes(), back, toggle, fwd, mid, stop);
-      this.parts = { text, bar };
+      const speed = this.speedButton();
+      d.append(this.modes(), back, toggle, fwd, mid, speed, stop);
+      this.parts = { text, speed, bar };
     } else {
       const { voice, av, label } = this.voiceChip();
       const speed = this.speedButton();

@@ -18,15 +18,15 @@ const shown = (l: Launched) => expect.poll(() => l.app.evaluate(({ BrowserWindow
 const box = async (l: Launched, sel: string) => (await l.page.locator(sel).first().boundingBox())!;
 
 describe("shell", () => {
-  it("measures: title bar 38, sidebar 248, search button in the sidebar head, content panel 8 px from the right and bottom edges, no footer band, no stroke", async () => {
+  it("measures: title bar 44, sidebar 248, search in the title bar, content panel 8 px from the right and bottom edges, no footer band, no stroke", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
-    expect((await box(l, ".sk-title")).height).toBe(38);
+    expect((await box(l, ".sk-title")).height).toBe(44);
     expect((await box(l, ".sk-side")).width).toBe(248);
-    await l.page.locator(".sk-side__head").getByRole("button", { name: "Search" }).waitFor();
+    await l.page.locator(".sk-title .sk-search").waitFor();
     const main = await box(l, ".sk-main");
     const inner = await l.page.evaluate(() => [innerWidth, innerHeight]);
-    expect(main.x).toBe(252);
+    expect(main.x).toBe(248);
     expect(main.x + main.width).toBe(inner[0]! - 8);
     expect(main.y + main.height).toBe(inner[1]! - 8);
     // Panel: no stroke, a card shadow instead.
@@ -41,7 +41,7 @@ describe("shell", () => {
     expect(await l.page.getByRole("button", { name: "Notifications" }).count()).toBe(1);
     // Sidebar toggle hides it and the panel grows.
     await l.page.getByRole("button", { name: "Toggle sidebar" }).click();
-    expect((await box(l, ".sk-main")).x).toBe(4);
+    expect((await box(l, ".sk-main")).x).toBe(0);
   });
 
   it("first run opens the 960x660 setup window with a 32 px title, three step chips, a 640 px column and a 64 px footer", async () => {
@@ -112,7 +112,7 @@ describe("command palette", () => {
     await input.fill("contrast");
     expect(await l.page.getByRole("option").count()).toBe(1);
     await l.page.keyboard.press("Enter");
-    await l.page.getByRole("heading", { name: "Keyboard map" }).waitFor();
+    await l.page.getByRole("heading", { name: "Inside Speak Kit" }).waitFor();
     expect(await input.count()).toBe(0);
     // The title-bar search opens it too; voices are searchable; Escape closes.
     await l.page.getByRole("button", { name: /^Search/ }).click();
@@ -191,7 +191,6 @@ describe("settings", () => {
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect(await sel("h1")).toBe("none");
     expect(await sel(".sk-side")).toBe("none");
-    expect(await sel(".sk-side__title")).toBe("none");
     await l.page.evaluate(() => document.body.insertAdjacentHTML("beforeend", '<input id="t"><div class="rd-text">x</div>'));
     expect(await sel("#t")).toBe("text");
     expect(await sel(".rd-text")).toBe("text");
@@ -206,9 +205,9 @@ describe("settings", () => {
     for (const gone of ["Copy", "Reveal", "Regenerate"]) expect(await l.page.getByRole("button", { name: gone, exact: true }).count()).toBe(0);
     expect(await l.page.getByLabel("Server port").count()).toBe(0);
     await l.page.getByRole("button", { name: "Copy folder path" }).click();
-    // Storage lives on Privacy and storage and shows a size bar.
+    // Storage lives on Privacy and storage.
     await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Privacy" }).click();
-    await l.page.getByTestId("storage-bar").waitFor();
+    await l.page.getByRole("heading", { name: "Privacy", level: 1 }).waitFor();
     // The General toggle is reachable by name.
     await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "General" }).click();
     expect(await l.page.getByRole("switch", { name: "Launch at login" }).count()).toBe(1);

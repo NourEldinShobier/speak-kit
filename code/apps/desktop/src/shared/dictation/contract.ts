@@ -139,7 +139,8 @@ type HudBody =
   | { kind: "error"; text: string; icon: "microphone-off" | "download" | "alert-triangle" | "shield-check" | "lock"; action?: { label: string; id: HudAction } };
 
 /** `locale` is the language of the words around the pill; main adds it when it sends a view. */
-export type HudView = HudBody & { locale?: string; reduceMotion?: boolean };
+/** `online`: the text of this dictation goes to an online service, and the pill says so. */
+export type HudView = HudBody & { locale?: string; reduceMotion?: boolean; online?: true };
 
 /** What learning a mouse button ends with: the button pressed, or why none was. */
 export type ButtonLearn = { ok: true; id: string; label: string } | { ok: false; reason: "unavailable" | "timeout" | "cancelled" };
@@ -147,6 +148,9 @@ export type ButtonLearn = { ok: true; id: string; label: string } | { ok: false;
 export type RewriteKeyFailure = "no-key" | "refused" | "unreachable" | "no-model";
 export type RewriteKeyResult = { ok: true; model: string } | { ok: false; code: RewriteKeyFailure };
 export type RewriteSaveResult = RewriteKeyResult | { ok: false; code: "encryption-unavailable" | "save-failed" };
+/** The fixed sentence "Try it" sends to the service: made up, so nothing of the person's own leaves before the service is turned on. */
+export const TRY_SAMPLE = "um so can we can we move it to thursday";
+export type RewriteTryResult = { ok: true; text: string } | { ok: false };
 export type RewriteWriterResult = { ok: true } | { ok: false; code: "no-key" | "encryption-unavailable" };
 export interface RewriteProviderList {
   providers: { id: RewriteProviderId; name: string; keyUrl: string; hasKey: boolean }[];
@@ -214,6 +218,8 @@ export interface DictationBridge {
   rewriteRemoveKey(id: RewriteProviderId): Promise<RewriteProviderList>;
   /** Refused for a service when this computer cannot encrypt or has no key for it. */
   rewriteSetWriter(writer: RewriteWriter): Promise<RewriteWriterResult>;
+  /** Tidies the sample sentence with the given key, or the saved one. */
+  rewriteTry(id: RewriteProviderId, key?: string): Promise<RewriteTryResult>;
   onStatus(cb: (s: DictationStatus) => void): () => void;
   /** HUD page and microphone window. */
   onHud(cb: (v: HudView) => void): () => void;
@@ -314,6 +320,7 @@ export const DICTATION_ARGS = {
   rewriteSaveKey: v.tuple([providerId, apiKey]),
   rewriteRemoveKey: v.tuple([providerId]),
   rewriteSetWriter: v.tuple([v.picklist(REWRITE_WRITERS)]),
+  rewriteTry: v.tuple([providerId, v.optional(apiKey)]),
 } as const satisfies Record<DictationMethod, v.GenericSchema<unknown[]>>;
 
 export const HudActionSchema = v.picklist(HUD_ACTIONS);

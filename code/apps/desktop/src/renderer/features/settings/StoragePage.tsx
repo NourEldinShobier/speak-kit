@@ -12,8 +12,6 @@ import { useT } from "../../i18n";
 // Transcript settings load with the transcripts feature, which is rarely needed.
 const TranscriptSettings = lazy(() => import("../transcripts").then((m) => ({ default: m.TranscriptSettings })));
 
-const share = (n: number, total: number) => (total ? `${(n / total) * 100}%` : "0%");
-
 function useDeleteFlow(reload: () => void) {
   const [phase, setPhase] = useState<DeletePhase>({ step: "closed" });
   const remove = () => {
@@ -37,10 +35,9 @@ export function StorageSection() {
   useEffect(() => void load(), [load]);
   const { phase, setPhase, remove } = useDeleteFlow(load);
   const total = st ? storageTotal(st) : 0;
-  const parts = st ? [st.modelsBytes, st.cacheBytes, st.logsBytes, st.otherBytes] : [];
   return (
     <>
-      <SettingsSection title={t("s.store.title")}>
+      <SettingsSection title={t("s.privacy.stored")}>
         <IconRow
           {...rowAttr("storage/models")}
           icon="download"
@@ -53,13 +50,6 @@ export function StorageSection() {
             </Button>
           }
         />
-        <div className="sk-pad" data-testid="storage-bar">
-          <div className="sk-bar">
-            {parts.map((n, i) => (
-              <i key={i} style={{ width: share(n, st?.diskBytes || total), minWidth: n ? 3 : 0 }} />
-            ))}
-          </div>
-        </div>
       </SettingsSection>
       <Suspense fallback={null}>
         <TranscriptSettings />

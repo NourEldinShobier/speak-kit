@@ -14,7 +14,7 @@ const view = (i: ExtensionInfo, connected = false, error: string | null = null) 
 describe("InstallView", () => {
   it("shows the status, the actions, the three steps with the folder, and nothing draggable", () => {
     const html = view(info());
-    for (const text of ["Not connected yet", "Open extensions page", "Copy folder path", "Show folder", "Developer mode", "Load unpacked", "SpeakKit\\extension"]) expect(html).toContain(text);
+    for (const text of ["Not connected", "Open extensions page", "Copy folder path", "Show path", "Developer mode", "Load unpacked", "SpeakKit\\extension"]) expect(html).toContain(text);
     expect(html).not.toContain("Connected<");
     expect(html).not.toContain("draggable");
     expect(html).not.toContain("extension-drag");

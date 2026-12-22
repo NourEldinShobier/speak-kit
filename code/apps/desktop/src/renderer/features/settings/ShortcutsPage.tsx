@@ -1,9 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { Banner, Button, Icon, Kbd, SettingRow, SettingsSection, StatusPill } from "@speakkit/ui";
+import { Banner, Button, Kbd, Modal, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import type { DesktopError } from "../../../shared/errors";
 import { errorText } from "../../../shared/error-text";
-import { recordKey, resetText, showAccelerator, SHORTCUT_IDS, type ShortcutId } from "../../../shared/shortcuts";
+import { recordKey, showAccelerator, SHORTCUT_IDS, type ShortcutId } from "../../../shared/shortcuts";
 import { useT, type Translator } from "../../i18n";
 import { api, Page } from "../../ui";
 import { resetShortcuts } from "../../change";
@@ -11,8 +11,8 @@ import { useDictation } from "../dictation-bridge";
 import { KeyboardMap } from "./AccessibilityPage";
 import { rowAttr } from "./focus";
 import { IconRow } from "./IconRow";
-import { countKeys } from "./page-model";
 import "../../../shared/i18n/packs/settings";
+import "./pages.css";
 
 // The key recorders and their styles come with the Dictation code, loaded on first use.
 const DictationKeyRows = lazy(() => import("../dictation").then((m) => ({ default: m.DictationKeyRows })));
@@ -102,8 +102,10 @@ function ShortcutRow({ s, id, recording, problem, onChange, onUse }: RowProps) {
               <span className="sk-rec" role="status" data-testid="recording">
                 {t("shortcuts.pressNew")} <Kbd small>Esc</Kbd> {t("shortcuts.toCancel")}
               </span>
-            ) : s.shortcuts.bindings[id] && (
+            ) : s.shortcuts.bindings[id] ? (
               <Keys accelerator={s.shortcuts.bindings[id]} platform={s.platform} scope="global" />
+            ) : (
+              <span className="sk-note">{t("s.keys.notSet")}</span>
             )}
             <Button aria-label={t("shortcuts.changeLabel", { name })} onClick={onChange}>
               {recording ? t("shortcuts.cancel") : t(s.shortcuts.bindings[id] ? "shortcuts.change" : "shortcuts.set")}
@@ -146,8 +148,7 @@ export function ShortcutsPage({ s }: { s: AppState }) {
   );
   useRecorder(recording, recorder, s.platform);
   const dictation = useDictation();
-  const d = dictation?.settings;
-  const keys = countKeys([...(d ? [d.hotkey, d.pasteLastHotkey, d.cancelKey] : []), ...SHORTCUT_IDS.map((id) => s.shortcuts.bindings[id])]);
+  const [asking, setAsking] = useState(false);
   const toggle = (id: ShortcutId) => {
     if (recording !== id) setAttempt(null);
     setRecording(recording === id ? null : id);
@@ -155,18 +156,6 @@ export function ShortcutsPage({ s }: { s: AppState }) {
 
   return (
     <Page title={t("shortcuts.title")} lead={t("shortcuts.lead")}>
-      <div className="sk-hero">
-        <span className="sk-hero__tile" aria-hidden="true">
-          <Icon name="keyboard" />
-        </span>
-        <div>
-          <div className="sk-hero__title">
-            {t("s.keys.hero", { n: keys.total })}
-            <StatusPill tone="green">{t("s.keys.set", { n: keys.set })}</StatusPill>
-          </div>
-          <div className="sk-hero__sub">{t("s.keys.heroBody")}</div>
-        </div>
-      </div>
       <SettingsSection title={t("shortcuts.title")}>
         {dictation && (
           <Suspense fallback={null}>
@@ -186,12 +175,36 @@ export function ShortcutsPage({ s }: { s: AppState }) {
         ))}
         <SettingRow
           className="lm-row--control"
-          label={t("shortcuts.resetAll")}
-          description={t("shortcuts.resetHint", { keys: resetText(s.platform, t("shortcuts.and")) })}
-          control={<Button onClick={() => void resetShortcuts()}>{t("shortcuts.reset")}</Button>}
+          label={t("s.keys.resetLabel")}
+          description={t("s.keys.resetBody")}
+          control={<Button onClick={() => setAsking(true)}>{t("shortcuts.resetAll")}</Button>}
         />
       </SettingsSection>
       <KeyboardMap />
+      <Modal
+        open={asking}
+        onClose={() => setAsking(false)}
+        title={t("s.keys.resetTitle")}
+        width={400}
+        footer={
+          <>
+            <Button data-autofocus onClick={() => setAsking(false)}>
+              {t("shortcuts.cancel")}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setAsking(false);
+                void resetShortcuts();
+              }}
+            >
+              {t("shortcuts.resetAll")}
+            </Button>
+          </>
+        }
+      >
+        <p>{t("s.keys.resetBody")}</p>
+      </Modal>
     </Page>
   );
 }

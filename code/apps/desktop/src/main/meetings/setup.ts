@@ -1,14 +1,19 @@
-import { app, ipcMain, type BrowserWindow } from "electron";
+import type { Transcripts } from "@speakkit/transcripts";
+import { app, dialog, ipcMain, shell, type BrowserWindow } from "electron";
+import { statfs } from "node:fs/promises";
 import path from "node:path";
 import { MEETINGS_ARGS } from "../../shared/meetings/args";
-import { MEETINGS_EVENT, MEETINGS_METHODS, meetingsChannel, type MeetingsMethod } from "../../shared/meetings/channels";
+import { MEETINGS_EVENT, MEETINGS_METHODS, MEETINGS_PREVIEW_EVENT, meetingsChannel, type MeetingsMethod } from "../../shared/meetings/channels";
 import { registerValidatedIpc } from "../ipc-register";
 import { createMeetingCapture, type MeetingPorts } from "./capture";
 import { createFakeSource } from "./fake-source";
+import { createMeetingFiles } from "./files";
+import { createPreview } from "./preview";
 import { createMeetingService, type MeetingService, type MeetingServiceOptions } from "./service";
 import { createWindowSource } from "./window-source";
 
-export interface MeetingsOptions extends Omit<MeetingServiceOptions, "capture"> {
+export interface MeetingsOptions extends Omit<MeetingServiceOptions, "capture" | "library"> {
+  library: Promise<Transcripts>;
   ports: MeetingPorts;
   /** The URL of the recorder page. */
   page: string;
@@ -19,26 +24,63 @@ export interface MeetingsOptions extends Omit<MeetingServiceOptions, "capture"> 
 
 /** Meetings in the desktop app: the capture, the library hand-over and the IPC of the app window. */
 export function setupMeetings({ ports, page, parent, fake, ...o }: MeetingsOptions): MeetingService {
-  const capture = createMeetingCapture({
-    dir: path.join(app.getPath("userData"), "meetings"),
-    ports,
-    source: () => (__TEST_CODE__ && fake ? createFakeSource() : createWindowSource({ page })),
+  const dir = path.join(app.getPath("userData"), "meetings");
+  const source = () => (__TEST_CODE__ && fake ? createFakeSource() : createWindowSource({ page }));
+  const capture = createMeetingCapture({ dir, ports, source });
+  const window = () => {
+    const c = parent()?.webContents;
+    return c && !c.isDestroyed() ? c : undefined;
+  };
+  const preview = createPreview({
+    source,
+    send: (p) => window()?.send(MEETINGS_PREVIEW_EVENT, p),
+    freeBytes: async () => {
+      const d = await statfs(app.getPath("userData"));
+      return d.bavail * d.bsize;
+    },
   });
+  const files = createMeetingFiles(o.library, {
+    async pickSave(name, ext) {
+      const w = parent();
+      const opts = { defaultPath: path.join(app.getPath("documents"), name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] };
+      const r = w ? await dialog.showSaveDialog(w, opts) : await dialog.showSaveDialog(opts);
+      return r.canceled ? undefined : r.filePath;
+    },
+    reveal: (file) => shell.showItemInFolder(file),
+  });
+  const openSettings = (p: "microphone" | "storage") => shell.openExternal(p === "microphone" ? "ms-settings:privacy-microphone" : "ms-settings:storagesense");
   const service = createMeetingService({
     ...o,
     capture,
     onState: (s, active) => {
       o.onState(s, active);
-      const c = parent()?.webContents;
-      if (c && !c.isDestroyed()) c.send(MEETINGS_EVENT, s);
+      window()?.send(MEETINGS_EVENT, s);
     },
   });
+  const own = {
+    ...files,
+    openSettings,
+    preview: (on: boolean) => {
+      // Looked up now: the window is made after this setup runs, and may be a new one.
+      const w = parent();
+      w?.off("hide", release).webContents.off("did-start-loading", release);
+      if (on) w?.on("hide", release).webContents.on("did-start-loading", release);
+      return preview.set(on);
+    },
+    state: async () => service.state(),
+    // The level check lets go of the devices before the recording takes them.
+    start: async (a: Parameters<MeetingService["start"]>[0]) => {
+      await preview.set(false);
+      return service.start(a);
+    },
+  };
+  // A window that reloads or goes away must not leave the microphone open.
+  const release = () => void preview.set(false);
   registerValidatedIpc<MeetingsMethod>(ipcMain, {
     methods: MEETINGS_METHODS,
     channel: meetingsChannel,
     args: MEETINGS_ARGS,
-    handler: (m) =>
-      (m === "state" ? async () => service.state() : service[m]) as (...a: unknown[]) => unknown,
+    handler: (m) => (m in own ? own[m as keyof typeof own] : service[m as keyof typeof service]) as (...a: unknown[]) => unknown,
     trusted: (e) => parent()?.webContents === e.sender,
   });
   void service.init().catch((e: unknown) => o.warn("meetings did not start", e instanceof Error ? e.message : String(e)));

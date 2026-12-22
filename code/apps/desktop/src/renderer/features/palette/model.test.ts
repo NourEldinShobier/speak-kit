@@ -16,9 +16,9 @@ describe("commands", () => {
   it("has no New reading command", () => {
     expect(all.some((c) => /new reading/i.test(c.title))).toBe(false);
   });
-  it("opens the Dictation page with a keyboard icon", () => {
+  it("opens the Dictation page with a microphone icon", () => {
     const c = all.find((x) => x.id === "page-dictation")!;
-    expect([c.title, c.icon, c.action]).toEqual(["Open Dictation", "keyboard", { type: "nav", page: "dictation" }]);
+    expect([c.title, c.icon, c.action]).toEqual(["Open Dictation", "microphone", { type: "nav", page: "dictation" }]);
   });
   it("opens Dictation on the Models tab, and finds that command by model words", () => {
     const c = all.find((x) => x.id === "page-dictation-models")!;

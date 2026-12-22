@@ -8,7 +8,8 @@ const start = async (dictation: object = {}) => {
   const l = await launch({ config: { setupDone: true, setupSkipped: false, dictation }, env: { SPEAKKIT_TEST: "1" } });
   running.push(l);
   await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dictation" }).click();
-  await l.page.getByRole("button", { name: "All shortcuts" }).click(); // the shortcuts sit under More options
+  await l.page.getByRole("button", { name: /^More options/ }).click();
+  await l.page.locator(".lm-row", { hasText: "Developer" }).getByRole("button").click(); // the shortcuts sit under More options, Developer
   await l.page.getByRole("heading", { name: "Dictation shortcut" }).waitFor();
   return l;
 };

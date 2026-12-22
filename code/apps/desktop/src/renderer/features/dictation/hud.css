@@ -143,6 +143,19 @@
     background: color-mix(in srgb, var(--cta) 90%, black);
   }
 }
+.hud__online {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 20px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  background: var(--tint-blue, #eaf0ff);
+  color: var(--primary-pressed, #1f54d2);
+  font-size: 12px;
+  font-weight: 500;
+}
 .hud__chip {
   flex: none;
   display: grid;

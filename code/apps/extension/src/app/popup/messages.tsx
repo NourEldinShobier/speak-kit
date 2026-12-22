@@ -35,8 +35,8 @@ const MESSAGES: Record<MessageView, (m: PopupModel, a: PopupActions) => MessageS
   offline: (m, a) => ({
     icon: "power",
     title: "Speak Kit isn't running",
-    body: "Open the app and this popup connects by itself.",
-    primary: { label: m.launch === "starting" ? "Starting..." : "Open Speak Kit", onClick: a.openApp },
+    body: "Open the app. This connects by itself.",
+    primary: { label: m.launch === "starting" ? "Starting..." : "Open app", onClick: a.openApp },
     secondary: { label: "Download the app", onClick: a.download },
     launchNote: true,
     footer: { right: "Troubleshooting", onRight: a.help },

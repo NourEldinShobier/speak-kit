@@ -59,7 +59,6 @@ export function appName(exe: string | undefined): string {
 const KEEP_TEXT: Record<DictationConfig["retention"], string> = { off: "", "24h": "for 24 hours", "7d": "for 7 days", "30d": "for 30 days", forever: "until you delete it" };
 const OLD_TEXT: Record<DictationConfig["retention"], string> = { off: "", "24h": "24 hours", "7d": "7 days", "30d": "30 days", forever: "" };
 
-export const historyLead = (r: DictationConfig["retention"]) => (r === "off" ? "History is off. New dictations are not saved." : "What you dictated recently.");
 
 /** The sentence under "Nothing dictated yet". */
 export function emptyHint(r: DictationConfig["retention"]): string {

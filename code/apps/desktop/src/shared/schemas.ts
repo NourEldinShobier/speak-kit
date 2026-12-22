@@ -131,7 +131,7 @@ const ExportOptionsSchema = v.object({
   conflict: v.optional(v.picklist(["replace", "keep-both"])),
 });
 
-const EXTERNAL_LINKS = ["webstore", "release-notes", "issues", "security"] as const;
+const EXTERNAL_LINKS = ["webstore", "release-notes", "issues", "security", "openai-key", "groq-key"] as const;
 const OPEN_PATHS = ["models", "logs", "data"] as const;
 
 /** Argument tuple schema per IPC method. Main validates every call with these before running the handler. */

@@ -61,7 +61,7 @@ describe("pages in Spanish", () => {
 
   it("Shortcuts, with the names of the actions", () => {
     const html = settings("shortcuts");
-    for (const text of ["Atajos", "Leer la selección", "Reproducir o pausar", "Cambiar el atajo de Reproducir o pausar", "Restablecer todos", "Vuelven a Ctrl+Alt+S y Space"])
+    for (const text of ["Atajos", "Leer la selección", "Reproducir o pausar", "Cambiar el atajo de Reproducir o pausar", "Restablecer todos"])
       expect(html).toContain(text);
     expect(html).not.toContain("Read selection");
   });

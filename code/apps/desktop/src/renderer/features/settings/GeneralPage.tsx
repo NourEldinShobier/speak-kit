@@ -1,4 +1,4 @@
-import { Banner, Button, Icon, Select, SettingsSection, Toggle } from "@speakkit/ui";
+import { Banner, Button, Select, SettingRow, SettingsSection, Toggle } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import { languageOptions } from "../../../shared/i18n";
 import { useT } from "../../i18n";
@@ -10,39 +10,11 @@ import { Advanced } from "./Advanced";
 import { rowAttr } from "./focus";
 import { IconRow } from "./IconRow";
 
-/** The hero pill follows the real update state; while checking, restarting or after an error it says nothing. */
-function updatePill(s: AppState, t: ReturnType<typeof useT>["t"]): { text: string; cls: string } | null {
-  switch (s.update.kind) {
-    case "idle":
-      return { text: t("general.upToDate"), cls: "sk-pill--ok" };
-    case "available":
-    case "downloading":
-    case "manual":
-      return { text: t("general.updateAvailable"), cls: "sk-pill--info" };
-    case "ready":
-      return { text: t("general.updateReady"), cls: "sk-pill--info" };
-    default:
-      return null;
-  }
-}
-
 export function GeneralPage({ s, children }: { s: AppState; children?: React.ReactNode }) {
   const { t } = useT();
-  const pill = updatePill(s, t);
   const c = s.config;
   return (
     <Page title={t("general.title")} lead={t("general.lead")}>
-      <div className="sk-hero" data-testid="settings-hero">
-        <span className="sk-hero__tile" aria-hidden="true">
-          <Icon name="settings" />
-        </span>
-        <div>
-          <div className="sk-hero__title">
-            {t("general.heroTitle")} {pill ? <span className={`sk-pill ${pill.cls}`}>{pill.text}</span> : null}
-          </div>
-          <div className="sk-hero__sub">{t("general.heroBody", { v: s.version })}</div>
-        </div>
-      </div>
       <MoveToApplications />
       <SettingsSection title={t("general.startup")}>
         <IconRow
@@ -103,6 +75,7 @@ export function GeneralPage({ s, children }: { s: AppState; children?: React.Rea
           description={t("general.runSetupHint")}
           control={<Button onClick={() => change({ setupDone: false, setupSkipped: false, setupStep: 0 })}>{t("general.runSetupButton")}</Button>}
         />
+        <SettingRow className="lm-row--control" label={t("general.heroBody", { v: s.version })} description={s.update.kind === "idle" ? t("general.upToDate") : ""} />
       </SettingsSection>
       <SettingsSection title={t("general.more")}>
         <Advanced page="general" title={t("general.engines")} subtitle={t("general.enginesHint")}>

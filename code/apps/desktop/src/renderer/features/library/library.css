@@ -29,70 +29,11 @@
   gap: 8px;
   align-items: center;
 }
-.lib-search {
-  width: 280px;
-}
-.lib-head__actions .lib-search,
 .lib-head__actions button {
   min-block-size: 36px;
 }
-.lib-continue {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-  border: 1px solid var(--tint-blue-line);
-  border-radius: var(--radius-card);
-  background: var(--tint-blue);
-}
-.lib-continue__icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 44px;
-  block-size: 44px;
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
-  color: var(--accent-default);
-}
-.lib-continue__text {
-  flex: 1;
-  min-inline-size: 0;
-  max-inline-size: 360px;
-}
-.lib-continue__text h2 {
-  margin: 0;
-  overflow: hidden;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.lib-continue__text p {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 0 6px;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.lib-continue__text [role="progressbar"] {
-  inline-size: 100%;
-}
-.lib-continue__text [role="progressbar"] {
-  inline-size: 100%;
-}
-.lib-continue__caps {
-  color: var(--accent-default);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-}
-.lib-continue > button {
-  margin-inline-start: auto;
-  min-block-size: 36px;
+.lib-search {
+  width: 240px;
 }
 .lib-muted {
   color: var(--text-secondary);
@@ -138,16 +79,20 @@
 
 .lib-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-block: 4px;
 }
-.lib-bar > :last-child {
-  min-inline-size: 220px;
+.lib-bar__end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
 }
 .lib-chips {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 3px;
   border-radius: var(--radius-control);
@@ -176,8 +121,8 @@
   scale: 0.97;
 }
 .lib-chip:focus-visible {
-  outline: 1px solid var(--accent-default);
-  outline-offset: -1px;
+  outline: 2px solid var(--accent-default);
+  outline-offset: -2px;
 }
 .lib-count {
   display: flex;
@@ -186,24 +131,36 @@
   color: var(--text-secondary);
 }
 
-/* a grey frame holding one white card per reading */
+/* one white card with dividers on a 3 px tray */
+.lib-card {
+  padding: 3px;
+  border-radius: calc(var(--radius-card) + 3px);
+  background: var(--surface-tray);
+}
+.lib-card__foot {
+  margin: 0;
+  padding: 10px 14px 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
 .lib-list {
   list-style: none;
   margin: 0;
-  padding: 3px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  padding: 0;
+  overflow: hidden;
   border-radius: var(--radius-card);
-  background: var(--surface-well);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
 }
 .lib-row {
   display: flex;
   align-items: center;
+  gap: 8px;
+  min-block-size: 56px;
   padding-inline-end: 12px;
-  border-radius: var(--radius-control);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card-ring);
+}
+.lib-row + .lib-row {
+  border-block-start: 1px solid var(--shadow-card-ring-color, #ebebeb);
 }
 .lib-row__main {
   all: unset;
@@ -211,11 +168,11 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 120px 48px 72px;
+  grid-template-columns: 32px minmax(0, 1fr) 160px 48px 72px;
   align-items: center;
   gap: 12px;
-  padding-block: 12px;
-  padding-inline: 14px 8px;
+  padding-block: 8px;
+  padding-inline: 13px 0;
   border-radius: var(--radius-control);
   cursor: pointer;
 }
@@ -225,45 +182,28 @@
   }
 }
 .lib-row__main:focus-visible {
-  outline: 1px solid var(--accent-default);
+  outline: 2px solid var(--accent-default);
   outline-offset: -2px;
 }
 .lib-row__tile {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-control);
+  background: var(--surface-tray);
 }
-.lib-row__tile--sky {
-  background: var(--chip-blue);
-  color: var(--tag-blue);
-}
-.lib-row__tile--blue {
-  background: var(--tint-blue);
+.lib-row__tile--half {
+  background: var(--accent-subtle);
   color: var(--accent-default);
-}
-.lib-row__tile--purple {
-  background: color-mix(in srgb, var(--tag-purple) 14%, transparent);
-  color: var(--tag-purple);
-}
-.lib-row__tile--amber {
-  background: var(--chip-orange);
-  color: var(--tag-orange);
 }
 .lib-row__text {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-.lib-row__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
 .lib-row__title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -271,20 +211,24 @@
 }
 .lib-row__sub {
   color: var(--text-secondary);
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.lib-row__subday {
+  display: none;
+}
 .lib-row__status {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
   color: var(--text-secondary);
   font-size: 12px;
 }
-/* the bar keeps to its column instead of the 240 px default, which ran over the duration */
 .lib-row__status > .lm-progress {
-  width: 100%;
+  width: 96px;
 }
 .lib-row__len {
   text-align: end;
@@ -293,30 +237,6 @@
 .lib-row__day {
   text-align: end;
   color: var(--text-secondary);
-}
-.lib-badge--ok {
-  color: var(--tag-green);
-}
-.lib-badge--new {
-  flex: none;
-  background: var(--tint-blue);
-  color: var(--accent-default);
-}
-.lib-badge--new::before {
-  content: "";
-  inline-size: 6px;
-  block-size: 6px;
-  margin-inline-end: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.lib-badge--scan {
-  background: var(--chip-blue);
-  color: var(--tag-blue);
-}
-/* the status column stacks its children; a badge keeps its own width instead of stretching across it */
-.lib-row__status > .lib-badge {
-  align-self: center;
 }
 .lib-mark {
   color: inherit;
@@ -356,21 +276,14 @@
   transform: translateX(-50%);
 }
 
-.lib-search-wrap { position: relative; }
-.lib-search__hint { position: absolute; top: 50%; inset-inline-end: 8px; transform: translateY(-50%); pointer-events: none; }
 .lib-ways { display: grid; justify-items: center; padding: 48px 0; text-align: center; }
-.lib-ways__icon { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 22px; background: var(--tint-blue); color: var(--cta); }
-.lib-ways__icon > span { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; background: var(--surface-card); }
-.lib-ways h2 { margin: 20px 0 0; font-size: 15px; line-height: 20px; }
+.lib-ways h2 { margin: 0; font-size: 15px; line-height: 20px; }
 .lib-ways p { max-width: 420px; margin: 6px 0 28px; color: var(--text-secondary); }
-.lib-ways > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; width: 100%; max-width: 920px; padding: 3px; border-radius: calc(var(--radius-card) + 3px); background: #f4f4f4; text-align: start; }
+.lib-ways > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; width: 100%; max-width: 920px; padding: 3px; border-radius: calc(var(--radius-card) + 3px); background: var(--surface-tray); text-align: start; }
 .lib-way { display: grid; justify-items: start; align-content: start; gap: 8px; padding: 14px; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; }
-.lib-way__tile { width: 32px; height: 32px; border-radius: 10px; }
-.lib-way__tile--blue { background: #eaf0ff; color: var(--cta); }
-.lib-way__tile--purple { background: #f0e6ff; color: #6b3fc4; }
-.lib-way__tile--info { background: #dff0fd; color: #1666a8; }
 .lib-way b { font-size: 14px; line-height: 18px; font-weight: 600; }
 .lib-way > span:last-child { font-size: 12.5px; line-height: 16px; color: var(--text-secondary); }
+.lib-ways p.lib-ways__drop { margin: 12px 0 0; font-size: 12px; }
 
 /* The Add menu: 230 px, 30 px rows, key hints as chips. */
 .lm-menu.lib-addmenu {
@@ -390,4 +303,33 @@
   background: var(--fill-hover);
   line-height: 18px;
   letter-spacing: 0;
+}
+
+/* Between the two layouts the empty progress column would cut titles short. */
+@media (max-width: 999px) {
+  .lib-row__main {
+    grid-template-columns: 32px minmax(0, 1fr) auto 48px 72px;
+  }
+}
+@media (max-width: 899px) {
+  .lib {
+    padding-inline: 48px;
+  }
+  .lib-row__main {
+    grid-template-columns: 32px minmax(0, 1fr) auto 48px;
+  }
+  /* the date moves into the subtitle */
+  .lib-row__day,
+  .meet-row .lib-row__day {
+    display: none;
+  }
+  .lib-row__subday {
+    display: inline;
+  }
+  .lib-bar__end,
+  .lib-find,
+  .lib-search {
+    flex: 1;
+    width: 100%;
+  }
 }

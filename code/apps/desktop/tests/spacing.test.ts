@@ -35,7 +35,7 @@ describe("title bar on macOS (data-platform=darwin set by hand; Windows keeps it
     const toggle = await box(l.page, ".sk-title__l button");
     const w = await l.page.evaluate(() => innerWidth);
     expect(w - (bell.x + bell.w)).toBe(8); // the bell's right edge lines up with the panel's right edge, 8 px from the window edge
-    expect(bell.y).toBe(5); // 28 px button centred in the 38 px bar
+    expect(bell.y).toBe(8); // 28 px button centred in the 44 px bar
     expect(toggle.x).toBeGreaterThanOrEqual(78); // clear of the traffic lights
   });
 });

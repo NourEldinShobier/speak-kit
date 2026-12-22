@@ -2,7 +2,7 @@ import { Tooltip as RTooltip } from "radix-ui";
 import { type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
 import type { IconName } from "../icons";
 import { LOGO_CLIP_ID, LOGO_COLORS, logoVariant } from "../logo";
-import { Button } from "./controls";
+import { Button, IconButton } from "./controls";
 import { cx, Icon, Spinner } from "./shared";
 
 export type Tone = "green" | "blue" | "orange" | "red" | "purple" | "yellow";
@@ -176,22 +176,34 @@ const TOAST_ICON: Record<ToastTone, IconName> = {
 export interface ToastProps {
   tone?: ToastTone;
   icon?: IconName;
+  /** Bold first line. */
+  title?: string;
+  /** The one body line. */
   children: ReactNode;
-  /** Outline action button (24px), e.g. Undo. */
+  /** Secondary button (28px), e.g. Undo. */
   action?: { label: string; onClick?: () => void } | undefined;
+  /** Shows the close button. */
+  onClose?: (() => void) | undefined;
+  closeLabel?: string;
   className?: string;
 }
 
-export function Toast({ tone = "neutral", icon, children, action, className }: ToastProps) {
+export function Toast({ tone = "neutral", icon, title, children, action, onClose, closeLabel = "Close", className }: ToastProps) {
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("lm-float lm-float--bar lm-toast", className)}>
-      <Icon name={icon ?? TOAST_ICON[tone]} />
-      <div className="lm-toast__msg">{children}</div>
+    <div role={tone === "error" ? "alert" : "status"} className={cx("lm-float lm-float--bar lm-toast lm-toast--card", `lm-toast--${tone}`, className)}>
+      <span className="lm-toast__tile" aria-hidden="true">
+        <Icon name={icon ?? TOAST_ICON[tone]} />
+      </span>
+      <div className="lm-toast__msg">
+        {title ? <b>{title}</b> : null}
+        {children}
+      </div>
       {action ? (
-        <Button size="xs" onClick={action.onClick}>
+        <Button size="sm" onClick={action.onClick}>
           {action.label}
         </Button>
       ) : null}
+      {onClose ? <IconButton name="x" label={closeLabel} size={24} onClick={onClose} /> : null}
     </div>
   );
 }

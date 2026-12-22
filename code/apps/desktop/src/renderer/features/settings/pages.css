@@ -1,0 +1,15 @@
+/* Privacy and Shortcuts: what the shared kit does not cover. */
+.sk-privacy-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-secondary);
+}
+.sk-privacy-line svg {
+  flex: none;
+  color: var(--status-on);
+}
+[data-shortcut] .sk-row-actions .lm-btn {
+  min-width: 76px;
+}

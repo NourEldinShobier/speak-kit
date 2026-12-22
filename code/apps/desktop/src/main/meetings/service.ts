@@ -29,6 +29,8 @@ export function createMeetingService({ capture, library, language, onState, onSi
   let active = false;
   const told = new Set<string>();
   const waiting = new Set<string>();
+  /** "Stop and delete": the recording that ends now never reaches the library. */
+  let dropping = false;
   const adopting = new Map<string, Promise<Recovered>>();
   /** Everything between the end of a recording and its place in the library: the quit waits for it. */
   const under = new Set<Promise<unknown>>();
@@ -87,9 +89,9 @@ export function createMeetingService({ capture, library, language, onState, onSi
           onSilent(t, s.meetingId);
         }
       }
-    } else if (s.state === "idle" && s.saved) void adopt(s.saved.meeting);
+    } else if (s.state === "idle" && s.saved) void (dropping ? hold(capture.discard(s.saved.meeting.id)) : adopt(s.saved.meeting));
     // A recording that ended with a failure keeps what it had; after a disk write failure it waits for recover or discard.
-    else if (s.state === "failed" && s.meetingId && s.reason !== "disk-write") {
+    else if (s.state === "failed" && s.meetingId && s.reason !== "disk-write" && !dropping) {
       const ended = capture.get(s.meetingId).then((m) => (m?.state === "done" ? adopt(m) : undefined));
       void hold(ended).catch((e: unknown) => warn("adding a meeting to the library failed", e instanceof Error ? e.message : String(e)));
     }
@@ -105,11 +107,21 @@ export function createMeetingService({ capture, library, language, onState, onSi
     /** A recording has ended and is still on its way into the library. */
     pending: () => under.size > 0,
     state: () => capture.state(),
-    start: (o: { title: string }) => capture.start(o),
+    start: (o: { title: string; only?: MeetingTrack }) => capture.start(o),
     async stop(): Promise<MeetingState> {
       const s = await capture.stop();
       await settle();
       return s;
+    },
+    async stopAndDelete(): Promise<void> {
+      dropping = true;
+      try {
+        const s = await capture.stop();
+        if (s.state === "failed" && s.meetingId) await capture.discard(s.meetingId);
+        await settle();
+      } finally {
+        dropping = false;
+      }
     },
     /** Killed recordings (`unfinished`), and saved ones the library has not taken (`done`): both can be recovered or discarded. */
     async listUnfinished(): Promise<Meeting[]> {

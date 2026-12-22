@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
-import { acceptSuggestions, exportVocabulary, importVocabulary, MAX_TERMS, removeTerm, type ExportFormat, type Term } from "@speakkit/dictation";
+import { acceptSuggestions, exportVocabulary, importVocabulary, removeTerm, type ExportFormat, type Term } from "@speakkit/dictation";
 import { Banner, Button, DropdownMenu, DropdownMenuItem, EmptyState, Icon, IconButton, Modal } from "@speakkit/ui";
 import "../../../shared/i18n/packs/dictpages";
 import { useT, type Translator } from "../../i18n";
 import { Page } from "../../ui";
 import { dictation, patchDictation, useDictation } from "../dictation-bridge";
-import { StatCards } from "../stats";
+import { Suggested } from "./Suggested";
 import { importView, savedTerms, suggestedTerms, type ImportView } from "./model";
 import { useLive } from "./useLive";
 import { WordDialog } from "./WordDialog";
@@ -58,7 +58,7 @@ function Row({ term, t, onEdit, onDelete }: { term: Term; t: T; onEdit(): void; 
         <span className="vocab-row__word">{term.word}</span>
         <span className="vocab-row__say">{t("vp.say", { say: term.soundsLike.join(", ") || term.word.toLowerCase() })}</span>
       </button>
-      <span className={`vocab-badge${term.learned ? " vocab-badge--learned" : ""}`}>{term.learned ? t("vp.learned") : t("vp.added")}</span>
+      <IconButton name="pencil" label={t("vp.edit", { word: term.word })} size={28} onClick={onEdit} />
       <IconButton name="trash" label={t("vp.delete", { word: term.word })} size={28} onClick={onDelete} />
     </li>
   );
@@ -73,7 +73,6 @@ function Words({ terms, update, dialog, setDialog, t, onImport, onError }: { onE
   const [deleting, setDeleting] = useState<Term | null>(null);
   const saved = savedTerms(terms);
   const suggested = suggestedTerms(terms);
-  const learned = saved.filter((x) => x.learned).length;
   return (
     <>
       {saved.length === 0 && suggested.length === 0 ? (
@@ -90,34 +89,7 @@ function Words({ terms, update, dialog, setDialog, t, onImport, onError }: { onE
         </div>
       ) : (
       <>
-      <StatCards
-        stats={[
-          { label: t("vp.statWords"), value: String(saved.length), note: t("vp.ofMax", { max: MAX_TERMS }), icon: "sparkles", tone: "blue", good: true },
-          { label: t("vp.statLearned"), value: String(learned), note: t("vp.fromHistory"), icon: "history", tone: "purple" },
-          { label: t("vp.statSuggested"), value: String(suggested.length), note: t("vp.waiting"), icon: "message", tone: "green", accent: true },
-        ]}
-      />
-      {suggested.length > 0 && (
-        <section className="lm-section" data-testid="suggested">
-          <header className="lm-section__head">
-            <h3 className="lm-section__title">{t("vp.suggestedTitle")}</h3>
-            <p className="lm-section__desc">{t("vp.suggestedLead")}</p>
-          </header>
-          <ul className="vocab-strip" aria-label={t("vp.suggestedTitle")}>
-            {suggested.map((x) => (
-              <li key={x.id} className="vocab-chip">
-                <span className="vocab-chip__heard">{x.learned?.heard ?? x.soundsLike.join(", ")}</span>
-                <Icon name="arrow-right" size={16} />
-                <b>{x.word}</b>
-                <Button size="sm" variant="primary" onClick={() => update((list) => acceptSuggestions(list, [x.id]))}>
-                  {t("vp.take")}
-                </Button>
-                <IconButton name="x" label={t("vp.delete", { word: x.word })} size={24} onClick={() => update((list) => removeTerm(list, x.id))} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {suggested.length > 0 && <Suggested terms={suggested} onTake={(id) => update((list) => acceptSuggestions(list, [id]))} onDrop={(id) => update((list) => removeTerm(list, id))} />}
       <section className="lm-section">
         <header className="lm-section__head">
           <h3 className="lm-section__title">{t("vp.yourWords")}</h3>

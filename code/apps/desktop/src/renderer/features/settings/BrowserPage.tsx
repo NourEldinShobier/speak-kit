@@ -10,7 +10,7 @@ export function BrowserPage({ s }: { s: AppState }) {
   const { t, locale } = useT();
   const lastSeen = s.pairing.lastSeenMs;
   return (
-    <Page title={t("s.browser.title")} lead={t("s.browser.lead")}>
+    <Page title={t("s.browser.title")} lead={t("s.browser.sub")}>
       <SettingsSection title={t("s.browser.connection")}>
         <SettingRow
           label={t("s.browser.paired")}

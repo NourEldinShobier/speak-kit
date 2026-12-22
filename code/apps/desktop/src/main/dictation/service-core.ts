@@ -42,8 +42,8 @@ const NO_PROVIDERS: Rewriter = { rewrite: () => Promise.reject(new Error("no onl
 /** The writer the settings name, read at every dictation: an online service with its saved key, or the model on this computer. */
 const realRewriter = ({ ctx, o, svc }: CoreHost) =>
   chooseRewriter(() => ctx.config.dictation.rewriteWriter, {
-    openai: o.providers?.rewriter("openai", (r) => o.onRewriteFailure?.("openai", r)) ?? NO_PROVIDERS,
-    groq: o.providers?.rewriter("groq", (r) => o.onRewriteFailure?.("groq", r)) ?? NO_PROVIDERS,
+    openai: o.providers?.rewriter("openai", (r, again) => o.onRewriteFailure?.("openai", r, again)) ?? NO_PROVIDERS,
+    groq: o.providers?.rewriter("groq", (r, again) => o.onRewriteFailure?.("groq", r, again)) ?? NO_PROVIDERS,
     local: createLocalRewriter(svc.writer.port),
   });
 

@@ -27,7 +27,7 @@ export const CONTENT_SECTIONS = [
 ];
 
 /** Kit sections no extension page renders; they are cut from the pages' stylesheet (size budget). */
-export const PAGE_UNUSED = ["checkbox", "tabs", "composer", "source card"];
+export const PAGE_UNUSED = ["checkbox", "tabs", "composer", "source card", "toast card"];
 
 export function pageCss(): Plugin {
   return {
@@ -93,11 +93,15 @@ export function contentAssets(srcFiles: () => string[]): Plugin {
       const names = [...code.matchAll(/^ {2}"([a-z0-9-]+)":/gm)].map((m) => m[1]!);
       const sources = [...srcFiles(), resolve(ui, "vanilla.ts"), ...listSources(resolve(ui, "react"))].map((f) => readFileSync(f, "utf8"));
       const used = usedIcons(sources, names);
+      // A long entry is wrapped onto indented lines, which belong to the entry above them.
+      let keep = true;
       const kept = code
         .split("\n")
         .filter((line) => {
           const m = /^ {2}"([a-z0-9-]+)":/.exec(line);
-          return !m || used.has(m[1]!);
+          if (m) return (keep = used.has(m[1]!));
+          if (!/^ {4}/.test(line)) keep = true;
+          return keep;
         })
         .join("\n");
       return { code: kept, map: null };

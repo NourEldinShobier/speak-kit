@@ -52,6 +52,7 @@ const handlersOf = (d: DictationService): Handlers => ({
     if (d.rewriteWriter === id) await d.patchSettings({ rewriteWriter: "local" });
     return providersOf(d).list(d.rewriteWriter);
   },
+  rewriteTry: (id, key) => providersOf(d).tryIt(id, key),
   rewriteSetWriter: async (writer) => {
     if (writer !== "local") {
       if (!providersOf(d).canEncrypt()) return { ok: false, code: "encryption-unavailable" };

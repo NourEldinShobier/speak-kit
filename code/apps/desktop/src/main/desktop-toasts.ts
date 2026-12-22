@@ -7,7 +7,7 @@ import { noticeFor } from "./notify-rules";
 import { PROVIDERS, type RewriteFailureReason } from "./dictation";
 import { at } from "../shared/i18n";
 import type { RewriteProviderId } from "../shared/dictation/settings";
-import { ToastCenter, type NotifyEvent } from "./toasts";
+import { ToastCenter, type NotifyEvent, type ToastAction } from "./toasts";
 
 const BELL_KIND: Record<NotifyEvent, Activity["kind"]> = {
   "reading-error": "error",
@@ -15,6 +15,7 @@ const BELL_KIND: Record<NotifyEvent, Activity["kind"]> = {
   "engine-error": "error",
   "update-ready": "update",
   "rewrite-error": "error",
+  "rewrite-copied": "info",
   "meeting-notice": "error",
   "transcript-ready": "export",
 };
@@ -24,6 +25,7 @@ export interface ShownToast {
   body: string;
   silent: boolean;
   onClick?: (() => void) | undefined;
+  action?: ToastAction | undefined;
 }
 
 /** The one path every native notification takes. With the test hook the toasts are recorded in `shown` as well, and SPEAKKIT_QUIET_NOTIFY keeps them off screen. */
@@ -34,8 +36,10 @@ export function createDesktopToasts(ctx: Ctx, test: boolean) {
     show: (t) => {
       if (test) shown.push(t);
       if (process.env.SPEAKKIT_QUIET_NOTIFY || !Notification.isSupported()) return;
-      const n = new Notification({ title: t.title, body: t.body, silent: t.silent, icon: appIcon() });
+      const n = new Notification({ title: t.title, body: t.body, silent: t.silent, icon: appIcon(), ...(t.action && { actions: [{ type: "button" as const, text: t.action.label }] }) });
       if (t.onClick) n.on("click", t.onClick);
+      const { action } = t;
+      if (action) n.on("action", () => action.run());
       n.show();
     },
     bell: (event, title, body) => {
@@ -64,15 +68,35 @@ export const engineAnnouncer = (ctx: Ctx, toasts: ToastCenter) => (prev: EngineS
   });
 };
 
-/** A dictation was pasted as spoken because the online writer failed: say why, at most once in 5 minutes for each reason. */
-export const rewriteAnnouncer = (toasts: ToastCenter) => (provider: RewriteProviderId, reason: RewriteFailureReason) => {
-  toasts.notify({
-    event: "rewrite-error",
-    taskKey: reason,
-    throttleMs: 5 * 60_000,
-    title: at("rewrite.failedTitle"),
-    body: at("rewrite.failedBody", { reason: at(`rewrite.reason.${reason}`, { service: PROVIDERS[provider].name }) }),
-  });
+/** What the buttons of the failure toast do. */
+export interface RewriteToastPorts {
+  copy(text: string): void;
+  /** Opens the window on the key dialog of this service. */
+  fixKey(provider: RewriteProviderId): void;
+}
+
+/**
+ * A dictation was pasted as spoken because the online writer failed: say why, at most once in 5 minutes for each reason.
+ * "Copy tidied text" tidies the same words again and only copies them, so nothing is ever pasted twice.
+ */
+export const rewriteAnnouncer = (toasts: ToastCenter, ports: RewriteToastPorts) => {
+  let copies = 0;
+  return (provider: RewriteProviderId, reason: RewriteFailureReason, again: () => Promise<string | undefined>) => {
+    const vars = { service: PROVIDERS[provider].name };
+    const copyAgain = async () => {
+      const text = await again().catch(() => undefined);
+      if (text !== undefined) ports.copy(text);
+      toasts.notify({
+        event: "rewrite-copied",
+        taskKey: String(++copies),
+        title: at(text === undefined ? "rewrite.copyFailedTitle" : "rewrite.copiedTitle"),
+        body: at(text === undefined ? "rewrite.copyFailedBody" : "rewrite.copiedBody", { key: process.platform === "darwin" ? "Cmd" : "Ctrl" }),
+      });
+    };
+    const action: ToastAction =
+      reason === "refused" || reason === "no-key" ? { label: at("rewrite.fixKey"), run: () => ports.fixKey(provider) } : { label: at("rewrite.copy"), run: () => void copyAgain() };
+    toasts.notify({ event: "rewrite-error", taskKey: reason, throttleMs: 5 * 60_000, title: at("rewrite.failedTitle"), body: at(`rewrite.reason.${reason}`, vars), action, onClick: action.run });
+  };
 };
 
 /** The three things a meeting says on its own: a silent track, a finished transcript, and that closing the window does not stop it. */

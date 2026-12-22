@@ -9,7 +9,8 @@ export interface NetworkHost {
 export const NETWORK_HOSTS: readonly NetworkHost[] = [
   { host: "github.com, api.github.com", why: "Looks for new versions and downloads them.", when: "always" },
   { host: "huggingface.co", why: "Downloads the voice model once, on first use.", when: "on-request" },
-  { host: "api.openai.com", why: "Voice chat, only when you add your own key and start a chat.", when: "on-use" },
+  { host: "api.openai.com", why: "Voice chat, online tidying and transcript notes, only when you turn them on with your own key.", when: "on-use" },
+  { host: "api.groq.com", why: "Tidies dictated text, only when you choose Groq and add your key.", when: "on-use" },
   { host: "The address you type", why: "Fetches a web page when you add a reading from a link.", when: "on-request" },
   { host: "127.0.0.1 (this computer)", why: "The local voice server the browser extension talks to.", when: "always" },
 ];

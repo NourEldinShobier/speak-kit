@@ -281,8 +281,8 @@ describe("History page", () => {
     seed(userData, entries, true);
     const l = await start({ userData });
     await open(l, "History");
-    await l.page.getByRole("button", { name: /^Delete: Remind/ }).click();
-    await l.page.getByRole("dialog", { name: "Delete this dictation?" }).getByRole("button", { name: "Delete", exact: true }).click();
+    await l.page.getByRole("button", { name: /^More history actions: Remind/ }).click();
+    await l.page.getByRole("menuitem", { name: "Delete" }).click();
     // The test run has no Recycle Bin for the temporary folder on every system; the notice appears when the move fails, and the file is never lost either way.
     await l.page.locator("[data-row=e1]").waitFor({ state: "detached" });
     expect(readFileSync(path.join(userData, "dictation-history.json"), "utf8")).toContain("e2");
@@ -293,7 +293,7 @@ describe("History page", () => {
     seed(userData, entries);
     const l = await start({ userData });
     await open(l, "History");
-    await l.page.getByRole("button", { name: "More history actions" }).click();
+    await l.page.getByRole("button", { name: "More history actions", exact: true }).click();
     await l.page.getByRole("menuitem", { name: "Keep recordings (off)" }).click();
     const dialog = l.page.getByRole("dialog", { name: "Keep recordings" });
     await dialog.getByText("The oldest recordings are removed first when they pass the size below", { exact: false }).waitFor();

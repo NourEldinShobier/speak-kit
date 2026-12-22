@@ -24,6 +24,8 @@ interface Deps {
   canRetry(): boolean;
   /** Label of the key that cancels a toggled or locked recording. */
   cancelLabel?(): string;
+  /** Dictated text goes to an online service. */
+  online?(): boolean;
   /** The last insert ended with the text on the clipboard only. */
   insertedAsCopy(): boolean;
   /** The recording indicator is switched off: only what needs reading still shows. */
@@ -144,6 +146,7 @@ export class HudPresenter {
       secureInput: this.#d.secureInput?.() ?? false,
       speechLoading: this.#d.speechLoading?.() ?? false,
       canRetry: this.#d.canRetry(),
+      online: this.#d.online?.() ?? false,
       ...this.#d.why?.(),
       ...(this.#d.cancelLabel && { cancelLabel: this.#d.cancelLabel() }),
     });
@@ -193,6 +196,7 @@ export function createPresenter(h: { os(): DictationOs | undefined; cfg(): Dicta
     cancelLabel: () => keyLabel(h.cfg().cancelKey === "Escape" ? "Esc" : h.cfg().cancelKey),
     insertedAsCopy: () => h.lastInsert()?.status === "copied",
     speechLoading: () => !h.speechReady(),
+    online: () => h.cfg().rewrite.enabled && h.cfg().rewriteWriter !== "local",
     ...(h.why && { why: h.why }),
     secureInput: () => {
       const r = h.lastInsert();

@@ -9,7 +9,7 @@ export function KeyboardMap() {
   const { t, label } = useT();
   return (
     <>
-      <SettingsSection title={t("s.a11y.map")} description={t("s.a11y.mapLead")}>
+      <SettingsSection title={t("s.keys.inside")}>
         <div {...rowAttr("accessibility/keys")}>
           {KEYBOARD_MAP.map((k, i) => (
             <SettingRow key={k.keys} label={label(`s.a11y.does.${i}`, k.does)} control={<Kbd>{label(`s.a11y.keys.${i}`, k.keys)}</Kbd>} />

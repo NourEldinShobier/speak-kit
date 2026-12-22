@@ -35,20 +35,33 @@ html[data-hidden] *::after {
   animation-play-state: paused !important;
 }
 .sk-app {
-  --bar-h: 38px;
+  --bar-h: 44px;
+  --page-pad-x: 48px;
+  --menu-w: 248px;
+  --search-w: 340px;
+  /* room the recording chip takes beside the bell; 0 while nothing records */
+  --rec-w: 0px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--bar-h) 1fr;
   height: 100%;
+}
+.sk-app[data-side="hidden"] {
+  --menu-w: 8px;
+}
+.sk-app:has(.sk-title__rec:not(:empty)) {
+  --rec-w: 172px;
 }
 .sk-body {
   display: flex;
   min-height: 0;
 }
 
+.sk-title__l .lx-flip { transform: none; }
 .sk-title {
-  display: grid;
-  grid-template-columns: 1fr minmax(0, 420px) 1fr;
+  position: relative;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   padding: 0 0 0 8px;
   direction: ltr; /* physical: the native window controls keep their side in every language, so the bar does not mirror */
@@ -62,8 +75,7 @@ html[data-hidden] *::after {
   -webkit-app-region: no-drag;
 }
 /* macOS: the traffic lights sit at the start of the bar (about 78 px), so the left group starts after them. The right group has no native
-   controls beside it: the bell's right edge lines up with the panel's right edge (8 px from the window edge), and the columns stay
-   equal so the search box stays centred in the window. */
+   controls beside it: the bell's right edge lines up with the panel's right edge (8 px from the window edge). */
 html[data-platform="darwin"] .sk-title {
   padding-inline: 0;
 }
@@ -83,12 +95,59 @@ html[data-platform="darwin"] .sk-title__r {
 .sk-title__r {
   justify-content: flex-end;
   gap: 8px;
-  /* room for the native caption buttons, so the search box stays centred in the window */
+  /* room for the native caption buttons */
   /* physical: the native window controls sit at the right edge in every language */
   padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 140px)));
 }
 .sk-bell {
   position: relative;
+}
+.sk-title__rec {
+  display: flex;
+  -webkit-app-region: no-drag;
+}
+.sk-title__rec:empty {
+  display: none;
+}
+/* Centred over the panel (the menu column plus half of what is left), and never closer than 8 px to the chip and the bell. The
+   146 px are the three caption buttons plus the gap after the bell. */
+.sk-search {
+  --centre: calc(var(--menu-w) + (100% - var(--menu-w) - var(--panel-inset-end)) / 2);
+  position: absolute;
+  top: 7px;
+  /* physical: centred by hand, mirrored by the html[dir="rtl"] --centre rule below */
+  left: min(calc(var(--centre) - var(--search-w) / 2), calc(100% - 146px - 28px - var(--rec-w) - 8px - var(--search-w)));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: var(--search-w);
+  height: 30px;
+  padding: 0 5px 0 12px;
+  border: 1px solid var(--stroke-button);
+  border-radius: var(--radius-search);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-control);
+  color: var(--text-tertiary);
+  font: inherit;
+  cursor: default;
+}
+html[dir="rtl"] .sk-search {
+  --centre: calc(var(--panel-inset-end) + (100% - var(--menu-w) - var(--panel-inset-end)) / 2);
+}
+.sk-search span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-search:focus-visible {
+  outline: 2px solid var(--accent-default);
+  outline-offset: 2px;
+}
+.sk-title[data-inactive] :is(.sk-title__l, .sk-title__r, .sk-search) {
+  opacity: 0.6;
 }
 .sk-bell__dot {
   position: absolute;
@@ -107,7 +166,6 @@ html[data-platform="darwin"] .sk-title__r {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-block: 2px;
   padding-inline: 8px 4px;
   margin-block-end: var(--panel-inset-end);
   overflow-y: auto;
@@ -123,34 +181,61 @@ html[data-platform="darwin"] .sk-title__r {
   box-sizing: border-box;
   justify-content: flex-start;
 }
-.sk-side__title {
-  height: 32px;
+.sk-status {
   display: flex;
-  align-items: center;
-  padding-inline: 10px;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
   flex: none;
-}
-.sk-side__head button,
-.sk-side__head input {
-  -webkit-app-region: no-drag;
-}
-.sk-side .lm-btn--icon {
-  width: 28px;
-  flex: none;
-  justify-content: center;
-}
-.sk-side__head {
-  -webkit-app-region: drag;
-  display: flex;
   align-items: center;
-  gap: 8px;
-  height: 32px;
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 4px;
+  gap: 10px;
+  height: 36px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: var(--radius-item);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: start;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sk-status:hover {
+    background: var(--fill-hover);
+  }
+}
+.sk-status__mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+/* Wide menu: the mark is the dot alone. The rail shows the microphone with the dot at its corner. */
+.sk-status__mark .lm-icon {
+  display: none;
+}
+.sk-status__mark::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--icon);
+}
+.sk-status[data-on] .sk-status__mark::after {
+  background: var(--status-on);
+}
+.sk-status__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-side__rule {
+  flex: none;
+  height: 1px;
+  margin: 2px 10px;
+  background: var(--neutral);
+  opacity: 0.6;
 }
 /* Selected row (design RV29, N-HOME): white card, accent icon. */
 .sk-side .lm-nav__item:is([aria-current="page"], .is-selected) {
@@ -160,33 +245,6 @@ html[data-platform="darwin"] .sk-title__r {
 }
 .sk-side .lm-nav__item:is([aria-current="page"], .is-selected) .lm-icon {
   color: var(--accent-default);
-}
-.sk-side__find {
-  height: 36px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  padding: 0 10px;
-  border-radius: var(--radius-control);
-  background: var(--surface-card);
-  box-shadow: 0 0 0 1px #e5e5e5;
-  color: var(--text-tertiary);
-  flex: none;
-}
-.sk-side__find:focus-within {
-  box-shadow: 0 0 0 2px var(--text-primary);
-}
-.sk-side__find input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 13px;
-  color: var(--text-primary);
 }
 .sk-side__spacer {
   flex: 1;
@@ -238,41 +296,19 @@ html[data-platform="darwin"] .sk-title__r {
   display: none;
 }
 
-.sk-side__head .sk-side__title {
-  flex: 1;
-}
-.sk-side__card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-block: 4px;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: var(--radius-panel);
-  background: var(--surface-editor);
-  box-shadow: var(--shadow-card);
-  color: var(--text-primary);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.sk-side__card b {
-  font-weight: 500;
-}
-.sk-side__card span {
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
-/* Narrow window (design N-WN1..N-WN4): the sidebar collapses to an icon rail; labels stay for screen readers. */
+/* Narrow window (design N-SH3): the sidebar collapses to a 56 px icon rail; labels stay for screen readers. */
 @media (max-width: 899px) {
+  .sk-app {
+    --menu-w: 56px;
+  }
   .sk-side {
-    width: 52px;
-    padding-inline: 8px 0;
+    width: 56px;
+    padding-inline: 8px;
     align-items: stretch;
   }
   .sk-side .lm-nav__label,
-  .sk-side__label {
+  .sk-side .lm-nav__section span,
+  .sk-status__label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -280,32 +316,65 @@ html[data-platform="darwin"] .sk-title__r {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .sk-side .lm-nav__section,
-  .sk-side__title,
-  .sk-side__find,
-  .sk-side__card,
+  .sk-status .lm-kbd,
   .sk-exportpill {
     display: none;
   }
-  /* the rail is icons only (N-WN1): no counts */
-  .sk-side .lm-nav__item .lm-badge {
-    display: none;
+  /* a group caption becomes a short rule */
+  .sk-side .lm-nav__section {
+    height: 1px;
+    margin: 6px 8px;
+    padding: 0;
+    background: var(--neutral);
   }
-  .sk-side .lm-nav__item {
+  .sk-side .lm-nav__item,
+  .sk-status {
     justify-content: center;
     padding-inline: 0;
   }
-  .sk-side .lm-btn--icon {
-    width: 100%;
+  .sk-status__mark .lm-icon {
+    display: block;
   }
-  .sk-side__head {
-    justify-content: center;
+  .sk-status__mark::after {
+    position: absolute;
+    inset-inline-end: -3px;
+    bottom: -2px;
+  }
+  .sk-status:not([data-on]) .sk-status__mark::after {
+    content: none;
   }
 }
 
-/* Sidebar counts are plain grey text, also on the selected row (newSidebar). */
-.sk-side .lm-nav__item[aria-current] .lm-badge,
-.sk-side .lm-nav__item.is-selected .lm-badge {
-  padding: 0;
-  background: transparent;
+@media (max-width: 1099px) {
+  .sk-app:has(.sk-title__rec:not(:empty)) {
+    --rec-w: 84px;
+  }
+}
+@media (max-width: 759px) {
+  .sk-app {
+    --search-w: 300px;
+  }
+  .sk-app:has(.sk-title__rec:not(:empty)) {
+    --search-w: 240px;
+  }
+}
+
+/* App, not a web page: nothing drags out as a ghost image, and a scroll pane never moves what is behind it. */
+img,
+svg,
+a {
+  -webkit-user-drag: none;
+}
+.sk-app button,
+.sk-app [role="button"] {
+  cursor: default;
+}
+.sk-main,
+.sk-side {
+  overscroll-behavior: contain;
+}
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(0 0 0 / 0.32);
+  }
 }

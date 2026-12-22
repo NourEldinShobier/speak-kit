@@ -13,7 +13,7 @@ const NOW = new Date(2026, 11, 19, 21, 41).getTime();
 const at = (daysAgo: number, hour = 10) => new Date(2026, 11, 19 - daysAgo, hour, 0).getTime();
 const item = (id: string, when: number, over: Partial<HistoryItem> = {}): HistoryItem => ({ id, at: when, text: `Text ${id}`, raw: `Text ${id}`, durationMs: 2000, expiresInMs: null, ...over });
 const noop = () => undefined;
-const row = (i: HistoryItem, extra: { onRetry?: () => void; onPaste?: () => void } = {}) => renderToStaticMarkup(<HistoryRow item={i} copied={false} onCopy={noop} onFix={noop} onDelete={noop} {...extra} />);
+const row = (i: HistoryItem, extra: { onRetry?: () => void } = {}) => renderToStaticMarkup(<HistoryRow item={i} copied={false} onCopy={noop} onFix={noop} onDelete={noop} {...extra} />);
 
 describe("History day groups", () => {
   it("puts same-day entries in one group, newest first, and starts a new group per day", () => {
@@ -35,12 +35,10 @@ describe("History row actions", () => {
     expect(row(failed)).not.toContain("Try again");
   });
 
-  it("offers Paste again only for the entry that can be pasted, and always Copy, Fix and a named delete button", () => {
-    const html = row(item("x", at(0), { text: "Hello there" }), { onPaste: noop });
-    expect(html).toContain("Paste again");
-    expect(html).toContain("Copy");
-    expect(html).toContain("Fix");
-    expect(html).toContain("Delete: Hello there");
-    expect(row(item("y", at(0)))).not.toContain("Paste again");
+  it("always has Copy and a named menu, and no Paste again", () => {
+    const html = row(item("x", at(0), { text: "Hello there" }));
+    expect(html).toContain("Copy: Hello there");
+    expect(html).toContain("More history actions");
+    expect(html).not.toContain("Paste again");
   });
 });

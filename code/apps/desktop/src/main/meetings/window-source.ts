@@ -54,7 +54,7 @@ export function createWindowSource({ page }: { page: string }): CaptureSource {
   };
 
   return {
-    open(h) {
+    open(h, only) {
       return new Promise((resolve) => {
         const timer = setTimeout(() => opened?.({ ok: false, reason: "recorder-window" }), OPEN_MS);
         opened = (r) => {
@@ -65,8 +65,8 @@ export function createWindowSource({ page }: { page: string }): CaptureSource {
         const win = (w = openWindow());
         onMessage = (e, m) => {
           if (e.sender !== win.webContents) return;
-          if (m.type === "ready") send({ type: "open" });
-          else if (m.type === "opened") opened?.(m.error ? { ok: false, reason: m.error } : { ok: true });
+          if (m.type === "ready") send({ type: "open", only });
+          else if (m.type === "opened") opened?.(m.error ? { ok: false, reason: m.error } : { ok: true, devices: m.devices });
           else if (m.type === "block") h.block(m.at, m.you, m.others);
           else if (m.type === "track") h.track(m.track, m.status);
           else closed?.();

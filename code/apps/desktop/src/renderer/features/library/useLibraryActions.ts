@@ -18,8 +18,8 @@ interface Deps {
 function useToast(dispatch: Dispatch<LibraryAction>) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  return (text: string, undo?: string) => {
-    dispatch({ type: "toast", toast: { text, ...(undo ? { undo } : {}) } });
+  return (text: string, undo?: string, title?: string) => {
+    dispatch({ type: "toast", toast: { text, ...(undo ? { undo } : {}), ...(title ? { title } : {}) } });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => dispatch({ type: "toast", toast: null }), TOAST_MS);
   };
@@ -41,7 +41,7 @@ function dragProps(dispatch: Dispatch<LibraryAction>, addFiles: (files: File[]) 
   };
 }
 
-type Say = (text: string, undo?: string) => void;
+type Say = (text: string, undo?: string, title?: string) => void;
 
 function importer({ dispatch, refresh, say, t }: Pick<Deps, "dispatch" | "refresh"> & { say: Say; t: TFn }) {
   const finish = async (results: ImportResult[]) => {
@@ -86,7 +86,7 @@ export function useLibraryActions({ dispatch, refresh, onOpen }: Deps) {
       close();
       await library.remove(doc.id);
       await refresh();
-      say(t("lib.deleted", { title: doc.title }), doc.id);
+      say(t("lib.deletedBody"), doc.id, t("lib.deletedTitle"));
     },
     undo: async (id: string) => {
       dispatch({ type: "toast", toast: null });

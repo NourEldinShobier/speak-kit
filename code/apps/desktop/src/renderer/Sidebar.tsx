@@ -1,9 +1,8 @@
-import { IconButton, NavItem, NavSection, SidebarNav } from "@speakkit/ui";
+import { Icon, Kbd, NavItem, NavSection, SidebarNav } from "@speakkit/ui";
 import type { AppState, Page } from "../shared/ipc";
 import { hotkeyText } from "../shared/dictation/keys";
-import { useDictation } from "./features/dictation-bridge";
+import { dictation, useDictation } from "./features/dictation-bridge";
 import { ExportPill } from "./features/export";
-import { useDocCount } from "./features/library/useLibrary";
 import { FOOT, MENU, sidebarPage, type MenuItemDef } from "./routes";
 import { useT } from "./i18n";
 
@@ -12,7 +11,6 @@ export interface SidebarProps {
   hidden: boolean;
   page: Page;
   go(page: Page): void;
-  onSearch(): void;
   onOpenExport(jobId: string): void;
 }
 
@@ -28,34 +26,34 @@ const Link = ({ href, onActivate, ...rest }: { href: string; onActivate(): void 
   />
 );
 
-function ShortcutCard({ s, onOpen }: { s: AppState; onOpen(): void }) {
+/** "Dictation on" at the foot of the menu: one click turns dictation off and on. In the rail it is the microphone with a dot. */
+function DictationRow({ s }: { s: AppState }) {
   const { t } = useT();
-  const d = s.config.dictation;
+  const status = useDictation();
+  const on = status?.settings.enabled ?? s.config.dictation.enabled;
+  const name = t(on ? "bar.dictationOn" : "bar.dictationOff");
   return (
-    <button type="button" className="sk-side__card" onClick={onOpen}>
-      <b>{t(d.mode === "toggle" ? "nav.tap" : d.mode === "double-tap" ? "nav.double" : "nav.hold", { key: hotkeyText(d.hotkey, s.platform) })}</b>
-      <span>{t("nav.holdSub")}</span>
+    <button type="button" className="sk-status" data-on={on || undefined} aria-pressed={on} title={name} disabled={status ? !status.supported : false} onClick={() => void dictation.setEnabled(!on)}>
+      <span className="sk-status__mark" aria-hidden="true">
+        <Icon name={on ? "microphone" : "microphone-off"} size={18} />
+      </span>
+      <span className="sk-status__label">{name}</span>
+      <Kbd>{hotkeyText(s.config.dictation.hotkey, s.platform)}</Kbd>
     </button>
   );
 }
 
-/** The left column: header with search, the grouped pages, then the dictation shortcut and General at the foot. */
+/** The left column: the grouped pages, then the dictation status and General at the foot. */
 export function Sidebar(p: SidebarProps) {
   const { t, label } = useT();
-  // No badge for zero: the first day shows no counts.
-  const counts: Partial<Record<Page, number>> = { library: useDocCount(p.page), history: useDictation()?.historyCount ?? 0 };
   const row = (n: MenuItemDef) => (
-    <Link key={n.page} badge={counts[n.page] || undefined} icon={n.icon} title={label(`page.${n.page}`, n.label)} href={`#${n.page}`} selected={sidebarPage(p.page) === n.page} onActivate={() => p.go(n.page)}>
+    <Link key={n.page} icon={n.icon} title={label(`page.${n.page}`, n.label)} href={`#${n.page}`} selected={sidebarPage(p.page) === n.page} onActivate={() => p.go(n.page)}>
       {label(`page.${n.page}`, n.label)}
     </Link>
   );
   return (
     <aside className="sk-side" hidden={p.hidden}>
       <SidebarNav label={t("nav.main")}>
-        <div className="sk-side__head">
-          <span className="sk-side__title">Speak Kit</span>
-          <IconButton name="search" label={t("title.search")} size={28} onClick={p.onSearch} />
-        </div>
         {MENU.map((g) => (
           <div key={g.group} style={{ display: "contents" }}>
             {g.group && <NavSection>{label(`group.${g.group}`, g.group)}</NavSection>}
@@ -64,7 +62,8 @@ export function Sidebar(p: SidebarProps) {
         ))}
         <div className="sk-side__spacer" />
         <ExportPill s={p.s} onOpen={p.onOpenExport} />
-        <ShortcutCard s={p.s} onOpen={() => p.go("dictation")} />
+        <DictationRow s={p.s} />
+        <div className="sk-side__rule" />
         {row(FOOT)}
       </SidebarNav>
     </aside>

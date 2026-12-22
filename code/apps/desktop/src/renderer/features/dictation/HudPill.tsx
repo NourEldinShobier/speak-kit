@@ -42,6 +42,17 @@ const Bars = ({ level }: { level: number }) => (
   </span>
 );
 
+/** The mark shown while dictated text goes to an online service. */
+function Online() {
+  const { t } = useT();
+  return (
+    <span className="hud__online">
+      <Icon name="world" size={13} />
+      {t("hud.online")}
+    </span>
+  );
+}
+
 /** The leading icon sits in a 24px round chip: grey for state, red for a failure. */
 const Lead = ({ name, tone }: { name: IconName; tone?: "error" | "ok" }) => (
   <span className={tone ? `hud__chip hud__chip--${tone}` : "hud__chip"}>
@@ -60,6 +71,7 @@ function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) 
       <Bars level={view.level} />
       <span>{hint}</span>
       <Elapsed since={view.startedAt} />
+      {view.online && <Online />}
       {!view.locked && (
         <button
           type="button"
@@ -133,16 +145,13 @@ function Transcribing({ view }: { view: Extract<HudView, { kind: "transcribing" 
   const waiting = view.loading ? t("hud.loadingModel") : t("hud.transcribing");
   return (
     <>
-      {skip ? (
-        <span className="hud__chip">
-          <Spinner size={15} />
-        </span>
-      ) : view.loading ? (
+      {skip || view.loading ? (
         <Spinner size={15} />
       ) : (
         <Wave />
       )}
       <b>{skip ? t("hud.tidying") : waiting}</b>
+      {view.online && <Online />}
       {skip && <Act action={skip} />}
     </>
   );

@@ -196,6 +196,24 @@ export async function createTranscripts(d: TranscriptsDeps): Promise<Transcripts
         if (!q.ok) await settle(id, { status: "failed", failure: q.failure });
         return { ok: true, id };
       }),
+    editSegment: (id, index, text) =>
+      run(async () => {
+        const e = store.get(id);
+        const said = text.trim();
+        if (!e || e.status !== "done" || !said) return false;
+        const segments = await store.segments(id);
+        if (!segments[index]) return false;
+        segments[index] = { ...segments[index], text: said };
+        await store.saveSegments(id, segments);
+        await indexOne(e);
+        return true;
+      }),
+    audioFiles: async (id) => {
+      if (!store.get(id)?.audioBytes) return [];
+      const found: string[] = [];
+      for (const f of store.audioPaths(id)) if (await d.fs.exists(f)) found.push(f);
+      return found;
+    },
     keepAudio: (id, keep) =>
       run(async () => {
         if (store.get(id)?.audio !== "ask") return;

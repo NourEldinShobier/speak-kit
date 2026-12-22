@@ -72,6 +72,11 @@ async function connect(track: MeetingTrack): Promise<OpenTrack> {
   };
 }
 
+let wanted: readonly MeetingTrack[] = TRACKS;
+
+/** The device names behind the two sides, for the meters. */
+const names = (d: Defaults) => Object.fromEntries(wanted.map((t) => [t, d[t]?.split("|")[1]?.replace(/^Default - /, "") ?? ""]));
+
 async function defaultDevices(): Promise<Defaults> {
   const all = await navigator.mediaDevices.enumerateDevices();
   const of = (kind: MediaDeviceKind) => {
@@ -83,11 +88,11 @@ async function defaultDevices(): Promise<Defaults> {
 
 async function onDeviceChange(): Promise<void> {
   const now = await defaultDevices();
-  TRACKS.forEach((t, i) => now[t] !== defaults[t] && void keepers[i]?.reopen());
+  TRACKS.forEach((t, i) => keepers[i] && wanted.includes(t) && now[t] !== defaults[t] && void keepers[i]?.reopen());
   defaults = now;
 }
 
-async function open(): Promise<Extract<FromPage, { type: "opened" }>["error"]> {
+async function open(only?: MeetingTrack): Promise<Extract<FromPage, { type: "opened" }>["error"]> {
   try {
     // No output device behind the context: a headset that is unplugged cannot stop the clock.
     ctx = new AudioContext({ sampleRate: MEETING_RATE, sinkId: { type: "none" } } as AudioContextOptions);
@@ -105,12 +110,12 @@ async function open(): Promise<Extract<FromPage, { type: "opened" }>["error"]> {
     return "recorder-window";
   }
   try {
-    await keepers[1]!.start();
+    if (only !== "you") await keepers[1]!.start();
   } catch {
     return "system-audio";
   }
   try {
-    await keepers[0]!.start();
+    if (only !== "others") await keepers[0]!.start();
   } catch (e) {
     return (e as Error).name === "NotAllowedError" ? "mic-denied" : "mic-missing";
   }
@@ -135,8 +140,9 @@ async function close(): Promise<void> {
 bridge.onCommand((c) => {
   void (async () => {
     if (c.type === "open") {
-      const error = await open();
-      bridge.send(error ? { type: "opened", error } : { type: "opened" });
+      wanted = c.only ? [c.only] : TRACKS;
+      const error = await open(c.only);
+      bridge.send(error ? { type: "opened", error } : { type: "opened", devices: names(defaults) });
     } else {
       await close();
       bridge.send({ type: "closed" });

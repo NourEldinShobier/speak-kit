@@ -5,6 +5,8 @@ import { directionOf } from "../shared/i18n";
 import { Palette, runCommand } from "./features/palette";
 
 import { SystemDialogHost } from "./features/system-dialogs";
+import { FixKeyHost } from "./features/tidying";
+import { requestMeeting } from "./features/meetings";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { UpdatingCard } from "./UpdateCard";
@@ -73,6 +75,7 @@ function useShellEvents(dispatch: Dispatch<ShellAction>, halt: () => void) {
 function Overlays({ s, st, dispatch, player }: { s: AppState; st: ShellState; dispatch: Dispatch<ShellAction>; player: ReturnType<typeof usePreview> }) {
   return (
     <>
+      <FixKeyHost />
       {st.palette && (
         <Suspense fallback={null}>
           <Palette onRun={(c) => runCommand(c, { dispatch, preview: (v, t) => void player.toggle(v, t) })} onClose={() => dispatch({ type: "palette", open: false })} />
@@ -105,7 +108,7 @@ function Shell({ s }: { s: AppState }) {
     <LocaleProvider choice={s.config.language}>
       <PreviewCtx.Provider value={player}>
         <DocumentLanguage />
-        <div className="sk-app">
+        <div className="sk-app" data-side={st.side ? undefined : "hidden"}>
           <TitleBar
             s={s}
             canBack={st.at > 0}
@@ -113,6 +116,12 @@ function Shell({ s }: { s: AppState }) {
             onBack={() => dispatch({ type: "back" })}
             onFwd={() => dispatch({ type: "forward" })}
             onToggleSide={() => dispatch({ type: "toggle-side" })}
+            onSearch={() => dispatch({ type: "palette", open: true })}
+            onOpenMeeting={(id) => {
+              requestMeeting(id);
+              dispatch({ type: "go", page: "library" });
+              dispatch({ type: "open-doc", doc: null });
+            }}
           />
           <div className="sk-body">
             <Sidebar
@@ -120,7 +129,6 @@ function Shell({ s }: { s: AppState }) {
               hidden={!st.side}
               page={page}
               go={(p) => dispatch({ type: "go", page: p })}
-              onSearch={() => dispatch({ type: "palette", open: true })}
               onOpenExport={(jobId) => dispatch({ type: "export", open: { text: "", jobId } })}
             />
             <main className="sk-main">

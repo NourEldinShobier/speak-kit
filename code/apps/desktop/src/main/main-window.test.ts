@@ -108,10 +108,10 @@ describe("MainWindow close without a tray icon", () => {
 });
 
 describe("MainWindow bar height and background", () => {
-  it("the app window has a 38 px title bar on the window grey", () => {
+  it("the app window has a 44 px title bar on the window grey", () => {
     h.bg.length = h.overlay.length = 0;
     make().create(false);
-    expect([h.opts?.["backgroundColor"], h.bg, h.overlay]).toEqual(["#grey", ["#grey"], [38]]);
+    expect([h.opts?.["backgroundColor"], h.bg, h.overlay]).toEqual(["#grey", ["#grey"], [44]]);
   });
 
   it("the setup window has a 32 px title bar on white", () => {
@@ -120,14 +120,14 @@ describe("MainWindow bar height and background", () => {
     expect([h.opts?.["backgroundColor"], h.bg, h.overlay]).toEqual(["#white", ["#white"], [32]]);
   });
 
-  it("the overlay returns to the shell's 38 px once setup is done", () => {
+  it("the overlay returns to the shell's 44 px once setup is done", () => {
     h.overlay.length = 0;
     const cfg = { setupDone: false } as Config;
     const w = new MainWindow(cfg, { onVisible: () => {}, onHidden: () => {}, busy: () => false, trayMissing: () => false });
     w.create(false);
     cfg.setupDone = true;
     w.applyMode();
-    expect(h.overlay).toEqual([32, 38]);
+    expect(h.overlay).toEqual([32, 44]);
   });
 });
 

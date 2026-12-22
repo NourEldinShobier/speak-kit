@@ -13,7 +13,7 @@ export interface CaptureHandlers {
 
 /** Where the samples come from: the hidden recorder window in the app, a fake in tests. One per recording. */
 export interface CaptureSource {
-  open(h: CaptureHandlers): Promise<{ ok: true } | { ok: false; reason: MeetingFailure }>;
+  open(h: CaptureHandlers, only?: MeetingTrack): Promise<{ ok: true; devices?: Partial<PerTrack<string>> | undefined } | { ok: false; reason: MeetingFailure }>;
   /** Hands over the remaining samples, then releases everything. Safe after a failed `open`. */
   close(): Promise<void>;
 }
@@ -41,7 +41,7 @@ export interface MeetingCapture {
   state(): MeetingState;
   subscribe(cb: (s: MeetingState) => void): () => void;
   /** Resolves with `recording` or `failed`. Ignored (returns the state) unless idle or failed. */
-  start(o: { title: string }): Promise<MeetingState>;
+  start(o: { title: string; only?: MeetingTrack }): Promise<MeetingState>;
   /** Resolves with `idle` (with `saved`) or `failed`. */
   stop(): Promise<MeetingState>;
   get(id: string): Promise<Meeting | undefined>;
@@ -75,6 +75,7 @@ interface Run {
   writer: MeetingWriter;
   source: CaptureSource;
   title: string;
+  only?: MeetingTrack | undefined;
   written: number;
   pending: number;
   quiet: PerTrack<number>;
@@ -120,7 +121,8 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
       title: r.title,
       elapsedMs: Math.round((r.written / MEETING_RATE) * 1000),
       levels: { ...r.levels },
-      silent: { you: r.quiet.you >= SILENT_SAMPLES, others: r.quiet.others >= SILENT_SAMPLES },
+      // a side left out on purpose is not "silent"
+      silent: { you: r.only !== "others" && r.quiet.you >= SILENT_SAMPLES, others: r.only !== "you" && r.quiet.others >= SILENT_SAMPLES },
       lost: { ...r.lost },
       reopened: { ...r.reopened },
       capWarning: r.written >= cap.warnSamples,
@@ -201,7 +203,7 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
     return ending;
   }
 
-  async function begin(title: string): Promise<MeetingState> {
+  async function begin(title: string, only?: MeetingTrack): Promise<MeetingState> {
     let writer: MeetingWriter | undefined;
     let src: CaptureSource | undefined;
     const fail = async (reason: MeetingFailure) => {
@@ -223,6 +225,7 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
         writer,
         source: src,
         title,
+        only,
         written: 0,
         pending: 0,
         quiet: perTrack(0),
@@ -249,7 +252,7 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
           if (opened && run === r) void end({ failed: "capture-lost" });
         },
         shutdown: () => void (opened && run === r && end({ endedBy: "user" })),
-      });
+      }, only);
       if (!result.ok) return await fail(result.reason);
       if (died) return await fail("capture-lost");
       opened = true;
@@ -267,10 +270,10 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
       listeners.add(cb);
       return () => void listeners.delete(cb);
     },
-    start({ title }) {
+    start({ title, only }) {
       if (current.state !== "idle" && current.state !== "failed") return starting ?? Promise.resolve(current);
       set({ state: "starting" });
-      starting = begin(title).finally(() => (starting = undefined));
+      starting = begin(title, only).finally(() => (starting = undefined));
       return starting;
     },
     async stop() {

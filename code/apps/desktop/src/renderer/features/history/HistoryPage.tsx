@@ -1,8 +1,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Banner, Button, EmptyState, Kbd, Modal, Select, onArrowKeys } from "@speakkit/ui";
+import { Banner, Button, EmptyState, Select, Toast, onArrowKeys } from "@speakkit/ui";
 import "../../../shared/i18n/packs/dictpages";
 import { useT, type Translator } from "../../i18n";
-import { StatCards } from "../stats";
+import { usePendingDelete } from "./usePendingDelete";
 import type { DictationStatus, HistoryItem } from "../../../shared/dictation/contract";
 import { DEFAULT_HOTKEY, hotkeyLabels } from "../../../shared/dictation/keys";
 import { FixDialog } from "../corrections";
@@ -14,28 +14,28 @@ import { RecordingPanel } from "./RecordingPanel";
 import { useDictation } from "../dictation-bridge";
 import "../dictation/dictation.css";
 import "./history.css";
-import { RETENTION_OPTIONS, dictation, expiryText, focusAfterDelete, groupByDay, historyFooter, historyLead, patchDictation, platformName, toggled } from "../dictation";
+import { RETENTION_OPTIONS, dictation, expiryText, focusAfterDelete, groupByDay, historyFooter, patchDictation, platformName, toggled } from "../dictation";
 
 export { HistoryRow };
 
-function Empty({ s }: { s: DictationStatus | null }) {
+function Empty({ s, tryIt }: { s: DictationStatus | null; tryIt: () => void }) {
   const { t } = useT();
   const key = hotkeyLabels(s?.settings.hotkey ?? DEFAULT_HOTKEY, platformName()).join(" + ");
   return (
     <>
-    {s?.settings.retention === "off" ? (
-      <Banner tone="warning" title={t("hp.offTitle")} action={<Button onClick={() => void patchDictation({ retention: "7d" })}>{t("hp.turnOn")}</Button>}>
-        {t("hp.offBody")}
-      </Banner>
-    ) : null}
-    <div className="lm-card">
-      <EmptyState icon="history" title={t("hp.emptyTitle")}>
-        {t("hp.emptyHint", { key })}
-        <div className="dict-keys">
-          <Kbd>{key}</Kbd>
-        </div>
-      </EmptyState>
-    </div>
+      {s?.settings.retention === "off" ? (
+        <Banner tone="warning" title={t("hp.offTitle")} action={<Button onClick={() => void patchDictation({ retention: "7d" })}>{t("hp.turnOn")}</Button>}>
+          {t("hp.offBody")}
+        </Banner>
+      ) : null}
+      <div className="lm-card">
+        <EmptyState icon="history" title={t("hp.emptyTitle")}>
+          {t("hp.emptyHint", { key })}
+          <div className="dict-keys">
+            <Button onClick={tryIt}>{t("hp.tryDictation")}</Button>
+          </div>
+        </EmptyState>
+      </div>
     </>
   );
 }
@@ -77,16 +77,18 @@ export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: 
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied((c) => (c === id ? null : c)), 1500);
   };
-  const [doomed, setDoomed] = useState<string | null>(null);
   const { t } = useT();
-  const remove = async (id: string) => {
+  const doomed = usePendingDelete(async (id) => {
+    await dictation.historyRemove(id);
+    load();
+  });
+  const remove = (id: string) => {
     focusNext.current =
       focusAfterDelete(
         items.map((i) => i.id),
         id,
       ) ?? null;
-    await dictation.historyRemove(id);
-    load();
+    doomed.start(id);
   };
   return (
     <>
@@ -94,7 +96,7 @@ export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: 
     <section key={g.label} className="lm-section" onKeyDown={onArrowKeys("[data-hist-copy]")}>
       <h3 className="lm-section__title">{g.label}</h3>
       <div className="lm-card">
-        {g.items.map((item) => (
+        {g.items.filter((item) => item.id !== doomed.gone).map((item) => (
           <Fragment key={item.id}>
             <HistoryRow
               item={item}
@@ -103,8 +105,7 @@ export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: 
               onToggle={() => setOpen((o) => (o === item.id ? null : item.id))}
               onCopy={() => void copy(item.id)}
               onFix={() => onFix(item)}
-              onDelete={() => setDoomed(item.id)}
-              onPaste={() => void dictation.pasteLast(item.id)}
+              onDelete={() => remove(item.id)}
               // Try again re-runs the last recording only, so only the newest entry can offer it.
               onRetry={item.outcome === "failed" && item.id === items[0]?.id ? () => void dictation.retry() : undefined}
               {...(picked && { selection: { checked: picked.has(item.id), toggle: () => toggle(item.id) } })}
@@ -115,44 +116,23 @@ export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: 
       </div>
     </section>
       ))}
-      <Modal
-        open={doomed !== null}
-        onClose={() => setDoomed(null)}
-        title={t("hp.deleteTitle")}
-        width={400}
-        footer={
-          <>
-            <Button onClick={() => setDoomed(null)} data-autofocus>
-              {t("hp.cancel")}
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                if (doomed) void remove(doomed);
-                setDoomed(null);
-              }}
-            >
-              {t("hp.delete")}
-            </Button>
-          </>
-        }
-      >
-        <p className="sk-modal-text">{t("hp.deleteBody")}</p>
-      </Modal>
+      {doomed.gone && (
+        <div className="hist-toast">
+          <Toast tone="success" icon="circle-check" title={t("hp.deletedTitle")} action={{ label: t("hp.undo"), onClick: doomed.undo }} onClose={doomed.commit}>
+            {t("hp.deletedBody")}
+          </Toast>
+        </div>
+      )}
     </>
   );
 }
 
 type T = Translator["t"];
 
-function weekStats(items: readonly HistoryItem[], now: number) {
-  const day = 86_400_000;
-  const inRange = (from: number, to: number) => items.filter((i) => i.at >= from && i.at < to && i.kind !== "interrupted");
-  const week = inRange(now - 7 * day, now + day);
-  const before = inRange(now - 14 * day, now - 7 * day);
-  const words = week.reduce((n, i) => n + i.text.trim().split(/\s+/).filter(Boolean).length, 0);
-  const fixes = items.reduce((n, i) => n + (i.corrected?.length ?? 0), 0);
-  return { count: week.length, diff: before.length ? week.length - before.length : null, words, avg: week.length ? Math.round(words / week.length) : 0, fixes };
+/** "5 dictations, 52 words this week": the line under the History title. */
+export function weekLine(items: readonly HistoryItem[], now: number) {
+  const week = items.filter((i) => i.at >= now - 7 * 86_400_000 && i.kind !== "interrupted");
+  return { n: week.length, words: week.reduce((n, i) => n + i.text.trim().split(/\s+/).filter(Boolean).length, 0) };
 }
 
 function KeepFor({ retention, t }: { retention: DictationStatus["settings"]["retention"]; t: T }) {
@@ -171,27 +151,15 @@ export function KeepForHeader() {
   return <KeepFor retention={s?.settings.retention ?? "7d"} t={t} />;
 }
 
-function Head({ retention, items, t, embedded }: { retention: DictationStatus["settings"]["retention"]; items: HistoryItem[]; t: T; embedded: boolean | undefined }) {
-  const n = weekStats(items, Date.now());
+function Head({ retention, items, t }: { retention: DictationStatus["settings"]["retention"]; items: HistoryItem[]; t: T }) {
   return (
-    <>
-      {embedded ? null : (
-        <div className="hist-head">
-          <div className="sk-page__head">
-            <h1>{t("hp.title")}</h1>
-            <p>{t("hp.lead")}</p>
-          </div>
-          <KeepFor retention={retention} t={t} />
-        </div>
-      )}
-      <StatCards
-        stats={[
-          { label: t("hp.statWeek"), value: String(n.count), note: n.diff === null ? t("hp.thisWeek") : t("hp.vsLast", { n: `${n.diff >= 0 ? "+" : ""}${n.diff}` }), icon: "history", tone: "blue", good: n.diff !== null && n.diff >= 0 },
-          { label: t("hp.statWords"), value: n.words.toLocaleString(), note: t("hp.avg", { n: n.avg }), icon: "keyboard", tone: "green", good: true },
-          { label: t("hp.statFixes"), value: String(n.fixes), note: t("hp.toVocab"), icon: "sparkles", tone: "purple" },
-        ]}
-      />
-    </>
+    <div className="hist-head">
+      <div className="sk-page__head">
+        <h1>{t("hp.title")}</h1>
+        <p>{t("hp.summary", weekLine(items, Date.now()))}</p>
+      </div>
+      <KeepFor retention={retention} t={t} />
+    </div>
   );
 }
 
@@ -239,20 +207,21 @@ function Entries(p: {
   openSettings: () => void;
   onFix: (item: HistoryItem) => void;
 }) {
-  if (p.total === 0) return <Empty s={p.s} />;
-  if (!p.s) return null;
+  if (p.total === 0) return <Empty s={p.s} tryIt={p.openSettings} />;
+  if (!p.s || !p.items) return <div className="lm-card hist-skeleton" aria-busy="true">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="lm-row hist-skeleton__row" />)}</div>;
   return (
     <>
-      <Groups items={p.items ?? []} load={p.load} s={p.s} picked={p.sel.picked} toggle={p.sel.toggle} openSettings={p.openSettings} onFix={p.onFix} />
-      {p.items?.length === 0 && <p className="dict-hist__none">{p.noMatch}</p>}
-      <p className="dict-hist__foot">{historyFooter(p.items?.length ?? 0, p.total, p.retention)}</p>
+      <Groups items={p.items} load={p.load} s={p.s} picked={p.sel.picked} toggle={p.sel.toggle} openSettings={p.openSettings} onFix={p.onFix} />
+      {p.items.length === 0 && <p className="dict-hist__none">{p.noMatch}</p>}
+      <p className="dict-hist__foot">{historyFooter(p.items.length, p.total, p.retention)}</p>
     </>
   );
 }
 
-/** The sentence under the History title for the dictation tab (how long entries are kept). */
+/** The sentence under the History title for the dictation tab: this week's dictations and words. */
 export async function historyLeadNow(): Promise<string> {
-  return historyLead((await dictation.status()).settings.retention);
+  const { n, words } = weekLine(await dictation.historyList(undefined), Date.now());
+  return `${n} dictations, ${words} words this week`;
 }
 
 /** The numbers the page reads from the status: how many entries, which retention, whether recordings are kept, and the revision that reloads the list. */
@@ -285,12 +254,12 @@ export function DictationHistoryPage({ back, embedded, openSettings }: { back?: 
   };
   return (
     <div className={embedded ? "dict-hist dict-hist--embedded" : "sk-page dict-hist"}>
-      <Head retention={retention} items={items ?? []} t={t} embedded={embedded} />
+      {embedded ? null : <Head retention={retention} items={items ?? []} t={t} />}
       {s ? <Notices s={s} /> : null}
       <Toolbar
         search={search}
         setSearch={setSearch}
-        empty={total === 0}
+        empty={total === 0 || (!items && !failed)}
         keepRecordings={keepRecordings}
         onClear={() => setDialog("clear")}
         onRecordings={() => setDialog("recordings")}
@@ -300,12 +269,17 @@ export function DictationHistoryPage({ back, embedded, openSettings }: { back?: 
         selectAll={sel.selectAll}
         onDeleteSelected={() => setDialog("delete")}
       />
-      {failed && (
-        <p className="dict-hist__none" role="alert">
-          {t("hp.loadFailed")}
-        </p>
+      {failed ? (
+        <div className="lm-card hist-error" role="alert">
+          <EmptyState icon="alert-circle" title={t("hp.errorTitle")}>
+            <div className="dict-keys">
+              <Button onClick={load}>{t("dp.tryAgain")}</Button>
+            </div>
+          </EmptyState>
+        </div>
+      ) : (
+        <Entries s={s} items={items} load={load} sel={sel} total={total} retention={retention} noMatch={t("hp.noMatch")} openSettings={openSettings ?? back ?? (() => undefined)} onFix={setFixing} />
       )}
-      <Entries s={s} items={items} load={load} sel={sel} total={total} retention={retention} noMatch={t("hp.noMatch")} openSettings={openSettings ?? back ?? (() => undefined)} onFix={setFixing} />
       <FixDialog item={fixing} onClose={() => setFixing(null)} />
       <HistoryDialogs dialog={dialog} close={() => setDialog(null)} total={total} picked={sel.picked} keepRecordings={keepRecordings} audioCapMb={audioCapMb} onChanged={changed} />
     </div>

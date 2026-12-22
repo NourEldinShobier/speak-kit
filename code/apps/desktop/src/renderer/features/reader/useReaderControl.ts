@@ -4,6 +4,8 @@ import type { PlayerCommand, PlayerState, ReadDoc, SentenceStart } from "@speakk
 import type { AppState } from "../../../shared/ipc";
 import type { DocMeta } from "../../../shared/library/contract";
 import { change } from "../../change";
+import { api } from "../../ui";
+import { useRecording } from "../meetings";
 import { fractionAt, SentenceClock, sleepMsPerMinute, SleepTimer, toReadDoc, type ProgressSaver, type ReaderDoc } from "./model";
 import type { ReaderAction, ReaderUi } from "./state";
 
@@ -51,15 +53,16 @@ interface Args {
 function usePlayStart({ s, autoplay, meta, doc, ui, st, refs, dispatch, play, command }: Args) {
   const cfg = useMemo(() => ({ port: s.port, token: s.token, voice: ui.voiceId, speed: ui.speed, pause: "short" as const }), [s.port, s.token, ui.voiceId, ui.speed]);
   const resumeIndex = meta.finished ? 0 : Math.min(meta.progress.sentence, Math.max(0, doc.sentences.length - 1));
-  const blocked = !!meta.needsOcr || !doc.sentences.length;
+  const recording = useRecording();
+  const blocked = !!meta.needsOcr || !doc.sentences.length || recording;
   const startAt = useCallback(
     (index: number) => {
-      if (!doc.sentences.length) return;
+      if (!doc.sentences.length || recording) return;
       dispatch({ type: "restart" });
       refs.following.current = true;
       play(toReadDoc(doc, meta, index), cfg);
     },
-    [meta, doc, cfg, play, dispatch, refs.following],
+    [meta, doc, cfg, play, dispatch, refs.following, recording],
   );
   const started = useRef(false);
   useEffect(() => {
@@ -76,6 +79,11 @@ function usePlayStart({ s, autoplay, meta, doc, ui, st, refs, dispatch, play, co
     else if (st.status === "finished") startAt(0);
     else command({ cmd: "toggle" });
   }, [blocked, st.status, st.sentenceIndex, resumeIndex, startAt, command]);
+  // Whatever started it (keys, media session, global shortcut), nothing is read into a recording.
+  useEffect(() => {
+    if (recording && st.status === "playing") command({ cmd: "pause" });
+  }, [recording, st.status, command]);
+  useEffect(() => api.onUi((e) => void (e.type === "pause" && command({ cmd: "pause" }))), [command]);
   return { blocked, resumeIndex, startAt, toggle };
 }
 

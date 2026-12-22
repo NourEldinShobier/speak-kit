@@ -20,7 +20,7 @@ type Connected = Extract<HealthResult, { ok: true }>;
 
 const STATUS_TEXT: Record<Exclude<ConnState, "ok">, { title: string; sub: string; chip: string; tone: "neutral" | "orange" | "red" }> = {
   token: { title: "Pairing token rejected", sub: "This browser's token doesn't match the app.", chip: "Not paired", tone: "red" },
-  offline: { title: "Speak Kit isn't running", sub: "Open the app and this page connects by itself.", chip: "Not running", tone: "orange" },
+  offline: { title: "Speak Kit isn't running", sub: "Open the app. This connects by itself.", chip: "Not running", tone: "orange" },
   checking: { title: "Checking connection", sub: "Looking for Speak Kit on this computer.", chip: "Checking", tone: "neutral" },
 };
 

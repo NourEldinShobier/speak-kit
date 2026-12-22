@@ -67,7 +67,7 @@ export function TrayPanel({ view, act }: { view: TrayPanelView; act(a: TrayPanel
       <Status view={view} />
       <footer className="tp-foot">
         {cancel && <Button onClick={() => act(cancel.action)}>{cancel.label}</Button>}
-        <Button autoFocus variant="primary" onClick={() => act("open")}>
+        <Button onClick={() => act("open")}>
           {t("tray.open")}
         </Button>
       </footer>

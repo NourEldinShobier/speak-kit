@@ -1,9 +1,8 @@
-import { useEffect, useRef, type Dispatch } from "react";
-import { Banner, Button, DropdownMenu, DropdownMenuItem, Kbd, TextInput } from "@speakkit/ui";
-import type { TFn } from "../../../shared/i18n";
+import { useEffect, type Dispatch } from "react";
+import { Banner, Button, DropdownMenu, DropdownMenuItem } from "@speakkit/ui";
 import { useT } from "../../i18n";
-import { span } from "./model";
-import type { LibraryAction, LibraryView } from "./page-model";
+import { RecordMeetingButton } from "../meetings";
+import type { LibraryAction } from "./page-model";
 
 function AddMenu({ dispatch, pickFiles }: { dispatch: Dispatch<LibraryAction>; pickFiles(): void }) {
   const { t } = useT();
@@ -29,54 +28,34 @@ function AddMenu({ dispatch, pickFiles }: { dispatch: Dispatch<LibraryAction>; p
   );
 }
 
-function summary(loaded: boolean, view: LibraryView, t: TFn): string {
-  if (!loaded) return " ";
-  const count = t("lib.readings", { n: view.all.length });
-  return view.all.length ? t("lib.summary", { count, span: span(view.totalMs, t) }) : count;
-}
-
 interface HeadProps {
-  loaded: boolean;
-  view: LibraryView;
-  query: string;
+  /** Readings and meetings; null while loading. */
+  count: number | null;
   dispatch: Dispatch<LibraryAction>;
   pickFiles(): void;
+  onDownloadModel(): void;
 }
 
-export function LibraryHead({ loaded, view, query, dispatch, pickFiles }: HeadProps) {
+export function LibraryHead({ count, dispatch, pickFiles, onDownloadModel }: HeadProps) {
   const { t } = useT();
-  const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const key = e.key.toLowerCase();
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !["f", "o", "n"].includes(key)) return;
+    const onPress = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !["KeyO", "KeyN"].includes(e.code)) return;
       e.preventDefault();
-      if (key === "f") wrap.current?.querySelector("input")?.focus();
-      else if (key === "o") pickFiles();
+      if (e.code === "KeyO") pickFiles();
       else dispatch({ type: "dialog", dialog: { kind: "paste" } });
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onPress);
+    return () => window.removeEventListener("keydown", onPress);
   }, [dispatch, pickFiles]);
   return (
     <header className="lib-head">
       <div>
         <h1>{t("lib.title")}</h1>
-        <p>{summary(loaded, view, t)}</p>
+        <p>{count === null ? " " : t("lib.items", { n: count })}</p>
       </div>
       <div className="lib-head__actions">
-        <div className="lib-search-wrap" ref={wrap}>
-        <TextInput
-          icon="search"
-          size="md"
-          aria-label={t("lib.search")}
-          placeholder={t("lib.search")}
-          value={query}
-          onChange={(e) => dispatch({ type: "query", query: e.target.value })}
-          className="lib-search"
-        />
-        <Kbd small className="lib-search__hint">{t("lib.searchKey")}</Kbd>
-        </div>
+        {window.speakkitMeetings ? <RecordMeetingButton onDownloadModel={onDownloadModel} /> : null}
         <AddMenu dispatch={dispatch} pickFiles={pickFiles} />
       </div>
     </header>

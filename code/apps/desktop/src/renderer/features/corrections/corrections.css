@@ -31,7 +31,7 @@
   margin: 0;
   padding: var(--space-3, 12px) var(--space-4, 16px);
   border-radius: var(--radius-md, 10px);
-  background: var(--color-success-soft, var(--color-surface-sunken));
+  background: var(--color-success-soft, var(--surface-tray));
   color: var(--color-text);
   font-weight: 600;
 }

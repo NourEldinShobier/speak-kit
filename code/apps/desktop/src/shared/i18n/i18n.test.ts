@@ -4,6 +4,7 @@ import { allItems, MENU } from "../../renderer/routes";
 import { EN } from "./en";
 import { PACK_EN } from "./pack";
 import "./packs/shell";
+import "./packs/tidying";
 import "./packs/voices";
 import "./packs/settings";
 import "./packs/main";
@@ -13,6 +14,7 @@ import "./packs/library";
 import "./packs/apps";
 import "./packs/home";
 import "./packs/speech";
+import "./packs/meetings";
 import { directionOf, languageOptions, listOf, loadLocale, LOCALES, NATIVE_NAMES, resolveLocale, TABLES, translate, translateOr, type StringKey } from "./index";
 
 beforeAll(() => Promise.all(LOCALES.map(loadLocale)));

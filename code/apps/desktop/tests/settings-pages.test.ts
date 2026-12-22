@@ -98,7 +98,7 @@ describe("about and privacy", () => {
   it("Privacy and storage shows the microphone state and the network table", async () => {
     const l = await start({ config: DONE });
     await openSettings(l, "Privacy and storage");
-    await l.page.getByRole("button", { name: "Show details" }).click();
+    await l.page.getByRole("button", { name: /^Network connections/ }).click();
     await l.page.getByTestId("network-table").waitFor();
     await l.page.waitForFunction(() => document.querySelector('[data-testid="mic-status"]')?.textContent !== "Checking...");
   });

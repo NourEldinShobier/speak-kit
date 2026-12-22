@@ -1,5 +1,7 @@
 import type { StringKey } from "./en";
+import { FR_TIDYING } from "./packs/fr/tidying";
 import { FR_SHELL } from "./packs/fr/shell";
+import { FR_MEETINGS } from "./packs/fr/meetings";
 import { FR_VOICES } from "./packs/fr/voices";
 import { FR_DICTPAGES } from "./packs/fr/dictpages";
 import { FR_SPEECH } from "./packs/fr/speech";
@@ -137,6 +139,8 @@ export const FR: Record<StringKey, string> = {
   "title.caughtUp": "Tout est à jour.",
   "title.caughtUpHint": "Les exportations et les mises à jour s’affichent ici.",
   ...FR_SHELL,
+  ...FR_TIDYING,
+  ...FR_MEETINGS,
   ...FR_HOME,
   ...FR_LIBRARY,
   ...FR_APPS,

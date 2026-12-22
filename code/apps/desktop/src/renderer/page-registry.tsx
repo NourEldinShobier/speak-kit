@@ -2,6 +2,7 @@
  * Page registry: ONE line per route id. To mount a feature page, build it under renderer/features/<name>/ (public interface in index.ts)
  * and add its line below. Nothing else in the shell changes. The App pages and General sit in SettingsFrame.
  */
+import { requestDictationTab } from "./dictation-tab";
 import { lazy, Suspense, type ComponentType, type Dispatch } from "react";
 import type { AppState, Page as PageId } from "../shared/ipc";
 import { LibraryPage } from "./features/library";
@@ -64,7 +65,15 @@ function LibraryRoute({ s, dispatch, doc }: PageProps) {
       onExport={(text, name) => dispatch({ type: "export", open: { text, name } })}
     />
   ) : (
-    <LibraryPage s={s} onOpen={(id, autoplay) => dispatch({ type: "open-doc", doc: { id, autoplay } })} />
+    <LibraryPage
+      s={s}
+      onOpen={(id, autoplay) => dispatch({ type: "open-doc", doc: { id, autoplay } })}
+      onExport={(text, name) => dispatch({ type: "export", open: { text, name } })}
+      onDownloadModel={() => {
+        requestDictationTab("models");
+        dispatch({ type: "go", page: "dictation" });
+      }}
+    />
   );
 }
 

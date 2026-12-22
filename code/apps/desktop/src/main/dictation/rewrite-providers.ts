@@ -1,6 +1,7 @@
 import * as v from "valibot";
-import type { Rewriter } from "@speakkit/dictation";
+import { REWRITE_MS, rewritePass, type Rewriter } from "@speakkit/dictation";
 import { REWRITE_PROVIDERS, type RewriteProviderId, type RewriteWriter } from "../../shared/dictation/settings";
+import { TRY_SAMPLE, type RewriteTryResult } from "../../shared/dictation/contract";
 import type { RewriteKeyFailure, RewriteKeyResult, RewriteProviderList, RewriteSaveResult } from "../../shared/dictation/contract";
 import type { KeyStore } from "../voice-chat/key-store";
 import { createRemoteRewriter, failureOf, isSafeBaseUrl, RewriteFailure, type RewriteFailureReason, type RewriteProvider } from "./openai-rewriter";
@@ -88,6 +89,27 @@ export function createRewriteProviders(d: Deps) {
     return r;
   };
 
+  const remote = (id: RewriteProviderId, readKey: () => Promise<string | null>, failed: (reason: RewriteFailureReason, req: Parameters<Rewriter["rewrite"]>[0]) => void): Rewriter =>
+    createRemoteRewriter({
+      provider: providerOf(id),
+      readKey,
+      fetch: doFetch,
+      model: async (key, signal) => {
+        const r = await modelOf(id, key, signal);
+        if (!r.ok) throw new RewriteFailure(r.code);
+        return r.model;
+      },
+      failed: (reason, req) => {
+        if (reason === "no-model") models.delete(id);
+        failed(reason, req);
+      },
+    });
+  /** One pass outside a dictation, under the same deadline and the same checks on the answer. */
+  const tidy = async (rewriter: Rewriter, spoken: Omit<Parameters<typeof rewritePass>[0], "rewriter" | "skip">): Promise<string | undefined> => {
+    const skip = AbortSignal.timeout(REWRITE_MS);
+    const r = await rewritePass({ ...spoken, rewriter, skip });
+    return r.outcome === "rewritten" ? r.text.trimEnd() : undefined;
+  };
   return {
     canEncrypt,
     /** The model and its request fields, for another writer that uses this service with a key of its own. */
@@ -126,23 +148,21 @@ export function createRewriteProviders(d: Deps) {
       models.delete(id);
       await d.stores[id].remove();
     },
-    /** The writer for this service; `failed` hears why a dictation was not tidied. It never turns to another service. */
-    rewriter(id: RewriteProviderId, failed: (reason: RewriteFailureReason) => void): Rewriter {
-      const provider = providerOf(id);
-      return createRemoteRewriter({
-        provider,
-        readKey: () => d.stores[id].read(),
-        fetch: doFetch,
-        model: async (key, signal) => {
-          const r = await modelOf(id, key, signal);
-          if (!r.ok) throw new RewriteFailure(r.code);
-          return r.model;
-        },
-        failed: (reason) => {
-          if (reason === "no-model") models.delete(id);
-          failed(reason);
-        },
-      });
+    /** Tidies the made-up sample sentence with the given key, or the saved one. */
+    async tryIt(id: RewriteProviderId, raw?: string): Promise<RewriteTryResult> {
+      const readKey = async () => (raw === undefined ? d.stores[id].read() : raw.trim());
+      const text = await tidy(remote(id, readKey, () => undefined), { text: TRY_SAMPLE });
+      return text === undefined ? { ok: false } : { ok: true, text };
+    },
+    /**
+     * The writer for this service; `failed` hears why a dictation was not tidied and gets `again`, which tidies the same text once more
+     * with the same service (never another one) and answers nothing when that fails too.
+     */
+    rewriter(id: RewriteProviderId, failed: (reason: RewriteFailureReason, again: () => Promise<string | undefined>) => void): Rewriter {
+      const readKey = () => d.stores[id].read();
+      return remote(id, readKey, (reason, { text, style, hints }) =>
+        failed(reason, () => tidy(remote(id, readKey, () => undefined), { text, ...(style && { style }), ...(hints && { hints }) })),
+      );
     },
   };
 }

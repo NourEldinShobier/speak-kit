@@ -20,6 +20,8 @@ export interface HudInput {
   canRetry: boolean;
   /** Key that cancels a toggled or locked recording, as a label. */
   cancelLabel?: string;
+  /** Dictated text is tidied by an online service. */
+  online?: boolean;
   /** The speech model is not loaded yet, so a recording that was handed over waits for it. */
   speechLoading?: boolean;
   /** The speech model is missing and the download failed for lack of a connection: the first run needs the internet once. */
@@ -102,11 +104,12 @@ export function hudViewFor(i: HudInput): HudView | null {
         level: i.level,
         hotkey: hotkeyText(i.hotkey, i.platform),
         ...(s.mode === "toggle" && i.cancelLabel && { cancel: i.cancelLabel }),
+        ...(i.online && { online: true as const }),
       };
     case "locked":
-      return { kind: "recording", locked: true, startedAt: i.startedAt, level: i.level, hotkey: hotkeyText(i.hotkey, i.platform), ...(i.cancelLabel && { cancel: i.cancelLabel }) };
+      return { kind: "recording", locked: true, startedAt: i.startedAt, level: i.level, hotkey: hotkeyText(i.hotkey, i.platform), ...(i.cancelLabel && { cancel: i.cancelLabel }), ...(i.online && { online: true as const }) };
     case "transcribing":
-      if (s.rewriting) return { kind: "transcribing", skip: { label: at("hud.skip"), id: "skip-rewrite", ...(i.cancelLabel && { key: i.cancelLabel }) } };
+      if (s.rewriting) return { kind: "transcribing", skip: { label: at("hud.skip"), id: "skip-rewrite", ...(i.cancelLabel && { key: i.cancelLabel }) }, ...(i.online && { online: true as const }) };
       return i.speechLoading ? { kind: "transcribing", loading: true } : { kind: "transcribing" };
     case "pasting":
       return { kind: "transcribing" };

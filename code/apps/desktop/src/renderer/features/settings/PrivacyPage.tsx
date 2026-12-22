@@ -7,7 +7,10 @@ import "../../../shared/i18n/packs/speech";
 import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
 import { api, Page } from "../../ui";
+import { SERVICE_NAMES } from "../tidying/model";
+import { useProviders } from "../tidying/useProviders";
 import { Advanced } from "./Advanced";
+import "./pages.css";
 import { rowAttr } from "./focus";
 import { IconRow } from "./IconRow";
 import { StorageFolder, StorageSection } from "./StoragePage";
@@ -59,21 +62,15 @@ export function NetworkTable() {
 export function PrivacyPage({ s }: { s: AppState }) {
   const { t } = useT();
   const mic = useMic();
+  const { list } = useProviders();
+  const service = list && list.writer !== "local" ? SERVICE_NAMES[list.writer] : null;
   const blocked = mic === "denied" || mic === "restricted";
   return (
     <Page title={t("privacy.title")} lead={t("privacy.lead")}>
-      <div className="sk-hero sk-hero--green">
-        <span className="sk-hero__tile" aria-hidden="true">
-          <Icon name="shield-check" />
-        </span>
-        <div>
-          <div className="sk-hero__title">
-            {t("s.privacy.hero")}
-            <StatusPill tone="green">{t("s.privacy.offline")}</StatusPill>
-          </div>
-          <div className="sk-hero__sub">{t("s.privacy.heroBody")}</div>
-        </div>
-      </div>
+      <p className="sk-privacy-line">
+        <Icon name="shield-check" />
+        {service ? t("s.privacy.online", { service }) : t("s.privacy.local")}
+      </p>
       <SettingsSection title={t("privacy.permissions")}>
         <IconRow
           {...rowAttr("privacy/microphone")}
@@ -90,14 +87,21 @@ export function PrivacyPage({ s }: { s: AppState }) {
             </div>
           }
         />
+        <IconRow
+          {...rowAttr("privacy/tidying")}
+          icon="sparkles"
+          tint="grey"
+          label={t("s.privacy.tidy")}
+          description={service ? t("s.privacy.tidyOnline", { service }) : t("s.privacy.tidyLocal")}
+          control={null}
+        />
       </SettingsSection>
       {blocked && (
         <Banner tone="warning" title={t("privacy.blockedTitle")}>
           {t("privacy.blockedBody")}
         </Banner>
       )}
-      <StorageSection />
-      <Advanced page="privacy" title={t("s.privacy.details")} subtitle={t("s.privacy.detailsHint")}>
+      <Advanced page="privacy" title={t("s.privacy.net")} subtitle={service ? t("s.privacy.netOnline", { service }) : t("s.privacy.netLocal")}>
         <SettingsSection title={t("privacy.network")} description={t("privacy.networkHint")}>
           <div {...rowAttr("privacy/network")} className="sk-pad">
             <NetworkTable />
@@ -105,6 +109,7 @@ export function PrivacyPage({ s }: { s: AppState }) {
         </SettingsSection>
         <StorageFolder />
       </Advanced>
+      <StorageSection />
     </Page>
   );
 }

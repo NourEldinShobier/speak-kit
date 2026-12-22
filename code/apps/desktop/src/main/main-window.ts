@@ -226,7 +226,7 @@ export class MainWindow {
     return {
       color: "#00000000",
       symbolColor: titleBarSymbol(),
-      height: this.#config.setupDone ? 38 : 32, // shell title bar 38 (--bar-h), setup window 32 (its title bar, setup.css)
+      height: this.#config.setupDone ? 44 : 32, // shell title bar 44 (--bar-h), setup window 32 (its title bar, setup.css)
     };
   }
 }

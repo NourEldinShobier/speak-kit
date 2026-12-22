@@ -13,11 +13,15 @@ interface SettingsDeps {
   publish(): AppState;
 }
 
+import { PROVIDERS } from "./dictation";
+
 /** Links the Settings pages may open; the renderer only names one. */
 export const SETTINGS_LINKS: Record<Exclude<ExternalLink, "webstore">, string> = {
   "release-notes": RELEASES_PAGE,
   issues: "https://github.com/NourEldinShobier/speak-kit/issues",
   security: "https://github.com/NourEldinShobier/speak-kit/security/advisories/new",
+  "openai-key": PROVIDERS.openai.keyUrl,
+  "groq-key": PROVIDERS.groq.keyUrl,
 };
 
 /** The IPC methods of the Settings pages that need the operating system: the log tail and permissions. */

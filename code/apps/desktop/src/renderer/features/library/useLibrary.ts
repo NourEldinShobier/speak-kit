@@ -2,26 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import type { DocMeta, SearchHit } from "../../../shared/library/contract";
 import { library } from "./api";
 
-const countListeners = new Set<(n: number) => void>();
-
-/** How many readings there are, for the menu: loaded when `key` changes and whenever the Library list reloads. */
-export function useDocCount(key: unknown): number {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    countListeners.add(setCount);
-    return () => void countListeners.delete(setCount);
-  }, []);
-  useEffect(() => void library.list().then((d) => setCount(d.length), () => {}), [key]);
-  return count;
-}
-
 /** The readings (null until the first load) and when they were loaded, which "Today" labels are relative to. */
 export function useDocs() {
   const [state, setState] = useState<{ docs: DocMeta[] | null; now: number }>({ docs: null, now: Date.now() });
   const refresh = useCallback(async () => {
     const docs = await library.list();
     setState({ docs, now: Date.now() });
-    countListeners.forEach((f) => f(docs.length));
   }, []);
   useEffect(() => {
     void refresh();

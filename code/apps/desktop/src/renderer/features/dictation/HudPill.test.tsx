@@ -79,7 +79,7 @@ describe("HUD pill", () => {
 
   it("shows a Skip button and the cancel key while the writer tidies the text", () => {
     const view = { kind: "transcribing", skip: { label: "Skip", id: "skip-rewrite", key: "Esc" } } as const;
-    expect(text(view)).toBe("Tidying text Skip");
+    expect(text(view)).toBe("Tidying... Skip");
     expect(html(view)).toContain("<button");
     expect(html({ kind: "transcribing" })).not.toContain("<button");
   });

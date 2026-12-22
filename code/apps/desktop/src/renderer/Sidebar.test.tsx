@@ -13,13 +13,13 @@ import { Sidebar } from "./Sidebar";
 
 beforeAll(() => Promise.all(LOCALES.map(loadLocale)));
 
-const render = (page: Page) => renderToStaticMarkup(<Sidebar s={appState()} hidden={false} page={page} go={() => {}} onSearch={() => {}} onOpenExport={() => {}} />);
+const render = (page: Page) => renderToStaticMarkup(<Sidebar s={appState()} hidden={false} page={page} go={() => {}} onOpenExport={() => {}} />);
 
 describe("sidebar in Spanish", () => {
   it("names the groups, pages and settings in the chosen language", () => {
     const html = renderToStaticMarkup(
       <LocaleProvider choice="es">
-        <Sidebar s={appState()} hidden={false} page="dictation" go={() => {}} onSearch={() => {}} onOpenExport={() => {}} />
+        <Sidebar s={appState()} hidden={false} page="dictation" go={() => {}} onOpenExport={() => {}} />
       </LocaleProvider>,
     );
     const text = html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
@@ -29,20 +29,20 @@ describe("sidebar in Spanish", () => {
 });
 
 describe("sidebar", () => {
-  it("shows the header, groups and General in order, without Settings or Apps", () => {
+  it("shows the groups, status row and General in order, without app name, Settings or Apps", () => {
     const html = render("dictation");
     const text = html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
-    const order = ["Speak Kit", "Home", "Reading", "Library", "Voices", "Dictation", "Dictation", "Vocabulary", "History", "App", "Shortcuts", "Browser", "Privacy", "General"];
+    const order = ["Home", "Reading", "Library", "Voices", "Dictation", "Dictation", "Vocabulary", "History", "App", "Shortcuts", "Browser", "Privacy", "Dictation off", "General"];
     let at = -1;
     for (const w of order) {
       const i = text.indexOf(`|${w}|`, at + 1);
       expect(i, w).toBeGreaterThan(at);
       at = i;
     }
-    for (const w of ["Settings", "Apps", "Engines", "Recent", "New reading"]) expect(text).not.toContain(`|${w}|`);
+    for (const w of ["Speak Kit", "Settings", "Apps", "Engines", "Recent", "New reading"]) expect(text).not.toContain(`|${w}|`);
   });
-  it("has a search button in the header", () => {
-    expect(render("home")).toContain('aria-label="Search');
+  it("has no search button, it is in the title bar", () => {
+    expect(render("home")).not.toContain('aria-label="Search');
   });
   it("marks only the open page", () => {
     for (const page of ["dictation", "privacy", "general"] as const) expect(render(page).match(/aria-current="page"/g)).toHaveLength(1);

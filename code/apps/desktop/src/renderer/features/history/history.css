@@ -100,3 +100,29 @@
   background: var(--chip-purple, var(--chip-blue));
   color: var(--tag-purple);
 }
+
+.hist-row__tile {
+  background: var(--surface-well);
+  color: var(--text-secondary);
+}
+.hist-toast {
+  position: fixed;
+  inset-block-end: 24px;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: fit-content;
+  z-index: 40;
+}
+.hist-skeleton__row {
+  min-block-size: 56px;
+}
+.hist-skeleton__row::before {
+  content: "";
+  inline-size: 60%;
+  block-size: 12px;
+  border-radius: 6px;
+  background: var(--surface-well);
+}
+.hist-error .lm-icon {
+  color: #a61b1b;
+}

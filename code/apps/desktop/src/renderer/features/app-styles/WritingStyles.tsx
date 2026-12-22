@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Icon, IconButton, SettingRow, Toggle } from "@speakkit/ui";
+import { Button, Icon, IconButton, Modal, Segmented, SettingRow } from "@speakkit/ui";
 import "../../../shared/i18n/packs/apps";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { useT } from "../../i18n";
@@ -11,6 +11,44 @@ import { AddAppDialog, RemoveDialog, StylePickDialog } from "./dialogs";
 import { rowsOf, styleGroups, withStyle, without, type AppRow, type AppStyles, type StyleOption } from "./model";
 import "./app-styles.css";
 
+const SHOWN = ["tidy", "message", "email"];
+
+/** The one Writing style control: As spoken, three common styles, or any other style under More. */
+export function WritingStyleRow({ s }: { s: DictationStatus }) {
+  const { t } = useT();
+  const { view } = useSpeechModels();
+  const { rewriteDefault, rewriteWriter, rewrite, styles } = s.settings;
+  const [picking, setPicking] = useState(false);
+  const on = rewrite.enabled && rewriteDefault !== "off";
+  const value = !on ? "off" : SHOWN.includes(rewriteDefault) ? rewriteDefault : "more";
+  const set = (id: string) => void patchDictation({ rewrite: { enabled: true }, rewriteDefault: id });
+  const choose = (id: string) => {
+    if (id === "more") setPicking(true);
+    else if (id === "off") void patchDictation({ rewriteDefault: "off" });
+    else set(id);
+  };
+  const writer = view?.writer;
+  return (
+    <div>
+      <SettingRow
+        className="lm-row--control dp-style"
+        label={t("dp.style")}
+        description={on && rewriteWriter !== "local" && !s.rewriteKey ? t("apps.polishNeeds") : t("dp.styleSub")}
+        control={
+          <Segmented
+            label={t("dp.style")}
+            value={value}
+            onChange={choose}
+            items={[{ id: "off", label: t("dp.asSpoken") }, ...SHOWN.map((id) => ({ id, label: t(`apps.style.${id as "tidy"}`) })), { id: "more", label: t("dp.styleMore") }]}
+          />
+        }
+      />
+      {on && rewriteWriter === "local" && writer && !writer.installed ? <WriterDownload w={writer} /> : null}
+      {picking ? <StylePickDialog title={t("dp.style")} value={rewriteDefault} groups={styleGroups(t, styles)} onClose={() => setPicking(false)} onPick={set} /> : null}
+    </div>
+  );
+}
+
 function StyleButton({ label, id, all, onClick }: { label: string; id: string; all: StyleOption[]; onClick(): void }) {
   // A deleted custom style writes as Tidy, so it reads as Tidy too.
   const name = (all.find((s) => s.id === id) ?? all.find((s) => s.id === "tidy"))?.name;
@@ -21,11 +59,10 @@ function StyleButton({ label, id, all, onClick }: { label: string; id: string; a
   );
 }
 
-/** How dictated text is written: the polish switch, one style for everything and optional styles per app or site. */
-export function WritingStyles({ s }: { s: DictationStatus }) {
+/** Styles for apps and sites, with the person's own styles folded under Advanced. */
+export function AppStylesDialog({ s, onClose }: { s: DictationStatus; onClose(): void }) {
   const { t } = useT();
-  const { view } = useSpeechModels();
-  const { appTones, rewriteDefault, rewriteWriter, rewrite, styles } = s.settings;
+  const { appTones, rewriteDefault, styles } = s.settings;
   // Latest map, so two quick edits build on each other instead of on the render-time one.
   const latest = useRef<AppStyles>(appTones);
   useEffect(() => {
@@ -37,72 +74,45 @@ export function WritingStyles({ s }: { s: DictationStatus }) {
     void patchDictation({ appTones: next });
   };
   const [adding, setAdding] = useState(false);
-  const [picking, setPicking] = useState<AppRow | "all" | null>(null);
+  const [picking, setPicking] = useState<AppRow | null>(null);
   const [removing, setRemoving] = useState<AppRow | null>(null);
   const groups = styleGroups(t, styles);
   const all = groups.flatMap((g) => g.items);
   const general = rewriteDefault === "off" ? "tidy" : rewriteDefault;
-  // Polish with no general style would leave every unlisted app untouched, so the switch sets one.
-  const on = rewrite.enabled && rewriteDefault !== "off";
-  const writer = view?.writer;
   return (
-    <section className="ws" aria-labelledby="ws-title">
-      <div>
-        <h3 id="ws-title">{t("apps.written")}</h3>
-        <p>{t("apps.writtenLead")}</p>
+    <Modal open onClose={onClose} title={t("dp.appStyles")} width={520} footer={<Button onClick={onClose}>{t("vp.done")}</Button>}>
+      <div className="ws">
+        <div className="lm-card">
+          <SettingRow
+            className="lm-row--control"
+            label={t("apps.perApp")}
+            description={t("apps.perAppDesc")}
+            control={
+              <Button iconLeft="plus" onClick={() => setAdding(true)}>
+                {t("apps.add.title")}
+              </Button>
+            }
+          />
+          <ul className="ws-list">
+            {rowsOf(appTones).map((row) => (
+              <li className="ws-row" key={row.id} data-app={row.id}>
+                <span className="ws-tile" data-kind={row.kind} aria-hidden="true">
+                  <Icon name={row.kind === "site" ? "world" : "message"} size={16} />
+                </span>
+                <span className="ws-row__text">
+                  <b>{row.name}</b>
+                  <span>{row.kind === "site" ? t("apps.kindSite") : t("apps.kindApp")}</span>
+                </span>
+                <StyleButton label={t("apps.styleFor", { name: row.name })} id={row.style} all={all} onClick={() => setPicking(row)} />
+                <IconButton name="trash" size={28} label={t("apps.removeLabel", { name: row.name })} onClick={() => setRemoving(row)} />
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Advanced s={s} />
       </div>
-      <div className="lm-card">
-        <SettingRow
-          label={t("apps.polish")}
-          description={on && rewriteWriter !== "local" && !s.rewriteKey ? t("apps.polishNeeds") : t("apps.polishDesc")}
-          control={<Toggle aria-label={t("apps.polish")} checked={on} onChange={(enabled) => void patchDictation(enabled ? { rewrite: { enabled }, rewriteDefault: general } : { rewrite: { enabled } })} />}
-        />
-        {on && rewriteWriter === "local" && writer && !writer.installed ? <WriterDownload w={writer} /> : null}
-        <SettingRow
-          className="lm-row--control"
-          label={t("apps.general")}
-          description={t("apps.generalDesc")}
-          control={<StyleButton label={t("apps.general")} id={general} all={all} onClick={() => setPicking("all")} />}
-        />
-      </div>
-      <div className="lm-card">
-        <SettingRow
-          className="lm-row--control"
-          label={t("apps.perApp")}
-          description={t("apps.perAppDesc")}
-          control={
-            <Button iconLeft="plus" onClick={() => setAdding(true)}>
-              {t("apps.add.title")}
-            </Button>
-          }
-        />
-        <ul className="ws-list">
-          {rowsOf(appTones).map((row) => (
-            <li className="ws-row" key={row.id} data-app={row.id}>
-              <span className="ws-tile" data-kind={row.kind} aria-hidden="true">
-                <Icon name={row.kind === "site" ? "world" : "message"} size={16} />
-              </span>
-              <span className="ws-row__text">
-                <b>{row.name}</b>
-                <span>{row.kind === "site" ? t("apps.kindSite") : t("apps.kindApp")}</span>
-              </span>
-              <StyleButton label={t("apps.styleFor", { name: row.name })} id={row.style} all={all} onClick={() => setPicking(row)} />
-              <IconButton name="trash" size={28} label={t("apps.removeLabel", { name: row.name })} onClick={() => setRemoving(row)} />
-            </li>
-          ))}
-        </ul>
-      </div>
-      <Advanced s={s} />
       {adding ? <AddAppDialog styles={appTones} groups={groups} initial={general} onClose={() => setAdding(false)} onAdd={(app, style) => edit((c) => withStyle(c, app, style))} /> : null}
-      {picking ? (
-        <StylePickDialog
-          title={picking === "all" ? t("apps.general") : t("apps.styleFor", { name: picking.name })}
-          value={picking === "all" ? general : picking.style}
-          groups={groups}
-          onClose={() => setPicking(null)}
-          onPick={(id) => (picking === "all" ? void patchDictation({ rewriteDefault: id }) : edit((c) => withStyle(c, picking.id, id)))}
-        />
-      ) : null}
+      {picking ? <StylePickDialog title={t("apps.styleFor", { name: picking.name })} value={picking.style} groups={groups} onClose={() => setPicking(null)} onPick={(id) => edit((c) => withStyle(c, picking.id, id))} /> : null}
       {removing ? (
         <RemoveDialog
           row={removing}
@@ -113,6 +123,6 @@ export function WritingStyles({ s }: { s: DictationStatus }) {
           }}
         />
       ) : null}
-    </section>
+    </Modal>
   );
 }

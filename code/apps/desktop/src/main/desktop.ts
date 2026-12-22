@@ -1,4 +1,4 @@
-import { app, type BrowserWindow } from "electron";
+import { app, type BrowserWindow, clipboard } from "electron";
 import path from "node:path";
 import type { Api } from "../shared/ipc";
 import type { ConfigPatch } from "../shared/schemas";
@@ -163,7 +163,7 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
   );
   let duckingBlocked = false;
   // The dictation service reaches the tray only through this callback, so the tray can be built after it.
-  const dictation = new DictationService(ctx, { ...o.dictation, distDir: o.distDir, parent: o.parent, test: o.test, onRewriteFailure: rewriteAnnouncer(toasts), duckingBlocked: () => duckingBlocked }, () => tray.refresh());
+  const dictation = new DictationService(ctx, { ...o.dictation, distDir: o.distDir, parent: o.parent, test: o.test, onRewriteFailure: rewriteAnnouncer(toasts, { copy: (text) => clipboard.writeText(text), fixKey: (provider) => (ctx.showWindow(), ctx.sendUi({ type: "fix-key", provider })) }), duckingBlocked: () => duckingBlocked }, () => tray.refresh());
   setHudReduceMotion(ctx.config.reduceMotion);
   const notes = transcriptNotes({ on: () => ctx.config.transcripts.notes, writer: "OpenAI", complete: (s, u, sig) => o.voiceChat.complete(s, u, sig) });
   let meetings: MeetingService | undefined;

@@ -71,6 +71,6 @@ describe("bodyKind", () => {
     [true, some, [], true, "no-match"],
     [true, some, [], false, "filter-empty"],
   ] as const)("loaded %s, %j readings, %j visible, searching %s is %s", (loaded, all, visible, searching, kind) => {
-    expect(bodyKind(loaded, { all: [...all], visible: [...visible] }, searching)).toBe(kind);
+    expect(bodyKind(loaded, { total: all.length, visible: visible.length }, searching)).toBe(kind);
   });
 });

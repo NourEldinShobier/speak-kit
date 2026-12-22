@@ -1,0 +1,58 @@
+/* The three install cards: they stack when the column is narrow (setup window, 720 px). */
+.sk-guide__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sk-step-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-step-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 326px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--stroke-divider), 0 0 0 4px var(--surface-tray);
+}
+.sk-step-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.sk-step-card h3 span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--tint-blue);
+  color: var(--accent-default);
+}
+.sk-step-card p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.sk-step-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 72px;
+  margin-block-start: auto;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sk-step-card small {
+  color: var(--text-tertiary);
+}

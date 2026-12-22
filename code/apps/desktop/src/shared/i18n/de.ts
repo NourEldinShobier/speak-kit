@@ -1,5 +1,7 @@
 import type { StringKey } from "./en";
+import { DE_TIDYING } from "./packs/de/tidying";
 import { DE_SHELL } from "./packs/de/shell";
+import { DE_MEETINGS } from "./packs/de/meetings";
 import { DE_VOICES } from "./packs/de/voices";
 import { DE_DICTPAGES } from "./packs/de/dictpages";
 import { DE_SPEECH } from "./packs/de/speech";
@@ -137,6 +139,8 @@ export const DE: Record<StringKey, string> = {
   "title.caughtUp": "Alles gelesen.",
   "title.caughtUpHint": "Exporte und Updates erscheinen hier.",
   ...DE_SHELL,
+  ...DE_TIDYING,
+  ...DE_MEETINGS,
   ...DE_HOME,
   ...DE_LIBRARY,
   ...DE_APPS,

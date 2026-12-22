@@ -52,20 +52,37 @@ export type MeetingState =
 export const MEETING_TO_PAGE = "meeting-recorder:to-page";
 export const MEETING_FROM_PAGE = "meeting-recorder:from-page";
 
-export type ToPage = { type: "open" } | { type: "close" };
+/** `only`: record that one side and leave the other silent (Windows blocks the microphone, or the PC cannot capture its own sound). */
+export type ToPage = { type: "open"; only?: MeetingTrack | undefined } | { type: "close" };
 export type FromPage =
   | { type: "ready" }
-  | { type: "opened"; error?: "mic-denied" | "mic-missing" | "system-audio" | "recorder-window" }
+  | { type: "opened"; error?: "mic-denied" | "mic-missing" | "system-audio" | "recorder-window"; devices?: Partial<PerTrack<string>> | undefined }
   /** `at` is the first sample's position since the page opened; both arrays have the same length. */
   | { type: "block"; at: number; you: Float32Array; others: Float32Array }
   | { type: "track"; track: MeetingTrack; status: "lost" | "reopened" }
   | { type: "closed" };
 
+/** The level check of the start dialog. Nothing of it is written to disk. */
+export interface MeetingPreview {
+  levels: PerTrack<number>;
+  devices: Partial<PerTrack<string>>;
+  mic: "ok" | "denied" | "missing";
+  /** False when this PC cannot record its own sound. */
+  system: boolean;
+  /** Under 2 GB free: recording cannot start. */
+  lowSpace: boolean;
+}
+
+/** What to call each side of a meeting in an exported file, in the person's language. */
+export type SpeakerLabels = PerTrack<string>;
+export type ExportKind = "txt" | "md";
+export type Saved = { ok: true; name: string; folder: string } | { ok: false; canceled: boolean };
+
 /** What the app window may ask of meetings (`window.speakkitMeetings`). */
 export interface MeetingsBridge {
   state(): Promise<MeetingState>;
   /** Resolves with `recording` or `failed`. */
-  start(o: { title: string }): Promise<MeetingState>;
+  start(o: { title: string; only?: MeetingTrack }): Promise<MeetingState>;
   /** Resolves with `idle` or `failed`, after the meeting is in the transcripts library and its job is queued. */
   stop(): Promise<MeetingState>;
   /** Killed recordings (`unfinished`) and saved ones not yet in the library (`done`). */
@@ -75,6 +92,22 @@ export interface MeetingsBridge {
   discard(id: string): Promise<boolean>;
   /** The answer to "keep the audio?" for a transcript id: false deletes both tracks. */
   keepAudio(id: string, keep: boolean): Promise<void>;
+  /** Ends the recording and deletes it: nothing reaches the library. */
+  stopAndDelete(): Promise<void>;
+  /** Opens (true) or releases (false) the microphone and computer sound for the start dialog's meters. */
+  preview(on: boolean): Promise<void>;
+  openSettings(page: "microphone" | "storage"): Promise<void>;
+  /** Asks where to save the transcript and writes it there. */
+  saveTranscript(id: string, kind: ExportKind, names: SpeakerLabels): Promise<Saved>;
+  /** Asks where to save the kept audio (both sides mixed) as a .wav file. */
+  saveAudio(id: string): Promise<Saved>;
+  /** Shows the file saved last in its folder. */
+  showSaved(): Promise<void>;
+  /** Changes the words of one line; the time and speaker stay. */
+  editLine(id: string, index: number, text: string): Promise<boolean>;
+  /** Up to 30 s of the kept audio from `fromSec`, both sides mixed, 16 kHz mono; null past the end or without audio. */
+  audioChunk(id: string, fromSec: number): Promise<Int16Array | null>;
+  onPreview(cb: (p: MeetingPreview) => void): () => void;
   /** About 10 events per second while recording. */
   onState(cb: (s: MeetingState) => void): () => void;
 }

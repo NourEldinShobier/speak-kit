@@ -1,5 +1,7 @@
 import type { StringKey } from "./en";
+import { AR_TIDYING } from "./packs/ar/tidying";
 import { AR_SHELL } from "./packs/ar/shell";
+import { AR_MEETINGS } from "./packs/ar/meetings";
 import { AR_VOICES } from "./packs/ar/voices";
 import { AR_DICTPAGES } from "./packs/ar/dictpages";
 import { AR_SPEECH } from "./packs/ar/speech";
@@ -137,6 +139,8 @@ export const AR: Record<StringKey, string> = {
   "title.caughtUp": "لا جديد.",
   "title.caughtUpHint": "تظهر هنا عمليات التصدير والتحديثات.",
   ...AR_SHELL,
+  ...AR_TIDYING,
+  ...AR_MEETINGS,
   ...AR_HOME,
   ...AR_LIBRARY,
   ...AR_APPS,

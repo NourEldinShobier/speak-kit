@@ -12,7 +12,6 @@ import {
   focusAfterDelete,
   groupByDay,
   historyFooter,
-  historyLead,
   hotkeyHelp,
   LANGUAGE_OPTIONS,
   languageNote,
@@ -68,13 +67,6 @@ describe("history text", () => {
     expect(appName("WindowsTerminal.EXE")).toBe("WindowsTerminal");
     expect(appName(undefined)).toBe("");
     expect(appName("")).toBe("");
-  });
-
-  it("says how long entries are kept", () => {
-    expect(historyLead("7d")).toBe("What you dictated recently.");
-    expect(historyLead("24h")).toBe("What you dictated recently.");
-    expect(historyLead("forever")).toBe("What you dictated recently.");
-    expect(historyLead("off")).toBe("History is off. New dictations are not saved.");
   });
 
   it("closes the list with a count and the removal rule", () => {

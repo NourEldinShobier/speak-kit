@@ -21,16 +21,15 @@ vi.mock("../../i18n", async (original) => {
   const m = await original<typeof import("../../i18n")>();
   return { ...m, useT: () => m.ENGLISH };
 });
-// The dialog needs a browser's layout: this stands in for it with the same props.
+// The menu needs a browser's layout: this stands in for it with the same props.
 vi.mock("@speakkit/ui", async (original) => ({
   ...(await original<typeof import("@speakkit/ui")>()),
-  Modal: ({ open, title, children, footer }: { open: boolean; title: string; children: ReactNode; footer: ReactNode }) =>
-    open ? (
-      <div role="dialog" aria-label={title}>
-        {children}
-        {footer}
-      </div>
-    ) : null,
+  DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DropdownMenuItem: ({ children, onSelect }: { children: ReactNode; onSelect(): void }) => (
+    <button type="button" onClick={onSelect}>
+      {children}
+    </button>
+  ),
 }));
 const { Groups } = await import("./HistoryPage");
 const { createRoot } = await import("react-dom/client");
@@ -50,15 +49,16 @@ const button = (d: Document, text: string) => [...d.querySelectorAll("button")].
 const press = (d: Document, text: string) => act(async () => button(d, text)!.click());
 
 describe("History Groups", () => {
-  it("asks before deleting: Cancel keeps the entry, Delete removes it and reloads", async () => {
+  it("deletes with Undo: Undo keeps the entry, closing the toast removes it and reloads", async () => {
     const load = vi.fn();
     const d = await mount([item("a")], load);
-    await press(d, "Delete: Text a");
-    expect(d.querySelector('[role="dialog"]')).not.toBeNull();
-    await press(d, "Cancel");
+    await press(d, "Delete");
+    expect(d.querySelector('[data-row="a"]')).toBeNull();
+    await press(d, "Undo");
+    expect(d.querySelector('[data-row="a"]')).not.toBeNull();
     expect(h.calls).toEqual([]);
-    await press(d, "Delete: Text a");
-    await act(async () => ([...d.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === "Delete") as HTMLElement).click());
+    await press(d, "Delete");
+    await press(d, "Close");
     expect(h.calls).toEqual(["remove:a"]);
     expect(load).toHaveBeenCalled();
   });

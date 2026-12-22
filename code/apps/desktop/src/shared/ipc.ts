@@ -109,12 +109,13 @@ export interface ExtensionInfo {
 export type ExtensionAction = { ok: true } | { ok: false; reason: "missing" };
 export type ExtensionOpen = { ok: true } | { ok: false; error: DesktopError };
 
-export type ExternalLink = "webstore" | "release-notes" | "issues" | "security";
+export type ExternalLink = "webstore" | "release-notes" | "issues" | "security" | "openai-key" | "groq-key";
 export type OpenPath = "models" | "logs" | "data";
 
 /** Main to renderer, besides the state stream. */
 export type UiEvent =
   | { type: "nav"; page: Page | "settings"; sub?: SettingsSub; tab?: DictationTab }
+  | { type: "fix-key"; provider: "openai" | "groq" }
   | { type: "confirm-quit"; recording?: boolean; exporting?: boolean; meeting?: boolean }
   | { type: "system-dialog"; dialog: SystemDialogEvent }
   | { type: "pause" }

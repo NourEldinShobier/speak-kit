@@ -1,0 +1,10 @@
+.lm-menu.row-menu {
+  min-inline-size: 200px;
+  padding: 4px;
+  gap: 0;
+  border-radius: 10px;
+}
+.row-menu .lm-menu__item {
+  height: 30px;
+  border-radius: 6px;
+}

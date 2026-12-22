@@ -75,6 +75,10 @@ export interface Transcripts {
   importMeeting(a: { key?: string; title: string; language: string; tracks: Partial<Record<Speaker, string>> }): Promise<Outcome<{ id: string }>>;
   /** The answer to "keep the audio?": false deletes both tracks now. */
   keepAudio(id: string, keep: boolean): Promise<void>;
+  /** Changes the words of one line of a finished transcript. False when there is no such line or the text is empty. */
+  editSegment(id: string, index: number, text: string): Promise<boolean>;
+  /** The kept audio files of a transcript: a meeting has one per side. */
+  audioFiles(id: string): Promise<string[]>;
   /** Continues an interrupted, cancelled or failed job after the chunks already done. */
   resume(id: string): Promise<Outcome>;
   cancel(id: string): Promise<void>;

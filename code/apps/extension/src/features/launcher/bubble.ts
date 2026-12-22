@@ -1,5 +1,6 @@
 import { button, h, iconButton, tooltip } from "@speakkit/ui/vanilla";
 import { speedPopover } from "../player";
+import { voicePopover } from "../voices";
 import type { Surface } from "./types";
 import { speedLabel } from "../../shared/format";
 import { shortcutLabel } from "../../shared/links";
@@ -41,13 +42,13 @@ export class SelectionBubble {
     listen.dataset.sk = "bubble-listen";
     listen.classList.add("sk-listen");
     listen.addEventListener("pointerenter", () => hd.warm("selection"));
-    const chip = () => `${this.s.model().voiceName} · ${speedLabel(this.s.model().speed)}`;
+    const chip = () => speedLabel(this.s.model().speed);
     const set = button({
       variant: "ghost",
       size: "sm",
       iconRight: "chevron-down",
       label: chip(),
-      ariaLabel: "Voice and speed",
+      ariaLabel: "Speed",
       onClick: () => {
         if (!this.el) return;
         shell.togglePopover({
@@ -58,8 +59,8 @@ export class SelectionBubble {
               speed: () => this.s.model().speed,
               onSet: (v) => {
                 hd.setSpeed(v);
-                const text = [...set.childNodes].find((n) => n.textContent?.includes(" · "));
-                if (text) text.textContent = `${this.s.model().voiceName} · ${speedLabel(v)}`;
+                const text = [...set.childNodes].find((n) => /\d/.test(n.textContent ?? ""));
+                if (text) text.textContent = speedLabel(v);
               },
             }),
           place: (el, a, sh) => {
@@ -70,6 +71,35 @@ export class SelectionBubble {
       },
     });
     set.dataset.sk = "bubble-settings";
+    const voice = button({
+      variant: "ghost",
+      size: "sm",
+      iconRight: "chevron-down",
+      label: this.s.model().voiceName || "Voice",
+      ariaLabel: "Voice",
+      onClick: () =>
+        shell.togglePopover({
+          kind: "voice",
+          anchor: voice,
+          build: () =>
+            voicePopover({
+              voices: () => hd.voices(),
+              current: () => this.s.model().voice,
+              onPick: (v) => {
+                hd.setVoice(v.id);
+                const text = [...voice.childNodes].find((n) => n.nodeType === 3 || n.textContent);
+                if (text) text.textContent = v.name;
+              },
+              onPreview: (id) => hd.previewVoice(id),
+              alive: (el) => el.isConnected,
+            }),
+          place: (el, a, sh) => {
+            el.style.left = `${Math.min(Math.max(8, a.right - el.offsetWidth), sh.width - el.offsetWidth - 8)}px`;
+            el.style.top = `${Math.max(8, a.top - el.offsetHeight - 10)}px`;
+          },
+        }),
+    });
+    voice.dataset.sk = "bubble-voice";
     const copy = iconButton({
       name: "copy",
       label: "Copy selection",
@@ -81,7 +111,7 @@ export class SelectionBubble {
         this.hide();
       },
     });
-    this.el = h("div", { class: "sk-bubble", "data-sk": "bubble" }, tooltip(listen, "Listen to selection", shortcutLabel("Ctrl+Shift+S")), set, copy);
+    this.el = h("div", { class: "sk-bubble", "data-sk": "bubble" }, tooltip(listen, "Listen to selection", shortcutLabel("Ctrl+Shift+S")), voice, set, copy);
     this.el.addEventListener("mousedown", (e) => e.preventDefault()); // keep the page selection
     shell.root.append(this.el);
     // the first sign of intent: have the model ready by the time Listen is pressed

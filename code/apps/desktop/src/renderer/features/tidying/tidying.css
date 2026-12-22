@@ -1,0 +1,222 @@
+.tdy-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tdy-dialog--back .lm-dialog__head {
+  padding-inline-start: 32px;
+}
+.tdy-back {
+  position: absolute;
+  inset-block-start: 18px;
+  inset-inline-start: 16px;
+}
+[dir="rtl"] .tdy-back svg {
+  transform: scaleX(-1);
+}
+.tdy-dialog p {
+  margin: 0;
+}
+.tdy-lead {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+.tdy-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-start: 6px;
+}
+.tdy-choice,
+.tdy-tile {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--stroke-button);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.tdy-choice {
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-panel);
+}
+.tdy-choice[aria-checked="true"],
+.tdy-tile[aria-checked="true"] {
+  border-color: var(--accent-default);
+  background: var(--tint-blue);
+}
+.tdy-choice:focus-visible,
+.tdy-tile:focus-visible,
+.tdy-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.tdy-choice__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-menu);
+  background: var(--surface-well);
+}
+.tdy-choice__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.tdy-choice__text span {
+  color: var(--text-secondary);
+}
+.tdy-choice__dot {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  box-sizing: border-box;
+  border: 1px solid var(--stroke-field);
+  border-radius: 50%;
+  background: var(--surface-input);
+}
+.tdy-choice[aria-checked="true"] .tdy-choice__dot {
+  border: 1px solid var(--accent-default);
+  box-shadow: inset 0 0 0 3px var(--surface-input);
+  background: var(--accent-default);
+}
+.tdy-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tdy-tile {
+  flex: 1 1 160px;
+  justify-content: space-between;
+  block-size: 40px;
+  padding-inline: 12px;
+  border-radius: var(--radius-menu);
+  font-weight: 600;
+  font-size: 13px;
+}
+.tdy-tile svg,
+.tdy-link {
+  color: var(--accent-default);
+}
+.tdy-key {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.tdy-key__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tdy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.tdy-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 36px;
+  padding-inline: 12px;
+  border: 1px solid var(--stroke-field);
+  border-radius: var(--radius-menu);
+  background: var(--surface-input);
+}
+.tdy-field:focus-within {
+  border-color: var(--stroke-focus-field);
+}
+.tdy-field--bad {
+  border-color: var(--destructive);
+}
+.tdy-field--saved {
+  background: var(--surface-well);
+  color: var(--text-secondary);
+}
+.tdy-field input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.tdy-field__state,
+.tdy-ok,
+.tdy-error,
+.tdy-note,
+.tdy-warn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tdy-ok {
+  color: var(--tag-green);
+}
+.tdy-error {
+  color: var(--destructive);
+}
+.tdy-again {
+  align-self: flex-start;
+}
+.tdy-text {
+  color: var(--text-secondary);
+}
+.tdy-quiet {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.tdy-note,
+.tdy-warn {
+  padding: 10px 12px;
+  border-radius: var(--radius-menu);
+  background: var(--surface-well);
+  color: var(--text-secondary);
+}
+.tdy-warn {
+  align-items: flex-start;
+  background: var(--chip-orange);
+  color: var(--tag-orange);
+}
+.tdy-try {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-well);
+}
+.tdy-try header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tdy-try__label {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+.tdy-try__after {
+  font-weight: 500;
+}
+.tdy-remove {
+  margin-inline-end: auto;
+}
