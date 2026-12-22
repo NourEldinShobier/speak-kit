@@ -110,7 +110,7 @@ describe("highlight and read-along", () => {
     await page.mouse.wheel(0, 3000);
     await page.waitForSelector("[data-sk=back-to-current]");
     const pill = await box(page, "[data-sk=back-to-current]");
-    expect(pill.height).toBe(36);
+    expect(pill.height).toBe(32);
     expect(Math.abs(pill.y - 16)).toBeLessThan(1);
     expect(Math.abs(pill.x + pill.width / 2 - 640)).toBeLessThan(1);
     // new sentences do not drag the page back while the user is away

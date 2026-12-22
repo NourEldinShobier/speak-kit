@@ -2,6 +2,7 @@ import type { Dispatch } from "react";
 import { PAGES, type DictationTab, type Page, type SettingsSub } from "../shared/ipc";
 import { requestDictationTab } from "./dictation-tab";
 import type { ExportOpen } from "./features/export";
+import { requestVoicesTab } from "./voices-tab";
 
 export interface Loc {
   page: Page;
@@ -56,6 +57,7 @@ export function resolveNav(e: NavRequest): { page: Page; sub?: SettingsSub; tab?
 export function navigate(dispatch: Dispatch<ShellAction>, e: NavRequest): void {
   const t = resolveNav(e);
   if (t.tab) requestDictationTab(t.tab);
+  if (t.page === "voices" || t.page === "voice-chat") requestVoicesTab(t.page === "voice-chat" ? "chat" : "voices");
   dispatch({ type: "go", page: t.page, ...(t.sub ? { sub: t.sub } : {}) });
 }
 

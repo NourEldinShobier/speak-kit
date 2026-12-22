@@ -2,6 +2,7 @@ import { SettingRow, SettingsSection, StatusPill } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import { InstallExtension } from "../extension";
 import { Page } from "../../ui";
+import { rowAttr } from "./focus";
 import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
 
@@ -18,7 +19,7 @@ export function BrowserPage({ s }: { s: AppState }) {
         />
       </SettingsSection>
       <SettingsSection title={t("s.browser.install")} description={t("s.browser.installLead")}>
-        <div className="sk-pad sk-row-actions">
+        <div {...rowAttr("browser/token")} className="sk-pad sk-row-actions">
           <InstallExtension pairing={s.pairing} />
         </div>
       </SettingsSection>

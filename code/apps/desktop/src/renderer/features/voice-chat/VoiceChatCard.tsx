@@ -77,7 +77,7 @@ export function VoiceChatKeyRows({ st, dispatch }: { st: CardState; dispatch: Di
     <section className="lm-card sk-vc">
       <div className="sk-vc__head">
         <span className="sk-vc__icon">
-          <Icon name="lock" size={20} />
+          <Icon name="key" size={20} />
         </span>
         <div className="sk-vc__text">
           <h3>{t("vc.account")}</h3>

@@ -67,7 +67,10 @@ export function PrivacyPage({ s }: { s: AppState }) {
           <Icon name="shield-check" />
         </span>
         <div>
-          <div className="sk-hero__title">{t("s.privacy.hero")}</div>
+          <div className="sk-hero__title">
+            {t("s.privacy.hero")}
+            <StatusPill tone="green">{t("s.privacy.offline")}</StatusPill>
+          </div>
           <div className="sk-hero__sub">{t("s.privacy.heroBody")}</div>
         </div>
       </div>

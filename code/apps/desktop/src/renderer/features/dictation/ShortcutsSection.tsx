@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Banner, Button, Modal, Select, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { hotkeyText, logiCid } from "../../../shared/dictation/keys";
-import { Advanced } from "../settings";
+import { Advanced, IconRow } from "../settings";
 import type { DictationPatch } from "../../../shared/dictation/settings";
 import { patchDictation } from "./api";
 import { HotkeyRecorder } from "./HotkeyRecorder";
-import { MODE_OPTIONS, MOUSE_MODE_OPTIONS,resetNoticeText, shortcutLead } from "./shortcuts-model";
+import { MODE_OPTIONS, MOUSE_MODE_OPTIONS, resetNoticeText, shortcutLead } from "./shortcuts-model";
 
 const patch = (p: DictationPatch) => patchDictation(p);
 
@@ -33,6 +33,11 @@ function AdvancedKeysDialog({ ask, close }: { ask: { hotkey: string; resolve(ok:
   );
 }
 
+const cancelHint = (key: string) =>
+  key === "Escape"
+    ? "Cancels a recording that is running. Escape stops working in other apps while you record, so pick another key if you need it there."
+    : "Cancels a recording that is running. The key is taken only while you record.";
+
 /** The key that cancels a recording that is running; Escape by default. */
 function CancelKeyRow({ s }: { s: DictationStatus }) {
   const c = s.settings;
@@ -40,11 +45,7 @@ function CancelKeyRow({ s }: { s: DictationStatus }) {
     <SettingRow
       className="lm-row--control"
       label="Cancel key"
-      description={
-        c.cancelKey === "Escape"
-          ? "Cancels a recording that is running. Escape stops working in other apps while you record, so pick another key if you need it there."
-          : "Cancels a recording that is running. The key is taken only while you record."
-      }
+      description={cancelHint(c.cancelKey)}
       control={<HotkeyRecorder slot="cancel" label="Cancel key" value={c.cancelKey} restore="Escape" status={s} save={(cancelKey) => patch({ cancelKey })} />}
     />
   );
@@ -127,19 +128,38 @@ export function DictationKeyRows({ s }: { s: DictationStatus }) {
   const c = s.settings;
   return (
     <>
-      <SettingRow
-        className="lm-row--control"
+      <IconRow
+        icon="keyboard"
+        tint="blue"
         label="Dictation"
         description={shortcutLead[c.mode]}
         control={<HotkeyRecorder slot="dictation" label="Dictation shortcut" value={c.hotkey} restore="ControlRight" status={s} save={(hotkey) => patch({ hotkey })} confirmAdvanced={confirm} mouse />}
       />
-      <SettingRow
-        className="lm-row--control"
+      <IconRow
+        icon="copy"
+        tint="green"
         label="Paste last dictation"
         description="Also in the tray and in History."
-        control={<HotkeyRecorder slot="pasteLast" label="Paste last dictation" value={c.pasteLastHotkey} restore="ControlLeft+AltLeft+KeyV" status={s} save={(pasteLastHotkey) => patch({ pasteLastHotkey })} confirmAdvanced={confirm} mouse />}
+        control={
+          <HotkeyRecorder
+            slot="pasteLast"
+            label="Paste last dictation"
+            value={c.pasteLastHotkey}
+            restore="ControlLeft+AltLeft+KeyV"
+            status={s}
+            save={(pasteLastHotkey) => patch({ pasteLastHotkey })}
+            confirmAdvanced={confirm}
+            mouse
+          />
+        }
       />
-      <CancelKeyRow s={s} />
+      <IconRow
+        icon="x"
+        tint="grey"
+        label="Cancel key"
+        description={cancelHint(c.cancelKey)}
+        control={<HotkeyRecorder slot="cancel" label="Cancel key" value={c.cancelKey} restore="Escape" status={s} save={(cancelKey) => patch({ cancelKey })} />}
+      />
       <AdvancedKeysDialog ask={ask} close={(ok) => (ask?.resolve(ok), setAsk(null))} />
     </>
   );

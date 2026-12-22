@@ -3,7 +3,8 @@ import { getPort, getToken } from "../../features/settings";
 import { VOICE_DOC_PORT, type FromOffscreen, type VoiceCommand } from "../../shared/internal";
 import { parseVoiceUp, type VoiceUp } from "../../shared/schemas";
 import { OFFSCREEN_URL, closeOffscreen, createOffscreen, hasOffscreen, sendOffscreen } from "./offscreen";
-import { runPlayerCommand } from "./player";
+import { connect } from "./connection";
+import { cancelPendingPlay, runPlayerCommand } from "./player";
 import { getState, publishState } from "./state";
 import { tell, tellEnded, voicePorts, voiceTabs } from "./voice-state";
 import { ignore, sleep } from "../../shared/ignore";
@@ -37,11 +38,14 @@ async function begin(tabId: number, up: Extract<VoiceUp, { t: "start" }>) {
   for (const other of voiceTabs) if (other !== tabId) tellEnded(other); // one conversation at a time
   voiceTabs.clear();
   voiceTabs.add(tabId);
-  sid++;
+  const mine = ++sid;
+  cancelPendingPlay();
   try {
     await pausePlayer();
     await closeOffscreen(); // the player's document, or a conversation of another tab
     await createOffscreen({ url: `${OFFSCREEN_URL}?voice`, reasons: ["USER_MEDIA" as chrome.offscreen.Reason], justification: "Listens through the microphone and plays the model's voice" });
+    await connect();
+    if (mine !== sid || !voiceTabs.has(tabId)) return; // ended or replaced while connecting
     await toVoiceDoc(tabId, up, { cfg: { port: await getPort(), token: await getToken() } });
   } catch {
     voiceTabs.delete(tabId);

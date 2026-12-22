@@ -4,7 +4,7 @@ import { ignore } from "../../shared/ignore";
 import type { FromOffscreen, WorkerFailure } from "../../shared/internal";
 import { parseInbound } from "../../shared/schemas";
 import { onCommand } from "./commands";
-import { clearHealth } from "./connection";
+import { clearHealth, connect } from "./connection";
 import { menuLog, menusStale, onMenuClick, rebuildMenus } from "./menus";
 import { watchFrontPage } from "./page";
 import { OFFSCREEN_URL } from "./offscreen";
@@ -56,10 +56,12 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   if (details.reason === "update") void reinjectContent();
   await migrateStoredSettings();
   await rebuildMenus();
+  void connect(); // pair right after the install, before the first use
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(ignore);
 });
 chrome.runtime.onStartup.addListener(() => {
   void rebuildMenus();
+  void connect();
 });
 
 chrome.storage.onChanged.addListener(async (changes, area) => {

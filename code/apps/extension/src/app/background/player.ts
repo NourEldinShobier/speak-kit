@@ -1,11 +1,17 @@
 import type { PlayerCommand, PlayerState } from "@speakkit/protocol";
 import { getPort, getToken, loadSettings, saveSettings } from "../../features/settings";
 import type { FromOffscreen, PlayerConfig } from "../../shared/internal";
+import { connect } from "./connection";
 import { closeOffscreenIfIdle, createOffscreen, hasOffscreen, sendOffscreen } from "./offscreen";
 import { endVoice } from "./voice-state";
 import { getState, idle, lastDoc, publishState, rememberDoc, sendToPages, sendToTab, setQueue } from "./state";
 
 const SOUNDS = new Set<PlayerCommand["cmd"]>(["play", "resume", "toggle", "queue-play"]);
+
+/** Commands that replace or halt whatever was asked for before, including a play still waiting for the app. */
+const SUPERSEDES = new Set<PlayerCommand["cmd"]>(["play", "queue-play", "pause", "stop"]);
+let turn = 0;
+export const cancelPendingPlay = () => void turn++;
 
 async function playerConfig(): Promise<PlayerConfig> {
   const s = await loadSettings();
@@ -13,6 +19,7 @@ async function playerConfig(): Promise<PlayerConfig> {
 }
 
 export async function runPlayerCommand(command: PlayerCommand, senderTabId?: number, cfgOverride?: Partial<PlayerConfig>): Promise<void> {
+  const mine = SUPERSEDES.has(command.cmd) ? ++turn : turn;
   if (SOUNDS.has(command.cmd)) await endVoice(); // a read-aloud and a conversation never talk at once
   if ((command.cmd === "play" || command.cmd === "queue-add") && senderTabId !== undefined) command = { ...command, doc: { ...command.doc, tabId: senderTabId } };
   if (command.cmd === "set-speed") await saveSettings({ speed: command.speed });
@@ -31,6 +38,9 @@ export async function runPlayerCommand(command: PlayerCommand, senderTabId?: num
     await createOffscreen();
   }
   if (command.cmd === "play" || command.cmd === "queue-add") rememberDoc(command.doc);
+  const pausing = command.cmd === "toggle" && (await getState()).status === "playing"; // pausing needs no app, so it never waits for one
+  if ((SOUNDS.has(command.cmd) && !pausing) || command.cmd === "queue-add") await connect(); // a first use or a new pairing token must not end in an error
+  if (SOUNDS.has(command.cmd) && mine !== turn) return; // stopped, paused or replaced while connecting
   await sendOffscreen({ to: "offscreen", command, cfg: { ...(await playerConfig()), ...cfgOverride } });
 }
 

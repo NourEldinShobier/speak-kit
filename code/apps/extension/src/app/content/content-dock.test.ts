@@ -51,9 +51,8 @@ describe("floating dock", () => {
     expect(txt).toContain("Heart \u00b7 on device");
     expect(await page.locator("[data-sk=dock-voice] .lm-avatar").textContent()).toBe("H");
     const d = await box(page, "[data-sk=dock]");
-    // The read-aloud pill is 52 px tall; 6 px padding around the 40 px play button gives 52 to 54.
-    expect(d.height).toBeGreaterThanOrEqual(52);
-    expect(d.height).toBeLessThanOrEqual(56);
+    // The read-aloud player is one 40 px bar (Float v2).
+    expect(d.height).toBe(40);
     expect(Math.abs(d.y + d.height - (720 - 24))).toBeLessThan(1);
     expect(Math.abs(d.x + d.width / 2 - 640)).toBeLessThan(1);
     await page.context().close();
@@ -107,11 +106,11 @@ describe("floating dock", () => {
     await page.context().close();
   });
 
-  test("with the launcher enabled the dock appears only for errors and the finished state", async () => {
+  test("with the launcher enabled the dock is hidden while idle and shows while reading and on errors", async () => {
     const page = await open();
     const doc = await startPage(page);
     await deliver(page, { t: "state", state: st({ docId: doc.docId }) });
-    expect(await page.locator("[data-sk=dock]").count()).toBe(0);
+    expect(await page.locator("[data-sk=dock]").count()).toBe(1);
     await deliver(page, { t: "state", state: st({ docId: doc.docId, status: "error", error: { code: "token-rejected" } }) });
     expect(await page.locator("[data-sk=dock]").innerText()).toContain("needs to be paired");
     await page.context().close();
@@ -135,10 +134,10 @@ describe("floating dock", () => {
         fill: getComputedStyle(el.querySelector(".lm-slider__range")!).backgroundColor,
       };
     });
-    expect(rows).toEqual({ head: ["Speed1.2x", 266], slider: 266, scale: "0.5x3x", presets: 6, fill: "rgb(32, 30, 37)" });
+    expect(rows).toEqual({ head: ["Speed1.2x", 266], slider: 266, scale: "0.5x3x", presets: 6, fill: "rgb(45, 105, 252)" });
     expect(await page.locator("[data-sk=speed-1\\.2]").getAttribute("aria-checked")).toBe("true");
     expect(Math.abs(pop.x + pop.width - (trig.x + trig.width))).toBeLessThan(1);
-    expect(Math.abs(pop.y + pop.height - (await box(page, "[data-sk=dock]")).y + 26)).toBeLessThan(1.5);
+    expect(Math.abs(pop.y + pop.height - (await box(page, "[data-sk=dock]")).y + 8)).toBeLessThan(1.5);
     await page.click("[data-sk=speed-1\\.5]");
     await page.click("[data-sk=speed-reset]");
     const cmds = (await sent(page)).filter((m) => m.t === "player").map((m) => m.command);

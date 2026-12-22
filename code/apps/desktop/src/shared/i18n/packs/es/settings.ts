@@ -4,6 +4,7 @@ import type { SETTINGS } from "../settings";
 export const ES_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.privacy.hero": "El dictado y la lectura se quedan en este equipo",
   "s.privacy.heroBody": "Speak Kit no envía datos de análisis. El chat de voz envía audio a OpenAI solo con su propia clave.",
+  "s.privacy.offline": "Sin conexión",
   "s.privacy.details": "Mostrar detalles",
   "s.privacy.detailsHint": "Conexiones de red que puede hacer la aplicación",
   "s.keys.hero": "{n} teclas, un solo lugar",

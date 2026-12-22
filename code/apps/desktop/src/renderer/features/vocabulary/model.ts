@@ -1,20 +1,9 @@
-import {
-  FILLER_LANGUAGES,
-  FORMATTING_LANGUAGES,
-  MAX_TERMS,
-  MAX_WORD,
-  SYMBOL_LANGUAGES,
-  validateWord,
-  type ImportResult,
-  type Term,
-} from "@speakkit/dictation";
+import { FILLER_LANGUAGES, FORMATTING_LANGUAGES, MAX_TERMS, MAX_WORD, SYMBOL_LANGUAGES, validateWord, type ImportResult, type Term } from "@speakkit/dictation";
 import type { StringKey } from "../../../shared/i18n";
 import type { Cleanup } from "../../../shared/dictation/settings";
 
 const LANGUAGE_NAMES: Record<string, string> = { en: "English", de: "German", es: "Spanish", ar: "Arabic" };
 const names = (codes: readonly string[]) => codes.map((c) => LANGUAGE_NAMES[c] ?? c).join(", ");
-
-export const pronunciationCount = (n: number, max = 200) => `${n} of ${max} entries`;
 
 export interface Draft {
   word: string;

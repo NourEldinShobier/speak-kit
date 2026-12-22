@@ -9,6 +9,8 @@ import { api, Page } from "../../ui";
 import { resetShortcuts } from "../../change";
 import { useDictation } from "../dictation-bridge";
 import { KeyboardMap } from "./AccessibilityPage";
+import { rowAttr } from "./focus";
+import { IconRow } from "./IconRow";
 import { countKeys } from "./page-model";
 import "../../../shared/i18n/packs/settings";
 
@@ -86,9 +88,10 @@ function ShortcutRow({ s, id, recording, problem, onChange, onUse }: RowProps) {
   const { t } = useT();
   const name = t(`shortcut.${id}.title`);
   return (
-    <div data-shortcut={id}>
-      <SettingRow
-        className="lm-row--control"
+    <div data-shortcut={id} {...rowAttr(`shortcuts/${id}`)}>
+      <IconRow
+        icon={id === "read-selection" ? "book" : "player-play"}
+        tint={id === "read-selection" ? "purple" : "blue"}
         label={name}
         description={t(`shortcut.${id}.description`)}
         control={

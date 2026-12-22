@@ -12,3 +12,4 @@ export const AboutPage = lazy(() => import("./AboutPage").then((m) => ({ default
 export const BrowserPage = lazy(() => import("./BrowserPage").then((m) => ({ default: m.BrowserPage })));
 export const ShortcutsPage = lazy(() => import("./ShortcutsPage").then((m) => ({ default: m.ShortcutsPage })));
 export const PrivacyPage = lazy(() => import("./PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
+export { IconRow } from "./IconRow";

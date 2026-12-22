@@ -79,8 +79,8 @@ export class SelectionBubble {
   private place(b: HTMLElement, r: DOMRect) {
     const { shell } = this.s;
     const bw = b.offsetWidth || 172;
-    let top = r.top - 8 - 44;
-    if (top < 8) top = Math.min(r.bottom + 8, shell.height - 52);
+    let top = r.top - 8 - (b.offsetHeight || 32);
+    if (top < 8) top = Math.min(r.bottom + 8, shell.height - 40);
     b.style.top = `${top}px`;
     b.style.left = `${Math.min(Math.max(8, r.left + r.width / 2 - bw / 2), shell.width - bw - 8)}px`;
   }

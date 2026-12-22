@@ -70,85 +70,29 @@ describe("edge launcher", () => {
     await page.context().close();
   });
 
-  test("hover opens the 60 px pill, play reads the page, moving away closes it after the delay", async () => {
+  test("click reads the page, and while reading the bottom player replaces the tab", async () => {
     const page = await open();
-    await page.hover("[data-sk=launcher-tab]");
-    // Enter the pill at once, as a user does: a pointer resting on the tab lets the 1.5 s close timer run out when the page is slow.
-    await page.hover("[data-sk=launcher-play]");
-    // The pill is rebuilt when the first state arrives and slides in; measure the one that stays, after its transition.
-    const settled = () =>
-      page
-        .locator("[data-sk=launcher-pill]")
-        .first()
-        .evaluate((el: HTMLElement) => !el.classList.contains("is-out") && el.getAnimations().length === 0)
-        .catch(() => false);
-    await expect.poll(settled).toBe(true);
-    const p = await box(page, "[data-sk=launcher-pill]");
-    expect(p.width).toBe(60);
-    expect(p.x + p.width).toBe(1280 - 14);
-    const play = await box(page, "[data-sk=launcher-play]");
-    expect([play.width, play.height]).toEqual([44, 44]);
-    await page.locator("[data-sk=launcher-play]").hover({ position: { x: 8, y: 8 } }); // a move inside the rebuilt pill raises pointerenter again
-    expect(await page.locator("[data-sk=launcher-tooltip]").textContent()).toContain("Listen to this page");
-    await page.click("[data-sk=launcher-play]");
+    await page.click("[data-sk=launcher-tab]");
     const doc = await lastPlay(page);
     expect(doc.source).toBe("page");
     expect(doc.sentences.length).toBeGreaterThan(10);
     expect(doc.tabId).toBe(-1);
-    await page.mouse.move(300, 300);
-    await page.waitForSelector("[data-sk=launcher-pill]", { state: "detached", timeout: 3000 });
-    expect(await page.locator("[data-sk=launcher-tab]").count()).toBe(1);
+    await deliver(page, { t: "state", state: st({ docId: doc.docId }) });
+    await page.waitForSelector("[data-sk=dock]");
+    expect(await page.locator("[data-sk=launcher-tab]").count()).toBe(0);
     await page.context().close();
   });
 
-  test("while reading the tab is a 12 x 96 progress rail centred vertically, with a dark fill and no button", async () => {
+  test("the player's skip, stop and pause buttons send their commands", async () => {
     const page = await open();
     const doc = await startPage(page);
     await deliver(page, { t: "state", state: st({ docId: doc.docId }) });
-    await page.waitForSelector("[data-sk=launcher-tab].is-reading");
-    const b = await box(page, "[data-sk=launcher-tab]");
-    expect([b.width, b.height, b.x + b.width]).toEqual([12, 96, 1280]);
-    expect(Math.abs(b.y + b.height / 2 - 360)).toBeLessThan(1);
-    expect(await page.locator("[data-sk=launcher-tab] button").count()).toBe(0);
-    const track = await box(page, "[data-sk=launcher-tab] .sk-rail");
-    expect([track.width, track.height]).toEqual([4, 80]);
-    const fill = page.locator("[data-sk=launcher-tab] .sk-rail i");
-    expect(parseFloat(await fill.evaluate((el: HTMLElement) => el.style.height))).toBeCloseTo((147000 / 408000) * 100, 2);
-    expect(await fill.evaluate((el: Element) => getComputedStyle(el).backgroundColor)).toBe("rgb(32, 30, 37)");
-    await page.context().close();
-  });
-
-  test("the reading rail is reachable by keyboard: Tab focuses it, Enter opens the pill with Pause focused, Pause toggles", async () => {
-    const page = await open();
-    const doc = await startPage(page);
-    await deliver(page, { t: "state", state: st({ docId: doc.docId }) });
-    await page.waitForSelector("[data-sk=launcher-tab].is-reading");
-    const tab = page.locator("[data-sk=launcher-tab]");
-    expect(await tab.getAttribute("aria-label")).toBe("Open reading controls");
-    await tab.focus();
-    await page.keyboard.press("Enter");
-    await page.waitForSelector("[data-sk=launcher-pill]");
-    expect(await page.locator("[data-sk=launcher-play]").evaluate((el: Element) => el.getRootNode() instanceof ShadowRoot && (el.getRootNode() as ShadowRoot).activeElement === el)).toBe(true);
-    await page.keyboard.press("Enter");
-    expect((await sent(page)).at(-1)).toEqual({ t: "player", command: { cmd: "toggle" } });
-    await page.context().close();
-  });
-
-  test("reading pill stacks pause, rail with time left, skips, speed, voice and stop", async () => {
-    const page = await open();
-    const doc = await startPage(page);
-    await deliver(page, { t: "state", state: st({ docId: doc.docId }) });
-    await page.hover("[data-sk=launcher-tab]");
-    await page.waitForSelector("[data-sk=launcher-pill]");
-    expect(await page.locator("[data-sk=launcher-pill] .sk-time").textContent()).toBe("4:21");
-    expect(await page.locator("[data-sk=launcher-speed]").textContent()).toBe("1.2x");
-    await page.click("[data-sk=launcher-back]");
-    await page.click("[data-sk=launcher-fwd]");
-    await page.click("[data-sk=launcher-stop]");
+    await page.click("[data-sk=dock-toggle]");
+    await page.click("[data-sk=dock-back10]");
+    await page.click("[data-sk=dock-fwd10]");
+    await page.click("[data-sk=dock-stop]");
     const cmds = (await sent(page)).filter((m) => m.t === "player").map((m) => m.command);
-    expect(cmds.slice(-3)).toEqual([{ cmd: "seek-ms", deltaMs: -10000 }, { cmd: "seek-ms", deltaMs: 10000 }, { cmd: "stop" }]);
-    await page.hover("[data-sk=launcher-play]");
-    expect(await page.locator("[data-sk=launcher-tooltip]").textContent()).toBe("PauseSpace");
+    expect(cmds.slice(-4)).toEqual([{ cmd: "toggle" }, { cmd: "seek-ms", deltaMs: -10000 }, { cmd: "seek-ms", deltaMs: 10000 }, { cmd: "stop" }]);
     await page.context().close();
   });
 
@@ -196,8 +140,7 @@ describe("in-page keys, toast", () => {
     await deliver(page, { t: "toast", message: "Added to queue · 2 items", kind: "ok", action: "open-sidepanel", actionLabel: "View queue" });
     await page.waitForSelector("[data-sk=toast]");
     const t = await box(page, "[data-sk=toast]");
-    expect(t.height).toBeGreaterThanOrEqual(40); // the kit toast
-    expect(t.height).toBeLessThanOrEqual(56);
+    expect(t.height).toBe(32); // the kit toast: one Float v2 bar
     expect(Math.abs(t.x + t.width / 2 - 640)).toBeLessThan(1);
     expect(Math.abs(t.y + t.height - (720 - 36))).toBeLessThan(1);
     expect(await page.locator("[data-sk=toast]").innerText()).toContain("Added to queue · 2 items");

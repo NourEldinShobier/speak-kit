@@ -4,6 +4,7 @@ import { definePack } from "../pack";
 export const SETTINGS = definePack({
   "s.privacy.hero": "Dictation and reading stay on this computer",
   "s.privacy.heroBody": "Speak Kit sends no analytics. Voice chat sends audio to OpenAI only with your own key.",
+  "s.privacy.offline": "Offline",
   "s.privacy.details": "Show details",
   "s.privacy.detailsHint": "Network connections the app can make",
   "s.keys.hero": "{n} keys, one place",

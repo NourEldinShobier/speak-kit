@@ -3,6 +3,7 @@ import { Badge, Banner, Button, EmptyState, Icon, Select, StatusPill, Tabs, Text
 import type { Voice } from "@speakkit/protocol";
 import type { AppState } from "../../../shared/ipc";
 import { usePlayer } from "../../pages";
+import { onVoicesTab } from "../../voices-tab";
 import { api, cleanError, Page } from "../../ui";
 import { filterVoices, initVoices, langLabel, previewText, voicesReducer } from "./model";
 import { GRADE_TONE } from "./grade";
@@ -75,7 +76,14 @@ function Toolbar({ st, shown, dispatch }: { st: ReturnType<typeof initVoices>; s
   const qualities = [{ value: "all", label: t("v.anyQuality") }, ...grades.map((g) => ({ value: g, label: t("v.gradeLabel", { grade: g }) }))];
   return (
     <div className="sk-voice-tools">
-      <TextInput className="sk-voice-search" icon="search" aria-label={t("v.search")} placeholder={t("v.search")} value={st.query} onChange={(e) => dispatch({ type: "query", query: e.target.value })} />
+      <TextInput
+        className="sk-voice-search"
+        icon="search"
+        aria-label={t("v.search")}
+        placeholder={t("v.search")}
+        value={st.query}
+        onChange={(e) => dispatch({ type: "query", query: e.target.value })}
+      />
       <Select label={t("v.accent")} value={st.accent || "all"} options={accents} onChange={(v) => dispatch({ type: "accent", accent: v === "all" ? "" : (v as Voice["lang"]) })} />
       <Select label={t("v.quality")} value={st.quality || "all"} options={qualities} onChange={(v) => dispatch({ type: "quality", quality: v === "all" ? "" : (v as Voice["quality"]) })} />
       <span className="sk-voice-count">{t("v.count", { n: shown })}</span>
@@ -137,6 +145,7 @@ const LEADS = { voices: "v.lead", pron: "v.pronLead", chat: "vc.lead" } as const
 export function VoicesPage({ s, chat, initial = "voices" }: { s: AppState; chat?: ReactNode; initial?: VoicesTab }) {
   const { t } = useT();
   const [tab, setTab] = useState<VoicesTab>(initial);
+  useEffect(() => onVoicesTab(setTab), []);
   const keyMissing = useKeyMissing(tab);
   const tabs = [
     { id: "voices", label: t("v.title") },

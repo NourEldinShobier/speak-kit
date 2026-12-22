@@ -21,13 +21,13 @@ export class Notices {
     clearTimeout(this.toastTimer);
     const t = h(
       "div",
-      { class: `lm-toast sk-toast is-${kind}${this.dockEl() ? " is-up" : ""}`, role: kind === "err" ? "alert" : "status", "data-sk": "toast" },
+      { class: `lm-float lm-float--bar lm-toast sk-toast is-${kind}${this.dockEl() ? " is-up" : ""}`, role: kind === "err" ? "alert" : "status", "data-sk": "toast" },
       icon(TOAST_ICON[kind], 16),
       h("div", { class: "lm-toast__msg" }, message),
     );
     if (action) {
       const b = button({
-        size: "sm",
+        size: "xs",
         label: action.label,
         onClick: () => {
           t.remove();

@@ -4,6 +4,7 @@ import type { SETTINGS } from "../settings";
 export const AR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.privacy.hero": "الإملاء والقراءة يبقيان على هذا الكمبيوتر",
   "s.privacy.heroBody": "لا يرسل Speak Kit أي بيانات تحليلية. ترسل المحادثة الصوتية الصوت إلى OpenAI بمفتاحك الخاص فقط.",
+  "s.privacy.offline": "دون اتصال",
   "s.privacy.details": "عرض التفاصيل",
   "s.privacy.detailsHint": "اتصالات الشبكة التي يمكن للتطبيق إجراؤها",
   "s.keys.hero": "{n} مفاتيح في مكان واحد",

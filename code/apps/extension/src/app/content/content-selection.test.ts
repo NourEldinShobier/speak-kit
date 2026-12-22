@@ -23,7 +23,7 @@ describe("selection bubble", () => {
     });
     await page.waitForSelector("[data-sk=bubble]");
     const b = await box(page, "[data-sk=bubble]");
-    expect(b.height).toBe(44);
+    expect(b.height).toBe(32);
     const parts = await page.evaluate(() => {
       const root = document.querySelector("speakkit-ui")!.shadowRoot!;
       const r = (sel: string) => root.querySelector(sel)!.getBoundingClientRect();
@@ -36,7 +36,7 @@ describe("selection bubble", () => {
         copy: [r("[data-sk=bubble-copy]").width, r("[data-sk=bubble-copy]").height],
       };
     });
-    expect(parts).toEqual({ pad: "6px", gap: "6px", listen: [32, "14px"], settings: [32, 32, "8px"], copy: [32, 32] });
+    expect(parts).toEqual({ pad: "0px 4px", gap: "6px", listen: [24, "14px"], settings: [32, 32, "8px"], copy: [32, 32] });
     expect(Math.abs(b.y + b.height - (target.top - 8))).toBeLessThan(1);
     expect(Math.abs(b.x + b.width / 2 - target.cx)).toBeLessThan(2);
     await page.hover("[data-sk=bubble-listen]");

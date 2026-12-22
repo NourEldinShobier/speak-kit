@@ -12,18 +12,15 @@ const surfaces = "[data-sk=launcher-tab],[data-sk=launcher-pill],[data-sk=dock],
 async function reading(page: any) {
   const doc = await startPage(page);
   await deliver(page, { t: "state", state: st({ docId: doc.docId, url: "http://sk.test/page" }) });
-  await page.hover("[data-sk=launcher-tab]");
-  await page.waitForSelector("[data-sk=launcher-pill]");
+  await page.waitForSelector("[data-sk=dock]");
   return doc;
 }
 
 describe("close for this tab", () => {
-  test("the pill's x stops the reading and removes every surface from this tab", async () => {
+  test("the player's x stops the reading and removes every surface from this tab", async () => {
     const page = await open();
     await reading(page);
-    await page.hover("[data-sk=launcher-close]");
-    expect(await page.locator("[data-sk=launcher-tooltip]").textContent()).toBe("Close for this tab");
-    await page.click("[data-sk=launcher-close]");
+    await page.click("[data-sk=dock-close]");
     expect((await sent(page)).filter((m) => m.t === "dismiss")).toEqual([{ t: "dismiss", on: true }]);
     await page.waitForFunction((s: string) => !document.querySelector("speakkit-ui")?.shadowRoot?.querySelector(s), surfaces);
     expect(await count(page, "speakkit-ui")).toBe(1);
@@ -36,9 +33,9 @@ describe("close for this tab", () => {
     await engage(page);
     await page.hover("#p2");
     await page.waitForSelector("[data-sk=gutter-play]");
-    await page.hover("[data-sk=launcher-tab]");
-    await page.waitForSelector("[data-sk=launcher-close]");
-    await page.click("[data-sk=launcher-close]");
+    const doc = await startPage(page);
+    await deliver(page, { t: "state", state: st({ docId: doc.docId, url: "http://sk.test/page" }) });
+    await page.click("[data-sk=dock-close]");
     await page.hover("#p3");
     await page.waitForTimeout(250);
     expect(await count(page, "[data-sk=gutter-play]")).toBe(0);
@@ -59,7 +56,7 @@ describe("close for this tab", () => {
   test("late states of the closed reading do not bring the UI back; asking for a reading does", async () => {
     const page = await open();
     const doc = await reading(page);
-    await page.click("[data-sk=launcher-close]");
+    await page.click("[data-sk=dock-close]");
     await deliver(page, { t: "state", state: st({ docId: doc.docId, url: "http://sk.test/page" }) });
     await page.waitForTimeout(200);
     expect(await count(page, "[data-sk=launcher-tab]")).toBe(0);
@@ -73,18 +70,18 @@ describe("close for this tab", () => {
   test("the popup's Show on this page brings the UI back", async () => {
     const page = await open();
     await reading(page);
-    await page.click("[data-sk=launcher-close]");
+    await page.click("[data-sk=dock-close]");
     expect(await deliver(page, { t: "tab-ui" })).toBe(true);
     await page.waitForSelector("[data-sk=launcher-tab]");
     await page.context().close();
   });
 
-  test("Hide for this tab in the More menu closes an idle pill", async () => {
+  test("Hide for this tab in the More menu closes the player", async () => {
     const page = await open();
-    await page.hover("[data-sk=launcher-tab]");
-    await page.click("[data-sk=launcher-more]");
+    await reading(page);
+    await page.click("[data-sk=dock-more]");
     await page.click("[data-sk=menu-hide-tab]");
-    await page.waitForFunction(() => !document.querySelector("speakkit-ui")?.shadowRoot?.querySelector("[data-sk=launcher-tab],[data-sk=launcher-pill]"));
+    await page.waitForFunction(() => !document.querySelector("speakkit-ui")?.shadowRoot?.querySelector("[data-sk=launcher-tab],[data-sk=dock]"));
     await page.context().close();
   });
 
@@ -100,7 +97,7 @@ describe("page lifetime", () => {
     const page = await open();
     await reading(page);
     await page.evaluate(() => history.pushState({}, "", "/other"));
-    await page.waitForFunction(() => document.querySelector("speakkit-ui")?.shadowRoot?.querySelector("[data-sk=launcher-tab],[data-sk=launcher-pill]")?.getAttribute("data-state") === "idle");
+    await page.waitForFunction(() => document.querySelector("speakkit-ui")?.shadowRoot?.querySelector("[data-sk=launcher-tab]"));
     await page.context().close();
   });
 
@@ -125,7 +122,7 @@ describe("page lifetime", () => {
 
   test("the hello reply carries the reading of this document, and nothing else is adopted", async () => {
     const page = await open(base(), { hello: { state: st({ docId: "x", url: "http://sk.test/page" }), dismissed: false } });
-    await page.waitForSelector("[data-sk=launcher-tab][data-state=playing]");
+    await page.waitForSelector("[data-sk=dock][data-state=playing]");
     await page.context().close();
   });
 

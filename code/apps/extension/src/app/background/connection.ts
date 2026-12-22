@@ -1,12 +1,16 @@
 import type { Health } from "@speakkit/protocol";
-import { createEngineClient, createHealthClient, launchApp } from "../../features/connection";
+import { createEngineClient, createHealthClient, launchApp, pairThenCheck } from "../../features/connection";
 import { getPort, getToken, savePort } from "../../features/settings";
 import { ignore, sleep } from "../../shared/ignore";
 import { LINKS } from "../../shared/links";
 import { checkSelfUpdate, clientHeaders } from "./self-update";
 
 /** What the app clients need to reach the app: the fetch, the port it was last found on and the saved token. */
-export const net = { fetch: (i: RequestInfo | URL, init?: RequestInit) => fetch(i, { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), ...clientHeaders() } }), port: getPort, token: getToken };
+export const net = {
+  fetch: (i: RequestInfo | URL, init?: RequestInit) => fetch(i, { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), ...clientHeaders() } }),
+  port: getPort,
+  token: getToken,
+};
 
 export const health = createHealthClient({ ...net, now: Date.now, remember: savePort });
 
@@ -22,7 +26,7 @@ export const clearHealth = () => {
   health.clear();
 };
 
-export async function getHealthResult(force = false): Promise<HealthResult> {
+async function checkHealth(force: boolean): Promise<HealthResult> {
   const port = await getPort();
   const token = await getToken();
   if (!force && cached && cached.port === port && cached.token === token && Date.now() - cached.at < 3000) return cached.value;
@@ -37,6 +41,30 @@ export async function getHealthResult(force = false): Promise<HealthResult> {
   cached = { at: Date.now(), port, token, value };
   if (r.ok) void checkSelfUpdate(r.value.extensionVersion).catch(ignore); // a failed check retries at the next health answer
   return value;
+}
+
+let pairing: Promise<boolean> | undefined;
+
+/** The health check, pairing first when the app answers and there is no token or it rejected the saved one, so nobody has to open the options page. */
+export async function getHealthResult(force = false): Promise<HealthResult> {
+  const r = await checkHealth(force);
+  const rejected = !r.ok && r.error === "token-rejected";
+  if (!rejected && !(r.ok && !(await getToken()))) return r; // a closed app is not asked to pair: that would use up the loopback wait
+  pairing ??= pairThenCheck(rejected, async () => {}).finally(() => (pairing = undefined));
+  return (await pairing) ? checkHealth(true) : r;
+}
+
+const BACKOFF_MS = [300, 900];
+
+/** Before the app is needed: check and pair, waiting a little for an app that is just starting. Only on demand, never on a timer. */
+export async function connect(delays = BACKOFF_MS): Promise<HealthResult> {
+  let r = await getHealthResult();
+  for (const ms of delays) {
+    if (r.ok || r.error !== "app-not-running") break;
+    await sleep(ms);
+    r = await getHealthResult(true);
+  }
+  return r;
 }
 
 /** Opens the speakkit:// link in a background tab and waits for the app to answer. */
