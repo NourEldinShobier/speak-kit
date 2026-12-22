@@ -66,7 +66,10 @@ const watched = [
 const gate = createContentGate();
 for (const [label, dir] of watched) scanSources(gate, label, dir);
 
-const buildPreload = () => nodeBuild("src/preload/index.ts", "dist/preload", "cjs", "index.cjs");
+const buildPreload = async () => {
+  await nodeBuild("src/preload/index.ts", "dist/preload", "cjs", "index.cjs");
+  await nodeBuild("src/preload/tray-panel.ts", "dist/preload", "cjs", "tray-panel.cjs", { empty: false });
+};
 const buildProcesses = async () => {
   await nodeBuild("src/main/index.ts", "dist/main", "es", "index.js");
   await nodeBuild("src/main/export/mp3-worker.ts", "dist/main", "es", "mp3-worker.js", { empty: false });
