@@ -11,7 +11,7 @@ const current = vi.hoisted(() => ({ status: null as unknown }));
 vi.mock("./useDictation", () => ({ useDictation: () => current.status }));
 const perms = vi.hoisted(() => ({ status: null as unknown }));
 vi.mock("./usePermissions", () => ({ usePermissions: () => perms.status }));
-vi.mock("../engines", () => ({ SpeechModelsSection: () => null }));
+vi.mock("../engines", () => ({ useSpeechModels: () => ({ view: undefined }), SpeechModelsSection: () => null }));
 
 import { DictationPage, todayStats } from "./DictationPage";
 import { HistoryRow } from "../history/HistoryRow";

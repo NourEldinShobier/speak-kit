@@ -39,7 +39,7 @@ export const MAIN = definePack({
   "tray.stop": "Stop",
   "tray.wake": "Load the voice engine now",
   "tray.restartEngine": "Restart the voice engine",
-  "tray.settings": "Settings",
+  "tray.settings": "General",
   "tray.restartUpdate": "Restart to update",
   "tray.checking": "Checking for updates...",
   "tray.panelDictating": "Dictating",

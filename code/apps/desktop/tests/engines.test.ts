@@ -221,7 +221,7 @@ describe("Setup: speech model step", () => {
 describe("General: Run setup", () => {
   it("shows the setup window again from Welcome and keeps downloaded models and settings", async () => {
     const l = await start({ config: { ...DONE, dictation: { language: "de" } } });
-    await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
+    await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "General" }).click();
     await l.page.getByRole("link", { name: "General" }).click();
     await l.page.getByRole("button", { name: "Run setup", exact: true }).click();
     await l.page.getByRole("heading", { name: "Welcome to Speak Kit" }).waitFor();

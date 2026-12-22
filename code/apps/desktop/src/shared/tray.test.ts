@@ -93,7 +93,7 @@ describe("tray menu, dictation", () => {
 
 describe("tray menu", () => {
   it("idle: short menu", () => {
-    expect(labels(ctx())).toEqual(["Open Speak Kit", "Settings", "Check for updates", "Quit Speak Kit"]);
+    expect(labels(ctx())).toEqual(["Open Speak Kit", "General", "Check for updates", "Quit Speak Kit"]);
   });
   it("reading and paused swap in Pause or Resume and Stop", () => {
     expect(labels(ctx({ reader: reader("playing") }))).toContain("Pause");

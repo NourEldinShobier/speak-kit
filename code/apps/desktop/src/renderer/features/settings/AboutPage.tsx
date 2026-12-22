@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Modal, Select, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import type { Config } from "../../../shared/schemas";
-import { api, Page, useVisible } from "../../ui";
+import { api, useVisible } from "../../ui";
 import { UpdateCard } from "../../UpdateCard";
 import { UpdateHero, WhatsNew } from "../about";
 import { Advanced } from "./Advanced";
@@ -224,14 +224,13 @@ function AdvancedFold({ s }: { s: AppState }) {
   );
 }
 
-export function AboutPage({ s }: { s: AppState }) {
-  const { t } = useT();
+export function AboutContent({ s }: { s: AppState }) {
   return (
-    <Page title={t("s.about.title")} lead={t("s.about.lead")}>
+    <>
       {s.update.kind === "ready" && <UpdateCard s={s} />}
       <UpdateHero s={s} />
       <HelpCard s={s} />
       <AdvancedFold s={s} />
-    </Page>
+    </>
   );
 }

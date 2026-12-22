@@ -17,15 +17,10 @@ afterEach(async () => {
 const DONE = { setupDone: true, setupSkipped: false };
 const configFile = (l: Launched) => path.join(l.userData, "config.json");
 const configOf = (l: Launched) => JSON.parse(readFileSync(configFile(l), "utf8"));
-const PAGE_HEADING: Record<string, string> = { "Privacy and storage": "Privacy" };
 const openSettings = async (l: Launched, page = "General") => {
-  const nav = l.page.getByRole("navigation", { name: "Settings" });
-  if (!(await nav.isVisible())) {
-    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
-    await l.page.getByRole("link", { name: "Settings" }).click();
-  }
-  await nav.getByRole("link", { name: page, exact: true }).click();
-  await l.page.getByRole("heading", { name: PAGE_HEADING[page] ?? page, exact: true, level: 1 }).waitFor();
+  const name = page === "About" ? "General" : page === "Privacy and storage" ? "Privacy" : page;
+  await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
+  await l.page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
 };
 
 describe("settings edited outside the app", () => {
@@ -78,17 +73,17 @@ describe("What is new", () => {
 });
 
 describe("keyboard and window", () => {
-  it("arrow keys move between the Settings sidebar links, and the sidebar's empty part is a drag area", async () => {
+  it("arrow keys move between the sidebar links, and the sidebar's empty part is a drag area", async () => {
     const l = await start({ config: DONE });
     await openSettings(l);
-    const nav = l.page.getByRole("navigation", { name: "Settings" });
-    await nav.getByRole("link", { name: "General", exact: true }).focus();
+    const nav = l.page.getByRole("navigation", { name: "Main" });
+    await nav.getByRole("link", { name: "Shortcuts", exact: true }).focus();
     await l.page.keyboard.press("ArrowDown");
-    expect(await l.page.evaluate(() => document.activeElement?.textContent)).toContain("Shortcuts");
+    expect(await l.page.evaluate(() => document.activeElement?.textContent)).toContain("Browser");
     await l.page.keyboard.press("End");
-    expect(await l.page.evaluate(() => document.activeElement?.textContent)).toContain("About");
-    await l.page.keyboard.press("Home");
     expect(await l.page.evaluate(() => document.activeElement?.textContent)).toContain("General");
+    await l.page.keyboard.press("Home");
+    expect(await l.page.evaluate(() => document.activeElement?.textContent)).toContain("Home");
 
     const region = await l.page.evaluate(() => getComputedStyle(document.querySelector(".sk-side__spacer")!).getPropertyValue("-webkit-app-region"));
     expect(region).toBe("drag");

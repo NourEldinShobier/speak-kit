@@ -91,7 +91,7 @@ describe("tray wiring", () => {
     expect(t.fake.tip).toMatch(/^Speak Kit - Ready/);
     expect(t.tray.summary()).toBe(`normal|${t.fake.tip}`);
     expect(t.tray.summary().startsWith("normal|")).toBe(true);
-    expect(labels(t)).toEqual(["Open Speak Kit", "Settings", "Check for updates", "Quit Speak Kit"]);
+    expect(labels(t)).toEqual(["Open Speak Kit", "General", "Check for updates", "Quit Speak Kit"]);
   });
 
   it("turns a menu row with a hint into a native item whose accelerator is shown but not registered", () => {
@@ -115,7 +115,7 @@ describe("tray wiring", () => {
 
   it("clicking an item runs the handler of its action", () => {
     const t = setup();
-    (t.fake.menu!.items.find((i) => i.label === "Settings")!.click as () => void)();
+    (t.fake.menu!.items.find((i) => i.label === "General")!.click as () => void)();
     (t.fake.menu!.items.find((i) => i.label === "Quit Speak Kit")!.click as () => void)();
     expect(t.run.settings).toHaveBeenCalledTimes(1);
     expect(t.run.quit).toHaveBeenCalledTimes(1);

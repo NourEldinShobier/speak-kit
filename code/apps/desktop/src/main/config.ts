@@ -137,7 +137,7 @@ export function droppedNotices({ count, copy }: { count: number; copy: string | 
   return [
     {
       title: `${count} dictation ${count === 1 ? "entry" : "entries"} could not be read`,
-      body: `Words, modes, replacements or corrections in Settings were broken, repeated or past the 500 words the list holds, and were left out.${kept}`,
+      body: `Words, modes, replacements or corrections were broken, repeated or past the 500 words the list holds, and were left out.${kept}`,
     },
   ];
 }

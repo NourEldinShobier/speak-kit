@@ -1,11 +1,10 @@
-import { useEffect, useReducer, useRef, type Dispatch } from "react";
-import type { AppState, Page, SettingsSub, UiEvent } from "../shared/ipc";
+import { Suspense, useEffect, useReducer, useRef, type Dispatch } from "react";
+import type { AppState, Page, UiEvent } from "../shared/ipc";
 import { directionOf } from "../shared/i18n";
 import { ExportDialog } from "./features/export";
 import { Palette, runCommand } from "./features/palette";
 import { QuitDialog } from "./QuitDialog";
 import { SystemDialogHost } from "./features/system-dialogs";
-import { Settings } from "./settings";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { UpdatingCard } from "./UpdateCard";
@@ -37,8 +36,7 @@ export function App() {
 }
 
 /** The page for the current location, looked up in the page registries. */
-function PageView({ s, page, sub, doc, dispatch }: { s: AppState; page: Page; sub: SettingsSub; doc: OpenDoc | null; dispatch: Dispatch<ShellAction> }) {
-  if (page === "settings") return <Settings s={s} sub={sub} />;
+function PageView({ s, page, doc, dispatch }: { s: AppState; page: Page; doc: OpenDoc | null; dispatch: Dispatch<ShellAction> }) {
   const Body = PAGE_REGISTRY[page];
   return <Body s={s} dispatch={dispatch} doc={doc} />;
 }
@@ -62,10 +60,6 @@ function useShellEvents(dispatch: Dispatch<ShellAction>, halt: () => void) {
         e.preventDefault();
         dispatch({ type: "toggle-palette" });
       }
-      // Escape leaves Settings unless it was meant for an open dialog, menu, list or text field.
-      const t = e.target instanceof HTMLElement ? e.target : null;
-      const busy = e.defaultPrevented || t?.closest("input, textarea, select, [contenteditable=true]") || document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]');
-      if (e.key === "Escape" && !busy) dispatch({ type: "close-settings" });
     };
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
@@ -75,9 +69,13 @@ function useShellEvents(dispatch: Dispatch<ShellAction>, halt: () => void) {
 function Overlays({ s, st, dispatch, player }: { s: AppState; st: ShellState; dispatch: Dispatch<ShellAction>; player: ReturnType<typeof usePreview> }) {
   return (
     <>
-      {st.palette && <Palette onRun={(c) => runCommand(c, { dispatch, preview: (v, t) => void player.toggle(v, t) })} onClose={() => dispatch({ type: "palette", open: false })} />}
+      {st.palette && (
+        <Suspense fallback={null}>
+          <Palette onRun={(c) => runCommand(c, { dispatch, preview: (v, t) => void player.toggle(v, t) })} onClose={() => dispatch({ type: "palette", open: false })} />
+        </Suspense>
+      )}
       {st.exporting && <ExportDialog s={s} open={st.exporting} onClose={() => dispatch({ type: "export", open: null })} />}
-      <SystemDialogHost s={s} onOpenVoices={() => dispatch({ type: "go", page: "voices" })} onOpenStorage={() => dispatch({ type: "go", page: "settings", sub: "storage" })} />
+      <SystemDialogHost s={s} onOpenVoices={() => dispatch({ type: "go", page: "voices" })} onOpenStorage={() => dispatch({ type: "go", page: "privacy" })} />
       <QuitDialog s={s} open={st.quit} recording={st.quitRecording} playing={!!player.playing} onClose={() => dispatch({ type: "quit", open: false })} />
     </>
   );
@@ -95,8 +93,8 @@ function DocumentLanguage() {
 function Shell({ s }: { s: AppState }) {
   const player = usePreview(s.config.speed);
   const [st, dispatch] = useReducer(shellReducer, undefined, initDevShell);
-  const { page, sub } = currentLoc(st);
-  useSaveLoc({ page, sub });
+  const { page } = currentLoc(st);
+  useSaveLoc({ page });
   useShellEvents(dispatch, player.halt);
 
   return (
@@ -111,20 +109,18 @@ function Shell({ s }: { s: AppState }) {
             onBack={() => dispatch({ type: "back" })}
             onFwd={() => dispatch({ type: "forward" })}
             onToggleSide={() => dispatch({ type: "toggle-side" })}
-            onSearch={() => dispatch({ type: "palette", open: true })}
           />
           <div className="sk-body">
             <Sidebar
               s={s}
               hidden={!st.side}
               page={page}
-              sub={sub}
-              go={(p, sb) => dispatch({ type: "go", page: p, ...(sb ? { sub: sb } : {}) })}
-              onCloseSettings={() => dispatch({ type: "close-settings" })}
+              go={(p) => dispatch({ type: "go", page: p })}
+              onSearch={() => dispatch({ type: "palette", open: true })}
               onOpenExport={(jobId) => dispatch({ type: "export", open: { text: "", jobId } })}
             />
             <main className="sk-main">
-              <PageView s={s} page={page} sub={sub} doc={st.doc} dispatch={dispatch} />
+              <PageView s={s} page={page} doc={st.doc} dispatch={dispatch} />
             </main>
           </div>
           <Overlays s={s} st={st} dispatch={dispatch} player={player} />

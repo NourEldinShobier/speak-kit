@@ -39,7 +39,7 @@ export const FR_MAIN: Record<keyof typeof MAIN, string> = {
   "tray.stop": "Arrêter",
   "tray.wake": "Charger le moteur vocal maintenant",
   "tray.restartEngine": "Redémarrer le moteur vocal",
-  "tray.settings": "Réglages",
+  "tray.settings": "Général",
   "tray.restartUpdate": "Redémarrer pour mettre à jour",
   "tray.checking": "Recherche de mises à jour...",
   "tray.panelDictating": "Dictée",

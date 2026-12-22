@@ -69,6 +69,9 @@ export async function launch(opts: { env?: Record<string, string>; config?: obje
   // Taken now: a test that quits the app itself leaves a closed ElectronApplication, whose process() throws.
   const proc = app.process();
   const page = await app.firstWindow();
+  // The app opens on Home; most tests start from the Library.
+  const config = opts.config as { setupDone?: boolean; language?: string } | undefined;
+  if (config?.setupDone && !config.language) await page.getByRole("link", { name: "Library", exact: true }).click({ timeout: 10_000 }).catch(() => {});
   // The app window opens at 1280x800 unless the screen's work area is smaller (a hosted runner is 1024x768): it is then clamped to the screen
   // and the layout shrinks to the screen. Resizing after it opened is not clamped. The setup window is not resizable and fits any screen.
   await app.evaluate(({ BrowserWindow }) => {

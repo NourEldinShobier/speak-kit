@@ -1,7 +1,7 @@
 import type { IconName } from "@speakkit/ui";
-import type { Page, SettingsSub } from "../shared/ipc";
+import type { Page } from "../shared/ipc";
 
-export type MenuPage = Exclude<Page, "settings">;
+export type MenuPage = Page;
 
 export interface MenuItemDef {
   page: MenuPage;
@@ -14,8 +14,9 @@ export interface MenuItemDef {
   under?: MenuPage;
 }
 
-/** The app menu, top to bottom. */
+/** The app menu, top to bottom. The group with no name has no caption; General sits apart at the foot (FOOT). */
 export const MENU: { group: string; items: MenuItemDef[] }[] = [
+  { group: "", items: [{ page: "home", label: "Home", icon: "home", lead: "Where you start.", keywords: "start overview" }] },
   {
     group: "Read",
     items: [
@@ -28,50 +29,25 @@ export const MENU: { group: string; items: MenuItemDef[] }[] = [
     group: "Dictation",
     items: [
       { page: "dictation", label: "Dictation", icon: "keyboard", lead: "Speak and the text appears where you type.", keywords: "hotkey speech to text speech model download" },
-      { page: "modes", label: "Apps", icon: "app-window", lead: "How dictated text is cleaned up for each app.", keywords: "style rewrite writer local offline gemma openai" },
       { page: "vocabulary", label: "Vocabulary", icon: "sparkles", lead: "Words Speak Kit should spell your way.", keywords: "words heard as suggested learned" },
       { page: "history", label: "History", icon: "history", lead: "What you dictated recently.", keywords: "transcripts past" },
     ],
   },
-];
-
-export interface SettingsItemDef {
-  id: SettingsSub;
-  label: string;
-  icon: IconName;
-  lead: string;
-  keywords: string;
-}
-
-/** The Settings sidebar, top to bottom. */
-export const SETTINGS_NAV: { group: string; items: SettingsItemDef[] }[] = [
   {
-    // One unlabelled group. Accessibility lives on Shortcuts, Storage on Privacy and storage, What is new on About.
-    group: "",
+    group: "App",
     items: [
-      { id: "general", label: "General", icon: "settings", lead: "Startup, language and comfort.", keywords: "launch login language setup" },
-      { id: "shortcuts", label: "Shortcuts", icon: "keyboard", lead: "Global keys and in-app keys.", keywords: "global keys hotkey record ctrl alt keyboard accessibility contrast screen reader" },
-      { id: "privacy", label: "Privacy and storage", icon: "shield", lead: "What stays on this computer.", keywords: "data local permissions storage models disk" },
-      { id: "browser", label: "Browser", icon: "world", lead: "Pair the browser extension.", keywords: "integration token pair extension chrome" },
-      { id: "about", label: "About", icon: "info-circle", lead: "Speak Kit reads text out loud on your own computer.", keywords: "version update release notes changelog what is new" },
+      { page: "shortcuts", label: "Shortcuts", icon: "command", lead: "Global keys and in-app keys.", keywords: "global keys hotkey record ctrl alt keyboard accessibility contrast screen reader" },
+      { page: "browser", label: "Browser", icon: "world", lead: "Pair the browser extension.", keywords: "integration token pair extension chrome" },
+      { page: "privacy", label: "Privacy", icon: "shield", lead: "What stays on this computer.", keywords: "data local permissions storage models disk" },
     ],
   },
 ];
 
-const ALL_MENU = MENU.flatMap((g) => g.items);
-const ALL_SETTINGS = SETTINGS_NAV.flatMap((g) => g.items);
+export const FOOT: MenuItemDef = { page: "general", label: "General", icon: "adjustments", lead: "Startup, language and comfort.", keywords: "settings launch login language setup version update release notes changelog about what is new" };
+
+const ALL_MENU = [...MENU.flatMap((g) => g.items), FOOT];
+export const allItems = (): MenuItemDef[] => ALL_MENU;
 export const menuItem = (page: MenuPage): MenuItemDef => ALL_MENU.find((i) => i.page === page)!;
-export const settingsItem = (id: SettingsSub): SettingsItemDef => ALL_SETTINGS.find((i) => i.id === id)!;
 
 /** The sidebar row to highlight for a page. */
 export const sidebarPage = (page: MenuPage): MenuPage => menuItem(page).under ?? page;
-
-/** The Settings rows whose label or keywords contain every word typed; groups left empty are dropped. */
-export function filterSettingsNav(q: string): typeof SETTINGS_NAV {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return SETTINGS_NAV;
-  return SETTINGS_NAV.map((g) => ({
-    group: g.group,
-    items: g.items.filter((i) => words.every((w) => `${i.label} ${i.keywords}`.toLowerCase().includes(w))),
-  })).filter((g) => g.items.length > 0);
-}

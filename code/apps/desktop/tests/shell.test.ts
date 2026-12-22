@@ -18,13 +18,12 @@ const shown = (l: Launched) => expect.poll(() => l.app.evaluate(({ BrowserWindow
 const box = async (l: Launched, sel: string) => (await l.page.locator(sel).first().boundingBox())!;
 
 describe("shell", () => {
-  it("measures: title bar 38, sidebar 248, search 420x30, content panel 8 px from the right and bottom edges, no footer band, no stroke", async () => {
+  it("measures: title bar 38, sidebar 248, search button in the sidebar head, content panel 8 px from the right and bottom edges, no footer band, no stroke", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect((await box(l, ".sk-title")).height).toBe(38);
     expect((await box(l, ".sk-side")).width).toBe(248);
-    const search = await box(l, ".sk-search");
-    expect([search.width, search.height]).toEqual([420, 30]);
+    await l.page.locator(".sk-side__head").getByRole("button", { name: "Search" }).waitFor();
     const main = await box(l, ".sk-main");
     const inner = await l.page.evaluate(() => [innerWidth, innerHeight]);
     expect(main.x).toBe(252);
@@ -34,8 +33,8 @@ describe("shell", () => {
     expect(await l.page.locator(".sk-main").evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe("0px");
     // Sidebar: Menu title, Reading and Dictation groups and Settings at the foot; no New reading, Recent, Modes or Browser.
     const nav = l.page.getByRole("navigation", { name: "Main" });
-    for (const n of ["Library", "Voices", "Dictation", "Apps", "Vocabulary", "History", "Settings"]) expect(await nav.getByRole("link", { name: n }).count()).toBe(1);
-    for (const n of ["New reading", "Browser", "Engines", "Modes"]) expect(await nav.getByText(n, { exact: true }).count()).toBe(0);
+    for (const n of ["Home", "Library", "Voices", "Dictation", "Vocabulary", "History", "Shortcuts", "Browser", "Privacy", "General"]) expect(await nav.getByRole("link", { name: n }).count()).toBe(1);
+    for (const n of ["New reading", "Engines", "Modes"]) expect(await nav.getByText(n, { exact: true }).count()).toBe(0);
     expect(await nav.getByText("Recent").count()).toBe(0);
     // A ready engine shows nothing in the title bar; the bell lives there.
     await l.page.getByTestId("title-engine-status").waitFor({ state: "detached" });
@@ -116,7 +115,7 @@ describe("command palette", () => {
     await l.page.getByRole("heading", { name: "Keyboard map" }).waitFor();
     expect(await input.count()).toBe(0);
     // The title-bar search opens it too; voices are searchable; Escape closes.
-    await l.page.getByRole("button", { name: "Search readings, voices, commands and settings" }).click();
+    await l.page.getByRole("button", { name: /^Search/ }).click();
     await input.fill("bella");
     await l.page.getByRole("option", { name: /Bella/ }).waitFor();
     await l.page.keyboard.press("Escape");
@@ -181,17 +180,6 @@ describe("command palette states", () => {
   });
 });
 
-describe("settings sidebar", () => {
-  it("lists the five pages with no search field; settings are found from the palette", async () => {
-    const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
-    await l.page.getByRole("link", { name: "Settings" }).click();
-    const nav = l.page.getByRole("navigation", { name: "Settings" });
-    expect(await nav.getByRole("link").allTextContents()).toEqual(["General", "Shortcuts", "Privacy and storage", "Browser", "About"]);
-    expect(await nav.getByRole("searchbox").count()).toBe(0);
-  });
-});
-
 describe("settings", () => {
   it("app text is not selectable; the reader text and inputs are", async () => {
     const l = await start({ config: DONE });
@@ -203,60 +191,26 @@ describe("settings", () => {
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect(await sel("h1")).toBe("none");
     expect(await sel(".sk-side")).toBe("none");
-    expect(await sel(".sk-search")).toBe("none");
+    expect(await sel(".sk-side__title")).toBe("none");
     await l.page.evaluate(() => document.body.insertAdjacentHTML("beforeend", '<input id="t"><div class="rd-text">x</div>'));
     expect(await sel("#t")).toBe("text");
     expect(await sel(".rd-text")).toBe("text");
   });
 
-  it("the settings close button's icon is centred in its hover square", async () => {
+  it("every former settings page opens from the menu; Browser pairs by itself with no token to copy", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("link", { name: "Settings" }).click();
-    const back = l.page.locator(".sk-side__head").getByRole("button", { name: "Close settings" });
-    await back.waitFor();
-    const [b, i] = [await back.boundingBox(), await back.locator("svg").boundingBox()];
-    expect(Math.abs(b!.x + b!.width / 2 - (i!.x + i!.width / 2))).toBeLessThan(0.6);
-    expect(Math.abs(b!.y + b!.height / 2 - (i!.y + i!.height / 2))).toBeLessThan(0.6);
-  });
-
-  it("the settings arrow closes Settings and returns to the page before it, however many sections were visited", async () => {
-    const l = await start({ config: DONE });
-    await l.page.getByRole("link", { name: "Voices" }).click();
-    await l.page.getByRole("heading", { name: "Voices", exact: true }).waitFor();
-    await l.page.getByRole("link", { name: "Settings" }).click();
-    await l.page.getByRole("link", { name: "Privacy and storage" }).click();
-    await l.page.getByRole("link", { name: "Shortcuts" }).click();
-    await l.page.getByRole("button", { name: "Close settings" }).click();
-    await l.page.getByRole("heading", { name: "Voices", exact: true }).waitFor();
-    expect(await l.page.locator(".sk-side__head").count()).toBe(0);
-    // Escape does the same from Settings.
-    await l.page.getByRole("link", { name: "Settings" }).click();
-    await l.page.getByRole("link", { name: "About" }).click();
-    await l.page.keyboard.press("Escape");
-    await l.page.getByRole("heading", { name: "Voices", exact: true }).waitFor();
-  });
-
-  it("every settings page opens; Browser pairs by itself with no token to copy", async () => {
-    const l = await start({ config: DONE });
-    await l.page.getByRole("link", { name: "Settings" }).click();
-    for (const [link, heading] of [
-      ["General", "General"],
-      ["Shortcuts", "Shortcuts"],
-      ["Privacy and storage", "Privacy"],
-      ["About", "About"],
-      ["Browser", "Browser"],
-    ] as const) {
-      await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: link, exact: true }).click();
-      await l.page.getByRole("heading", { name: heading, level: 1 }).waitFor();
+    for (const name of ["General", "Shortcuts", "Privacy", "Browser"]) {
+      await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
+      await l.page.getByRole("heading", { name, level: 1 }).waitFor();
     }
     for (const gone of ["Copy", "Reveal", "Regenerate"]) expect(await l.page.getByRole("button", { name: gone, exact: true }).count()).toBe(0);
     expect(await l.page.getByLabel("Server port").count()).toBe(0);
     await l.page.getByRole("button", { name: "Copy folder path" }).click();
     // Storage lives on Privacy and storage and shows a size bar.
-    await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Privacy and storage" }).click();
+    await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Privacy" }).click();
     await l.page.getByTestId("storage-bar").waitFor();
     // The General toggle is reachable by name.
-    await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "General" }).click();
+    await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "General" }).click();
     expect(await l.page.getByRole("switch", { name: "Launch at login" }).count()).toBe(1);
   });
 
@@ -283,7 +237,7 @@ describe("tray and lifecycle", () => {
     const labels = items.filter((i) => i.type !== "separator").map((i) => i.label);
     expect(labels.filter((n) => !/^(Dictation|Hold |Paste last|Copy recent|Pause all shortcuts|Speech model)/.test(n))).toEqual([
       "Open Speak Kit",
-      "Settings",
+      "General",
       "Check for updates",
       "Quit Speak Kit",
     ]);
@@ -291,7 +245,7 @@ describe("tray and lifecycle", () => {
 
     // Settings from the tray navigates, also while the window is hidden.
     await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.hide());
-    await hook("clickTray", "Settings");
+    await hook("clickTray", "General");
     await l.page.getByRole("heading", { name: "General", level: 1 }).waitFor();
     expect(await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.isVisible())).toBe(true);
     // Nothing is recording or exporting: Quit asks nothing and ends the app and its server.

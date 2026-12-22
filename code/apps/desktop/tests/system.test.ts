@@ -25,10 +25,10 @@ const DONE = { setupDone: true, setupSkipped: false };
 const configOf = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "config.json"), "utf8"));
 const hook = <T>(l: Launched, fn: string, ...a: unknown[]) => l.app.evaluate((_, [f, args]) => (globalThis as any).__speakkit[f as string](...(args as unknown[])) as T, [fn, a] as const);
 const hide = (l: Launched) => onMain(l, (w) => w.hide());
-const settings = async (l: Launched, link: string, heading = link) => {
-  await l.page.getByRole("link", { name: "Settings" }).click();
-  await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: link }).click();
-  await l.page.getByRole("heading", { name: heading, level: 1 }).waitFor();
+const settings = async (l: Launched, page: string) => {
+  const link = page === "About" ? "General" : page;
+  await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: link }).click();
+  await l.page.getByRole("heading", { name: link, level: 1 }).waitFor();
 };
 const until = async (f: () => Promise<boolean> | boolean, ms = 15_000) => {
   for (const end = Date.now() + ms; Date.now() < end;) {
@@ -141,7 +141,7 @@ describe("reading without a player card, and the tray", () => {
     // The tray follows the engine a moment later, once the app has read the server's health again.
     await expect.poll(() => hook<string>(l, "trayState")).toMatch(/^asleep\|/);
     const labels = (await hook<{ label: string }[]>(l, "trayItems")).map((i) => i.label);
-    expect(labels).toEqual(expect.arrayContaining(["Open Speak Kit", "Settings", "Quit Speak Kit"]));
+    expect(labels).toEqual(expect.arrayContaining(["Open Speak Kit", "General", "Quit Speak Kit"]));
     expect(labels.filter((n) => /engine/i.test(n))).toEqual([]);
     // The engine wakes by itself when something is read.
     await hook(l, "readText", TEXT);
@@ -279,8 +279,7 @@ describe("updates (electron-updater is replaced by a fake that reports a new ver
 describe("the extension", () => {
   it("Show folder reveals the extension folder (nothing opens under test) and the three steps name it", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("link", { name: "Settings" }).click();
-    await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Browser", exact: true }).click();
+    await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Browser", exact: true }).click();
     const guide = l.page.getByTestId("install-guide");
     await guide.getByText("Load unpacked").waitFor();
     expect(await guide.locator("code").textContent()).toBe(path.join(l.userData, "extension")); // the stable copy, not the build folder

@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import { defaultMode } from "./modes";
-import { toneFor, toneTemplate, withAppTone } from "./tones";
+import { toneFor, withAppTone } from "./tones";
 
 describe("app tones", () => {
-  const tones = { slack: "casual", "mail.example.com": "formal", example: "neutral" } as const;
-  it("maps a tone to a writer template", () => {
-    expect([toneTemplate("casual"), toneTemplate("neutral"), toneTemplate("formal")]).toEqual(["message", "tidy", "formal"]);
-  });
+  const tones = { slack: "message", "mail.example.com": "formal", example: "tidy" } as const;
   it("finds the tone of a program, ignoring .exe and case", () => {
-    expect(toneFor(tones, "Slack.exe")).toBe("casual");
+    expect(toneFor(tones, "Slack.exe")).toBe("message");
     expect(toneFor(tones, "notepad.exe")).toBeUndefined();
   });
   it("finds the tone of a site in a browser", () => {
@@ -24,9 +21,9 @@ describe("app tones", () => {
 
 describe("macOS program names", () => {
   it("a bundle id finds the tone chosen for the short name", () => {
-    expect(toneFor({ terminal: "casual", winword: "formal", code: "casual" }, "com.apple.Terminal")).toBe("casual");
+    expect(toneFor({ terminal: "message", winword: "formal", code: "message" }, "com.apple.Terminal")).toBe("message");
     expect(toneFor({ winword: "formal" }, "com.microsoft.Word")).toBe("formal");
-    expect(toneFor({ code: "casual" }, "com.microsoft.VSCode")).toBe("casual");
+    expect(toneFor({ code: "message" }, "com.microsoft.VSCode")).toBe("message");
   });
   it("Windows names are unchanged", () => expect(toneFor({ winword: "formal" }, "WINWORD.EXE")).toBe("formal"));
 });

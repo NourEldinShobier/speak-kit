@@ -5,6 +5,7 @@ import { AR_DICTPAGES } from "./packs/ar/dictpages";
 import { AR_SPEECH } from "./packs/ar/speech";
 import { AR_SETTINGS } from "./packs/ar/settings";
 import { AR_MAIN } from "./packs/ar/main";
+import { AR_HOME } from "./packs/ar/home";
 import { AR_LIBRARY } from "./packs/ar/library";
 import { AR_APPS } from "./packs/ar/apps";
 import { AR_EXPORT } from "./packs/ar/export";
@@ -13,8 +14,6 @@ export const AR: Record<StringKey, string> = {
   "nav.menu": "القائمة",
   "nav.main": "الرئيسية",
   "nav.recent": "الأحدث",
-  "nav.settings": "الإعدادات",
-  "nav.closeSettings": "إغلاق الإعدادات",
   "nav.recentEmpty": "تظهر هنا القراءات التي تفتحها.",
   "nav.releaseNotes": "ملاحظات الإصدار",
   "group.Read": "القراءة",
@@ -23,6 +22,13 @@ export const AR: Record<StringKey, string> = {
   "group.General": "عام",
   "group.Device": "الجهاز",
   "group.App": "التطبيق",
+  "page.home": "الرئيسية",
+  "page.shortcuts": "الاختصارات",
+  "page.browser": "المتصفح",
+  "page.privacy": "الخصوصية",
+  "page.general": "عام",
+  "nav.hold": "اضغط {key} مطولًا للإملاء",
+  "nav.holdSub": "يعمل في أي تطبيق",
   "page.library": "المكتبة",
   "page.voices": "الأصوات",
   "page.voice-chat": "المحادثة الصوتية",
@@ -122,6 +128,7 @@ export const AR: Record<StringKey, string> = {
   "title.forward": "للأمام",
   "title.caughtUp": "لا جديد.",
   ...AR_SHELL,
+  ...AR_HOME,
   ...AR_LIBRARY,
   ...AR_APPS,
   ...AR_EXPORT,

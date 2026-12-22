@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { Banner, Button } from "@speakkit/ui";
-import type { AppState, SettingsSub } from "../../../shared/ipc";
+import type { AppState, Page } from "../../../shared/ipc";
 import { noticeText } from "../../../shared/settings/settings-file";
 import { api } from "../../ui";
 import { revealRowWhenMounted, subscribeRow, takeRow } from "./focus";
@@ -8,7 +8,7 @@ import "../../../shared/i18n/packs/shell";
 import { useT } from "../../i18n";
 
 /** Around every settings page: the notice about the settings file, and the ring on a row asked for by search. */
-export function SettingsFrame({ s, sub, children }: { s: AppState; sub: SettingsSub; children: ReactNode }) {
+export function SettingsFrame({ s, page, children }: { s: AppState; page: Page; children: ReactNode }) {
   const { t } = useT();
   useEffect(() => {
     const reveal = () => {
@@ -17,7 +17,7 @@ export function SettingsFrame({ s, sub, children }: { s: AppState; sub: Settings
     };
     reveal();
     return subscribeRow(() => queueMicrotask(reveal));
-  }, [sub]);
+  }, [page]);
   const n = s.settingsNotice;
   return (
     <>

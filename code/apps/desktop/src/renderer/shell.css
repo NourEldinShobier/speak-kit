@@ -87,49 +87,6 @@ html[data-platform="darwin"] .sk-title__r {
   /* physical: the native window controls sit at the right edge in every language */
   padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 140px)));
 }
-.sk-search {
-  --search-fill: #fff;
-  --search-ink: #3f4a5c;
-  height: 30px;
-  width: 100%;
-  max-width: 420px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 6px;
-  border: 1px solid var(--stroke-default, #d6d6d6);
-  border-radius: var(--radius-control);
-  background: var(--search-fill);
-  color: var(--search-ink);
-  font: inherit;
-  cursor: text;
-  text-align: start;
-}
-@media (hover: hover) and (pointer: fine) {
-  .sk-search:hover {
-    background: color-mix(in srgb, black 3%, var(--search-fill));
-  }
-}
-.sk-search span {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sk-search .lm-kbd {
-  height: 16px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: #f0f0f0;
-  color: var(--search-ink);
-  font:
-    500 12px/16px Inter,
-    "Inter Variable",
-    system-ui,
-    sans-serif;
-}
 .sk-bell {
   position: relative;
 }
@@ -195,9 +152,11 @@ html[data-platform="darwin"] .sk-title__r {
   font-weight: 600;
   margin-bottom: 4px;
 }
-/* Selected row: grey fill, accent icon, no white pill. */
+/* Selected row (design RV29, N-HOME): white card, accent icon. */
 .sk-side .lm-nav__item:is([aria-current="page"], .is-selected) {
-  background: var(--surface-selected, #e2e2e2);
+  background: var(--surface-editor);
+  box-shadow: var(--shadow-card);
+  font-weight: 600;
 }
 .sk-side .lm-nav__item:is([aria-current="page"], .is-selected) .lm-icon {
   color: var(--accent-default);
@@ -279,6 +238,32 @@ html[data-platform="darwin"] .sk-title__r {
   display: none;
 }
 
+.sk-side__head .sk-side__title {
+  flex: 1;
+}
+.sk-side__card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-block: 4px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface-editor);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.sk-side__card b {
+  font-weight: 500;
+}
+.sk-side__card span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
 /* Narrow window (design N-WN1..N-WN4): the sidebar collapses to an icon rail; labels stay for screen readers. */
 @media (max-width: 899px) {
   .sk-side {
@@ -298,6 +283,7 @@ html[data-platform="darwin"] .sk-title__r {
   .sk-side .lm-nav__section,
   .sk-side__title,
   .sk-side__find,
+  .sk-side__card,
   .sk-exportpill {
     display: none;
   }

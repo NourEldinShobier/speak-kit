@@ -26,12 +26,12 @@ const labels = (c: TrayContext) => trayMenuModel(c).flatMap((i) => (i.type === "
 
 describe("text the main process builds", () => {
   it("is English until a language is chosen", () => {
-    expect(labels(ctx())).toEqual(["Open Speak Kit", "Settings", "Check for updates", "Quit Speak Kit"]);
+    expect(labels(ctx())).toEqual(["Open Speak Kit", "General", "Check for updates", "Quit Speak Kit"]);
   });
 
   it("follows the chosen language in the tray menu and its tooltip", async () => {
     await applyLanguage("de", []);
-    expect(labels(ctx())).toEqual(["Speak Kit öffnen", "Einstellungen", "Nach Updates suchen", "Speak Kit beenden"]);
+    expect(labels(ctx())).toEqual(["Speak Kit öffnen", "Allgemein", "Nach Updates suchen", "Speak Kit beenden"]);
     expect(trayTooltipFor(ctx({ exportsRunning: 2 }))).toBe("Speak Kit - Exportiert 2 Dateien");
     await applyLanguage("fr", []);
     expect(trayTooltipFor(ctx({ exportsRunning: 1 }))).toBe("Speak Kit - Export de 1 fichier");

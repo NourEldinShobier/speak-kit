@@ -45,7 +45,7 @@ export const FR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.about.uninstall": "Désinstallation",
   "s.about.models": "Modèles téléchargés",
   "s.about.uninstallMac":
-    "Avant de glisser Speak Kit dans la corbeille, utilisez Réglages > Confidentialité et stockage > Libérer de l’espace. Sinon, supprimez vous-même ~/Library/Application Support/@speakkit/desktop.",
+    "Avant de glisser Speak Kit dans la corbeille, utilisez Confidentialité > Libérer de l’espace. Sinon, supprimez vous-même ~/Library/Application Support/@speakkit/desktop.",
   "s.about.uninstallWin": "Désinstaller Speak Kit supprime les modèles téléchargés. Votre bibliothèque et vos réglages restent dans le dossier de données.",
   "s.about.openLogs": "Ouvrir le dossier des journaux",
   "s.about.openModels": "Ouvrir le dossier des modèles",
@@ -69,7 +69,7 @@ export const FR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.a11y.keys.2": "Entrée ou Espace",
   "s.a11y.does.2": "Activer le bouton ou l’interrupteur ciblé",
   "s.a11y.keys.3": "Échap",
-  "s.a11y.does.3": "Fermer une boîte de dialogue ou un menu ; quitter les Réglages",
+  "s.a11y.does.3": "Fermer une boîte de dialogue ou un menu",
   "s.a11y.keys.4": "{cmd}+K",
   "s.a11y.does.4": "Ouvrir la palette de commandes",
   "s.a11y.keys.5": "Alt+Gauche, Alt+Droite",

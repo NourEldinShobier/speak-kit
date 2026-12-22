@@ -1,16 +1,16 @@
 import { IconButton, NavItem, NavSection, SidebarNav } from "@speakkit/ui";
-import type { AppState, Page, SettingsSub } from "../shared/ipc";
+import type { AppState, Page } from "../shared/ipc";
+import { hotkeyText } from "../shared/dictation/keys";
 import { ExportPill } from "./features/export";
-import { filterSettingsNav, MENU, sidebarPage } from "./routes";
+import { FOOT, MENU, sidebarPage, type MenuItemDef } from "./routes";
 import { useT } from "./i18n";
 
 export interface SidebarProps {
   s: AppState;
   hidden: boolean;
   page: Page;
-  sub: SettingsSub;
-  go(page: Page, sub?: SettingsSub): void;
-  onCloseSettings(): void;
+  go(page: Page): void;
+  onSearch(): void;
   onOpenExport(jobId: string): void;
 }
 
@@ -26,62 +26,44 @@ const Link = ({ href, onActivate, ...rest }: { href: string; onActivate(): void 
   />
 );
 
-// Ids whose content now lives inside another page keep that page highlighted.
-const MERGED: Record<string, string> = { accessibility: "shortcuts", storage: "privacy", whatsnew: "about" };
-
-function SettingsNav(p: SidebarProps) {
-  const { t, label } = useT();
-  const groups = filterSettingsNav("");
+function ShortcutCard({ s, onOpen }: { s: AppState; onOpen(): void }) {
+  const { t } = useT();
+  const d = s.config.dictation;
+  if (!d.enabled) return null;
   return (
-    <SidebarNav label={t("nav.settings")}>
-      <div className="sk-side__head">
-        <IconButton name="arrow-left" label={t("nav.closeSettings")} size={28} onClick={p.onCloseSettings} />
-        <span className="sk-side__label">{t("nav.settings")}</span>
-      </div>
-      {groups.map((g) => (
-          <div key={g.group} style={{ display: "contents" }}>
-            {g.group && <NavSection>{label(`group.${g.group}`, g.group)}</NavSection>}
-            {g.items.map((it) => (
-              <Link key={it.id} icon={it.icon} href={`#settings-${it.id}`} selected={(MERGED[p.sub as string] ?? p.sub) === it.id} onActivate={() => p.go("settings", it.id)}>
-                {label(`sub.${it.id}`, it.label)}
-              </Link>
-            ))}
-          </div>
-        ))}
-      <div className="sk-side__spacer" />
-    </SidebarNav>
+    <button type="button" className="sk-side__card" onClick={onOpen}>
+      <b>{t("nav.hold", { key: hotkeyText(d.hotkey, s.platform) })}</b>
+      <span>{t("nav.holdSub")}</span>
+    </button>
   );
 }
 
-function MainNav(p: SidebarProps) {
-  const { t, label } = useT();
-  return (
-    <SidebarNav label={t("nav.main")}>
-      <div className="sk-side__title">{t("nav.menu")}</div>
-      {MENU.map((g) => (
-        <div key={g.group} style={{ display: "contents" }}>
-          <NavSection>{label(`group.${g.group}`, g.group)}</NavSection>
-          {g.items.filter((n) => !n.under).map((n) => (
-            <Link key={n.page} icon={n.icon} href={`#${n.page}`} selected={p.page !== "settings" && sidebarPage(p.page) === n.page} onActivate={() => p.go(n.page)}>
-              {label(`page.${n.page}`, n.label)}
-            </Link>
-          ))}
-        </div>
-      ))}
-      <div className="sk-side__spacer" />
-      <ExportPill s={p.s} onOpen={p.onOpenExport} />
-      <Link icon="settings" href="#settings" onActivate={() => p.go("settings", "general")}>
-        {t("nav.settings")}
-      </Link>
-    </SidebarNav>
-  );
-}
-
-/** The left column: the main pages, or the settings sections while in settings. */
+/** The left column: header with search, the grouped pages, then the dictation shortcut and General at the foot. */
 export function Sidebar(p: SidebarProps) {
+  const { t, label } = useT();
+  const row = (n: MenuItemDef) => (
+    <Link key={n.page} icon={n.icon} title={label(`page.${n.page}`, n.label)} href={`#${n.page}`} selected={sidebarPage(p.page) === n.page} onActivate={() => p.go(n.page)}>
+      {label(`page.${n.page}`, n.label)}
+    </Link>
+  );
   return (
     <aside className="sk-side" hidden={p.hidden}>
-      {p.page === "settings" ? <SettingsNav {...p} /> : <MainNav {...p} />}
+      <SidebarNav label={t("nav.main")}>
+        <div className="sk-side__head">
+          <span className="sk-side__title">Speak Kit</span>
+          <IconButton name="search" label={t("title.search")} size={28} onClick={p.onSearch} />
+        </div>
+        {MENU.map((g) => (
+          <div key={g.group} style={{ display: "contents" }}>
+            {g.group && <NavSection>{label(`group.${g.group}`, g.group)}</NavSection>}
+            {g.items.filter((n) => !n.under).map(row)}
+          </div>
+        ))}
+        <div className="sk-side__spacer" />
+        <ExportPill s={p.s} onOpen={p.onOpenExport} />
+        <ShortcutCard s={p.s} onOpen={() => p.go("dictation")} />
+        {row(FOOT)}
+      </SidebarNav>
     </aside>
   );
 }

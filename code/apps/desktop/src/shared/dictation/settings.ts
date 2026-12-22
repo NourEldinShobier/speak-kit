@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { DEFAULT_TEMPLATE, MAX_STYLE_LINE, MAX_STYLE_NAME, MAX_STYLE_PROMPT, MAX_STYLES, normalizeSite, TEMPLATE_IDS, TONES } from "@speakkit/dictation";
+import { DEFAULT_TEMPLATE, MAX_STYLE_LINE, MAX_STYLE_NAME, MAX_STYLE_PROMPT, MAX_STYLES, normalizeSite, TEMPLATE_IDS } from "@speakkit/dictation";
 import { firstClash, type Shortcuts } from "./conflicts";
 import { AUDIO_CAPS_MB, INDICATORS, SoundsSchema } from "./feedback";
 export { AUDIO_CAPS_MB, type Indicator } from "./feedback";
@@ -65,7 +65,10 @@ const termList = v.pipe(
 // A built-in template, or a style the person wrote ("u-" and random characters). Whether a custom one still exists is decided where it is used, so a deleted one falls back to Tidy.
 const customId = v.pipe(v.string(), v.regex(/^u-[a-z0-9]{1,20}$/));
 const styleId = v.union([v.picklist(TEMPLATE_IDS), customId]);
-const AppTones = v.pipe(v.record(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(120)), v.picklist(TONES)), v.check((m) => Object.keys(m).length <= 200, "Too many apps"));
+/** Styles replaced the three tones; a stored tone becomes the style it stood for ("formal" is already a style id). */
+const TONE_STYLE = { casual: "message", neutral: "tidy" } as const;
+const AppStyle = v.union([styleId, v.pipe(v.picklist(["casual", "neutral"]), v.transform((tone) => TONE_STYLE[tone]))]);
+const AppTones = v.pipe(v.record(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(120)), AppStyle), v.check((m) => Object.keys(m).length <= 200, "Too many apps"));
 const Style = v.object({
   id: customId,
   name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(MAX_STYLE_NAME)),
@@ -162,7 +165,7 @@ const CORE_KEYS = {
   /** The style for apps that are in no mode; "off" leaves their text as said, which is what a file from before this setting does. */
   rewriteDefault: v.fallback(v.union([v.literal("off"), styleId]), "off"),
   /** The rewrite styles the person wrote; a bad or repeated one is dropped alone. */
-  /** Tone per program or site: a flat map the dictation tidy step reads for apps in no mode. */
+  /** Writing style per program or site: a flat map the dictation tidy step reads for apps in no mode. */
   appTones: v.fallback(AppTones, {}),
   styles: v.fallback(lenient(Style, MAX_STYLES, styleKeys), []),
   keepRecordings: bool(false),

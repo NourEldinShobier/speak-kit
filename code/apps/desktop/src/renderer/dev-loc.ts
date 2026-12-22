@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { PAGES, SETTINGS_SUBS } from "../shared/ipc";
+import { PAGES } from "../shared/ipc";
 import { initShell, type Loc, type ShellState } from "./shell-model";
 
 /** Dev only (`pnpm dev` restarts the app on a main-process change): where the shell was, so a restart lands on the same page. */
@@ -8,7 +8,7 @@ export const DEV_LOC_KEY = "speakkit.dev.loc";
 export function parseLoc(raw: string | null): Loc | undefined {
   try {
     const v = JSON.parse(raw ?? "") as Partial<Loc> | null;
-    if (v && (PAGES as readonly unknown[]).includes(v.page) && (SETTINGS_SUBS as readonly unknown[]).includes(v.sub)) return { page: v.page!, sub: v.sub! };
+    if (v && (PAGES as readonly unknown[]).includes(v.page)) return { page: v.page! };
   } catch {
     /* no saved location */
   }
@@ -24,5 +24,5 @@ export function initDevShell(): ShellState {
 export function useSaveLoc(loc: Loc): void {
   useEffect(() => {
     if (import.meta.env.DEV) localStorage.setItem(DEV_LOC_KEY, JSON.stringify(loc));
-  }, [loc.page, loc.sub]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loc.page]); // eslint-disable-line react-hooks/exhaustive-deps
 }

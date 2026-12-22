@@ -6,29 +6,37 @@ import { appState } from "./app-state.fixture";
 vi.hoisted(() => {
   (globalThis as { window?: unknown; document?: unknown }).window = { speakkit: {}, speakkitLibrary: {} };
   (globalThis as { document?: unknown }).document = { hidden: false };
+  (globalThis as { AudioWorkletNode?: unknown }).AudioWorkletNode = class {};
 });
 
 import { loadLocale, LOCALES } from "../shared/i18n";
 import { LocaleProvider } from "./i18n";
-import { Settings } from "./settings";
+import { PAGE_REGISTRY } from "./page-registry";
+import type { MenuPage } from "./routes";
+import type { AppState } from "../shared/ipc";
 import { BrowserPage } from "./features/settings/BrowserPage";
 import type { ReactNode } from "react";
-import { SETTINGS_SUBS } from "../shared/ipc";
+
+const Settings = ({ s, sub }: { s: AppState; sub: MenuPage }) => {
+  const Page = PAGE_REGISTRY[sub];
+  return <Page s={s} dispatch={() => {}} doc={null} />;
+};
+const PAGES_UNDER_TEST = ["general", "shortcuts", "privacy", "browser"] as const;
 
 // The rarely opened pages load on first use: rendering each one starts its load, and the pass repeats until every page shows its title.
 beforeAll(async () => {
   await Promise.all(LOCALES.map(loadLocale));
-  for (const sub of SETTINGS_SUBS) settings(sub);
+  for (const sub of PAGES_UNDER_TEST) settings(sub);
   await vi.waitFor(
     () => {
-      for (const sub of SETTINGS_SUBS) expect(settings(sub)).toContain("<h1>");
+      for (const sub of PAGES_UNDER_TEST) expect(settings(sub)).toContain("<h1>");
     },
     { timeout: 30_000, interval: 50 },
   );
 });
 
 const es = (node: ReactNode) => renderToStaticMarkup(<LocaleProvider choice="es">{node}</LocaleProvider>);
-const settings = (sub: Parameters<typeof Settings>[0]["sub"], config = {}, over = {}) =>
+const settings = (sub: MenuPage, config = {}, over = {}) =>
   es(<Settings s={appState({ config: parseConfig({ setupDone: true, language: "es", ...config }), ...over })} sub={sub} />);
 
 describe("language choice", () => {

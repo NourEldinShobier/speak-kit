@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Icon, IconButton, Kbd, Popover, onArrowKeys } from "@speakkit/ui";
+import { IconButton, Popover, onArrowKeys } from "@speakkit/ui";
 import type { AppState } from "../shared/ipc";
-import { showAccelerator } from "../shared/shortcuts";
 import { useT } from "./i18n";
 import { UpdatePill } from "./UpdateCard";
 
@@ -46,10 +45,9 @@ export interface TitleBarProps {
   onBack(): void;
   onFwd(): void;
   onToggleSide(): void;
-  onSearch(): void;
 }
 
-/** The 38 px bar: sidebar toggle and history, the search box that opens the palette, update pill and notifications. */
+/** The 38 px bar: sidebar toggle and history, update pill and notifications. */
 export function TitleBar(p: TitleBarProps) {
   const { t } = useT();
   return (
@@ -59,11 +57,7 @@ export function TitleBar(p: TitleBarProps) {
         <IconButton name="chevron-left" label={t("title.back")} size={28} disabled={!p.canBack} onClick={p.onBack} />
         <IconButton name="chevron-right" label={t("title.forward")} size={28} disabled={!p.canFwd} onClick={p.onFwd} />
       </div>
-      <button className="sk-search" onClick={p.onSearch} aria-label={t("title.search")}>
-        <Icon name="search" size={16} />
-        <span>{t("title.search")}</span>
-        <Kbd small>{showAccelerator("Ctrl+K", p.s.platform, "app").replace("+", " ")}</Kbd>
-      </button>
+      <div />
       <div className="sk-title__r">
         <UpdatePill s={p.s} />
         <Bell s={p.s} />

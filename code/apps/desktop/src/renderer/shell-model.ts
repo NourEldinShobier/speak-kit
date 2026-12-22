@@ -6,7 +6,6 @@ import { requestVoicesTab } from "./voices-tab";
 
 export interface Loc {
   page: Page;
-  sub: SettingsSub;
 }
 
 /** A reading open in the reader, shown inside the library page. */
@@ -29,9 +28,8 @@ export interface ShellState {
 }
 
 export type ShellAction =
-  | { type: "go"; page: Page; sub?: SettingsSub }
+  | { type: "go"; page: Page }
   | { type: "back" }
-  | { type: "close-settings" }
   | { type: "forward" }
   | { type: "toggle-side" }
   | { type: "palette"; open: boolean }
@@ -46,11 +44,24 @@ export interface NavRequest {
   tab?: DictationTab | undefined;
 }
 
-/** Where a navigation request leads: the old Engines page is the Models tab of Dictation, and a page this version does not have opens Library. */
-export function resolveNav(e: NavRequest): { page: Page; sub?: SettingsSub; tab?: DictationTab } {
+// Old links and events still ask for a Settings section: each one opens the page that took its content.
+const FROM_SETTINGS: Record<SettingsSub, Page> = {
+  general: "general",
+  shortcuts: "shortcuts",
+  accessibility: "shortcuts",
+  storage: "privacy",
+  privacy: "privacy",
+  browser: "browser",
+  whatsnew: "general",
+  about: "general",
+};
+
+/** Where a navigation request leads: the old Engines page is the Models tab of Dictation, a Settings section is its own page now, and a page this version does not have opens Library. */
+export function resolveNav(e: NavRequest): { page: Page; tab?: DictationTab } {
   if (e.page === "engines") return { page: "dictation", tab: "models" };
+  if (e.page === "settings") return { page: (e.sub && FROM_SETTINGS[e.sub]) || "general" };
   if (!(PAGES as readonly string[]).includes(e.page)) return { page: "library" };
-  return { page: e.page as Page, ...(e.sub && { sub: e.sub }), ...(e.tab && { tab: e.tab }) };
+  return { page: e.page as Page, ...(e.tab && { tab: e.tab }) };
 }
 
 /** Goes where the request leads, asking Dictation for the tab first. */
@@ -58,11 +69,11 @@ export function navigate(dispatch: Dispatch<ShellAction>, e: NavRequest): void {
   const t = resolveNav(e);
   if (t.tab) requestDictationTab(t.tab);
   if (t.page === "voices" || t.page === "voice-chat") requestVoicesTab(t.page === "voice-chat" ? "chat" : "voices");
-  dispatch({ type: "go", page: t.page, ...(t.sub ? { sub: t.sub } : {}) });
+  dispatch({ type: "go", page: t.page });
 }
 
 export const initShell = (): ShellState => ({
-  hist: [{ page: "library", sub: "general" }],
+  hist: [{ page: "home" }],
   at: 0,
   side: true,
   palette: false,
@@ -74,29 +85,18 @@ export const initShell = (): ShellState => ({
 
 export const currentLoc = (s: ShellState): Loc => s.hist[s.at]!;
 
-/** Moving to another page closes the open reading; moving inside a page (settings sections) keeps it. */
+/** Moving to another page closes the open reading. */
 function moveTo(s: ShellState, at: number, hist: Loc[]): ShellState {
   const samePage = hist[at]!.page === currentLoc(s).page;
   return { ...s, hist, at, doc: samePage ? s.doc : null };
 }
 
-function go(s: ShellState, page: Page, sub?: SettingsSub): ShellState {
-  const cur = currentLoc(s);
-  const next: Loc = { page, sub: sub ?? (page === "settings" ? cur.sub : "general") };
-  if (cur.page === next.page && cur.sub === next.sub) return s;
-  // Moving between settings sections replaces the entry: Back/Forward only walk main pages.
-  if (cur.page === "settings" && next.page === "settings") return { ...s, hist: s.hist.map((l, i) => (i === s.at ? next : l)) };
-  return moveTo(s, s.at + 1, [...s.hist.slice(0, s.at + 1), next]);
+function go(s: ShellState, page: Page): ShellState {
+  if (currentLoc(s).page === page) return s;
+  return moveTo(s, s.at + 1, [...s.hist.slice(0, s.at + 1), { page }]);
 }
 
-/** Leaves Settings for the page that was open before it (the entry just before it; sections never add entries), dropping the Settings entry. */
-function closeSettings(s: ShellState): ShellState {
-  if (currentLoc(s).page !== "settings" || s.palette || s.quit || s.exporting) return s;
-  if (s.at === 0) return moveTo(s, 0, [{ page: "library", sub: "general" }, ...s.hist.slice(1)]);
-  return moveTo(s, s.at - 1, [...s.hist.slice(0, s.at), ...s.hist.slice(s.at + 1)]);
-}
-
-type NavAction = Extract<ShellAction, { type: "go" | "back" | "close-settings" | "forward" }>;
+type NavAction = Extract<ShellAction, { type: "go" | "back" | "forward" }>;
 
 /** The actions that only set a flag or a value; navigation is in `shellReducer`. */
 function flagReducer(s: ShellState, a: Exclude<ShellAction, NavAction>): ShellState {
@@ -123,11 +123,9 @@ function flagReducer(s: ShellState, a: Exclude<ShellAction, NavAction>): ShellSt
 export function shellReducer(s: ShellState, a: ShellAction): ShellState {
   switch (a.type) {
     case "go":
-      return go(s, a.page, a.sub);
+      return go(s, a.page);
     case "back":
       return s.at > 0 ? moveTo(s, s.at - 1, s.hist) : s;
-    case "close-settings":
-      return closeSettings(s);
     case "forward":
       return s.at < s.hist.length - 1 ? moveTo(s, s.at + 1, s.hist) : s;
     default:

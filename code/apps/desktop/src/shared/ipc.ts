@@ -17,7 +17,7 @@ export type { Config, ConfigPatch } from "./schemas";
 /** The answer to a change of settings made through the one validator. */
 export type SettingsResult = { ok: true } | { ok: false; message: string; shortcut?: Extract<ShortcutResult, { ok: false }> };
 
-export const PAGES = ["library", "voices", "voice-chat", "dictation", "modes", "vocabulary", "history", "settings"] as const;
+export const PAGES = ["home", "library", "voices", "voice-chat", "dictation", "vocabulary", "history", "shortcuts", "browser", "privacy", "general"] as const;
 export const SETTINGS_SUBS = ["general", "shortcuts", "accessibility", "storage", "privacy", "browser", "whatsnew", "about"] as const;
 export type Page = (typeof PAGES)[number];
 /** The two tabs of the Dictation page. */
@@ -110,7 +110,7 @@ export type OpenPath = "models" | "logs" | "data";
 
 /** Main to renderer, besides the state stream. */
 export type UiEvent =
-  | { type: "nav"; page: Page; sub?: SettingsSub; tab?: DictationTab }
+  | { type: "nav"; page: Page | "settings"; sub?: SettingsSub; tab?: DictationTab }
   | { type: "confirm-quit"; recording?: boolean; exporting?: boolean }
   | { type: "system-dialog"; dialog: SystemDialogEvent }
   | { type: "pause" }

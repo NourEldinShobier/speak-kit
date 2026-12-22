@@ -463,3 +463,10 @@ describe("mouseMode", () => {
     expect(parseConfig({ dictation: { mouseMode: "hold" } }).dictation.mouseMode).toBe("hold");
   });
 });
+
+describe("per-app styles stored as tones", () => {
+  it("become the styles they stood for, and newer style ids stay", () => {
+    const appTones = { slack: "casual", code: "neutral", winword: "formal", outlook: "email", notion: "u-abc123" };
+    expect(v.parse(DictationConfigSchema, { appTones }).appTones).toEqual({ slack: "message", code: "tidy", winword: "formal", outlook: "email", notion: "u-abc123" });
+  });
+});

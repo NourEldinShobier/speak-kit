@@ -15,15 +15,10 @@ afterEach(async () => {
 
 const DONE = { setupDone: true, setupSkipped: false };
 const configOf = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "config.json"), "utf8"));
-const PAGE_HEADING: Record<string, string> = {};
 const openSettings = async (l: Launched, page = "General") => {
-  const nav = l.page.getByRole("navigation", { name: "Settings" });
-  if (!(await nav.isVisible())) {
-    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
-    await l.page.getByRole("link", { name: "Settings" }).click();
-  }
-  await nav.getByRole("link", { name: page, exact: true }).click();
-  await l.page.getByRole("heading", { name: PAGE_HEADING[page] ?? page, exact: true, level: 1 }).waitFor();
+  const name = page === "About" ? "General" : page === "Privacy and storage" ? "Privacy" : page;
+  await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
+  await l.page.getByRole("heading", { name, level: 1 }).waitFor();
 };
 
 describe("the Advanced fold", () => {

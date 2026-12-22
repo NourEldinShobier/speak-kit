@@ -1,12 +1,12 @@
 import type { Voice } from "@speakkit/protocol";
 import type { IconName } from "@speakkit/ui";
-import type { DictationTab, Page, SettingsSub } from "../../../shared/ipc";
+import type { DictationTab, Page } from "../../../shared/ipc";
 import type { DocMeta } from "../../../shared/library/contract";
-import { MENU, SETTINGS_NAV } from "../../routes";
+import { allItems } from "../../routes";
 import { ENGLISH, type Translator } from "../../i18n";
 
-export type PaletteGroup = "Pages" | "Settings" | "Readings" | "Voices";
-export type PaletteAction = { type: "nav"; page: Page; sub?: SettingsSub | undefined; tab?: DictationTab } | { type: "open-doc"; id: string } | { type: "preview"; voice: string };
+export type PaletteGroup = "Pages" | "Readings" | "Voices";
+export type PaletteAction = { type: "nav"; page: Page; tab?: DictationTab } | { type: "open-doc"; id: string } | { type: "preview"; voice: string };
 
 export interface Command {
   id: string;
@@ -27,7 +27,7 @@ const MAX_RESULTS = 30;
 const READ_WORDS_PER_MIN = 160;
 
 const pageCommands = ({ t, label }: Translator) => {
-  const pages = MENU.flatMap((g) => g.items).map<Command>((i) => ({
+  const pages = allItems().map<Command>((i) => ({
     id: `page-${i.page}`,
     group: "Pages",
     title: t("pal.openPage", { label: label(`page.${i.page}`, i.label) }),
@@ -42,23 +42,10 @@ const pageCommands = ({ t, label }: Translator) => {
     title: t("pal.openModels"),
     does: t("pal.openModelsDoes"),
     icon: "package",
-    keywords: "speech model download whisper parakeet compare import disk performance",
+    keywords: "speech model download whisper parakeet compare import disk performance engine engines",
     action: { type: "nav", page: "dictation", tab: "models" },
   };
   return [...pages, speechModels];
-};
-
-const settingsCommands = ({ t, label }: Translator) => {
-  const settings = SETTINGS_NAV.flatMap((g) => g.items).map<Command>((i) => ({
-    id: `s-${i.id}`,
-    group: "Settings",
-    title: t("pal.openSetting", { label: label(`sub.${i.id}`, i.label) }),
-    does: t("pal.openSettingDoes", { label: label(`sub.${i.id}`, i.label) }),
-    icon: i.icon,
-    keywords: i.keywords,
-    action: { type: "nav", page: "settings", sub: i.id },
-  }));
-  return settings;
 };
 
 const readingCommands = (docs: DocMeta[], { t }: Translator) => {
@@ -91,7 +78,7 @@ const voiceCommands = (voices: Voice[], { t }: Translator) => {
 
 /** Every command in the given language (English by default); the group ids stay English, the screen translates them. */
 export function buildCommands(voices: Voice[] = [], docs: DocMeta[] = [], tr: Translator = ENGLISH): Command[] {
-  return [...pageCommands(tr), ...settingsCommands(tr), ...readingCommands(docs, tr), ...voiceCommands(voices, tr)];
+  return [...pageCommands(tr), ...readingCommands(docs, tr), ...voiceCommands(voices, tr)];
 }
 
 /** Cost of a title match: none at the start, 1 at a word start, 3 inside a word. */

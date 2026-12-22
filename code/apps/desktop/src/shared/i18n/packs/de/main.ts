@@ -39,7 +39,7 @@ export const DE_MAIN: Record<keyof typeof MAIN, string> = {
   "tray.stop": "Stopp",
   "tray.wake": "Sprach-Engine jetzt laden",
   "tray.restartEngine": "Sprach-Engine neu starten",
-  "tray.settings": "Einstellungen",
+  "tray.settings": "Allgemein",
   "tray.restartUpdate": "Neu starten zum Aktualisieren",
   "tray.checking": "Suche nach Updates...",
   "tray.panelDictating": "Diktieren",

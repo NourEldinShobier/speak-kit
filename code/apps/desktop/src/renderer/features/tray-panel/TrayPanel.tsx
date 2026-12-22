@@ -62,7 +62,7 @@ export function TrayPanel({ view, act }: { view: TrayPanelView; act(a: TrayPanel
       <header className="tp-head">
         <Logo size={20} />
         <b>Speak Kit</b>
-        <IconButton name="settings" label={t("tray.settings")} onClick={() => act("settings")} />
+        <IconButton name="adjustments" label={t("tray.settings")} onClick={() => act("settings")} />
       </header>
       <Status view={view} />
       <footer className="tp-foot">

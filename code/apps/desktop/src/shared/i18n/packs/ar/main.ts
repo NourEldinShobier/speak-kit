@@ -39,7 +39,7 @@ export const AR_MAIN: Record<keyof typeof MAIN, string> = {
   "tray.stop": "إيقاف",
   "tray.wake": "تحميل محرك الصوت الآن",
   "tray.restartEngine": "إعادة تشغيل محرك الصوت",
-  "tray.settings": "الإعدادات",
+  "tray.settings": "عام",
   "tray.restartUpdate": "أعد التشغيل للتحديث",
   "tray.checking": "جارٍ البحث عن تحديثات...",
   "tray.panelDictating": "الإملاء",

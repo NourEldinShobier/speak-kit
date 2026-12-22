@@ -24,7 +24,7 @@ function updatePill(s: AppState, t: ReturnType<typeof useT>["t"]): { text: strin
   }
 }
 
-export function GeneralPage({ s }: { s: AppState }) {
+export function GeneralPage({ s, children }: { s: AppState; children?: React.ReactNode }) {
   const { t } = useT();
   const pill = updatePill(s, t);
   const c = s.config;
@@ -102,6 +102,7 @@ export function GeneralPage({ s }: { s: AppState }) {
           control={<Button onClick={() => change({ setupDone: false, setupSkipped: false, setupStep: 0 })}>{t("general.runSetupButton")}</Button>}
         />
       </SettingsSection>
+      {children}
     </Page>
   );
 }

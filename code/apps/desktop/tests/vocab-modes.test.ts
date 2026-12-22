@@ -165,56 +165,6 @@ describe("Dictation clean-up", () => {
   });
 });
 
-describe("Apps page", () => {
-  const dialog = (l: Launched) => l.page.getByRole("dialog", { name: "Add an app or site" });
-  const tones = (l: Launched) => settings(l).then((s) => s.appTones);
-
-  it("adds a site as a host name, refuses text that is not one or a repeat, sets its tone and removes it", async () => {
-    const l = await start();
-    await open(l, "Apps");
-    await l.page.getByRole("button", { name: "Add a site" }).click();
-    await dialog(l).getByLabel("Site address").fill("two words");
-    await dialog(l).getByText("Enter a site address such as example.com.").waitFor();
-    expect(await dialog(l).getByRole("button", { name: "Add", exact: true }).isDisabled()).toBe(true);
-    await dialog(l).getByLabel("Site address").fill("https://www.Mail.Google.com/inbox");
-    await dialog(l).getByRole("button", { name: "Add", exact: true }).click();
-    await expect.poll(async () => Object.keys((await tones(l)) ?? {})).toEqual(["mail.google.com"]);
-
-    await l.page.getByRole("button", { name: "Add a site" }).click();
-    await dialog(l).getByLabel("Site address").fill("mail.google.com");
-    await dialog(l).getByText("mail.google.com is already in the list.").waitFor();
-    expect(await dialog(l).getByRole("button", { name: "Add", exact: true }).isDisabled()).toBe(true);
-    await dialog(l).getByRole("button", { name: "Cancel" }).click();
-
-    await l.page.getByRole("radiogroup", { name: "Tone for mail.google.com" }).getByText("Formal").click();
-    await expect.poll(async () => (await tones(l))?.["mail.google.com"]).toBe("formal");
-
-    await l.page.getByRole("button", { name: "Remove mail.google.com" }).click();
-    await l.page.getByRole("dialog", { name: "Remove mail.google.com?" }).getByRole("button", { name: "Remove", exact: true }).click();
-    await expect.poll(async () => (await tones(l)) ?? {}).toEqual({});
-  });
-
-  it("adds an app from the common ones or by its program name, with a tone", async () => {
-    const l = await start();
-    await open(l, "Apps");
-    await l.page.getByRole("button", { name: "Add an app" }).first().click();
-    await dialog(l).getByRole("combobox", { name: "App" }).click();
-    await l.page.getByRole("option", { name: "Another program" }).click();
-    await dialog(l).getByLabel("Program name").fill("slack");
-    await dialog(l).getByText("Casual", { exact: true }).click();
-    await dialog(l).getByRole("button", { name: "Add", exact: true }).click();
-    await expect.poll(async () => await tones(l)).toEqual({ slack: "casual" });
-    await l.page.locator("[data-app=slack]").waitFor();
-  });
-
-  it("keeps Polish my text off until it is switched on and saves the choice", async () => {
-    const l = await start();
-    await open(l, "Apps");
-    await l.page.getByRole("switch", { name: "Polish my text" }).click();
-    await expect.poll(async () => (await settings(l)).rewrite.enabled).toBe(true);
-  });
-});
-
 describe("Default mode", () => {
   it("a saved default mode from an older version is dropped", async () => {
     const l = await start({ config: { ...DONE, dictation: { modes: [{ id: "default", name: "Default", apps: [], rewrite: true, terms: [] }] } } });

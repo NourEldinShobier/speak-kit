@@ -15,7 +15,7 @@ afterEach(async () => {
 
 const DONE = { setupDone: true, setupSkipped: false };
 const configOf = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "config.json"), "utf8"));
-const openGeneral = async (l: Launched, settings = "Settings", general = "General") => {
+const openGeneral = async (l: Launched, settings = "General", general = "General") => {
   await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
   await l.page.getByRole("link", { name: settings }).click();
   await l.page.getByRole("heading", { name: general, exact: true, level: 1 }).waitFor();
@@ -29,7 +29,7 @@ describe("interface language", () => {
     await l.page.getByRole("option", { name: "Español" }).click();
     await l.page.getByRole("heading", { name: "General", level: 1 }).waitFor();
     await l.page.getByRole("combobox", { name: "Idioma" }).waitFor();
-    await l.page.getByRole("navigation", { name: "Ajustes" }).waitFor();
+    await l.page.getByRole("navigation", { name: "Principal" }).waitFor();
     await l.page.getByText("Abrir al iniciar sesión").waitFor();
     expect(await l.page.evaluate(() => document.documentElement.lang)).toBe("es");
     await expect.poll(() => configOf(l).language).toBe("es");
@@ -37,8 +37,8 @@ describe("interface language", () => {
 
   it("starts in Spanish when the file says so, and an unknown language falls back to English", async () => {
     const es = await start({ config: { ...DONE, language: "es" } });
-    await es.page.getByRole("link", { name: "Ajustes" }).waitFor();
+    await es.page.getByRole("link", { name: "Biblioteca" }).waitFor();
     const odd = await start({ config: { ...DONE, language: "klingon" } });
-    await odd.page.getByRole("link", { name: "Settings" }).waitFor();
+    await odd.page.getByRole("link", { name: "General" }).waitFor();
   }, 60_000);
 });

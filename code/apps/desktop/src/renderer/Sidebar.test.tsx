@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import type { Page, SettingsSub } from "../shared/ipc";
+import type { Page } from "../shared/ipc";
 import { appState } from "./app-state.fixture";
 
 vi.hoisted(() => {
@@ -13,49 +13,38 @@ import { Sidebar } from "./Sidebar";
 
 beforeAll(() => Promise.all(LOCALES.map(loadLocale)));
 
-const render = (page: Page, sub: SettingsSub = "general") =>
-  renderToStaticMarkup(<Sidebar s={appState()} hidden={false} page={page} sub={sub} go={() => {}} onCloseSettings={() => {}} onOpenExport={() => {}} />);
+const render = (page: Page) => renderToStaticMarkup(<Sidebar s={appState()} hidden={false} page={page} go={() => {}} onSearch={() => {}} onOpenExport={() => {}} />);
 
 describe("sidebar in Spanish", () => {
   it("names the groups, pages and settings in the chosen language", () => {
     const html = renderToStaticMarkup(
       <LocaleProvider choice="es">
-        <Sidebar s={appState()} hidden={false} page="dictation" sub="general" go={() => {}} onCloseSettings={() => {}} onOpenExport={() => {}} />
+        <Sidebar s={appState()} hidden={false} page="dictation" go={() => {}} onSearch={() => {}} onOpenExport={() => {}} />
       </LocaleProvider>,
     );
     const text = html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
-    for (const w of ["Menú", "Leer", "Biblioteca", "Voces", "Historial", "Ajustes"]) expect(text).toContain(`|${w}|`);
+    for (const w of ["Leer", "Biblioteca", "Voces", "Historial", "General"]) expect(text).toContain(`|${w}|`);
     expect(text).not.toContain("|Library|");
   });
 });
 
 describe("sidebar", () => {
-  it("shows the Menu title, groups and Settings in order, without New reading or Browser", () => {
+  it("shows the header, groups and General in order, without Settings or Apps", () => {
     const html = render("dictation");
     const text = html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
-    const order = ["Menu", "Reading", "Library", "Voices", "Dictation", "Dictation", "Apps", "Vocabulary", "History", "Settings"];
+    const order = ["Speak Kit", "Home", "Reading", "Library", "Voices", "Dictation", "Dictation", "Vocabulary", "History", "App", "Shortcuts", "Browser", "Privacy", "General"];
     let at = -1;
     for (const w of order) {
       const i = text.indexOf(`|${w}|`, at + 1);
       expect(i, w).toBeGreaterThan(at);
       at = i;
     }
-    expect(html).not.toContain("New reading");
-    expect(html).not.toContain("Browser");
-    expect(html).not.toContain("Engines");
-    expect(html).not.toContain("Recent");
-    expect(html).not.toContain("settings-footer");
+    for (const w of ["Settings", "Apps", "Engines", "Recent", "New reading"]) expect(text).not.toContain(`|${w}|`);
   });
-  it("has no Settings search field", () => {
-    expect(render("settings")).not.toContain("Search settings");
+  it("has a search button in the header", () => {
+    expect(render("home")).toContain('aria-label="Search');
   });
   it("marks only the open page", () => {
-    expect(render("dictation").match(/aria-current="page"/g)).toHaveLength(1);
-  });
-  it("lists the 5 settings rows while in Settings, with one selected", () => {
-    const html = render("settings", "privacy");
-    expect(html.match(/href="#settings-/g)).toHaveLength(5);
-    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(html).toContain("Close settings");
+    for (const page of ["dictation", "privacy", "general"] as const) expect(render(page).match(/aria-current="page"/g)).toHaveLength(1);
   });
 });

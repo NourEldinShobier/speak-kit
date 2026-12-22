@@ -5,6 +5,7 @@ import { ES_DICTPAGES } from "./packs/es/dictpages";
 import { ES_SPEECH } from "./packs/es/speech";
 import { ES_SETTINGS } from "./packs/es/settings";
 import { ES_MAIN } from "./packs/es/main";
+import { ES_HOME } from "./packs/es/home";
 import { ES_LIBRARY } from "./packs/es/library";
 import { ES_APPS } from "./packs/es/apps";
 import { ES_EXPORT } from "./packs/es/export";
@@ -13,8 +14,6 @@ export const ES: Record<StringKey, string> = {
   "nav.menu": "Menú",
   "nav.main": "Principal",
   "nav.recent": "Recientes",
-  "nav.settings": "Ajustes",
-  "nav.closeSettings": "Cerrar ajustes",
   "nav.recentEmpty": "Las lecturas que abras aparecerán aquí.",
   "nav.releaseNotes": "Notas de la versión",
   "group.Read": "Leer",
@@ -23,6 +22,13 @@ export const ES: Record<StringKey, string> = {
   "group.General": "General",
   "group.Device": "Dispositivo",
   "group.App": "Aplicación",
+  "page.home": "Inicio",
+  "page.shortcuts": "Atajos",
+  "page.browser": "Navegador",
+  "page.privacy": "Privacidad",
+  "page.general": "General",
+  "nav.hold": "Mantén {key} para dictar",
+  "nav.holdSub": "Funciona en cualquier app",
   "page.library": "Biblioteca",
   "page.voices": "Voces",
   "page.voice-chat": "Chat de voz",
@@ -122,6 +128,7 @@ export const ES: Record<StringKey, string> = {
   "title.forward": "Adelante",
   "title.caughtUp": "Todo al día.",
   ...ES_SHELL,
+  ...ES_HOME,
   ...ES_LIBRARY,
   ...ES_APPS,
   ...ES_EXPORT,

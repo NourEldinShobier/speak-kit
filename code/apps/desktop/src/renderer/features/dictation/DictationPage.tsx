@@ -6,6 +6,7 @@ import "../../../shared/i18n/packs/dictpages";
 import { onDictationTab, takeDictationTab } from "../../dictation-tab";
 import { useT, type Translator } from "../../i18n";
 import { Page } from "../../ui";
+import { WritingStyles } from "../app-styles";
 import { SpeechModelsSection } from "../engines";
 import { StatCards, type Stat } from "../stats";
 import { Cleanup, cleanupRows } from "../vocabulary";
@@ -292,6 +293,7 @@ export function DictationPage({ openHistory }: { openHistory: () => void }) {
         </div>
       )}
       <Main s={s} t={t} showShortcuts={() => setMore(true)} />
+      <WritingStyles s={s} />
       <div className="dp-more">
         <button type="button" className="dp-more__toggle" aria-expanded={more} onClick={() => setMore(!more)}>
           <span>{t("dp.more")}</span>
