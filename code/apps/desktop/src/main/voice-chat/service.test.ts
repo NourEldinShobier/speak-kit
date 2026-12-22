@@ -24,7 +24,7 @@ function setup(fetchFn?: typeof fetch, canEncrypt = true) {
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const saveConfig = vi.fn();
   const store = new KeyStore(path.join(dir, "key.bin"), { ...safe, isEncryptionAvailable: () => canEncrypt });
-  const vc = createVoiceChat({ store, config, saveConfig, log, baseUrl: "http://openai.test", ...(fetchFn ? { fetch: fetchFn } : {}) });
+  const vc = createVoiceChat({ store, config, saveConfig, log, writerModel: async () => ({ ok: true, model: "writer-x", params: { reasoning_effort: "none" } }), baseUrl: "http://openai.test", ...(fetchFn ? { fetch: fetchFn } : {}) });
   return { vc, config, log, saveConfig };
 }
 const secretReply = () => new Response(JSON.stringify({ value: "ek_abc", expires_at: 1_900_000_000 }), { status: 200 });
@@ -109,5 +109,16 @@ describe("voice chat service", () => {
     const { vc } = setup((async () => new Response("{}", { status: 401 })) as unknown as typeof fetch);
     await vc.setKey(KEY);
     expect(await vc.testKey()).toEqual({ ok: false, code: "key-rejected" });
+  });
+
+  it("writes notes with the chosen writer model and its request fields", async () => {
+    let body: unknown;
+    const { vc } = setup((async (_: string, init: RequestInit) => {
+      body = JSON.parse(init.body as string);
+      return Response.json({ choices: [{ message: { content: "{}" } }] });
+    }) as typeof fetch);
+    await vc.setKey(KEY);
+    expect(await vc.complete("s", "u", new AbortController().signal)).toEqual({ ok: true, value: "{}" });
+    expect(body).toMatchObject({ model: "writer-x", reasoning_effort: "none" });
   });
 });

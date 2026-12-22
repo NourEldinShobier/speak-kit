@@ -8,6 +8,8 @@ export function toRow(e: Entry, o: { queue: JobQueue; writing: ReadonlySet<strin
   const q = o.queue.running === e.id ? 0 : o.queue.waiting.indexOf(e.id) + 1;
   return {
     id: e.id,
+    kind: e.kind,
+    ...(e.audio === "ask" && { askAudio: true }),
     title: e.title,
     createdAt: e.createdAt,
     durationSec: e.durationSec,

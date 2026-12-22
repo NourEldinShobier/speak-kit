@@ -18,7 +18,7 @@ export interface HandlerEnv {
 type Part<K extends keyof Handlers> = Pick<Handlers, K>;
 
 /** Looking at transcripts and changing what is in the list. */
-function listing({ ready }: HandlerEnv): Part<"list" | "get" | "cancel" | "resume" | "writeNotes" | "rename" | "remove" | "deleteAudio" | "deleteAllAudio"> {
+function listing({ ready }: HandlerEnv): Part<"list" | "get" | "cancel" | "resume" | "writeNotes" | "rename" | "remove" | "deleteAudio" | "keepAudio" | "deleteAllAudio"> {
   return {
     list: async (q) => (await ready).list(q ?? {}),
     get: async (id): Promise<Detail | null> => (await (await ready).get(id)) ?? null,
@@ -28,6 +28,7 @@ function listing({ ready }: HandlerEnv): Part<"list" | "get" | "cancel" | "resum
     rename: async (id, title) => (await ready).rename(id, title),
     remove: async (id) => (await ready).remove(id),
     deleteAudio: async (id) => (await ready).dropAudio(id),
+    keepAudio: async (id, keep) => (await ready).keepAudio(id, keep),
     deleteAllAudio: async () => (await ready).dropAllAudio(),
   };
 }

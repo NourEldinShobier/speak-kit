@@ -31,6 +31,11 @@ export const DICTATION_METHODS = [
   "openMicrophoneSettings",
   "learnButton",
   "cancelLearnButton",
+  "rewriteProviders",
+  "rewriteTestKey",
+  "rewriteSaveKey",
+  "rewriteRemoveKey",
+  "rewriteSetWriter",
 ] as const;
 export type DictationMethod = (typeof DICTATION_METHODS)[number];
 export const dictationChannel = (m: string) => `speakkit:dictation:${m}`;
@@ -43,7 +48,20 @@ export const HUD_EVENT = "speakkit:dictation:hud";
 
 /** The HUD page asks for something (Sound settings, Download, Try again) or dismisses itself. */
 export const HUD_ACTION = "speakkit:dictation:hud-action";
-export const HUD_ACTIONS = ["sound-settings", "download", "retry", "undo-cancel", "cancel-recording", "finish-recording", "skip-rewrite", "dismiss", "copy-last", "paste-again", "learn-save", "learn-undo"] as const;
+export const HUD_ACTIONS = [
+  "sound-settings",
+  "download",
+  "retry",
+  "undo-cancel",
+  "cancel-recording",
+  "finish-recording",
+  "skip-rewrite",
+  "dismiss",
+  "copy-last",
+  "paste-again",
+  "learn-save",
+  "learn-undo",
+] as const;
 export type HudAction = (typeof HUD_ACTIONS)[number];
 
 /** The HUD page tells whether the pointer is over a button of a recording: only then does the HUD window take the mouse. */

@@ -289,4 +289,8 @@ export const DE_SHELL: Record<keyof typeof SHELL, string> = {
   "mac.moveButton": "In Programme verschieben",
   "mac.moveExists": "Speak Kit ist schon in Programme. Öffne diese Kopie und schließe diese hier.",
   "mac.moveFailed": "Das Verschieben hat nicht geklappt. Ziehe Speak Kit selbst in Programme.",
+  "quit.busyMeeting": "Eine Besprechung wird aufgenommen",
+  "quit.rowMeeting": "Besprechungsaufnahme",
+  "quit.rowMeetingBody": "Sie wird beendet und gespeichert. Das Transkript entsteht beim nächsten Start von Speak Kit.",
+  "quit.subMeeting": "Eine Besprechung wird aufgenommen.",
 };

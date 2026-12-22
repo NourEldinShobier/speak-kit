@@ -19,8 +19,8 @@ export interface WavInfo {
   dataEnd: number;
 }
 
-/** Reads the fmt and data chunks of a RIFF/WAVE file. Throws `WavError` for anything else. */
-export function wavInfo(buf: Uint8Array): WavInfo {
+/** Reads the fmt and data chunks of a RIFF/WAVE file. `total` is the file's size when `buf` holds only its start. Throws `WavError` for anything else. */
+export function wavInfo(buf: Uint8Array, total: number = buf.length): WavInfo {
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const tag = (o: number) => String.fromCharCode(...buf.subarray(o, o + 4));
   if (buf.length < 12 || tag(0) !== "RIFF" || tag(8) !== "WAVE") throw new WavError("not a WAVE file");
@@ -35,7 +35,7 @@ export function wavInfo(buf: Uint8Array): WavInfo {
     } else if (tag(o) === "data") {
       if (!fmt) throw new WavError("data before fmt");
       // A streamed file may claim a size past its end (or zero): take what is there.
-      const end = size === 0 || body + size > buf.length ? buf.length : body + size;
+      const end = size === 0 || body + size > total ? total : body + size;
       return { ...fmt, dataStart: body, dataEnd: end };
     }
     o = body + size + (size & 1);

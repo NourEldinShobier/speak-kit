@@ -9,6 +9,8 @@ import { createSpeechParts, startSpeech } from "../speech-models/wiring";
 import type { WriterParts } from "../speech-models/writer-wiring";
 import type { DictationStatus, RecorderEvent } from "../../shared/dictation/contract";
 import type { DictationServiceOptions } from "./service-options";
+import type { RewriteProviders } from "./rewrite-providers";
+import type { RewriteWriter } from "../../shared/dictation/settings";
 import { filePickers, type HistoryApi } from "./history-api";
 import type { DictationConfig, DictationModelId, DictationPatch } from "../../shared/dictation/settings";
 import type { Ctx } from "../context";
@@ -72,9 +74,15 @@ export class DictationService {
     warn: (t, d) => this.#ctx.log.warn(t, d),
     restart: () => this.#start(false),
   });
-  readonly mic = new MicState(process.platform === "win32", () => this.#recorder, { enabled: () => this.#cfg.enabled, setup: () => !this.#ctx.config.setupDone, windowShown: () => windowShown(this.#o.parent()), micGranted: () => process.platform !== "darwin" || systemPreferences.getMediaAccessStatus("microphone") === "granted", after: clock.after });
+  readonly mic = new MicState(process.platform === "win32", () => this.#recorder, {
+    enabled: () => this.#cfg.enabled,
+    setup: () => !this.#ctx.config.setupDone,
+    windowShown: () => windowShown(this.#o.parent()),
+    micGranted: () => process.platform !== "darwin" || systemPreferences.getMediaAccessStatus("microphone") === "granted",
+    after: clock.after,
+  });
   #audio: AudioStore | undefined;
-  readonly #output = createOutputSide({ cfg: () => this.#cfg, hotkeys: () => this.#hotkeys, state: () => this.state, warn: (t, d) => this.#ctx.log.warn(t, d) });
+  readonly #output = createOutputSide({ cfg: () => this.#cfg, hotkeys: () => this.#hotkeys, state: () => this.state, warn: (t, d) => this.#ctx.log.warn(t, d), duckingBlocked: () => !!this.#o.duckingBlocked?.() });
   #recover: (() => void) | undefined;
   /** Tests only: what the scripted writer does with the next dictation. */
   fakeRewrite: "ok" | "hang" | "fail" = "ok";
@@ -95,7 +103,14 @@ export class DictationService {
     this.fake = __TEST_CODE__ && o.test && !o.stt && !process.env.SPEAKKIT_REAL_STT ? fakeStt() : undefined;
     const sp = createSpeechParts({ ctx, o, stt: o.stt ?? this.fake, svc: this, select: (id) => this.#choose(id), push: (soon) => this.#push(soon) });
     [this.stt, this.models, this.speech, this.writer] = [sp.stt, sp.models, sp.speech, sp.writer];
-    this.presenter = createPresenter({ os: () => this.os, cfg: () => this.#cfg, failure: this.#failure, lastInsert: () => this.#lastInsert, speechReady: () => this.stt.status().state === "ready", why: () => modelProblem(this.models.failure) });
+    this.presenter = createPresenter({
+      os: () => this.os,
+      cfg: () => this.#cfg,
+      failure: this.#failure,
+      lastInsert: () => this.#lastInsert,
+      speechReady: () => this.stt.status().state === "ready",
+      why: () => modelProblem(this.models.failure),
+    });
     this.stt.onStatus(() => this.presenter.onSpeechStatus());
     const parts = createParts({
       ready: () => this.ready,
@@ -115,7 +130,7 @@ export class DictationService {
       files: o.files ?? filePickers(o.parent, __TEST_CODE__ && o.test ? this.scriptedFiles : undefined),
       warn: (title, detail) => this.#ctx.log.warn(title, detail),
       cleared: this.#output.cleared,
-      key: o,
+      key: { test: o.test, hasKey: async () => (await o.providers?.hasKey(this.#cfg.rewriteWriter === "groq" ? "groq" : "openai")) ?? false },
     });
     ({ controls: this.controls, history: this.history, records: this.records, actions: this.actions } = parts);
     // No key hook was ever built when this fails: turning dictation on cannot work either.
@@ -125,6 +140,13 @@ export class DictationService {
     });
   }
 
+  /** The online writers, for the dialog that sets one up. */
+  get providers(): RewriteProviders | undefined {
+    return this.#o.providers;
+  }
+  get rewriteWriter(): RewriteWriter {
+    return this.#cfg.rewriteWriter;
+  }
   get #cfg(): DictationConfig {
     return this.#ctx.config.dictation;
   }

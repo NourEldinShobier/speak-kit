@@ -1,7 +1,10 @@
 import type { BrowserWindow } from "electron";
 import type { Rewriter } from "@speakkit/dictation";
 import type { FilePickers } from "./history-api";
+import type { RewriteProviderId } from "../../shared/dictation/settings";
+import type { RewriteFailureReason } from "./openai-rewriter";
 import type { DictationOs } from "./os";
+import type { RewriteProviders } from "./rewrite-providers";
 import type { Stt } from "./stt";
 
 export interface DictationServiceOptions {
@@ -15,10 +18,13 @@ export interface DictationServiceOptions {
   writerWorker: URL;
   parent(): BrowserWindow | null;
   /** The test hook is on: a scripted speech engine replaces the real one and the microphone can be refused. */
+  /** True while a meeting records: muting other sound would silence the call. */
+  duckingBlocked?(): boolean;
   test: boolean;
-  /** The saved OpenAI key, for the rewrite pass. */
-  readKey?(): Promise<string | null>;
-  hasKey?(): Promise<boolean>;
+  /** The online writers of the rewrite pass and their keys. */
+  providers?: RewriteProviders;
+  /** An online writer did not tidy a dictation. */
+  onRewriteFailure?(provider: RewriteProviderId, reason: RewriteFailureReason): void;
   /** The feature that holds the microphone now (voice chat), or undefined. Dictation waits for it. */
   micOwner?: () => string | undefined;
   /** Host name of the page the browser extension reported lately; modes by website use it when a browser is in front. */

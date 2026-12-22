@@ -1,5 +1,5 @@
 import { ipcMain } from "electron";
-import { createDictation, type AudioStore, type Dictation } from "@speakkit/dictation";
+import { createDictation, type AudioStore, type Dictation, type Rewriter } from "@speakkit/dictation";
 import { MIC_LEVEL_EVENT } from "../../shared/dictation/channels";
 import type { RecorderEvent } from "../../shared/dictation/contract";
 import type { Ctx } from "../context";
@@ -15,7 +15,6 @@ import { createSpooledRecorder, type SpooledRecorder } from "./spooled-recorder"
 import { RECORDER_RATE } from "../../shared/dictation/contract";
 import { openRecorderWindow, recorderHandle } from "./recorder-window";
 import { clock, coreSettings, keepOpenMs } from "./service-support";
-import { createOpenAiRewriter } from "./openai-rewriter";
 import { chooseRewriter, createLocalRewriter } from "./local-rewriter";
 import { historyFiles, scriptedRewriter, trashViaShell } from "./service-wiring";
 import type { Failure } from "./service-parts";
@@ -24,7 +23,7 @@ import { createTranscriber } from "./stt";
 /** What the dictation core and its microphone window are wired to; the service lends these. */
 export interface CoreHost {
   ctx: Ctx;
-  o: Pick<DictationServiceOptions, "dataDir" | "micOwner" | "pageSite" | "parent" | "test" | "trash" | "rewriter" | "readKey">;
+  o: Pick<DictationServiceOptions, "dataDir" | "micOwner" | "pageSite" | "parent" | "test" | "trash" | "rewriter" | "providers" | "onRewriteFailure">;
   /** The words were not sent because the model cannot read a prompt. */
   onPromptDropped(): void;
   /** The service's public parts: the speech engine, the models, the HUD, the microphone state, and the test switch that refuses the microphone. */
@@ -38,10 +37,13 @@ export interface CoreHost {
   inserted(r: InsertResult): void;
 }
 
-/** The writer the settings name, read at every dictation: OpenAI with the saved key, or the model on this computer. */
+const NO_PROVIDERS: Rewriter = { rewrite: () => Promise.reject(new Error("no online writer")) };
+
+/** The writer the settings name, read at every dictation: an online service with its saved key, or the model on this computer. */
 const realRewriter = ({ ctx, o, svc }: CoreHost) =>
   chooseRewriter(() => ctx.config.dictation.rewriteWriter, {
-    openai: createOpenAiRewriter({ readKey: async () => (await o.readKey?.()) ?? null }),
+    openai: o.providers?.rewriter("openai", (r) => o.onRewriteFailure?.("openai", r)) ?? NO_PROVIDERS,
+    groq: o.providers?.rewriter("groq", (r) => o.onRewriteFailure?.("groq", r)) ?? NO_PROVIDERS,
     local: createLocalRewriter(svc.writer.port),
   });
 

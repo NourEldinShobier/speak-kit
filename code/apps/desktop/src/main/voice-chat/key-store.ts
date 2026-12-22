@@ -1,4 +1,6 @@
+import { existsSync, renameSync } from "node:fs";
 import { chmod, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
 
 /** The part of Electron's safeStorage the store uses. */
 export interface SafeStorageLike {
@@ -10,7 +12,7 @@ export interface SafeStorageLike {
 }
 
 /**
- * The OpenAI API key, encrypted by the operating system (DPAPI, Keychain, libsecret) and kept as one blob in the data folder.
+ * One API key, encrypted by the operating system (DPAPI, Keychain, libsecret) and kept as one blob in the data folder.
  * Plain text never touches the disk: when the OS cannot encrypt, saving is refused. The key is decrypted per use and not kept.
  */
 export class KeyStore {
@@ -61,4 +63,21 @@ export class KeyStore {
     await rm(this.#file, { force: true });
     await rm(`${this.#file}.tmp`, { force: true });
   }
+}
+
+/**
+ * The key files, one for each online service. The OpenAI key was saved as voice-chat-key.bin before there was a second service: the file is renamed
+ * (the encrypted bytes are not read), and voice chat and transcript notes use it under its new name. If the rename fails the old file stays in use.
+ */
+export function keyStores(dataDir: string, safe: SafeStorageLike): { openai: KeyStore; groq: KeyStore } {
+  const old = path.join(dataDir, "voice-chat-key.bin");
+  let openai = path.join(dataDir, "openai-key.bin");
+  if (existsSync(old) && !existsSync(openai)) {
+    try {
+      renameSync(old, openai);
+    } catch {
+      openai = old;
+    }
+  }
+  return { openai: new KeyStore(openai, safe), groq: new KeyStore(path.join(dataDir, "groq-key.bin"), safe) };
 }

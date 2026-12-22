@@ -41,7 +41,8 @@ export function createElectronClipboard(native: Native): ClipboardPort {
       }
     },
     writeText: async (text) => {
-      clipboard.writeText(text);
+      // Electron's clipboard is asynchronous: the paste keys must not go out before the text is on it, or the old clipboard is pasted.
+      await clipboard.writeText(text);
       await native.markClipboard(CLIPBOARD_PRIVACY_MARKS);
     },
     restore: async (snapshot) => {

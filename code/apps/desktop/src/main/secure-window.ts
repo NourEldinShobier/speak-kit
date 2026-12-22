@@ -1,6 +1,7 @@
 import { BrowserWindow, type BrowserWindowConstructorOptions, type Session } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { attachContextMenu } from "./context-menu";
 import { appIcon } from "./icon";
 import { devDir, shownName } from "./renderer-page";
 import { testEnv } from "./test-env";
@@ -56,6 +57,7 @@ export function createSecureWindow(options: BrowserWindowConstructorOptions, onL
   const { session } = w.webContents;
   guardSession(session);
   w.setMenuBarVisibility(false);
+  attachContextMenu(w);
   w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   w.webContents.on("will-navigate", (e) => e.preventDefault());
   w.webContents.on("did-finish-load", () => onLoaded(w));

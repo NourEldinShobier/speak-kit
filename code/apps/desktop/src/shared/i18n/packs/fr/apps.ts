@@ -30,6 +30,7 @@ export const FR_APPS: Record<keyof typeof APPS, string> = {
   "apps.adv.writerDesc": "Où votre texte est mis au propre.",
   "apps.adv.local": "Sur cet ordinateur (hors ligne)",
   "apps.adv.openai": "OpenAI",
+  "apps.adv.groq": "Groq",
   "apps.adv.keyTitle": "La clé OpenAI est stockée sur cet ordinateur",
   "apps.adv.keyBody": "Le texte n’est envoyé à OpenAI que tant que cette clé est définie. Supprimez la clé pour rester entièrement en local.",
   "apps.adv.removeKey": "Supprimer la clé",

@@ -1,7 +1,7 @@
 import type { Fs } from "./fs";
 import type { JobDeps } from "./job";
 import type { NotesState, NotesView, Summarise } from "./notes";
-import type { Failure, Segment, Status } from "./types";
+import type { EntryKind, Failure, Segment, Speaker, Status } from "./types";
 
 export interface TranscriptsDeps {
   dir: string;
@@ -23,10 +23,15 @@ export interface TranscriptsDeps {
   notes?(): Summarise | undefined;
   deadlineMs?: JobDeps["deadlineMs"];
   chunks?: JobDeps["chunks"];
+  /** Piece lengths for meetings: shorter than for files, so lines of the two tracks alternate. */
+  meetingChunks?: JobDeps["chunks"];
 }
 
 export interface Row {
   id: string;
+  kind?: EntryKind;
+  /** A finished meeting whose audio is still waiting for "keep or delete". */
+  askAudio?: boolean;
   title: string;
   createdAt: number;
   durationSec: number;
@@ -62,6 +67,14 @@ export interface Transcripts {
   list(o?: { search?: string }): Row[];
   get(id: string): Promise<Detail | undefined>;
   importAudio(a: { name: string; pcm: Int16Array; language: string }): Promise<Outcome<{ id: string }>>;
+  /**
+   * Takes over the finished track files of a recording (".pcm": raw 16 kHz mono 16-bit little-endian, on the same disk as `dir`) and transcribes them. The
+   * sources are deleted only once the transcript is saved; on failure they are left where they were. `key` (the meeting's id) makes a repeated call safe: a
+   * cut-off import is finished, a completed one is not added twice.
+   */
+  importMeeting(a: { key?: string; title: string; language: string; tracks: Partial<Record<Speaker, string>> }): Promise<Outcome<{ id: string }>>;
+  /** The answer to "keep the audio?": false deletes both tracks now. */
+  keepAudio(id: string, keep: boolean): Promise<void>;
   /** Continues an interrupted, cancelled or failed job after the chunks already done. */
   resume(id: string): Promise<Outcome>;
   cancel(id: string): Promise<void>;

@@ -62,8 +62,11 @@ describe("ToastCenter", () => {
     expect(NOTIFY_CHANNELS).toEqual({
       "reading-error": { toast: true, bell: false, sound: false },
       "export-done": { toast: true, bell: true, sound: false },
+      "meeting-notice": { toast: true, bell: true, sound: false },
+      "transcript-ready": { toast: true, bell: true, sound: false },
       "engine-error": { toast: true, bell: true, sound: true },
       "update-ready": { toast: true, bell: true, sound: false },
+      "rewrite-error": { toast: true, bell: true, sound: false },
     });
   });
 });

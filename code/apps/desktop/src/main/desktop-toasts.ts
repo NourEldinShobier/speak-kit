@@ -4,6 +4,9 @@ import type { Activity } from "../shared/ipc";
 import type { Ctx } from "./context";
 import type { EngineState } from "@speakkit/protocol";
 import { noticeFor } from "./notify-rules";
+import { PROVIDERS, type RewriteFailureReason } from "./dictation";
+import { at } from "../shared/i18n";
+import type { RewriteProviderId } from "../shared/dictation/settings";
 import { ToastCenter, type NotifyEvent } from "./toasts";
 
 const BELL_KIND: Record<NotifyEvent, Activity["kind"]> = {
@@ -11,6 +14,9 @@ const BELL_KIND: Record<NotifyEvent, Activity["kind"]> = {
   "export-done": "export",
   "engine-error": "error",
   "update-ready": "update",
+  "rewrite-error": "error",
+  "meeting-notice": "error",
+  "transcript-ready": "export",
 };
 
 export interface ShownToast {
@@ -56,4 +62,34 @@ export const engineAnnouncer = (ctx: Ctx, toasts: ToastCenter) => (prev: EngineS
       ctx.sendUi({ type: "nav", page: "dictation", tab: "models" });
     },
   });
+};
+
+/** A dictation was pasted as spoken because the online writer failed: say why, at most once in 5 minutes for each reason. */
+export const rewriteAnnouncer = (toasts: ToastCenter) => (provider: RewriteProviderId, reason: RewriteFailureReason) => {
+  toasts.notify({
+    event: "rewrite-error",
+    taskKey: reason,
+    throttleMs: 5 * 60_000,
+    title: at("rewrite.failedTitle"),
+    body: at("rewrite.failedBody", { reason: at(`rewrite.reason.${reason}`, { service: PROVIDERS[provider].name }) }),
+  });
+};
+
+/** The three things a meeting says on its own: a silent track, a finished transcript, and that closing the window does not stop it. */
+export const meetingAnnouncer = (ctx: Ctx, toasts: ToastCenter) => {
+  const open = () => {
+    ctx.showWindow();
+    ctx.sendUi({ type: "nav", page: "history" });
+  };
+  const stillSaid = new Set<string>();
+  return {
+    silent: (track: "you" | "others", meetingId: string) =>
+      void toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:${track}`, title: at("meeting.silentTitle"), body: at(track === "you" ? "meeting.silentYou" : "meeting.silentOthers"), onClick: ctx.showWindow }),
+    ready: ({ id, title }: { id: string; title: string }) => void toasts.notify({ event: "transcript-ready", taskKey: id, title: at("meeting.readyTitle"), body: at("meeting.readyBody", { title }), onClick: open }),
+    stillRecording: (meetingId: string) => {
+      if (stillSaid.has(meetingId)) return;
+      stillSaid.add(meetingId);
+      toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:still`, title: at("meeting.stillTitle"), body: at("meeting.stillBody"), onClick: ctx.showWindow });
+    },
+  };
 };

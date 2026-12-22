@@ -1,4 +1,5 @@
 import { statfs } from "node:fs/promises";
+import { at } from "../shared/i18n";
 import { clipboard, dialog, shell } from "electron";
 import { isModelsReadOnly } from "@speakkit/engine";
 import { checkModelsFolder, createSystemDialogHandlers } from "./system-dialogs";
@@ -114,7 +115,10 @@ export function createAppHandlers(d: HandlerDeps) {
       return d.publish();
     },
     voices: () => d.api.voices(),
-    preview: (voice, text, speed = 1) => d.api.speak({ text, voice, speed }),
+    preview: async (voice, text, speed = 1) => {
+      if (d.state.meetingRecording) throw new Error(at("meeting.noPreview"));
+      return d.api.speak({ text, voice, speed });
+    },
     copy: async (text) => clipboard.writeText(text),
     openExternal: async (link) => {
       const url = EXTERNAL_URLS[link];

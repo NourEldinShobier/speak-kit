@@ -1,4 +1,4 @@
-import { VOICE_CHAT_MODEL, type VoiceChatVoice } from "@speakkit/protocol";
+import { VOICE_CHAT_MODEL, type VoiceChatErrorCode, type VoiceChatVoice } from "@speakkit/protocol";
 import type { VoiceChatService } from "@speakkit/server";
 import type { Config } from "../../shared/schemas";
 import { normalizeApiKey, type VoiceChatKeyStatus, type VoiceChatSaveResult, type VoiceChatTestResult } from "../../shared/voice-chat";
@@ -6,14 +6,16 @@ import type { Logger } from "../context";
 import type { KeyStore } from "./key-store";
 import { completeJson, mintClientSecret, OPENAI_BASE_URL, testKey, type OpenAiResult } from "./openai";
 
-/** The model that writes transcript notes; small, because a summary needs no more. */
-export const NOTES_MODEL = "gpt-4o-mini";
+/** The model that writes transcript notes and the request fields it needs, or why none could be chosen. */
+export type WriterModel = (key: string, signal: AbortSignal) => Promise<{ ok: true; model: string; params: Record<string, unknown> } | { ok: false; code: VoiceChatErrorCode }>;
 
 interface Deps {
   store: KeyStore;
   config: Config;
   saveConfig(): void;
   log: Logger;
+  /** The same choice the online rewriter makes, so a retired model is changed in one place. */
+  writerModel: WriterModel;
   /** Tests point this at a fake OpenAI; the app uses OpenAI itself. */
   baseUrl?: string | undefined;
   fetch?: typeof fetch;
@@ -77,7 +79,9 @@ export function createVoiceChat(d: Deps) {
     async complete(system: string, user: string, signal: AbortSignal): Promise<OpenAiResult<string>> {
       const key = await store.read();
       if (!key) return { ok: false, code: "no-key" };
-      return completeJson(key, { ...net(), signal, model: NOTES_MODEL, system, user });
+      const picked = await d.writerModel(key, signal);
+      if (!picked.ok) return picked;
+      return completeJson(key, { ...net(), signal, model: picked.model, params: picked.params, system, user });
     },
     setVoice(voice: VoiceChatVoice): void {
       config.voiceChatVoice = voice;

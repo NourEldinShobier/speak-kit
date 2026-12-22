@@ -12,6 +12,8 @@ export const testEnv = () => {
   const e = process.env;
   const testing = on && !!e.SPEAKKIT_TEST;
   return {
+    /** End-to-end runs: a meeting records made-up sound. */
+    fakeMeeting: testing && !!e.SPEAKKIT_FAKE_MEETING,
     /** Installs the test hook (globalThis.__speakkit) and simulates the OS for shortcuts and toasts. */
     hook: testing,
     fakeMic: testing ? e.SPEAKKIT_FAKE_MIC || undefined : undefined,

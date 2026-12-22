@@ -21,7 +21,7 @@ describe("store", () => {
     const again = await openStore({ dir: DIR, fs, now: () => 1, newId: ids() });
     expect(again.list().map((e) => e.title)).toEqual(["Kept"]);
     expect(await again.segments("t1")).toEqual([{ start: 0, end: 5, text: "hello" }]);
-    expect(JSON.parse(fs.text(`${DIR}/manifest.json`)!).version).toBe(1);
+    expect(JSON.parse(fs.text(`${DIR}/manifest.json`)!).version).toBe(2);
   });
 
   test("a failed write leaves memory as it was (disk full)", async () => {

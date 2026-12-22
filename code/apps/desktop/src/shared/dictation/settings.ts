@@ -23,8 +23,12 @@ export const modelId = v.union([
 export const DICTATION_LANGUAGES = ["auto", "keyboard", ...SPOKEN_LANGUAGE_CODES] as const;
 export const DUCK_MODES = ["nothing", "mute", "lower", "pause"] as const;
 export const RETENTIONS = ["off", "24h", "7d", "30d", "forever"] as const;
-/** Who tidies the text in the rewrite pass: OpenAI (the text leaves the computer) or the model on this computer. */
-export const REWRITE_WRITERS = ["openai", "local"] as const;
+/** The online services that can tidy text; with one of them the text leaves the computer. */
+export const REWRITE_PROVIDERS = ["openai", "groq"] as const;
+export type RewriteProviderId = (typeof REWRITE_PROVIDERS)[number];
+/** Who tidies the text in the rewrite pass: the model on this computer, or an online service. */
+export const REWRITE_WRITERS = ["local", ...REWRITE_PROVIDERS] as const;
+export type RewriteWriter = (typeof REWRITE_WRITERS)[number];
 /** How dictated text leaves the app: put back the old clipboard after pasting, leave the text on it, or only copy. */
 export const OUTPUTS = ["restore", "keep", "copy"] as const;
 
@@ -67,8 +71,17 @@ const customId = v.pipe(v.string(), v.regex(/^u-[a-z0-9]{1,20}$/));
 const styleId = v.union([v.picklist(TEMPLATE_IDS), customId]);
 /** Styles replaced the three tones; a stored tone becomes the style it stood for ("formal" is already a style id). */
 const TONE_STYLE = { casual: "message", neutral: "tidy" } as const;
-const AppStyle = v.union([styleId, v.pipe(v.picklist(["casual", "neutral"]), v.transform((tone) => TONE_STYLE[tone]))]);
-const AppTones = v.pipe(v.record(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(120)), AppStyle), v.check((m) => Object.keys(m).length <= 200, "Too many apps"));
+const AppStyle = v.union([
+  styleId,
+  v.pipe(
+    v.picklist(["casual", "neutral"]),
+    v.transform((tone) => TONE_STYLE[tone]),
+  ),
+]);
+const AppTones = v.pipe(
+  v.record(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(120)), AppStyle),
+  v.check((m) => Object.keys(m).length <= 200, "Too many apps"),
+);
 const Style = v.object({
   id: customId,
   name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(MAX_STYLE_NAME)),
@@ -161,7 +174,7 @@ const CORE_KEYS = {
   cleanup: CleanupSchema,
   modes: v.fallback(lenient(LenientMode, MAX_MODES, modeKeys), []),
   rewrite: RewriteSchema,
-  rewriteWriter: v.fallback(v.picklist(REWRITE_WRITERS), "openai"),
+  rewriteWriter: v.fallback(v.picklist(REWRITE_WRITERS), "local"),
   /** The style for apps that are in no mode; "off" leaves their text as said, which is what a file from before this setting does. */
   rewriteDefault: v.fallback(v.union([v.literal("off"), styleId]), "off"),
   /** The rewrite styles the person wrote; a bad or repeated one is dropped alone. */

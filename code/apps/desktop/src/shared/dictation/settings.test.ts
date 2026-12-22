@@ -26,7 +26,7 @@ const DEFAULTS = {
   cleanup: CLEANUP,
   modes: [],
   rewrite: { enabled: false },
-  rewriteWriter: "openai",
+  rewriteWriter: "local",
   rewriteDefault: "off",
   appTones: {},
   styles: [],
@@ -274,11 +274,11 @@ describe("vocabulary, modes and rewrite in the config", () => {
     expect(v.parse(DictationConfigSchema, { rewrite: { enabled: true, deadlineMs: "slow" } }).rewrite).toEqual({ enabled: true });
   });
 
-  it("chooses the writer of the rewrite pass: OpenAI unless saved otherwise, and a file saved before the choice existed keeps working", () => {
+  it("chooses the writer of the rewrite pass: this computer unless saved otherwise, so nothing leaves it without a choice", () => {
     const saved = { rewrite: { enabled: true, deadlineMs: 6000 } };
-    expect(v.parse(DictationConfigSchema, saved)).toMatchObject({ rewrite: { enabled: true }, rewriteWriter: "openai", rewriteDefault: "off" });
-    expect(v.parse(DictationConfigSchema, { ...saved, rewriteWriter: "local" }).rewriteWriter).toBe("local");
-    expect(v.parse(DictationConfigSchema, { ...saved, rewriteWriter: "gpt" }).rewriteWriter).toBe("openai");
+    expect(v.parse(DictationConfigSchema, saved)).toMatchObject({ rewrite: { enabled: true }, rewriteWriter: "local", rewriteDefault: "off" });
+    expect(v.parse(DictationConfigSchema, { ...saved, rewriteWriter: "groq" }).rewriteWriter).toBe("groq");
+    expect(v.parse(DictationConfigSchema, { ...saved, rewriteWriter: "gpt" }).rewriteWriter).toBe("local");
     expect(v.safeParse(DictationPatchSchema, { rewriteWriter: "local" }).success).toBe(true);
     expect(v.safeParse(DictationPatchSchema, { rewriteWriter: "gpt" }).success).toBe(false);
   });

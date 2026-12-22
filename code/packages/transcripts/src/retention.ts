@@ -26,7 +26,9 @@ export function sweep(all: readonly Entry[], now: number): Sweep {
   const live = all.filter((e) => e.audioBytes > 0 && idle(e) && !out.remove.includes(e.id)).sort((a, b) => a.createdAt - b.createdAt);
   let total = live.reduce((n, e) => n + e.audioBytes, 0);
   for (const e of live) {
-    const spent = e.status === "done" || now - e.createdAt >= AUDIO_DAYS * DAY;
+    // A meeting's audio waits for the person's answer (unanswered: deleted after the retry period) and stays when they chose to keep it.
+    const old = now - e.createdAt >= AUDIO_DAYS * DAY;
+    const spent = e.audio === "keep" ? false : e.audio === "ask" ? old : e.status === "done" || old;
     if (spent || total > AUDIO_CAP_BYTES) {
       out.dropAudio.push(e.id);
       total -= e.audioBytes;

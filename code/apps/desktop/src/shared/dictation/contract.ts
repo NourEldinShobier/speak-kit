@@ -1,3 +1,4 @@
+import { REWRITE_PROVIDERS, REWRITE_WRITERS, type RewriteProviderId, type RewriteWriter } from "./settings";
 import type { Note } from "./sounds";
 import * as v from "valibot";
 import type { MicStatus } from "@speakkit/dictation";
@@ -143,6 +144,16 @@ export type HudView = HudBody & { locale?: string; reduceMotion?: boolean };
 /** What learning a mouse button ends with: the button pressed, or why none was. */
 export type ButtonLearn = { ok: true; id: string; label: string } | { ok: false; reason: "unavailable" | "timeout" | "cancelled" };
 
+export type RewriteKeyFailure = "no-key" | "refused" | "unreachable" | "no-model";
+export type RewriteKeyResult = { ok: true; model: string } | { ok: false; code: RewriteKeyFailure };
+export type RewriteSaveResult = RewriteKeyResult | { ok: false; code: "encryption-unavailable" | "save-failed" };
+export type RewriteWriterResult = { ok: true } | { ok: false; code: "no-key" | "encryption-unavailable" };
+export interface RewriteProviderList {
+  providers: { id: RewriteProviderId; name: string; keyUrl: string; hasKey: boolean }[];
+  writer: RewriteWriter;
+  canEncrypt: boolean;
+}
+
 export interface DictationBridge {
   status(): Promise<DictationStatus>;
   setEnabled(on: boolean): Promise<DictationStatus>;
@@ -194,6 +205,15 @@ export interface DictationBridge {
   /** Waits for the next press on a Logitech mouse button (up to 15 seconds) and returns it as a shortcut value. */
   learnButton(): Promise<ButtonLearn>;
   cancelLearnButton(): Promise<void>;
+  /** The online writers: which have a key, and which one is in use. No key ever comes back. */
+  rewriteProviders(): Promise<RewriteProviderList>;
+  /** Tries the typed key, or with none the saved one. */
+  rewriteTestKey(id: RewriteProviderId, key?: string): Promise<RewriteKeyResult>;
+  /** Saves the key only when the service accepts it. */
+  rewriteSaveKey(id: RewriteProviderId, key: string): Promise<RewriteSaveResult>;
+  rewriteRemoveKey(id: RewriteProviderId): Promise<RewriteProviderList>;
+  /** Refused for a service when this computer cannot encrypt or has no key for it. */
+  rewriteSetWriter(writer: RewriteWriter): Promise<RewriteWriterResult>;
   onStatus(cb: (s: DictationStatus) => void): () => void;
   /** HUD page and microphone window. */
   onHud(cb: (v: HudView) => void): () => void;
@@ -256,6 +276,8 @@ export type RecorderResult =
 
 const text = v.pipe(v.string(), v.maxLength(200));
 const id = v.pipe(v.string(), v.minLength(1), v.maxLength(64));
+const providerId = v.picklist(REWRITE_PROVIDERS);
+const apiKey = v.pipe(v.string(), v.maxLength(500));
 export const DICTATION_ARGS = {
   status: v.tuple([]),
   setEnabled: v.tuple([v.boolean()]),
@@ -287,6 +309,11 @@ export const DICTATION_ARGS = {
   openMicrophoneSettings: v.tuple([]),
   learnButton: v.tuple([]),
   cancelLearnButton: v.tuple([]),
+  rewriteProviders: v.tuple([]),
+  rewriteTestKey: v.tuple([providerId, v.optional(apiKey)]),
+  rewriteSaveKey: v.tuple([providerId, apiKey]),
+  rewriteRemoveKey: v.tuple([providerId]),
+  rewriteSetWriter: v.tuple([v.picklist(REWRITE_WRITERS)]),
 } as const satisfies Record<DictationMethod, v.GenericSchema<unknown[]>>;
 
 export const HudActionSchema = v.picklist(HUD_ACTIONS);

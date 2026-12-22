@@ -30,6 +30,17 @@ export class MemFs implements Fs {
     if (f) this.files.set(k(to), f);
     this.files.delete(k(from));
   }
+  async copy(from: string, to: string) {
+    const f = this.files.get(k(from));
+    if (!f) throw new Error("ENOENT");
+    this.files.set(k(to), f);
+  }
+  async readAt(file: string, from: number, length: number) {
+    return this.files.get(k(file))?.slice(from, from + length);
+  }
+  async size(file: string) {
+    return this.files.get(k(file))?.length;
+  }
   async exists(file: string) {
     return this.files.has(k(file));
   }

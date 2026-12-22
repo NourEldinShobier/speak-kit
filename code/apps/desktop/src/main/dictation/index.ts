@@ -9,5 +9,7 @@ export { friendlyAppName } from "./app-name";
 export { ModelManager, settle } from "./models";
 export type { Stt, SttStatus } from "./stt";
 export type { LocalWriterPort } from "./local-rewriter";
+export { createRewriteProviders, PROVIDERS, type RewriteProviders } from "./rewrite-providers";
+export type { RewriteFailureReason } from "./openai-rewriter";
 export { loadMacNative, type AccessState } from "./macos/native";
 export { flushBeforeQuit } from "./quit-flush";

@@ -151,7 +151,7 @@ describe("import", () => {
     const server: Server = createServer((req, res) => {
       req.resume();
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(req.url === "/v1/chat/completions" ? JSON.stringify({ choices: [{ message: { content: answer } }] }) : JSON.stringify({ data: [] }));
+      res.end(req.url === "/v1/chat/completions" ? JSON.stringify({ choices: [{ message: { content: answer } }] }) : JSON.stringify({ data: [{ id: "gpt-6-luna" }] }));
     });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     try {

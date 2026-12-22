@@ -8,6 +8,11 @@ import type { DictationService } from "./service";
 
 type Handlers = Pick<DictationBridge, DictationMethod>;
 
+const providersOf = (d: DictationService) => {
+  if (!d.providers) throw new Error("no online writers");
+  return d.providers;
+};
+
 const handlersOf = (d: DictationService): Handlers => ({
   status: async () => (await d.ready, await d.records.refreshKey(), d.status()),
   setEnabled: (on) => d.setEnabled(on),
@@ -39,6 +44,22 @@ const handlersOf = (d: DictationService): Handlers => ({
   vocabExport: (format, text) => d.records.vocabExport(format, text),
   learnButton: async () => (await d.ready, d.controls.learnButton()),
   cancelLearnButton: async () => d.controls.cancelLearnButton(),
+  rewriteProviders: async () => providersOf(d).list(d.rewriteWriter),
+  rewriteTestKey: (id, key) => providersOf(d).testKey(id, key),
+  rewriteSaveKey: (id, key) => providersOf(d).saveKey(id, key),
+  rewriteRemoveKey: async (id) => {
+    await providersOf(d).removeKey(id);
+    if (d.rewriteWriter === id) await d.patchSettings({ rewriteWriter: "local" });
+    return providersOf(d).list(d.rewriteWriter);
+  },
+  rewriteSetWriter: async (writer) => {
+    if (writer !== "local") {
+      if (!providersOf(d).canEncrypt()) return { ok: false, code: "encryption-unavailable" };
+      if (!(await providersOf(d).hasKey(writer))) return { ok: false, code: "no-key" };
+    }
+    await d.patchSettings({ rewriteWriter: writer });
+    return { ok: true };
+  },
 });
 
 /** The Settings pages call these (only the app window may); the HUD page may only press its own buttons. Arguments are checked before any handler runs. */

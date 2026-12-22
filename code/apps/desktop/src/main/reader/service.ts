@@ -38,7 +38,7 @@ const audioPlayer = (win: AudioWindow): ConstructorParameters<typeof ReaderContr
 function selectionReader(ctx: Ctx, controller: ReaderController, readText: (text: string, source: ReaderSource) => boolean) {
   let capturing = false;
   return async () => {
-    if (capturing) return;
+    if (capturing || controller.blocked) return;
     capturing = true;
     try {
       const text = await captureSelection({ clip: electronClipboard, copy: sendCopyKeys, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) });
@@ -103,6 +103,7 @@ export function createReading(ctx: Ctx, toasts: ToastCenter, onChange: (r: Reade
   });
 
   const readText = (text: string, source: ReaderSource) => {
+    if (controller.blocked) return false;
     const ok = controller.start(text, source);
     if (!ok) controller.fail({ code: "nothing-to-read" });
     return ok;

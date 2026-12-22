@@ -46,7 +46,7 @@ for (const m of manifests) {
   }
 }
 // Deep modules: code outside apps/desktop/src/main/<module>/ imports it only through <module>/index.ts (tests are exempt).
-const deepModules = ["dictation"];
+const deepModules = ["dictation", "meetings"];
 const mainDir = path.join(root, "apps/desktop/src/main");
 function* sources(dir) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {

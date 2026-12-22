@@ -1,4 +1,4 @@
-import { planChunks, RATE, type ChunkOptions } from "./chunker";
+import { planSource, RATE, type ChunkOptions, type PcmSource } from "./chunker";
 import { DiskFullError } from "./fs";
 import { failures } from "./formats";
 import type { Failure, Segment } from "./types";
@@ -19,7 +19,8 @@ export interface JobDeps {
 }
 
 export interface JobStart {
-  pcm: Int16Array;
+  /** Samples in memory, or a source that reads them a piece at a time. */
+  pcm: Int16Array | PcmSource;
   language: string;
   /** Picks up after chunks already done (same audio, same plan). */
   resume?: { chunksDone: number; segments: Segment[] };
@@ -48,31 +49,17 @@ const defaultDeadline = (sec: number) => 20_000 + Math.ceil(sec) * 6_000;
  * `clear`; a chunk that is already running gives way too (see `preempt`) and is run again afterwards, which is how dictation goes first.
  */
 export async function runJob(deps: JobDeps, { pcm, language, resume, signal }: JobStart): Promise<JobResult> {
-  const plan = planChunks(pcm, deps.chunks);
+  const source: PcmSource = pcm instanceof Int16Array ? { length: pcm.length, read: async (a, b) => pcm.subarray(a, b) } : pcm;
+  const plan = await planSource(source, deps.chunks);
   const segments = [...(resume?.segments ?? [])];
   let done = Math.min(resume?.chunksDone ?? 0, plan.length);
   const result = (status: JobResult["status"], failure?: Failure): JobResult => ({ status, segments, chunksDone: done, chunksTotal: plan.length, ...(failure && { failure }) });
-  const stopped = () => result(signal.reason === "quit" ? "interrupted" : "cancelled");
 
   for (; done < plan.length;) {
-    if (signal.aborted) return stopped();
-    await deps.clear?.(signal);
-    if (signal.aborted) return stopped();
     const { from, to } = plan[done]!;
-    const part = pcm.subarray(from, to);
-    let r: ChunkResult | typeof PREEMPTED = { ok: false, code: "failed" };
-    for (let attempt = 0; attempt < 2 && r !== PREEMPTED && !r.ok && r.code === "failed"; attempt++) {
-      if (signal.aborted) return stopped();
-      r = await once(deps, part, language, signal, (to - from) / RATE);
-    }
-    if (r === PREEMPTED) {
-      if (signal.aborted) return stopped();
-      continue; // the same chunk again, after `clear`
-    }
-    // A chunk that finished is kept even if the stop came while it ran; a failed one during a stop is just the stop.
-    if (!r.ok && signal.aborted) return stopped();
-    if (!r.ok) return result("failed", r.code === "engine-missing" ? failures.engineMissing() : r.code === "engine-loading" ? failures.engineLoading() : failures.failed());
-    const text = r.speech ? r.text.trim() : "";
+    const heard = await hearPiece(deps, () => source.read(from, to), (to - from) / RATE, language, signal);
+    if ("stop" in heard) return result(heard.stop, heard.failure);
+    const text = heard.text;
     if (text) segments.push({ start: from / RATE, end: to / RATE, text });
     done++;
     try {
@@ -85,6 +72,32 @@ export async function runJob(deps: JobDeps, { pcm, language, resume, signal }: J
     }
   }
   return result("done");
+}
+
+export type Heard = { text: string } | { stop: "cancelled" | "interrupted" | "failed"; failure?: Failure };
+
+/** One piece through the engine: waits for dictation, gives way to it, and tries a failing piece once more. */
+export async function hearPiece(deps: JobDeps, read: () => Promise<Int16Array>, sec: number, language: string, signal: AbortSignal): Promise<Heard> {
+  const stopped = (): Heard => ({ stop: signal.reason === "quit" ? "interrupted" : "cancelled" });
+  for (;;) {
+    if (signal.aborted) return stopped();
+    await deps.clear?.(signal);
+    if (signal.aborted) return stopped();
+    const part = await read();
+    let r: ChunkResult | typeof PREEMPTED = { ok: false, code: "failed" };
+    for (let attempt = 0; attempt < 2 && r !== PREEMPTED && !r.ok && r.code === "failed"; attempt++) {
+      if (signal.aborted) return stopped();
+      r = await once(deps, part, language, signal, sec);
+    }
+    if (r === PREEMPTED) {
+      if (signal.aborted) return stopped();
+      continue; // the same piece again, after `clear`
+    }
+    // A piece that finished is kept even if the stop came while it ran; a failed one during a stop is just the stop.
+    if (!r.ok && signal.aborted) return stopped();
+    if (!r.ok) return { stop: "failed", failure: r.code === "engine-missing" ? failures.engineMissing() : r.code === "engine-loading" ? failures.engineLoading() : failures.failed() };
+    return { text: r.speech ? r.text.trim() : "" };
+  }
 }
 
 async function once(deps: JobDeps, part: Int16Array, language: string, signal: AbortSignal, sec: number): Promise<ChunkResult | typeof PREEMPTED> {

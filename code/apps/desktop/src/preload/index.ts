@@ -6,6 +6,7 @@ import { libraryBridge } from "../shared/library/preload-api";
 import { transcriptsBridge } from "../shared/transcripts/preload-api";
 import { setPlatformEarly } from "./platform-attr";
 import { channel, METHODS, STATE_EVENT, UI_EVENT, type Api, type AppState, type UiEvent } from "../shared/ipc";
+import { meetingsBridge } from "./meetings";
 
 const api = Object.fromEntries(METHODS.map((m) => [m, (...args: unknown[]) => ipcRenderer.invoke(channel(m), ...args)])) as unknown as Api;
 const subscribe = <T>(ch: string, cb: (v: T) => void) => {
@@ -25,6 +26,7 @@ contextBridge.exposeInMainWorld(
   "speakkitTranscripts",
   transcriptsBridge(ipcRenderer, (f) => webUtils.getPathForFile(f)),
 );
+contextBridge.exposeInMainWorld("speakkitMeetings", meetingsBridge(ipcRenderer));
 contextBridge.exposeInMainWorld("speakkitModels", speechModelsBridge(ipcRenderer));
 
 setPlatformEarly(document, process.platform);

@@ -288,4 +288,8 @@ export const SHELL = definePack({
   "mac.moveButton": "Move to Applications",
   "mac.moveExists": "Speak Kit is already in Applications. Open that copy and close this one.",
   "mac.moveFailed": "The move did not work. Drag Speak Kit into Applications yourself.",
+  "quit.busyMeeting": "A meeting is recording",
+  "quit.rowMeeting": "Meeting recording",
+  "quit.rowMeetingBody": "It stops and is saved. The transcript is made the next time Speak Kit opens.",
+  "quit.subMeeting": "A meeting is being recorded.",
 });

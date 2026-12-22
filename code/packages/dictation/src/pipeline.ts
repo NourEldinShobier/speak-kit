@@ -50,7 +50,7 @@ export const INSERT_MS = 20_000;
 /** Reading the character before the caret is a nicety: when it takes longer the text goes in unchanged. */
 const CARET_MS = 300;
 /** Longest the rewrite pass may hold the text up: after it the corrected, un-rewritten text goes in. */
-export const REWRITE_MS = 4000;
+export const REWRITE_MS = 7000;
 
 /**
  * Runs one optional stage with a deadline. When it fails or runs out of time the caller gets `fallback` (the input it already had) and one log line
@@ -281,7 +281,8 @@ async function rewriteStep(ctx: Context, eff: Settings & { template: string }, s
   try {
     // A rewrite that stalls or fails leaves the corrected text as it is.
     const r = await within(ctx, { name: "rewrite", ms: REWRITE_MS, fallback: undefined }, () => rewritePass({ ...spoken, rewriter, skip: stop.signal, style: rewriteStyle(eff) }));
-    if (!r) stop.abort();
+    // The reason tells the writer a deadline from a skip by the person.
+    if (!r) stop.abort(new DOMException("the rewrite took too long", "TimeoutError"));
     return r;
   } finally {
     wait.end();

@@ -15,7 +15,7 @@ const electron = vi.hoisted(() => {
   }
   const clipboard = {
     read: async () => state.items,
-    writeText: (t: string) => void state.log.push(`text ${t}`),
+    writeText: async (t: string) => void state.log.push(`text ${t}`),
     write: async (items: ClipboardItem[]) => void state.log.push(`write ${JSON.stringify(items.map((i) => i.parts))}`),
     clear: () => void state.log.push("clear"),
   };
@@ -41,6 +41,27 @@ beforeEach(() => {
 });
 
 describe("electron clipboard", () => {
+  it("does not finish writing before the text is on the clipboard, so the old one is never pasted", async () => {
+    let land!: (v?: undefined) => void;
+    const slow = vi.spyOn(electron.clipboard, "writeText").mockImplementationOnce(() => new Promise<undefined>((resolve) => (land = resolve)));
+    let written = false;
+    const writing = setup()
+      .port.writeText("hello")
+      .then(() => (written = true));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(written).toBe(false);
+    land();
+    await writing;
+    expect(written).toBe(true);
+    slow.mockRestore();
+  });
+
+  it("reports a clipboard that refuses the text", async () => {
+    const busy = vi.spyOn(electron.clipboard, "writeText").mockImplementationOnce(() => Promise.reject(new Error("busy")));
+    await expect(setup().port.writeText("hello")).rejects.toThrow("busy");
+    busy.mockRestore();
+  });
+
   it("writes dictated text with all three privacy marks, after the text", async () => {
     const { port, marked } = setup();
     await port.writeText("hello");

@@ -15,6 +15,9 @@ function memFs() {
     remove: async (f) => void files.delete(norm(f)),
     rename: async (a, b) => (files.set(norm(b), files.get(norm(a))!), void files.delete(norm(a))),
     exists: async (f) => files.has(norm(f)),
+    copy: async (a, b) => void files.set(norm(b), files.get(norm(a))!),
+    readAt: async (f, from, length) => files.get(norm(f))?.slice(from, from + length),
+    size: async (f) => files.get(norm(f))?.length,
   };
   return { fs };
 }

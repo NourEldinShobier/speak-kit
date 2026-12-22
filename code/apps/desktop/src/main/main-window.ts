@@ -4,7 +4,7 @@ import type { Config } from "../shared/schemas";
 import { closeOutcome } from "../shared/settings/behaviour";
 import { appIcon } from "./icon";
 import { devDir, loadRenderer } from "./renderer-page";
-import { fitBounds, savedWindow, trackWindow } from "./dev-state";
+import { fitBounds, savedWindow, trackWindow } from "./window-state";
 import { createSecureWindow } from "./secure-window";
 import { trimMemory } from "./trim-memory";
 import { createSizeGuard } from "./window-size-guard";
@@ -22,16 +22,27 @@ function keepSizeOnMove(w: BrowserWindow): void {
   w.on("will-move", guard.willMove);
   w.on("moved", guard.moved);
 }
-/** Dev only: puts the window where it was before a `pnpm dev` restart and tracks it; true when it was visible and must show at once. */
-function restoreDev(w: BrowserWindow): boolean {
-  const saved = savedWindow("main");
+/**
+ * Puts the window where it was when last saved and keeps tracking it (never the setup window). Maximizing would show the window, so it waits
+ * for `maximize()`; `visible` is what was saved, for the dev runner's restarts.
+ */
+function restoreWindow(w: BrowserWindow, tracked: () => boolean): { visible: boolean; maximize(): void } | undefined {
+  let pending = false;
+  const saved = tracked() ? savedWindow("main") : undefined;
   const at = saved && fitBounds(saved.bounds, screen.getAllDisplays().map((d) => d.workArea));
-  trackWindow(w, "main");
-  if (!saved || !at) return false;
+  trackWindow(w, "main", { tracked, maximizePending: () => pending });
+  if (!saved || !at) return undefined;
   w.setBounds(at);
-  if (saved.maximized) w.maximize();
-  process.stdout.write(`[dev-state] restored main ${at.x},${at.y} ${at.width}x${at.height}${saved.maximized ? " maximized" : ""}${saved.visible ? "" : " hidden"}\n`);
-  return saved.visible;
+  pending = saved.maximized;
+  if (devDir()) process.stdout.write(`[dev-state] restored main ${at.x},${at.y} ${at.width}x${at.height}${saved.maximized ? " maximized" : ""}${saved.visible ? "" : " hidden"}\n`);
+  return {
+    visible: saved.visible,
+    maximize() {
+      if (!pending) return;
+      pending = false;
+      w.maximize();
+    },
+  };
 }
 const TITLE = "Speak Kit";
 /** Window hidden this long (ms): destroy it. 0 disables. */
@@ -121,6 +132,11 @@ export class MainWindow {
       if (!first) {
         w.setContentSize(1280, 800);
         w.center();
+        // Setup run again: back to the size the app window had.
+        const saved = savedWindow("main");
+        const at = saved && fitBounds(saved.bounds, screen.getAllDisplays().map((d) => d.workArea));
+        if (at) w.setBounds(at);
+        if (saved?.maximized) w.maximize();
       }
     } else {
       w.setMinimumSize(960, 660);
@@ -149,10 +165,13 @@ export class MainWindow {
       },
     ));
     this.applyMode(true);
-    if (devDir()) hidden = restoreDev(w) ? false : hidden;
+    const restored = restoreWindow(w, () => this.#config.setupDone);
+    if (devDir() && restored?.visible) hidden = false;
     if (hidden) app.dock?.hide(); // launched with --hidden: menu bar only
     w.once("ready-to-show", () => {
-      if (!hidden) w.show();
+      if (hidden) return void w.once("show", () => restored?.maximize());
+      restored?.maximize();
+      w.show();
     });
     // Hidden to the tray for a while: drop the renderer and GPU memory (about 200 MB); show() rebuilds it in a moment.
     let destroyTimer: NodeJS.Timeout | undefined;

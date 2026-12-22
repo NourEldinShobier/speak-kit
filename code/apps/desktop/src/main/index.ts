@@ -27,8 +27,9 @@ import { registerValidatedIpc } from "./ipc-register";
 import { setupLibrary } from "./library";
 import { watchCrashes } from "./crash-log";
 import { initLog, logEvent } from "./log";
-import { listenDevReload, loadState } from "./dev-state";
-import { devDir } from "./renderer-page";
+import { listenDevReload } from "./dev-state";
+import { loadState } from "./window-state";
+import { devDir, rendererUrl } from "./renderer-page";
 import { enableDevIcons } from "./icon";
 import { MainWindow } from "./main-window";
 import { emptyPairing } from "./pairing";
@@ -36,11 +37,11 @@ import { watchPairingActivity, watchPower } from "./watchers";
 import { startPort } from "./ports";
 import { ServerApi } from "./server-api";
 import { settingsChangeDeps } from "./settings-deps";
-import { flushBeforeQuit, sttWorkerUrl, writerWorkerUrl } from "./dictation";
+import { createRewriteProviders, flushBeforeQuit, sttWorkerUrl, writerWorkerUrl } from "./dictation";
 import { engineWorkerUrl, ServerRuntime } from "./server-lifecycle";
 import { testEnv, fakeMicSwitches } from "./test-env";
 import { createMicOwners } from "./mic-owners";
-import { KeyStore } from "./voice-chat/key-store";
+import { keyStores } from "./voice-chat/key-store";
 import { createVoiceChat } from "./voice-chat/service";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -71,7 +72,13 @@ const savedModelsFolder = (() => {
     return ""; // no config yet, or one the loader will repair: the default folder
   }
 })();
-const modelsDir = modelsDirFor({ env: savedModelsFolder && !process.env.SPEAKKIT_MODELS_DIR ? { ...process.env, SPEAKKIT_MODELS_DIR: savedModelsFolder } : process.env, packaged: app.isPackaged, appData: app.getPath("appData"), dataDir, hasModels: (d) => existsSync(path.join(d, "stt")) && readdirSync(d).length > 0 });
+const modelsDir = modelsDirFor({
+  env: savedModelsFolder && !process.env.SPEAKKIT_MODELS_DIR ? { ...process.env, SPEAKKIT_MODELS_DIR: savedModelsFolder } : process.env,
+  packaged: app.isPackaged,
+  appData: app.getPath("appData"),
+  dataDir,
+  hasModels: (d) => existsSync(path.join(d, "stt")) && readdirSync(d).length > 0,
+});
 setModelsReadOnly(modelsDir, modelsReadOnly({ packaged: app.isPackaged, appData: app.getPath("appData"), modelsDir }));
 const logsDir = path.join(dataDir, "logs");
 
@@ -82,7 +89,7 @@ if (devData) {
   app.setAppUserModelId("app.speakkit.desktop.dev"); // its own taskbar group, apart from the installed app
   enableDevIcons();
 }
-if (devData) await loadState(devData);
+await loadState(app.getPath("userData"));
 const store = await openConfig(dataDir);
 const config = store.config;
 
@@ -144,13 +151,21 @@ const mainWindow: MainWindow = new MainWindow(config, {
   },
   onHidden: () => (runtime.stopPolling(), desktop?.onWindowHidden()),
   busy: () => desktop?.busy() ?? false,
-  busyDetail: () => desktop?.busyDetail() ?? { recording: false, exporting: false },
+  busyDetail: () => desktop?.busyDetail() ?? { recording: false, exporting: false, meeting: false },
   trayMissing: () => desktop?.trayMissing() ?? false,
 });
 windowVisible = () => mainWindow.isVisible();
 const micOwners = createMicOwners();
-const keyStore = new KeyStore(path.join(dataDir, "voice-chat-key.bin"), safeStorage);
+const stores = keyStores(dataDir, safeStorage);
+const keyStore = stores.openai;
 const voiceChat = createVoiceChat({
+  // Notes use the model the online rewriter would pick for OpenAI, with the voice chat's own key.
+  writerModel: async (key, signal) => {
+    const r = await rewriteProviders.writerModel("openai", key, signal);
+    if (r.ok) return r;
+    const code = r.code === "refused" ? "key-rejected" : r.code === "no-credit" || r.code === "rate-limited" ? r.code : r.code === "unreachable" ? "offline" : "unavailable";
+    return { ok: false, code };
+  },
   store: keyStore,
   config,
   saveConfig: store.save,
@@ -158,6 +173,11 @@ const voiceChat = createVoiceChat({
   baseUrl: test.openaiBaseUrl,
   // Dictation waits while a conversation in the browser holds the microphone.
   ...micOwners.voiceChat(),
+});
+const rewriteProviders = createRewriteProviders({
+  stores,
+  baseUrls: { openai: test.openaiBaseUrl && `${test.openaiBaseUrl}/v1` },
+  warn: (title, detail) => log.warn(title, detail),
 });
 const exportSlot = new ExportSlot();
 const root = makeRootRuntime({ config: store, log, exports: exportSlot });
@@ -252,6 +272,8 @@ function startDesktop() {
       unloadEngine: async () => (await runtime.engine?.unload?.()) ?? false,
       test: test.hook,
       fakeUpdate: test.fakeUpdate,
+      fakeMeeting: test.fakeMeeting,
+      meetingPage: rendererUrl("meeting-recorder.html"),
       trayNotice: () => trayNotices.current(),
       dictation: {
         dataDir,
@@ -261,15 +283,17 @@ function startDesktop() {
         micOwner: micOwners.owner,
         micClaim: micOwners.claim,
         pageSite: () => runtime.page.current(),
-        readKey: () => keyStore.read(),
-        hasKey: () => keyStore.has(),
+        providers: rewriteProviders,
       },
       voiceChat,
     },
   );
 }
 
-const instance = await claimInstance(dataDir, process.argv, { saving: () => undefined, cleanup: () => Promise.all([desktop?.dispose(), runtime.shutdown()]) });
+const instance = await claimInstance(dataDir, process.argv, { saving: () => undefined, cleanup: async () => {
+  await desktop?.meetings.shutdown();
+  await Promise.all([desktop?.dispose(), runtime.shutdown()]);
+} });
 if (!instance.mayRun) {
   app.quit();
 } else {
@@ -294,8 +318,13 @@ if (!instance.mayRun) {
   // Dock icon clicked while the window is hidden to the menu bar (the activation at launch must not defeat --hidden).
   let booted = false;
   app.on("activate", () => booted && mainWindow.show());
-  app.on("before-quit", () => {
+  app.on("before-quit", (e) => {
     mainWindow.quitting = true;
+    // A meeting that is running or still being added is saved and put in the library before any window goes away.
+    if (desktop?.meetings.active() || desktop?.meetings.pending()) {
+      e.preventDefault();
+      void desktop.meetings.shutdown().finally(() => app.quit());
+    }
   });
   app.on("window-all-closed", () => {
     // With a tray icon the app stays alive in it; on Windows without one nothing could bring a window back, so the app ends (macOS keeps living in the Dock and menu bar).

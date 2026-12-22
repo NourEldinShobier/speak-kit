@@ -8,6 +8,7 @@ import { patchDictation } from "../dictation-bridge";
 import { useSpeechModels } from "../engines";
 import { StyleDialog, WriterDownload } from "../modes";
 
+// Groq joins this list together with its key dialog: nothing here can store a Groq key yet.
 const WRITERS = ["local", "openai"] as const;
 
 function RemoveKey() {
@@ -58,7 +59,7 @@ export function Advanced({ s }: { s: DictationStatus }) {
                 label={t("apps.adv.writer")}
                 value={rewriteWriter}
                 onChange={(v) => void patchDictation({ rewriteWriter: v as (typeof WRITERS)[number] })}
-                options={WRITERS.map((w) => ({ value: w, label: t(w === "local" ? "apps.adv.local" : "apps.adv.openai") }))}
+                options={WRITERS.map((w) => ({ value: w, label: t(`apps.adv.${w}`) }))}
               />
             }
           />
@@ -86,7 +87,7 @@ export function Advanced({ s }: { s: DictationStatus }) {
               </Button>
             }
           />
-          {s.rewriteKey ? (
+          {s.rewriteKey && rewriteWriter !== "groq" ? (
             <div className="apps-adv__key">
               <Banner tone="warning" title={t("apps.adv.keyTitle")} action={<RemoveKey />}>
                 {t("apps.adv.keyBody")}

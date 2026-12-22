@@ -18,13 +18,14 @@ interface TrayParts {
   exports: ReturnType<typeof createExports>;
   updates: ReturnType<typeof createUpdates>;
   dictation: DictationService;
+  meetings: { active(): boolean; stop(): Promise<unknown> };
   /** The notice to show in the menu, if any. */
   notice(): string | undefined;
   requestQuit(): void;
   retryEngine(): Promise<unknown>;
 }
 
-type TrayStateParts = Pick<TrayParts, "exports" | "dictation" | "notice">;
+type TrayStateParts = Pick<TrayParts, "exports" | "dictation" | "meetings" | "notice">;
 
 /** The program being dictated into: read once when a recording is first seen, never our own window (the panel may be open). */
 function createTargetReader(dictation: DictationService) {
@@ -39,7 +40,7 @@ function createTargetReader(dictation: DictationService) {
 }
 
 /** What the menu is built from: the shared state plus the live counts of the features. */
-function trayContext(ctx: Ctx, { exports, dictation, notice }: TrayStateParts, targetOf: (recording: boolean) => string | undefined): TrayContext {
+function trayContext(ctx: Ctx, { exports, dictation, meetings, notice }: TrayStateParts, targetOf: (recording: boolean) => string | undefined): TrayContext {
   const note = notice();
   const recording = dictation.speech.view().recording;
   const target = targetOf(recording);
@@ -50,6 +51,7 @@ function trayContext(ctx: Ctx, { exports, dictation, notice }: TrayStateParts, t
     reader: ctx.state.reader,
     update: ctx.state.update,
     exportsRunning: exports.runningCount(),
+    meeting: meetings.active(),
     shortcuts: ctx.config.shortcuts,
     platform: process.platform,
     darkTaskbar: nativeTheme.shouldUseDarkColorsForSystemIntegratedUI,
@@ -60,9 +62,9 @@ function trayContext(ctx: Ctx, { exports, dictation, notice }: TrayStateParts, t
 }
 
 /** The tray icon and its menu: what the menu shows comes from the shared state, what its items do from the features. */
-export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, notice, requestQuit, retryEngine }: TrayParts) {
+export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, meetings, notice, requestQuit, retryEngine }: TrayParts) {
   const targetOf = createTargetReader(dictation);
-  const context = () => trayContext(ctx, { exports, dictation, notice }, targetOf);
+  const context = () => trayContext(ctx, { exports, dictation, meetings, notice }, targetOf);
   const openDictation = (page: "dictation" | "history") => () => (ctx.showWindow(), ctx.sendUi({ type: "nav", page }));
   const actions: Record<TrayAction, () => void> = {
     dictation: dictation.toggle,
@@ -89,6 +91,7 @@ export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, noti
     "check-updates": () => void updates.updates.checkAndDownload(),
     "restart-update": () => void updates.updates.installNow(),
     quit: requestQuit,
+    "stop-meeting": () => void meetings.stop(),
   };
   const panelActions: Record<TrayPanelAction, () => void> = {
     open: actions.open,

@@ -21,6 +21,8 @@
         "src/renderer/audio.ts",
         "src/renderer/features/dictation/{hud-main.tsx,recorder-main.ts}",
         "src/preload/tray-panel.ts",
+        "src/preload/meeting-recorder.ts",
+        "src/renderer/features/meetings/recorder-main.ts",
         "src/renderer/features/tray-panel/main.tsx",
         "src/renderer/features/transcripts/decoder-main.ts",
         "scripts/*.mjs",

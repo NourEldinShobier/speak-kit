@@ -26,10 +26,12 @@ export function quitSummary(s: AppState, previewPlaying: boolean, { t, locale }:
   const reading = s.reader.status === "playing" || s.reader.status === "preparing" || s.reader.status === "paused" || previewPlaying;
   const exports = s.exports.filter(exportRunning).length;
   const busy: string[] = [];
+  if (s.meetingRecording) busy.push(t("quit.busyMeeting"));
   if (reading) busy.push(t("quit.busyReading"));
   if (exports) busy.push(t("quit.busyExports", { n: exports }));
 
   const rows: Row[] = [[t("quit.server", { port: String(s.port || "-") }), t("quit.serverBody")]];
+  if (s.meetingRecording) rows.push([t("quit.rowMeeting"), t("quit.rowMeetingBody")]);
   if (reading) rows.push([t("quit.reading"), t("quit.readingBody")]);
   rows.push(...exportRows(exports, t), ...engineRows(s, t), ...updateRows(s, t));
   return { lead: busy.length ? t("quit.leadBusy", { busy: listOf(locale, busy) }) : t("quit.leadIdle"), rows };

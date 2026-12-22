@@ -17,6 +17,7 @@ const electronProcesses = (): Plugin => ({
     await nodeBuild("src/main/library/parse/worker.ts", "dist/main", "es", "parse-worker.js", { empty: false });
     await nodeBuild("src/preload/index.ts", "dist/preload", "cjs", "index.cjs");
     await nodeBuild("src/preload/tray-panel.ts", "dist/preload", "cjs", "tray-panel.cjs", { empty: false });
+    await nodeBuild("src/preload/meeting-recorder.ts", "dist/preload", "cjs", "meeting-recorder.cjs", { empty: false });
   },
 });
 
@@ -35,7 +36,7 @@ export default defineConfig({
     target: "chrome140",
     // The app, the hidden audio page that plays a reading, the two dictation windows (the HUD pill and the hidden microphone page).
     rollupOptions: {
-      input: Object.fromEntries(["index", "audio", "hud", "recorder", "decoder", "tray-panel"].map((n) => [n, path.join(root, `src/renderer/${n}.html`)])),
+      input: Object.fromEntries(["index", "audio", "hud", "recorder", "decoder", "tray-panel", "meeting-recorder"].map((n) => [n, path.join(root, `src/renderer/${n}.html`)])),
     },
   },
   test: {

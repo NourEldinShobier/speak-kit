@@ -8,7 +8,7 @@ import { IDLE_READER } from "../shared/reader";
 import { UPDATE_UNSUPPORTED } from "../shared/updates";
 import type { Ctx } from "./context";
 import { desktopTestHook } from "./desktop-test-hook";
-import { createDesktopToasts, engineAnnouncer } from "./desktop-toasts";
+import { createDesktopToasts, engineAnnouncer, meetingAnnouncer, rewriteAnnouncer } from "./desktop-toasts";
 import { setupShortcuts } from "./desktop-shortcuts";
 import { desktopAutomation } from "./automation";
 import { desktopStreams } from "./automation/streams";
@@ -25,8 +25,8 @@ import { setupPermissions } from "./system/permissions";
 import { registerSpeechModelsIpc } from "./speech-models/ipc";
 import { DictationService, type DictationServiceOptions } from "./dictation";
 import { setupTranscripts } from "./transcripts";
+import { setupMeetings, type MeetingService } from "./meetings";
 import { transcriptNotes } from "./transcripts/notes";
-import { NOTES_MODEL } from "./voice-chat/service";
 import { areaPatcher } from "./settings-areas";
 import type { VoiceChat } from "./voice-chat/service";
 import { fakeUpdater } from "./updates-fake";
@@ -46,8 +46,11 @@ interface DesktopOptions {
   test: boolean;
   /** Version the fake updater announces (tests only; see test-env.ts). */
   fakeUpdate?: string | undefined;
+  /** Tests only: meetings record made-up sound. */
+  fakeMeeting?: boolean;
+  meetingPage: string;
   /** Where dictation keeps its history and models, and its speech worker. */
-  dictation: Pick<DictationServiceOptions, "dataDir" | "modelsDir" | "sttWorker" | "writerWorker" | "micOwner" | "pageSite" | "readKey" | "hasKey"> & {
+  dictation: Pick<DictationServiceOptions, "dataDir" | "modelsDir" | "sttWorker" | "writerWorker" | "micOwner" | "pageSite" | "providers"> & {
     /** Claims the microphone for a feature (dictation waits while it is held); returns the release. */
     micClaim: (name: string) => () => void;
   };
@@ -120,7 +123,9 @@ function disposeAll(p: {
   tray: { dispose(): void };
   dictation: { dispose(): unknown };
   transcripts: { dispose(): unknown };
+  meetings: { dispose(): void };
 }): void {
+  p.meetings.dispose();
   p.shortcuts.unregisterAll();
   p.reading.dispose();
   p.exports.dispose();
@@ -140,18 +145,55 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
     tray.refresh();
     automation.onReader(r);
   });
-  const exports = createExports(ctx, toasts, { parent: o.parent, workerFile: new URL("./mp3-worker.js", `file://${path.resolve(o.distDir)}/`), onChange: () => tray.refresh(), runtime: o.exportRuntime, slot: o.exportSlot });
+  const exports = createExports(ctx, toasts, {
+    parent: o.parent,
+    workerFile: new URL("./mp3-worker.js", `file://${path.resolve(o.distDir)}/`),
+    onChange: () => tray.refresh(),
+    runtime: o.exportRuntime,
+    slot: o.exportSlot,
+  });
   const automation = desktopAutomation(ctx, { reading, exports, dictation: () => dictation });
   let installedByTest = 0;
   const stopWork = () => stopForRestart(reading, exports);
   const updates = createUpdates(ctx, toasts, () => tray.refresh(), stopWork, __TEST_CODE__ && o.fakeUpdate ? () => fakeUpdater(o.fakeUpdate!, () => void installedByTest++) : undefined);
-  const shortcuts = setupShortcuts(ctx, shortcutActions(reading, () => ctx.showWindow()), o.test);
+  const shortcuts = setupShortcuts(
+    ctx,
+    shortcutActions(reading, () => ctx.showWindow()),
+    o.test,
+  );
+  let duckingBlocked = false;
   // The dictation service reaches the tray only through this callback, so the tray can be built after it.
-  const dictation = new DictationService(ctx, { ...o.dictation, distDir: o.distDir, parent: o.parent, test: o.test }, () => tray.refresh());
+  const dictation = new DictationService(ctx, { ...o.dictation, distDir: o.distDir, parent: o.parent, test: o.test, onRewriteFailure: rewriteAnnouncer(toasts), duckingBlocked: () => duckingBlocked }, () => tray.refresh());
   setHudReduceMotion(ctx.config.reduceMotion);
-  const notes = transcriptNotes({ on: () => ctx.config.transcripts.notes, writer: `OpenAI ${NOTES_MODEL}`, complete: (s, u, sig) => o.voiceChat.complete(s, u, sig) });
-  const transcripts = setupTranscripts(ctx, { distDir: o.distDir, parent: o.parent, dictation, test: o.test, notes });
-  const tray = setupTray(ctx, { reading, exports, updates, dictation, notice: o.trayNotice, requestQuit: o.requestQuit, retryEngine: o.retryEngine });
+  const notes = transcriptNotes({ on: () => ctx.config.transcripts.notes, writer: "OpenAI", complete: (s, u, sig) => o.voiceChat.complete(s, u, sig) });
+  let meetings: MeetingService | undefined;
+  const transcripts = setupTranscripts(ctx, { distDir: o.distDir, parent: o.parent, dictation, test: o.test, notes, onChanged: () => meetings?.libraryChanged() });
+  const announce = meetingAnnouncer(ctx, toasts);
+  meetings = setupMeetings({
+    page: o.meetingPage,
+    parent: o.parent,
+    fake: !!o.fakeMeeting,
+    library: transcripts.core,
+    language: () => ctx.config.transcripts.language,
+    ports: {
+      pauseReading: () => {
+        reading.controller.block(true);
+        ctx.sendUi({ type: "pause" }); // a voice preview playing in the window
+      },
+      setDuckingBlocked: (on) => void (duckingBlocked = on),
+    },
+    onState: (_, active) => {
+      if (active === !!ctx.state.meetingRecording) return;
+      ctx.state.meetingRecording = active;
+      if (!active) reading.controller.block(false);
+      tray.refresh();
+      ctx.publish();
+    },
+    onSilent: announce.silent,
+    onTranscriptReady: announce.ready,
+    warn: (t, d) => ctx.log.warn(t, d),
+  });
+  const tray = setupTray(ctx, { reading, exports, updates, dictation, meetings, notice: o.trayNotice, requestQuit: o.requestQuit, retryEngine: o.retryEngine });
   Object.assign(ctx.state, { reader: IDLE_READER, update: ctx.state.update ?? UPDATE_UNSUPPORTED });
   wireDictation(o.parent, dictation);
 
@@ -172,16 +214,21 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
     },
     dictation,
     onEngineState: engineAnnouncer(ctx, toasts),
-    onWindowHidden: () => void dictation.mic.setMeter(false), // hidden or minimized: the level meter lets go of the microphone at once
+    onWindowHidden: () => {
+      void dictation.mic.setMeter(false); // hidden or minimized: the level meter lets go of the microphone at once
+      const s = meetings.state();
+      if (s.state === "recording") announce.stillRecording(s.meetingId);
+    },
+    meetings,
     /** A dictation is recording or an export is running: a quit would lose it (owner ruling K13; a reading alone does not ask). */
-    busy: () => dictation.speech.view().recording || exports.runningCount() > 0,
+    busy: () => dictation.speech.view().recording || meetings.active() || exports.runningCount() > 0,
     /** Which of the two is running, for the rows of the quit dialog (K13). */
-    busyDetail: () => ({ recording: dictation.speech.view().recording, exporting: exports.runningCount() > 0 }),
+    busyDetail: () => ({ recording: dictation.speech.view().recording, exporting: exports.runningCount() > 0, meeting: meetings.active() }),
     refreshTray: () => tray.refresh(),
     /** The system would not create the tray icon. */
     trayMissing: () => tray.failed(),
     flushDictation: () => dictation.flush(),
-    dispose: () => disposeAll({ shortcuts, reading, exports, updates, tray, dictation, transcripts }),
+    dispose: () => disposeAll({ shortcuts, reading, exports, updates, tray, dictation, transcripts, meetings }),
     testHook: () => desktopTestHook({ shortcuts, shownToasts, tray, reading, dictation, transcripts, installs: () => installedByTest, unloadEngine: o.unloadEngine }),
   };
 }

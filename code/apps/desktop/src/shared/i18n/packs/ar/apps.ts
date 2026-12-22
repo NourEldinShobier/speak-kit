@@ -30,6 +30,7 @@ export const AR_APPS: Record<keyof typeof APPS, string> = {
   "apps.adv.writerDesc": "أين يُنقَّح نصك.",
   "apps.adv.local": "على هذا الكمبيوتر (دون اتصال)",
   "apps.adv.openai": "OpenAI",
+  "apps.adv.groq": "Groq",
   "apps.adv.keyTitle": "مفتاح OpenAI مخزَّن على هذا الكمبيوتر",
   "apps.adv.keyBody": "يُرسل النص إلى OpenAI فقط ما دام المفتاح مضبوطًا. احذف المفتاح لتبقى محليًا بالكامل.",
   "apps.adv.removeKey": "حذف المفتاح",

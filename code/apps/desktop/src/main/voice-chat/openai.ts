@@ -82,6 +82,8 @@ const completionSchema = v.object({ choices: v.pipe(v.array(v.object({ message: 
 
 export interface CompleteOptions extends OpenAiOptions {
   model: string;
+  /** Request fields this model needs. */
+  params?: Record<string, unknown>;
   system: string;
   user: string;
 }
@@ -90,6 +92,7 @@ export interface CompleteOptions extends OpenAiOptions {
 export async function completeJson(key: string, o: CompleteOptions): Promise<OpenAiResult<string>> {
   const body = {
     model: o.model,
+    ...o.params,
     response_format: { type: "json_object" },
     messages: [
       { role: "system", content: o.system },

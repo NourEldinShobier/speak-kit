@@ -287,4 +287,8 @@ export const AR_SHELL: Record<keyof typeof SHELL, string> = {
   "mac.moveButton": "النقل إلى التطبيقات",
   "mac.moveExists": "Speak Kit موجود في التطبيقات بالفعل. افتح تلك النسخة وأغلق هذه.",
   "mac.moveFailed": "لم تنجح عملية النقل. اسحب Speak Kit إلى التطبيقات بنفسك.",
+  "quit.busyMeeting": "يجري تسجيل اجتماع",
+  "quit.rowMeeting": "تسجيل الاجتماع",
+  "quit.rowMeetingBody": "يتوقف التسجيل ويُحفظ. يُكتب النص عند فتح Speak Kit في المرة القادمة.",
+  "quit.subMeeting": "يجري تسجيل اجتماع.",
 };

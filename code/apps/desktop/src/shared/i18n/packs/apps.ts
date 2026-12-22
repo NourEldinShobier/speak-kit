@@ -30,6 +30,7 @@ export const APPS = definePack({
   "apps.adv.writerDesc": "Where your text is tidied.",
   "apps.adv.local": "On this computer (offline)",
   "apps.adv.openai": "OpenAI",
+  "apps.adv.groq": "Groq",
   "apps.adv.keyTitle": "The OpenAI key is stored on this computer",
   "apps.adv.keyBody": "Text is sent to OpenAI only while this key is set. Remove the key to stay fully local.",
   "apps.adv.removeKey": "Remove key",

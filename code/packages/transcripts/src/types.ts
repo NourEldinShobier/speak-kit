@@ -1,8 +1,14 @@
+/** Whose voice a meeting line is: the microphone, or the computer's sound. */
+export type Speaker = "you" | "others";
+export type EntryKind = "file" | "meeting";
+
 /** Seconds from the start of the audio. */
 export interface Segment {
   start: number;
   end: number;
   text: string;
+  /** Meetings only. */
+  speaker?: Speaker;
 }
 
 export type Status = "queued" | "transcribing" | "done" | "failed" | "interrupted" | "cancelled";
@@ -16,6 +22,12 @@ export interface Failure {
 /** One row of the manifest: everything but the words. */
 export interface Entry {
   id: string;
+  /** Absent in stores from before version 2; filled in when they are opened. */
+  kind: EntryKind;
+  /** Meetings: which tracks were recorded. */
+  tracks?: Speaker[];
+  /** Meetings: "ask" until the person says whether to keep the audio (default delete), "keep" once they said yes. */
+  audio?: "ask" | "keep";
   title: string;
   createdAt: number;
   /** The audio file's name. */

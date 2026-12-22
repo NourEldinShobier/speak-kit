@@ -10,10 +10,12 @@ export function QuitDialog({ s, open, playing, recording, onClose }: { s: AppSta
   const reading = s.reader.status === "playing" || s.reader.status === "preparing" || s.reader.status === "paused" || playing;
   const exporting = s.exports.some(exportRunning);
   const rows: [string, string][] = [];
+  const meeting = !!s.meetingRecording;
+  if (meeting) rows.push([t("quit.rowMeeting"), t("quit.rowMeetingBody")]);
   if (recording) rows.push([t("quit.rowRecording"), t("quit.rowRecordingBody")]);
   if (reading) rows.push([t("quit.rowReading"), t("quit.rowReadingBody")]);
   if (exporting) rows.push([t("quit.rowExport"), t("quit.rowExportBody")]);
-  const sub = recording && !reading && !exporting ? t("quit.subRecording") : reading && exporting ? t("quit.subBoth") : reading ? t("quit.subReading") : exporting ? t("quit.subExport") : t("quit.leadIdle");
+  const sub = meeting ? t("quit.subMeeting") : recording && !reading && !exporting ? t("quit.subRecording") : reading && exporting ? t("quit.subBoth") : reading ? t("quit.subReading") : exporting ? t("quit.subExport") : t("quit.leadIdle");
   return (
     <Modal
       open={open}

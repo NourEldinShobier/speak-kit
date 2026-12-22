@@ -55,6 +55,8 @@ export interface AppState {
   /** macOS only: Login Items has Speak Kit waiting for the person to approve it in System Settings. */
   launchNeedsApproval: boolean;
   onBattery: boolean;
+  /** A meeting is being recorded (from Start until its files are closed). */
+  meetingRecording?: boolean;
   pairing: Pairing;
   activity: Activity[];
   reader: ReaderState;
@@ -113,7 +115,7 @@ export type OpenPath = "models" | "logs" | "data";
 /** Main to renderer, besides the state stream. */
 export type UiEvent =
   | { type: "nav"; page: Page | "settings"; sub?: SettingsSub; tab?: DictationTab }
-  | { type: "confirm-quit"; recording?: boolean; exporting?: boolean }
+  | { type: "confirm-quit"; recording?: boolean; exporting?: boolean; meeting?: boolean }
   | { type: "system-dialog"; dialog: SystemDialogEvent }
   | { type: "pause" }
   | { type: "export"; text?: string }

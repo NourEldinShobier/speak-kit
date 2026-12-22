@@ -529,6 +529,7 @@ describe("gate", () => {
 
 describe("retention", () => {
   const e = (over: Partial<Entry> & { id: string }): Entry => ({
+    kind: "file",
     title: "t",
     createdAt: 0,
     durationSec: 1,

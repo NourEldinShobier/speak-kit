@@ -18,6 +18,8 @@ export interface TranscriptsOptions {
   notes?(): Summarise | undefined;
   /** The test hook is on: the file chooser is replaced by what the test sets. */
   test: boolean;
+  /** Something in the store changed. */
+  onChanged?(): void;
 }
 
 export interface TranscriptsFeature extends TranscriptsService {
@@ -43,6 +45,7 @@ export function setupTranscripts(ctx: Ctx, o: TranscriptsOptions): TranscriptsFe
     dialog: dialogs(o.test, sw),
     ...systemPorts(o.test, sw),
     push: (p) => {
+      o.onChanged?.();
       const c = o.parent()?.webContents;
       if (c && !c.isDestroyed()) c.send(TRANSCRIPTS_EVENT, p);
     },

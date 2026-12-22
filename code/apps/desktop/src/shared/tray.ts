@@ -15,6 +15,8 @@ export interface TrayContext {
   reader: ReaderState;
   update: UpdateState;
   exportsRunning: number;
+  /** A meeting is being recorded. */
+  meeting?: boolean;
   shortcuts: Bindings;
   /** `process.platform`, for how keys are named in menu text. */
   platform?: string;
@@ -40,7 +42,7 @@ export function trayIconState(c: TrayContext): TrayState {
   if (engine === "error") return "error";
   if (c.reader.status === "paused" || c.dictation?.paused) return "paused";
   if (c.update.kind === "ready") return "attention";
-  if (c.reader.status === "playing" || c.reader.status === "preparing" || c.exportsRunning > 0) return "working";
+  if (c.meeting || c.reader.status === "playing" || c.reader.status === "preparing" || c.exportsRunning > 0) return "working";
   return engine;
 }
 
@@ -49,6 +51,7 @@ export const trayIconVariant = (c: TrayContext): "light" | "dark" => (c.platform
 
 export function trayTooltipFor(c: TrayContext): string {
   const r = c.reader;
+  if (c.meeting) return at("tray.tipMeeting");
   if (c.dictation?.recording) return at("tray.tipDictating");
   if (c.dictation?.paused) return at("tray.tipPaused");
   if (r.status === "playing" || r.status === "preparing") return at("tray.tipReading", { n: r.index + 1, total: r.total, title: r.title });
@@ -74,6 +77,7 @@ export type TrayAction =
   | "resume"
   | "stop"
   | "cancel-export"
+  | "stop-meeting"
   | "wake"
   | "restart-engine"
   | "settings"
@@ -118,6 +122,7 @@ export function trayMenuModel(c: TrayContext): TrayItem[] {
   const reading = c.reader.status === "playing" || c.reader.status === "preparing";
   const paused = c.reader.status === "paused";
   const rows: TrayItem[] = c.notice ? [item("open", c.notice), sep, item("open", at("tray.open"))] : [item("open", at("tray.open"))];
+  if (c.meeting) rows.push(item("stop-meeting", at("tray.stopMeeting")));
   rows.push(...dictationRows(c, item));
   if (reading) rows.push(item("pause", at("tray.pause"), { hint: c.shortcuts["play-pause"] }), item("stop", at("tray.stop")));
   else if (paused) rows.push(item("resume", at("tray.resume"), { hint: c.shortcuts["play-pause"] }), item("stop", at("tray.stop")));

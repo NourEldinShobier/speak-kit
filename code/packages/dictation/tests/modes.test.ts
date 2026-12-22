@@ -296,7 +296,7 @@ describe("dictation with modes, words and rewrite", () => {
     await r.hold(1000);
     await r.time.advance(200);
     expect(r.dictation.state()).toEqual({ status: "transcribing", rewriting: true });
-    await r.time.advance(3_000);
+    await r.time.advance(6_000);
     expect(r.ins.inserted).toHaveLength(0);
     await r.time.advance(2_000);
     await flush();

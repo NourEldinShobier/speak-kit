@@ -289,4 +289,8 @@ export const ES_SHELL: Record<keyof typeof SHELL, string> = {
   "mac.moveButton": "Mover a Aplicaciones",
   "mac.moveExists": "Speak Kit ya está en Aplicaciones. Abre esa copia y cierra esta.",
   "mac.moveFailed": "No se pudo mover. Arrastra Speak Kit a Aplicaciones tú mismo.",
+  "quit.busyMeeting": "Se está grabando una reunión",
+  "quit.rowMeeting": "Grabación de la reunión",
+  "quit.rowMeetingBody": "Se detiene y se guarda. La transcripción se hace la próxima vez que se abra Speak Kit.",
+  "quit.subMeeting": "Se está grabando una reunión.",
 };
