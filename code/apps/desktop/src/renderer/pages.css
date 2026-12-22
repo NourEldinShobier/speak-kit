@@ -234,3 +234,12 @@ code {
 .sk-browsers__text span {
   color: var(--text-secondary);
 }
+/* Settings: Privacy and storage, Shortcuts, About */
+.sk-hero.sk-hero--green { background: var(--chip-green); border-color: var(--tint-green-line); }
+.sk-hero.sk-hero--green .sk-hero__tile { color: var(--tag-green); }
+.sk-tile--green { background: var(--chip-green); color: var(--tag-green); }
+.sk-fold--row { box-shadow: var(--shadow-card-ring); border-radius: var(--radius-card); background: var(--surface-card); }
+.sk-fold--row > .sk-fold__toggle { display: flex; align-items: center; gap: 8px; width: 100%; padding: 16px 20px; }
+.sk-fold--row > .sk-fold__toggle .sk-fold__text { display: flex; flex: 1; flex-direction: row; justify-content: space-between; gap: 12px; }
+.sk-fold--row > .sk-fold__body { display: flex; flex-direction: column; gap: var(--page-gap); padding: 0 20px 20px; }
+.sk-fold--row > .sk-fold__body[hidden] { display: none; }

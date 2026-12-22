@@ -24,7 +24,7 @@ describe("sidebar in Spanish", () => {
       </LocaleProvider>,
     );
     const text = html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
-    for (const w of ["Menú", "Leer", "Biblioteca", "Chat de voz", "Historial", "Ajustes"]) expect(text).toContain(`|${w}|`);
+    for (const w of ["Menú", "Leer", "Biblioteca", "Voces", "Historial", "Ajustes"]) expect(text).toContain(`|${w}|`);
     expect(text).not.toContain("|Library|");
   });
 });
@@ -33,7 +33,7 @@ describe("sidebar", () => {
   it("shows the Menu title, groups and Settings in order, without New reading or Browser", () => {
     const html = render("dictation");
     const text = html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
-    const order = ["Menu", "Reading", "Library", "Voices", "Voice chat", "Dictation", "Dictation", "Apps", "Vocabulary", "History", "Settings"];
+    const order = ["Menu", "Reading", "Library", "Voices", "Dictation", "Dictation", "Apps", "Vocabulary", "History", "Settings"];
     let at = -1;
     for (const w of order) {
       const i = text.indexOf(`|${w}|`, at + 1);

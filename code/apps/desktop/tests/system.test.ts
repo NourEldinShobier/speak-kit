@@ -41,13 +41,13 @@ const until = async (f: () => Promise<boolean> | boolean, ms = 15_000) => {
 describe("global shortcuts (the OS is simulated; a real key press cannot be sent from here)", () => {
   it("the two defaults are registered", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect(await hook<string[]>(l, "registeredShortcuts")).toEqual(["Ctrl+Alt+S", "Ctrl+Alt+Space"]);
   });
 
   it("the recorder rebinds a key, rejects a bad combination, and Escape cancels", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await settings(l, "Shortcuts");
     const row = l.page.locator('[data-shortcut="play-pause"]');
     await row.getByRole("button", { name: "Change Play or pause shortcut" }).click();
@@ -70,7 +70,7 @@ describe("global shortcuts (the OS is simulated; a real key press cannot be sent
 
   it("a combination another app owns is reported with one alternative and never taken silently", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await hook(l, "foreignShortcuts", ["Ctrl+Alt+Q"]);
     await settings(l, "Shortcuts");
     const row = l.page.locator('[data-shortcut="play-pause"]');
@@ -84,7 +84,7 @@ describe("global shortcuts (the OS is simulated; a real key press cannot be sent
 
   it("a conflict at start-up shows on its row", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await hook(l, "foreignShortcuts", ["Ctrl+Alt+S"]);
     await settings(l, "Shortcuts");
     await l.page.locator('[data-shortcut="read-selection"]').getByText("Another app is using Ctrl+Alt+S.").waitFor();
@@ -99,7 +99,7 @@ describe("reading without a player card, and the tray", () => {
 
   it("plays on a hidden audio page, pauses, resumes and steps through the tray and commands; finished goes away on its own", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_LATENCY_MS: "150" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await hook(l, "readText", TEXT);
     await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
     const open = await windows(l);
@@ -126,7 +126,7 @@ describe("reading without a player card, and the tray", () => {
 
   it("stop ends a reading and destroys the audio page", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_LATENCY_MS: "150" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await hook(l, "readText", TEXT);
     await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
     await hook(l, "clickTray", "Stop");
@@ -136,7 +136,7 @@ describe("reading without a player card, and the tray", () => {
 
   it("the tray menu stays short when the engine sleeps: the icon follows it, no engine row (owner decision D28), and reading wakes it", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_LATENCY_MS: "150" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await unloadEngine(l);
     // The tray follows the engine a moment later, once the app has read the server's health again.
     await expect.poll(() => hook<string>(l, "trayState")).toMatch(/^asleep\|/);
@@ -160,7 +160,7 @@ describe("export audio", () => {
   it("WAV: renders with progress, saves the file, shows where, and a toast follows when the window is hidden", async () => {
     const dir = outDir();
     const l = await start({ config: { ...DONE, exportPrefs: { format: "wav", mp3Kbps: 192, folder: dir } }, env: { SPEAKKIT_FAKE_LATENCY_MS: "250" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await writeNote(l);
     await l.page.getByRole("textbox", { name: "File name" }).fill("My note");
     expect(await l.page.getByTestId("export-estimate").textContent()).toMatch(/About \d+ KB/);
@@ -180,7 +180,7 @@ describe("export audio", () => {
   it("MP3: encoded in the worker thread, with an MPEG frame header", async () => {
     const dir = outDir();
     const l = await start({ config: { ...DONE, exportPrefs: { format: "mp3", mp3Kbps: 128, folder: dir } } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await writeNote(l);
     await l.page.getByRole("textbox", { name: "File name" }).fill("Spoken");
     await l.page.getByRole("button", { name: "Export", exact: true }).click();
@@ -194,7 +194,7 @@ describe("export audio", () => {
   it("an existing file asks: Keep both writes beside it; Replace overwrites", async () => {
     const dir = outDir();
     const l = await start({ config: { ...DONE, exportPrefs: { format: "wav", mp3Kbps: 192, folder: dir } } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await writeNote(l);
     await l.page.getByRole("textbox", { name: "File name" }).fill("Same");
     await l.page.getByRole("button", { name: "Export", exact: true }).click();
@@ -221,7 +221,7 @@ describe("export audio", () => {
   it("Cancel export stops the job and leaves no file", async () => {
     const dir = outDir();
     const l = await start({ config: { ...DONE, exportPrefs: { format: "wav", mp3Kbps: 192, folder: dir } }, env: { SPEAKKIT_FAKE_LATENCY_MS: "700" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await writeNote(l);
     await l.page.getByRole("textbox", { name: "Text to export" }).fill("A long reading. With several sentences. Rendered slowly. For the cancel test.");
     await l.page.getByRole("button", { name: "Export", exact: true }).click();
@@ -234,7 +234,7 @@ describe("export audio", () => {
   it("Quit lists the exports that would stop", async () => {
     const dir = outDir();
     const l = await start({ config: { ...DONE, exportPrefs: { format: "wav", mp3Kbps: 192, folder: dir } }, env: { SPEAKKIT_FAKE_LATENCY_MS: "700" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await writeNote(l);
     await l.page.getByRole("button", { name: "Export", exact: true }).click();
     await l.page.getByTestId("export-progress").waitFor();
@@ -249,10 +249,10 @@ describe("export audio", () => {
 describe("updates (electron-updater is replaced by a fake that reports a new version)", () => {
   it("Check, download, Install when I quit, Restart now: never forced, one pill, one card", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect(await l.page.getByTestId("update-pill").count()).toBe(0);
     await settings(l, "About");
-    await l.page.getByRole("button", { name: "Check for updates" }).click();
+    await l.page.getByRole("button", { name: "Check now" }).click();
     await l.page.getByTestId("update-ready").waitFor();
     await l.page.getByTestId("update-ready").getByText("Speak Kit 0.2.0 is ready").waitFor();
     expect(await hook<number>(l, "installs")).toBe(0);
@@ -270,7 +270,7 @@ describe("updates (electron-updater is replaced by a fake that reports a new ver
 
   it("a source checkout reports that it does not update itself", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await settings(l, "About");
     await l.page.getByText(/does not update itself/).first().waitFor();
   });
@@ -301,7 +301,7 @@ const bridge = <T = unknown>(l: Launched, fn: string, ...a: unknown[]) =>
 describe("permissions bridge", () => {
   it("answers through the preload bridge: Windows has a microphone switch and no other permission, and a bad id is refused", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     const status = await bridge<Status>(l, "status");
     expect(status.platform).toBe(process.platform === "darwin" ? "darwin" : "win32");
     if (process.platform === "win32") {
@@ -317,7 +317,7 @@ describe("permissions bridge", () => {
 describe("shutdown", () => {
   it("Speak Kit.exe --quit asks the running instance to exit and the port closes", async () => {
     const first = await start({ config: DONE });
-    await first.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await first.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     const proc = first.app.process();
     const exited = new Promise<void>((r) => (proc.exitCode !== null ? r() : proc.once("exit", () => r())));
     await launch({ userData: first.userData, port: first.port, args: ["--quit"] }).catch(() => null);

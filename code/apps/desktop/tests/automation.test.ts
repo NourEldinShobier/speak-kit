@@ -54,8 +54,8 @@ describe("live transcription over the local API", () => {
 describe("every control in the main menu pages has a name", () => {
   it("visits each page and finds no button, switch, link or field without an accessible name", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
-    const pages = ["Library", "Voices", "Voice chat", "Dictation", "Apps", "Vocabulary", "History"];
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
+    const pages = ["Library", "Voices", "Dictation", "Apps", "Vocabulary", "History"];
     const problems: string[] = [];
     for (const name of pages) {
       await l.page.getByRole("link", { name, exact: true }).first().click();
@@ -102,9 +102,9 @@ const axeViolations = async (l: Launched) => {
 describe("accessibility scan with axe", () => {
   it("finds no serious or critical violation on the main pages", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     const found: string[] = [];
-    for (const name of ["Library", "Voices", "Voice chat", "Dictation", "Apps", "Vocabulary", "History"]) {
+    for (const name of ["Library", "Voices", "Dictation", "Apps", "Vocabulary", "History"]) {
       await l.page.getByRole("link", { name, exact: true }).first().click();
       await l.page.getByRole("heading", { level: 1 }).first().waitFor();
       await l.page.waitForTimeout(300);

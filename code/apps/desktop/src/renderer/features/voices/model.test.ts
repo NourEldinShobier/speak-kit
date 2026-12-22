@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Voice } from "@speakkit/protocol";
-import { filterVoices, genderLabel, initVoices, langLabel, previewText, voicesReducer } from "./model";
+import { filterVoices, initVoices, langLabel, previewText, voicesReducer } from "./model";
 
 const voice = (id: string, over: Partial<Voice> = {}): Voice => ({ id, name: id, lang: "en-US", gender: "female", quality: "A", traits: "", ...over }) as Voice;
 const voices = [voice("Heart", { traits: "warm, calm" }), voice("Emma", { lang: "en-GB", traits: "clear" }), voice("Adam", { gender: "male", traits: "deep" })];
@@ -18,6 +18,11 @@ describe("voicesReducer", () => {
 });
 
 describe("filterVoices", () => {
+  it("narrows by accent and quality together", () => {
+    const list = [voice("a"), voice("b", { lang: "en-GB" }), voice("c", { lang: "en-GB", quality: "C" })];
+    expect(filterVoices(list, "", "en-GB").map((v) => v.id)).toEqual(["b", "c"]);
+    expect(filterVoices(list, "", "en-GB", "C").map((v) => v.id)).toEqual(["c"]);
+  });
   it.each([
     ["", ["Heart", "Emma", "Adam"]],
     ["WARM", ["Heart"]],
@@ -29,12 +34,10 @@ describe("filterVoices", () => {
 });
 
 describe("voice labels", () => {
-  it("names the language, the gender and the preview sentence", () => {
-    expect([langLabel(voice("a")), langLabel(voice("b", { lang: "en-GB" })), genderLabel(voice("c")), genderLabel(voice("d", { gender: "male" }))]).toEqual([
+  it("names the language and the preview sentence", () => {
+    expect([langLabel(voice("a")), langLabel(voice("b", { lang: "en-GB" }))]).toEqual([
       "US English",
       "UK English",
-      "Female",
-      "Male",
     ]);
     expect(previewText("Heart")).toBe("Hello, I am Heart. This is how I sound when reading to you.");
   });

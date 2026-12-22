@@ -343,3 +343,24 @@ button.vocab-row__main {
   justify-content: center;
   margin-block-start: 16px;
 }
+
+.vocab-add {
+  padding: 20px;
+}
+.vocab-add p {
+  margin: 0;
+}
+.vocab-add__row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+.vocab-add__say {
+  flex: 1;
+}
+.vocab-add .vocab-add__error {
+  margin-top: 8px;
+  color: var(--danger-default, #b42318);
+}

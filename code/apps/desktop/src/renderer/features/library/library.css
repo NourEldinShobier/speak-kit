@@ -9,15 +9,16 @@
 }
 .lib-head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
 }
 .lib-head h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 26px;
+  font-size: 28px;
+  line-height: 34px;
   font-weight: 600;
+  letter-spacing: -0.4px;
 }
 .lib-head p {
   margin: 4px 0 0;
@@ -29,7 +30,63 @@
   align-items: center;
 }
 .lib-search {
-  width: 320px;
+  width: 280px;
+}
+.lib-head__actions .lib-search,
+.lib-head__actions button {
+  min-block-size: 36px;
+}
+.lib-continue {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--tint-blue-line);
+  border-radius: var(--radius-card);
+  background: var(--tint-blue);
+}
+.lib-continue__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--accent-default);
+}
+.lib-continue__text {
+  flex: 1;
+  min-inline-size: 0;
+  max-inline-size: 360px;
+}
+.lib-continue__text h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lib-continue__text p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.lib-continue__caps {
+  color: var(--accent-default);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.lib-continue > button {
+  margin-inline-start: auto;
+  min-block-size: 36px;
 }
 .lib-muted {
   color: var(--text-secondary);
@@ -89,19 +146,23 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-block: 4px;
+}
+.lib-bar > :last-child {
+  min-inline-size: 220px;
 }
 .lib-chips {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--surface-well);
 }
 .lib-chip {
   all: unset;
   box-sizing: border-box;
-  padding: 4px 12px;
-  border-radius: 999px;
+  padding: 5px 14px;
+  border-radius: 6px;
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -130,24 +191,24 @@
   color: var(--text-secondary);
 }
 
+/* a grey frame holding one white card per reading */
 .lib-list {
   list-style: none;
   margin: 0;
-  padding: 0;
-  border: 1px solid var(--float-ring);
-  border-radius: var(--float-radius-card);
-  box-shadow: var(--float-shadow);
-  background: var(--surface-card);
-  overflow: hidden;
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--radius-card);
+  background: var(--surface-well);
 }
 .lib-row {
   display: flex;
   align-items: center;
-  padding-inline-end: 16px;
-  border-top: 1px solid var(--stroke-hairline);
-}
-.lib-row:first-child {
-  border-top: 0;
+  padding-inline-end: 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card-ring);
 }
 .lib-row__main {
   all: unset;
@@ -155,11 +216,12 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 210px 72px 84px;
+  grid-template-columns: 36px minmax(0, 1fr) 120px 48px 72px;
   align-items: center;
-  gap: 16px;
-  padding-block: 14px;
-  padding-inline: 16px 8px;
+  gap: 12px;
+  padding-block: 12px;
+  padding-inline: 14px 8px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -174,16 +236,35 @@
 .lib-row__tile {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-control);
-  background: color-mix(in srgb, #2f5bff 10%, transparent);
-  color: #2f5bff;
-  font-size: 11px;
+}
+.lib-row__tile--sky {
+  background: var(--chip-blue);
+  color: var(--tag-blue);
+}
+.lib-row__tile--blue {
+  background: var(--tint-blue);
+  color: var(--accent-default);
+}
+.lib-row__tile--purple {
+  background: color-mix(in srgb, var(--tag-purple) 14%, transparent);
+  color: var(--tag-purple);
+}
+.lib-row__tile--amber {
+  background: var(--chip-orange);
+  color: var(--tag-orange);
 }
 .lib-row__text {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+.lib-row__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 .lib-row__title {
@@ -206,6 +287,10 @@
   color: var(--text-secondary);
   font-size: 12px;
 }
+/* the bar keeps to its column instead of the 240 px default, which ran over the duration */
+.lib-row__status > .lm-progress {
+  width: 100%;
+}
 .lib-row__len {
   text-align: end;
   font-variant-numeric: tabular-nums;
@@ -218,11 +303,25 @@
   color: var(--tag-green);
 }
 .lib-badge--new {
-  color: var(--text-primary);
+  flex: none;
+  background: var(--tint-blue);
+  color: var(--accent-default);
+}
+.lib-badge--new::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.lib-badge--scan {
+  background: var(--chip-blue);
+  color: var(--tag-blue);
 }
 /* the status column stacks its children; a badge keeps its own width instead of stretching across it */
 .lib-row__status > .lib-badge {
-  align-self: flex-start;
+  align-self: center;
 }
 .lib-mark {
   color: inherit;
@@ -262,13 +361,5 @@
   transform: translateX(-50%);
 }
 
-.lib-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.lib-stat { position: relative; display: grid; gap: 12px; padding: 16px; border: 1px solid var(--stroke-hairline); border-radius: 12px; background: var(--surface-card); }
-.lib-stat__label { color: var(--text-secondary); }
-.lib-stat__icon { position: absolute; top: 12px; inset-inline-end: 12px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; }
-.lib-stat__icon--blue { color: #2f5bff; background: color-mix(in srgb, #2f5bff 12%, transparent); }
-.lib-stat__icon--green { color: var(--tag-green); background: color-mix(in srgb, var(--tag-green) 14%, transparent); }
-.lib-stat__value { font-size: 28px; line-height: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.lib-stat__value small { margin-inline-start: 6px; font-size: 14px; font-weight: 400; color: var(--text-secondary); }
 .lib-search-wrap { position: relative; }
 .lib-search__hint { position: absolute; top: 50%; inset-inline-end: 8px; transform: translateY(-50%); pointer-events: none; }

@@ -113,27 +113,28 @@ describe("Vocabulary page", () => {
   it("keeps pronunciations for the reader on the Voices page, shows the spoken wording and refuses a repeat", async () => {
     const l = await start();
     await open(l, "Voices");
-    await l.page.getByRole("button", { name: "Add pronunciation" }).first().click();
-    const dialog = l.page.getByRole("dialog", { name: "Add a pronunciation" });
-    await dialog.getByLabel("Written as").fill("kubectl");
-    await dialog.getByLabel("Read as").fill("cube control");
-    await dialog.getByRole("button", { name: "Add pronunciation" }).click();
+    await l.page.getByRole("tab", { name: "Pronunciations" }).click();
+    const word = l.page.getByRole("textbox", { name: "Word" });
+    const say = l.page.getByRole("textbox", { name: "Say it like" });
+    const add = l.page.getByRole("button", { name: "Add", exact: true });
+    await word.fill("kubectl");
+    await say.fill("cube control");
+    await add.click();
     await l.page.locator("[data-pron]").filter({ hasText: "cube control" }).waitFor();
     await l.page.getByLabel("Sentence to read").fill("Run kubectl apply.");
     expect(await l.page.getByTestId("spoken-wording").textContent()).toBe("Run cube control apply.");
     expect((await settings(l)).readAs.map((p) => [p.written, p.spoken])).toEqual([["kubectl", "cube control"]]);
-    await l.page.getByRole("button", { name: "Add pronunciation" }).first().click();
-    await dialog.getByLabel("Written as").fill("KUBECTL");
-    await dialog.getByLabel("Read as").fill("kube cuttle");
-    await dialog.getByRole("button", { name: "Add pronunciation" }).click();
-    await dialog.getByText("That written form is already in the list.").waitFor();
+    await word.fill("KUBECTL");
+    await say.fill("kube cuttle");
+    await add.click();
+    await l.page.getByText("That written form is already in the list.").waitFor();
   });
 
-  it("the Voices page shows Fix a pronunciation, which scrolls to the pronunciations, and Vocabulary has no tabs", async () => {
+  it("the Voices page shows Fix a pronunciation, which opens the Pronunciations tab, and Vocabulary has no tabs", async () => {
     const l = await start();
     await open(l, "Voices");
     await l.page.getByRole("button", { name: "Fix a pronunciation" }).click();
-    await l.page.getByRole("heading", { name: "Pronunciations", exact: true, level: 3 }).waitFor();
+    await l.page.getByRole("tab", { name: "Pronunciations", selected: true }).waitFor();
     await open(l, "Vocabulary");
     expect(await l.page.getByRole("radio").count()).toBe(0);
   });
@@ -270,7 +271,7 @@ describe("History page", () => {
     expect(await l.page.locator(".hist-row__meta").first().textContent()).toContain("Notepad");
 
     await l.page.getByLabel("Search what you dictated").fill("cooper netties");
-    expect(await l.page.locator("[data-row]").count()).toBe(1);
+    await expect.poll(() => l.page.locator("[data-row]").count()).toBe(1);
   });
 
   it("opens a kept recording, transcribes it again with another model and uses the new text; a missing model fails visibly", async () => {

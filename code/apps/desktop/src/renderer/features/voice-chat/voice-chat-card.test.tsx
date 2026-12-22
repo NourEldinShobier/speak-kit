@@ -177,7 +177,7 @@ describe("card markup", () => {
     const html = renderToStaticMarkup(<VoiceChatCard s={appState()} />);
     expect(html).not.toMatch(/>Voice chat</);
     expect(html).toContain(">OpenAI account<");
-    expect(html).toContain("Model: gpt-realtime-2.1");
+    expect(html).toContain(">gpt-realtime-2.1<");
     expect(html).toContain("Marin");
   });
 });

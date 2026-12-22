@@ -1,6 +1,40 @@
+.sk-voice-tabs {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--float-ring);
+}
+.sk-voice-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sk-voice-count {
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+}
+.sk-voice__icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgb(127 127 127 / 10%);
+}
+.sk-voice__icon[data-default] {
+  background: rgb(45 108 255 / 10%);
+  color: var(--accent-default);
+}
+
 /* Float v2 cards for the Voices grid; higher specificity beats legacy .sk-voice in pages.css regardless of CSS order. */
 .sk-voices .sk-voice {
   box-shadow: var(--float-shadow);
   border: 1px solid var(--float-ring);
   border-radius: var(--float-radius-card);
+  cursor: default;
+  gap: 16px;
 }

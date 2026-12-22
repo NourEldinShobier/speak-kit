@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Banner, Button, Kbd, SettingRow, SettingsSection } from "@speakkit/ui";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Banner, Button, Icon, Kbd, SettingRow, SettingsSection, StatusPill } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import type { DesktopError } from "../../../shared/errors";
 import { errorText } from "../../../shared/error-text";
@@ -7,6 +7,13 @@ import { recordKey, resetText, showAccelerator, SHORTCUT_IDS, type ShortcutId } 
 import { useT, type Translator } from "../../i18n";
 import { api, Page } from "../../ui";
 import { resetShortcuts } from "../../change";
+import { useDictation } from "../dictation-bridge";
+import { KeyboardMap } from "./AccessibilityPage";
+import { countKeys } from "./page-model";
+import "../../../shared/i18n/packs/settings";
+
+// The key recorders and their styles come with the Dictation code, loaded on first use.
+const DictationKeyRows = lazy(() => import("../dictation").then((m) => ({ default: m.DictationKeyRows })));
 
 const Keys = ({ accelerator, platform, scope }: { accelerator: string; platform: string; scope: "app" | "global" }) => (
   <span className="sk-keys">
@@ -133,6 +140,9 @@ export function ShortcutsPage({ s }: { s: AppState }) {
     [apply],
   );
   useRecorder(recording, recorder, s.platform);
+  const dictation = useDictation();
+  const d = dictation?.settings;
+  const keys = countKeys([...(d ? [d.hotkey, d.pasteLastHotkey, d.cancelKey] : []), ...SHORTCUT_IDS.map((id) => s.shortcuts.bindings[id])]);
   const toggle = (id: ShortcutId) => {
     if (recording !== id) setAttempt(null);
     setRecording(recording === id ? null : id);
@@ -140,7 +150,24 @@ export function ShortcutsPage({ s }: { s: AppState }) {
 
   return (
     <Page title={t("shortcuts.title")} lead={t("shortcuts.lead")}>
-      <SettingsSection title={t("shortcuts.global")}>
+      <div className="sk-hero">
+        <span className="sk-hero__tile" aria-hidden="true">
+          <Icon name="keyboard" />
+        </span>
+        <div>
+          <div className="sk-hero__title">
+            {t("s.keys.hero", { n: keys.total })}
+            <StatusPill tone="green">{t("s.keys.set", { n: keys.set })}</StatusPill>
+          </div>
+          <div className="sk-hero__sub">{t("s.keys.heroBody")}</div>
+        </div>
+      </div>
+      <SettingsSection title={t("shortcuts.title")}>
+        {dictation && (
+          <Suspense fallback={null}>
+            <DictationKeyRows s={dictation} />
+          </Suspense>
+        )}
         {SHORTCUT_IDS.map((id) => (
           <ShortcutRow
             key={id}
@@ -159,9 +186,7 @@ export function ShortcutsPage({ s }: { s: AppState }) {
           control={<Button onClick={() => void resetShortcuts()}>{t("shortcuts.reset")}</Button>}
         />
       </SettingsSection>
-      <SettingsSection title={t("shortcuts.inApp")}>
-        <SettingRow label={t("shortcuts.search")} control={<Keys accelerator="Ctrl+K" platform={s.platform} scope="app" />} />
-      </SettingsSection>
+      <KeyboardMap />
     </Page>
   );
 }

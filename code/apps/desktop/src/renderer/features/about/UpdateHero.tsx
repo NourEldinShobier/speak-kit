@@ -2,21 +2,22 @@ import { useState } from "react";
 import { Banner, Button, Logo, Modal, ProgressBar, StatusPill } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import { updateErrorText } from "../../../shared/error-text";
+import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
 import { api } from "../../ui";
 
 type Tone = "blue" | "green" | "red" | "orange";
 
 /** The notes of the version that is running, in a dialog; a version without kept notes points at the release page. */
-function WhatsNew({ s }: { s: AppState }) {
+export function WhatsNew({ s }: { s: AppState }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const kept = s.config.whatsNew;
   const notes = kept.version === s.version ? kept.notes : [];
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} data-testid="about-whats-new">
-        {t("update.whatsNew")}
+      <Button variant="ghost" onClick={() => setOpen(true)} data-testid="about-whats-new">
+        {t("s.about.seeNew")}
       </Button>
       <Modal
         open={open}
@@ -53,6 +54,7 @@ export function UpdateHero({ s }: { s: AppState }) {
   const { t } = useT();
   const u = s.update;
   let tone: Tone | undefined;
+  let pillTone: Tone | undefined;
   let pill: string | undefined;
   let line: string | undefined;
   let progress: number | "busy" | undefined;
@@ -96,7 +98,12 @@ export function UpdateHero({ s }: { s: AppState }) {
       break;
     }
     case "idle":
-      line = installed ? t("update.installedNote", { version: s.version }) : u.checkedAtMs ? t("update.upToDate") : t("update.background");
+      tone = "blue";
+      if (u.checkedAtMs) {
+        pillTone = "green";
+        pill = t("s.about.upToDate");
+      }
+      line = installed ? t("update.installedNote", { version: s.version }) : u.checkedAtMs ? t("s.about.upToDateBody") : t("update.background");
       break;
     case "unsupported":
       line = t("update.portable", { version: s.version });
@@ -111,10 +118,9 @@ export function UpdateHero({ s }: { s: AppState }) {
       <div className="sk-about-hero__text">
         <div className="sk-about-hero__title">
           <b>Speak Kit {s.version}</b>
-          {tone && pill && <StatusPill tone={tone}>{pill}</StatusPill>}
+          {tone && pill && <StatusPill tone={pillTone ?? tone}>{pill}</StatusPill>}
         </div>
         {line && <span role={u.kind === "downloading" ? undefined : "status"}>{line}</span>}
-        {installed && <WhatsNew s={s} />}
       </div>
       {progress !== undefined && (
         <div className="sk-about-hero__bar">{progress === "busy" ? <ProgressBar thin label={barLabel} /> : <ProgressBar thin value={progress} label={t("update.downloadLabel")} />}</div>

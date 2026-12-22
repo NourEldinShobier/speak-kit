@@ -104,8 +104,7 @@
   font-weight: 500;
   color: var(--text-primary);
 }
-.dp-quality__head p,
-.dp-quality__note {
+.dp-quality__head p {
   margin: 0;
   font-size: 13px;
   line-height: 24px;
@@ -242,4 +241,10 @@
 .dp-try__field textarea {
   padding-inline-start: 36px;
   min-block-size: 40px;
+}
+.dp-row .dict-meter {
+  block-size: 32px;
+}
+.dp-row .dict-meter i[data-on] {
+  background: var(--tag-green);
 }

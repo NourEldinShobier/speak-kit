@@ -1,4 +1,4 @@
-import { compareNames } from "@speakkit/protocol";
+import { clock, compareNames } from "@speakkit/protocol";
 import "../../../shared/i18n/packs/library";
 import { englishT, ENGLISH_LANG, type Lang, type TFn } from "../../../shared/i18n";
 import type { DocMeta } from "../../../shared/library/contract";
@@ -25,7 +25,10 @@ export type SortId = (typeof SORTS)[number]["id"];
 
 export const estimateMs = (words: number, speed: number) => (words / (WORDS_PER_MINUTE * speed)) * 60_000;
 
-export { clock } from "@speakkit/protocol";
+export { clock };
+
+/** Listening time still ahead of the reader. */
+export const leftMs = (d: DocMeta, speed: number) => estimateMs(d.wordCount, speed) * (1 - d.progress.fraction);
 
 /** 2h 15m, 37 min, under 1 min */
 export function span(ms: number, t: TFn = englishT): string {
@@ -73,7 +76,7 @@ export function continueDoc(docs: DocMeta[]): DocMeta | undefined {
 interface RowStatus {
   kind: "finished" | "new" | "progress";
   percent: number;
-  /** "12% · 37 min left" */
+  /** "7:30 left" */
   label: string;
 }
 
@@ -81,10 +84,16 @@ export function rowStatus(d: DocMeta, speed: number, t: TFn = englishT): RowStat
   if (d.finished) return { kind: "finished", percent: 100, label: t("lib.finished") };
   if (d.openedAt === undefined && d.progress.fraction === 0) return { kind: "new", percent: 0, label: t("lib.new") };
   const percent = Math.round(d.progress.fraction * 100);
-  return { kind: "progress", percent, label: t("lib.statusLeft", { percent, span: span(estimateMs(d.wordCount, speed) * (1 - d.progress.fraction), t) }) };
+  return { kind: "progress", percent, label: t("lib.statusLeft", { time: clock(leftMs(d, speed)) }) };
 }
 
-export const FORMAT_BADGE: Record<DocMeta["format"], string | null> = { pdf: "PDF", docx: "DOC", epub: "EPUB", markdown: "MD", html: "HTML", text: null, url: null };
+/** The tile in front of a row: what kind of thing the reading is, as an icon and a colour. */
+export function rowIcon(d: DocMeta): { icon: "world" | "clipboard" | "file-text"; tone: "sky" | "purple" | "amber" | "blue" } {
+  if (d.source === "url") return { icon: "world", tone: "sky" };
+  if (d.format === "pdf") return { icon: "file-text", tone: "amber" };
+  if (d.source === "paste" || d.format === "text") return { icon: "clipboard", tone: "purple" };
+  return { icon: "file-text", tone: "blue" };
+}
 
 export function subtitle(d: DocMeta, t: TFn = englishT): string {
   const base = d.source === "paste" ? t("lib.pastedText") : d.origin;

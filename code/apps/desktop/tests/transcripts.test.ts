@@ -83,7 +83,7 @@ async function app(over: { config?: { transcripts?: object } & Record<string, un
     ...(over.userData && { userData: over.userData }),
     ...(over.env && { env: over.env }),
   });
-  await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+  await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
   return { l };
 }
 
@@ -156,7 +156,8 @@ describe("import", () => {
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     try {
       const { l } = await app({ config: { transcripts: { notes: true } }, env: { SPEAKKIT_OPENAI_BASE_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}` } });
-      await l.page.getByRole("link", { name: "Voice chat" }).click();
+      await l.page.getByRole("link", { name: "Voices" }).click();
+      await l.page.getByRole("tab", { name: "Voice chat" }).click();
       await l.page.getByLabel("OpenAI API key").fill("sk-proj-E2E_good_key-0123456789abcdef");
       await l.page.getByRole("button", { name: "Save", exact: true }).click();
       await l.page.getByTestId("voice-chat-notice").waitFor();
@@ -254,7 +255,7 @@ describe("resume after quit", () => {
     const userData = tmp("data");
     const config = DONE;
     const first = await start({ config, userData });
-    await first.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await first.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await hook(first, "dictation.say", "first part");
     // The first chunk never answers (a hung engine): the app quits while the job waits for it.
     await hook(first, "dictation.hangNext");
@@ -265,7 +266,7 @@ describe("resume after quit", () => {
     await first.app.close();
     running.splice(running.indexOf(first), 1);
     const second = await start({ config, userData });
-    await second.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await second.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await openTranscripts(second);
     const row = second.page.locator('[data-testid="transcript-row"][data-status="interrupted"]');
     await row.getByText("Interrupted before it finished.").waitFor();

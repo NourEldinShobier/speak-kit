@@ -43,12 +43,8 @@ describe("UpdateHero", () => {
     expect(html).toContain("Version 0.2.0, portable copy.");
     expect(html).toContain("Updates are off for this build");
   });
-  it("after an update shows the installed note and a What's new link", () => {
+  it("after an update shows the installed note", () => {
     const html = renderToStaticMarkup(<UpdateHero s={appState({ update: { kind: "idle", checkedAtMs: 1 }, config: { ...appState().config, whatsNew: { version: appState().version, notes: ["x"] } } })} />);
-    expect(html).toContain("What&#x27;s new");
     expect(html).toContain("Installed on this computer");
-  });
-  it("has no What's new link before an update was installed", () => {
-    expect(hero({ kind: "idle", checkedAtMs: 1 })).not.toContain("about-whats-new");
   });
 });

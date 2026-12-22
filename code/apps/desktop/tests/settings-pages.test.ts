@@ -15,11 +15,11 @@ afterEach(async () => {
 
 const DONE = { setupDone: true, setupSkipped: false };
 const configOf = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "config.json"), "utf8"));
-const PAGE_HEADING: Record<string, string> = { "Privacy and storage": "Privacy" };
+const PAGE_HEADING: Record<string, string> = {};
 const openSettings = async (l: Launched, page = "General") => {
   const nav = l.page.getByRole("navigation", { name: "Settings" });
   if (!(await nav.isVisible())) {
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.getByRole("link", { name: "Settings" }).click();
   }
   await nav.getByRole("link", { name: page, exact: true }).click();
@@ -40,7 +40,7 @@ describe("the Advanced fold", () => {
 describe("shell layout", () => {
   it("opening Dictation leaves the shell at the full window width", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.getByRole("link", { name: "Dictation", exact: true }).click();
     await l.page.getByRole("heading", { name: "Dictation", exact: true, level: 1 }).waitFor();
     const box = await l.page.evaluate(() => {
@@ -91,8 +91,8 @@ describe("about and privacy", () => {
     const l = await start({ config: { ...DONE, updateChannel: "early" } });
     await openSettings(l, "About");
     expect(await l.page.getByTestId("about-channel").textContent()).toBe("Early");
-    expect(await l.page.getByRole("main").getByRole("button", { name: "Release notes" }).count()).toBe(1); // once: What is new is a dialog, not a second page
-    await l.page.getByTestId("network-table").waitFor();
+    expect(await l.page.getByRole("main").getByRole("button", { name: "See what's new" }).count()).toBe(1); // once: What is new is a dialog, not a second page
+    await l.page.getByRole("button", { name: "Advanced" }).click();
     await l.page.getByRole("combobox", { name: "Update channel" }).click();
     await l.page.getByRole("option", { name: "Stable" }).click();
     await l.page.getByRole("dialog", { name: "Go back to Stable?" }).getByRole("button", { name: "Switch to Stable" }).click();
@@ -103,6 +103,7 @@ describe("about and privacy", () => {
   it("Privacy and storage shows the microphone state and the network table", async () => {
     const l = await start({ config: DONE });
     await openSettings(l, "Privacy and storage");
+    await l.page.getByRole("button", { name: "Show details" }).click();
     await l.page.getByTestId("network-table").waitFor();
     await l.page.waitForFunction(() => document.querySelector('[data-testid="mic-status"]')?.textContent !== "Checking...");
   });
@@ -124,7 +125,7 @@ describe("the 960 px window", () => {
 
   it("a settings file from a newer app keeps its warning and cannot be dismissed", async () => {
     const l = await start({ config: { ...DONE, configVersion: 999 } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await openSettings(l);
     const notice = l.page.getByTestId("settings-notice");
     await notice.getByText("are not saved").waitFor();

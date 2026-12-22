@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Icon } from "@speakkit/ui";
 import type { IconName } from "@speakkit/ui";
 
-export type Tint = "blue" | "purple" | "amber" | "grey";
+export type Tint = "blue" | "purple" | "amber" | "grey" | "green";
 
 /** A settings row with a 32 px tinted icon tile, the shape every page of the redesign uses. */
 export function IconRow({ icon, tint, label, description, control, ...rest }: { icon: IconName; tint: Tint; label: string; description: string; control: ReactNode } & Record<string, unknown>) {

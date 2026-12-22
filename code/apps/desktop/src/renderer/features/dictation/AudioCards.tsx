@@ -13,7 +13,7 @@ const BARS = 24;
 export const AUTO = "auto";
 
 /** Live input level, drawn only while the page is visible: the microphone is open for the meter and let go when the person leaves. */
-export function Meter() {
+export function Meter({ bars = BARS }: { bars?: number }) {
   const [level, setLevel] = useState(0);
   useEffect(() => {
     const off = dictation.onMicLevel(setLevel);
@@ -23,10 +23,10 @@ export function Meter() {
       stop();
     };
   }, []);
-  const lit = Math.round(level * BARS);
+  const lit = Math.round(level * bars);
   return (
     <div className="dict-meter" role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)}>
-      {Array.from({ length: BARS }, (_, i) => (
+      {Array.from({ length: bars }, (_, i) => (
         <i key={i} data-on={i < lit || undefined} />
       ))}
     </div>
@@ -105,7 +105,7 @@ export function MicrophoneCard({ s }: { s: DictationStatus }) {
         description="Automatic uses the system default and never picks a virtual or phone input."
         control={<Select label="Microphone" value={c.microphone || AUTO} onChange={(microphone) => void patchDictation({ microphone: microphone === AUTO ? "" : microphone })} options={options} />}
       />
-      <SettingRow className="lm-row--control" label="Input level" description={line.text} control={<Meter />} />
+      <SettingRow className="lm-row--control" label="Input level" description={line.text} control={s.enabled ? <Meter /> : null} />
       {line.problem && <MicProblem s={s} line={line} />}
       <SettingRow
         label="Avoid headset microphones"

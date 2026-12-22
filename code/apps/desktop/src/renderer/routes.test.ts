@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { PAGES } from "../shared/ipc";
-import { filterSettingsNav, MENU, menuItem, SETTINGS_NAV, settingsItem } from "./routes";
+import { filterSettingsNav, MENU, menuItem, SETTINGS_NAV, settingsItem, sidebarPage } from "./routes";
 
 describe("routes", () => {
   it("the menu groups and rows are in the designed order", () => {
@@ -8,6 +8,11 @@ describe("routes", () => {
       ["Read", ["Library", "Voices", "Voice chat"]],
       ["Dictation", ["Dictation", "Apps", "Vocabulary", "History"]],
     ]);
+  });
+  it("Voice chat is a tab of Voices: no sidebar row of its own, and Voices stays highlighted", () => {
+    expect(MENU.flatMap((g) => g.items).filter((i) => !i.under).map((i) => i.page)).not.toContain("voice-chat");
+    expect(sidebarPage("voice-chat")).toBe("voices");
+    expect(sidebarPage("library")).toBe("library");
   });
   it("Engines and Browser are not pages, and Dictation answers to the model keywords", () => {
     expect(PAGES as readonly string[]).not.toContain("engines");
@@ -38,8 +43,8 @@ describe("filterSettingsNav", () => {
 });
 
 describe("settings icons", () => {
-  it("use the lock glyph of the design for Privacy", () => {
+  it("use the shield glyph of the design for Privacy", () => {
     const icon = (id: string) => SETTINGS_NAV.flatMap((g) => g.items).find((i) => i.id === id)?.icon;
-    expect(icon("privacy")).toBe("lock");
+    expect(icon("privacy")).toBe("shield");
   });
 });

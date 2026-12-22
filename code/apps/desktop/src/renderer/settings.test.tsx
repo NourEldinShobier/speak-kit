@@ -69,8 +69,7 @@ describe("General", () => {
 describe("Storage", () => {
   it("offers to delete the downloaded models", () => {
     const html = page("storage");
-    expect(html).toContain("Delete downloaded models");
-    expect(html).toContain("Your library and settings stay.");
+    expect(html).toContain("Free up space");
     expect(html).not.toContain("Open folder");
   });
 });
@@ -78,7 +77,7 @@ describe("Storage", () => {
 describe("About", () => {
   it("tells a Mac user to delete the models before the Trash", () => {
     const html = renderToStaticMarkup(<Settings s={appState({ platform: "darwin" })} sub="about" />);
-    expect(html).toContain("Before you drag Speak Kit to the Trash, use Settings &gt; Storage &gt; Delete downloaded models.");
+    expect(html).toContain("Before you drag Speak Kit to the Trash, use Settings &gt; Privacy and storage &gt; Free up space.");
   });
 
   it("says a Windows uninstall removes them", () => {
@@ -116,12 +115,12 @@ describe("settings pages of the surface package", () => {
     expect(html).toContain('id="advanced-about" hidden=""');
     for (const row of ["about/models-folder", "about/log-folder", "about/log"]) expect(html).toContain(`data-setting-row="${row}"`);
     for (const text of ["Models folder", "Open models folder", "Open log folder", "Log (last lines)"]) expect(html).toContain(text);
-    expect(html).toContain("3 settings");
+    expect(html).toContain("Folders and the live log.");
   });
 
   it("About shows the version, the channel, release notes and the network table", () => {
     const html = pageWith("about");
-    for (const t of ["Release notes", "Update channel", "Stable", "Report a security issue", "network-table"]) expect(html).toContain(t);
+    for (const t of ["See what&#x27;s new", "Update channel", "Stable", "Report a security issue", "Report a problem"]) expect(html).toContain(t);
     expect(pageWith("about", { config: parseConfig({ setupDone: true, updateChannel: "early" }) })).toContain("Early builds come first");
   });
 
@@ -144,10 +143,10 @@ describe("settings pages of the surface package", () => {
 });
 
 describe("What is new", () => {
-  it("is a dialog opened from the About hero, not a second page below it", () => {
+  it("is a dialog opened from the About card, not a second page below it", () => {
     for (const sub of ["about", "whatsnew"] as const) {
       const html = page(sub);
-      expect(html.match(/Release notes/g)).toHaveLength(1);
+      expect(html.match(/data-testid="about-whats-new"/g)).toHaveLength(1);
       expect(html).not.toContain("No notes kept for this version");
     }
   });

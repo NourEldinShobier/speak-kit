@@ -1,7 +1,7 @@
 import { IconButton, NavItem, NavSection, SidebarNav } from "@speakkit/ui";
 import type { AppState, Page, SettingsSub } from "../shared/ipc";
 import { ExportPill } from "./features/export";
-import { filterSettingsNav, MENU } from "./routes";
+import { filterSettingsNav, MENU, sidebarPage } from "./routes";
 import { useT } from "./i18n";
 
 export interface SidebarProps {
@@ -61,8 +61,8 @@ function MainNav(p: SidebarProps) {
       {MENU.map((g) => (
         <div key={g.group} style={{ display: "contents" }}>
           <NavSection>{label(`group.${g.group}`, g.group)}</NavSection>
-          {g.items.map((n) => (
-            <Link key={n.page} icon={n.icon} href={`#${n.page}`} selected={p.page === n.page} onActivate={() => p.go(n.page)}>
+          {g.items.filter((n) => !n.under).map((n) => (
+            <Link key={n.page} icon={n.icon} href={`#${n.page}`} selected={p.page !== "settings" && sidebarPage(p.page) === n.page} onActivate={() => p.go(n.page)}>
               {label(`page.${n.page}`, n.label)}
             </Link>
           ))}

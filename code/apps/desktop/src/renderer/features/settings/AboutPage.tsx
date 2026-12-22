@@ -4,11 +4,11 @@ import type { AppState } from "../../../shared/ipc";
 import type { Config } from "../../../shared/schemas";
 import { api, Page, useVisible } from "../../ui";
 import { UpdateCard } from "../../UpdateCard";
-import { UpdateHero } from "../about";
+import { UpdateHero, WhatsNew } from "../about";
 import { Advanced } from "./Advanced";
 import { rowAttr } from "./focus";
+import { IconRow } from "./IconRow";
 import { change } from "../../change";
-import { NetworkTable } from "./PrivacyPage";
 import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
 
@@ -87,40 +87,48 @@ function Versions({ s }: { s: AppState }) {
   );
 }
 
-function Support() {
-  const { t } = useT();
+/** Check for updates, what is new and reporting a problem, in one card. */
+function HelpCard({ s }: { s: AppState }) {
+  const { t, locale } = useT();
+  const u = s.update;
+  const notes = s.config.whatsNew.version === s.version ? s.config.whatsNew.notes.length : 0;
   return (
-    <SettingsSection title={t("s.about.support")}>
-      <SettingRow
-        label={t("s.about.report")}
-        description={t("s.about.reportHint")}
-        control={
-          <div className="sk-row-actions">
-            <Button iconLeft="external-link" onClick={() => api.openExternal("issues")}>
-              {t("s.about.openIssue")}
-            </Button>
-            <Button iconLeft="shield-check" onClick={() => api.openExternal("security")}>
-              {t("s.about.reportSecurity")}
-            </Button>
-          </div>
-        }
-      />
-    </SettingsSection>
-  );
-}
-
-function UpdatesSection({ s }: { s: AppState }) {
-  const { t } = useT();
-  return (
-    <SettingsSection title={t("s.about.updates")} description={t(s.platform === "darwin" ? "s.about.updatesMac" : "s.about.updatesWin")}>
-      {/* the hero shows checking, progress and restarting; the ready banner sits above it. No card, no padded empty box. */}
-      {(s.update.kind === "idle" || s.update.kind === "available" || s.update.kind === "manual" || s.update.kind === "error") && (
+    <div className="lm-card">
+      {u.kind === "idle" && (
+        <div {...rowAttr("about/updates")} data-testid="update-section">
+          <SettingRow
+            className="lm-row--control"
+            label={t("update.check")}
+            description={u.checkedAtMs ? t("s.about.lastChecked", { when: new Date(u.checkedAtMs).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }) }) : t("update.background")}
+            control={<Button onClick={() => void api.updateAction("check")}>{t("s.about.checkNow")}</Button>}
+          />
+        </div>
+      )}
+      {/* a banner of its own for these; the hero shows checking, progress and restarting, and the ready banner sits above it */}
+      {(u.kind === "available" || u.kind === "manual" || u.kind === "error") && (
         <div {...rowAttr("about/updates")} className="sk-pad" data-testid="update-section">
           <UpdateCard s={s} />
         </div>
       )}
-      <Channel s={s} />
-    </SettingsSection>
+      <SettingRow
+        {...rowAttr("about/notes")}
+        className="lm-row--control"
+        label={t("update.whatsNewTitle", { version: s.version })}
+        description={notes ? t("s.about.changes", { n: notes }) : undefined}
+        control={<WhatsNew s={s} />}
+      />
+      <IconRow
+        icon="alert-circle"
+        tint="amber"
+        label={t("s.about.report")}
+        description={t("s.about.reportHint")}
+        control={
+          <Button iconLeft="external-link" onClick={() => api.openExternal("issues")}>
+            {t("s.about.openIssue")}
+          </Button>
+        }
+      />
+    </div>
   );
 }
 
@@ -163,11 +171,29 @@ function LogTail() {
   );
 }
 
-/** The Advanced fold: the models and log folders, and the log as it grows. */
-function AdvancedFold() {
+/** The Advanced fold: versions, update channel, uninstalling, security reports, the folders and the log as it grows. */
+function AdvancedFold({ s }: { s: AppState }) {
   const { t } = useT();
   return (
-    <Advanced page="about" subtitle={t("s.about.advancedLead")} count={3}>
+    <Advanced page="about" subtitle={t("s.about.advancedLead")}>
+      <Versions s={s} />
+      <SettingsSection title={t("s.about.updates")} description={t(s.platform === "darwin" ? "s.about.updatesMac" : "s.about.updatesWin")}>
+        <Channel s={s} />
+      </SettingsSection>
+      <SettingsSection title={t("s.about.uninstall")}>
+        <SettingRow label={t("s.about.models")} description={t(s.platform === "darwin" ? "s.about.uninstallMac" : "s.about.uninstallWin")} />
+      </SettingsSection>
+      <SettingsSection title={t("s.about.support")}>
+        <SettingRow
+          className="lm-row--control"
+          label={t("s.about.reportSecurity")}
+          control={
+            <Button iconLeft="shield-check" onClick={() => api.openExternal("security")}>
+              {t("s.about.reportSecurity")}
+            </Button>
+          }
+        />
+      </SettingsSection>
       <SettingsSection title={t("s.about.folders")}>
         <SettingRow
           {...rowAttr("about/models-folder")}
@@ -201,29 +227,11 @@ function AdvancedFold() {
 export function AboutPage({ s }: { s: AppState }) {
   const { t } = useT();
   return (
-    <Page
-      title={t("s.about.title")}
-      lead={t("s.about.lead")}
-      action={
-        <Button iconLeft="external-link" onClick={() => api.openExternal("release-notes")}>
-          {t("s.about.releaseNotes")}
-        </Button>
-      }
-    >
+    <Page title={t("s.about.title")} lead={t("s.about.lead")}>
       {s.update.kind === "ready" && <UpdateCard s={s} />}
       <UpdateHero s={s} />
-      <Versions s={s} />
-      <UpdatesSection s={s} />
-      <SettingsSection title={t("s.about.network")} description={t("s.about.networkLead")}>
-        <div {...rowAttr("about/network")} className="sk-pad">
-          <NetworkTable />
-        </div>
-      </SettingsSection>
-      <SettingsSection title={t("s.about.uninstall")}>
-        <SettingRow label={t("s.about.models")} description={t(s.platform === "darwin" ? "s.about.uninstallMac" : "s.about.uninstallWin")} />
-      </SettingsSection>
-      <Support />
-      <AdvancedFold />
+      <HelpCard s={s} />
+      <AdvancedFold s={s} />
     </Page>
   );
 }

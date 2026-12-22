@@ -21,7 +21,7 @@ const PAGE_HEADING: Record<string, string> = { "Privacy and storage": "Privacy" 
 const openSettings = async (l: Launched, page = "General") => {
   const nav = l.page.getByRole("navigation", { name: "Settings" });
   if (!(await nav.isVisible())) {
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.getByRole("link", { name: "Settings" }).click();
   }
   await nav.getByRole("link", { name: page, exact: true }).click();
@@ -32,6 +32,7 @@ describe("settings edited outside the app", () => {
   it("a valid edit to config.json shows up in the open window and in the bell; a broken one changes nothing", async () => {
     const l = await start({ config: DONE });
     await openSettings(l, "About");
+    await l.page.getByTestId("advanced-fold").getByRole("button").first().click(); // the channel is inside the Advanced fold
     const channel = l.page.getByRole("combobox", { name: "Update channel" });
     await expect.poll(() => channel.textContent()).toContain("Stable");
 
@@ -53,23 +54,22 @@ describe("settings edited outside the app", () => {
 });
 
 describe("What is new", () => {
-  it("What is new is a dialog on About: it lists the notes kept for the running version and is absent when none were kept", async () => {
+  it("What is new is a dialog on About: it lists the notes kept for the running version also when none were kept", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
     await openSettings(l, "About");
-    expect(await l.page.getByRole("button", { name: "What's new" }).count()).toBe(0);
-    expect(await l.page.getByRole("button", { name: "Release notes" }).count()).toBe(1);
+    expect(await l.page.getByRole("button", { name: "See what's new" }).count()).toBe(1);
     const version = await l.app.evaluate(({ app }) => app.getVersion());
 
     const withNotes = await start({ config: { ...DONE, whatsNew: { version, notes: ["fix(tray): keep the menu open", "feat: a new page"] } }, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
     await openSettings(withNotes, "About");
-    await withNotes.page.getByRole("button", { name: "What's new" }).click();
+    await withNotes.page.getByRole("button", { name: "See what's new" }).click();
     await expect.poll(() => withNotes.page.getByTestId("whatsnew-notes").innerText()).toContain("fix(tray): keep the menu open");
   }, 60_000);
 
   it("an update that downloads brings its notes into the card and keeps them for the next start", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
     await openSettings(l, "About");
-    await l.page.getByRole("button", { name: "Check for updates" }).click();
+    await l.page.getByRole("button", { name: "Check now" }).click();
     await l.page.getByTestId("update-ready").waitFor();
     await expect.poll(() => l.page.getByTestId("update-notes").first().innerText()).toContain("feat(tray): a notice row for problems");
     expect(await l.page.getByTestId("update-notes").first().innerText()).not.toContain("@dev");
@@ -98,7 +98,7 @@ describe("keyboard and window", () => {
 describe("the main window uses the dark taskbar tray variant only when asked", () => {
   it("the tray icon is built and the app runs with it", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     const state = await l.app.evaluate(() => (globalThis as unknown as { __speakkit: { trayState(): string } }).__speakkit.trayState());
     expect(state).toMatch(/^[a-z]+\|Speak Kit/);
   }, 60_000);
@@ -109,7 +109,7 @@ describe("arrow keys in lists", () => {
 
   it("move between the notices in the bell", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     for (const mode of ["early", "stable"]) {
       writeFileSync(configFile(l), JSON.stringify({ ...configOf(l), updateChannel: mode }));
       await expect.poll(async () => configOf(l).updateChannel).toBe(mode);

@@ -20,7 +20,7 @@ const box = async (l: Launched, sel: string) => (await l.page.locator(sel).first
 describe("shell", () => {
   it("measures: title bar 38, sidebar 248, search 420x30, content panel 8 px from the right and bottom edges, no footer band, no stroke", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect((await box(l, ".sk-title")).height).toBe(38);
     expect((await box(l, ".sk-side")).width).toBe(248);
     const search = await box(l, ".sk-search");
@@ -34,7 +34,7 @@ describe("shell", () => {
     expect(await l.page.locator(".sk-main").evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe("0px");
     // Sidebar: Menu title, Reading and Dictation groups and Settings at the foot; no New reading, Recent, Modes or Browser.
     const nav = l.page.getByRole("navigation", { name: "Main" });
-    for (const n of ["Library", "Voices", "Voice chat", "Dictation", "Apps", "Vocabulary", "History", "Settings"]) expect(await nav.getByRole("link", { name: n }).count()).toBe(1);
+    for (const n of ["Library", "Voices", "Dictation", "Apps", "Vocabulary", "History", "Settings"]) expect(await nav.getByRole("link", { name: n }).count()).toBe(1);
     for (const n of ["New reading", "Browser", "Engines", "Modes"]) expect(await nav.getByText(n, { exact: true }).count()).toBe(0);
     expect(await nav.getByText("Recent").count()).toBe(0);
     // A ready engine shows nothing in the title bar; the bell lives there.
@@ -105,7 +105,7 @@ describe("shell", () => {
 describe("command palette", () => {
   it("Ctrl K opens it, typing filters, Enter runs, Escape closes", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.keyboard.press("Control+K");
     const input = l.page.getByRole("combobox", { name: "Type a command or search" });
     await input.waitFor();
@@ -113,7 +113,7 @@ describe("command palette", () => {
     await input.fill("contrast");
     expect(await l.page.getByRole("option").count()).toBe(1);
     await l.page.keyboard.press("Enter");
-    await l.page.getByRole("heading", { name: "Accessibility" }).waitFor();
+    await l.page.getByRole("heading", { name: "Keyboard map" }).waitFor();
     expect(await input.count()).toBe(0);
     // The title-bar search opens it too; voices are searchable; Escape closes.
     await l.page.getByRole("button", { name: "Search readings, voices, commands and settings" }).click();
@@ -127,7 +127,7 @@ describe("command palette", () => {
 describe("command palette states", () => {
   it("shows Best match, the count and Clear while searching, and the no-results state with chips", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.keyboard.press("Control+K");
     const input = l.page.getByRole("combobox", { name: "Type a command or search" });
     await input.waitFor();
@@ -148,7 +148,7 @@ describe("command palette states", () => {
 
   it("arrow keys move the highlight and Enter runs the highlighted row; the run is remembered under Recent", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.keyboard.press("Control+K");
     const input = l.page.getByRole("combobox", { name: "Type a command or search" });
     await input.waitFor();
@@ -169,7 +169,7 @@ describe("command palette states", () => {
 
   it("Tab stays inside the dialog and Escape closes it even after Tab", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.keyboard.press("Control+K");
     await l.page.getByRole("combobox", { name: "Type a command or search" }).waitFor();
     for (let i = 0; i < 3; i++) {
@@ -184,7 +184,7 @@ describe("command palette states", () => {
 describe("settings sidebar", () => {
   it("lists the five pages with no search field; settings are found from the palette", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.getByRole("link", { name: "Settings" }).click();
     const nav = l.page.getByRole("navigation", { name: "Settings" });
     expect(await nav.getByRole("link").allTextContents()).toEqual(["General", "Shortcuts", "Privacy and storage", "Browser", "About"]);
@@ -200,7 +200,7 @@ describe("settings", () => {
         .locator(css)
         .first()
         .evaluate((e) => getComputedStyle(e).userSelect);
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect(await sel("h1")).toBe("none");
     expect(await sel(".sk-side")).toBe("none");
     expect(await sel(".sk-search")).toBe("none");
@@ -262,7 +262,7 @@ describe("settings", () => {
 
   it("the title bar shows no engine text: an unloaded voice engine wakes on play and only the tray tooltip says so", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", level: 1 }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", level: 1 }).waitFor();
     await unloadEngine(l);
     await new Promise((r) => setTimeout(r, 1500));
     expect(await l.page.getByTestId("title-engine-status").count()).toBe(0);
@@ -273,7 +273,7 @@ describe("settings", () => {
 describe("tray and lifecycle", () => {
   it("native tray menu is short, the icon follows engine state, Quit asks nothing while idle", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await unloadEngine(l);
     const hook = <T>(fn: string, ...a: unknown[]) => l.app.evaluate((_, [f, args]) => (globalThis as any).__speakkit[f as string](...(args as unknown[])) as T, [fn, a] as const);
     // The tray follows the engine a moment later, once the app has read the server's health again.
@@ -304,7 +304,7 @@ describe("tray and lifecycle", () => {
 
   it("speakkit://pair from a second launch focuses the hidden first instance on the Browser page", async () => {
     const first = await start({ config: DONE });
-    await first.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await first.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await shown(first); // a close before the window was shown is ignored
     await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.close());
     const visible = () => first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isVisible()));
@@ -321,7 +321,7 @@ describe("tray and lifecycle", () => {
 
   it("a hidden window stops polling health; showing it resumes", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await shown(l);
     // The engine's own load events fetch health once; wait for them to end.
     await expect.poll(async () => (await health(l.port)).engine.state).toBe("ready");

@@ -45,10 +45,10 @@ export interface NavRequest {
   tab?: DictationTab | undefined;
 }
 
-/** Where a navigation request leads: the old Engines page is the Models tab of Dictation, and a page this version does not have opens Dictation. */
+/** Where a navigation request leads: the old Engines page is the Models tab of Dictation, and a page this version does not have opens Library. */
 export function resolveNav(e: NavRequest): { page: Page; sub?: SettingsSub; tab?: DictationTab } {
   if (e.page === "engines") return { page: "dictation", tab: "models" };
-  if (!(PAGES as readonly string[]).includes(e.page)) return { page: "dictation" };
+  if (!(PAGES as readonly string[]).includes(e.page)) return { page: "library" };
   return { page: e.page as Page, ...(e.sub && { sub: e.sub }), ...(e.tab && { tab: e.tab }) };
 }
 
@@ -60,7 +60,7 @@ export function navigate(dispatch: Dispatch<ShellAction>, e: NavRequest): void {
 }
 
 export const initShell = (): ShellState => ({
-  hist: [{ page: "dictation", sub: "general" }],
+  hist: [{ page: "library", sub: "general" }],
   at: 0,
   side: true,
   palette: false,
@@ -90,7 +90,7 @@ function go(s: ShellState, page: Page, sub?: SettingsSub): ShellState {
 /** Leaves Settings for the page that was open before it (the entry just before it; sections never add entries), dropping the Settings entry. */
 function closeSettings(s: ShellState): ShellState {
   if (currentLoc(s).page !== "settings" || s.palette || s.quit || s.exporting) return s;
-  if (s.at === 0) return moveTo(s, 0, [{ page: "dictation", sub: "general" }, ...s.hist.slice(1)]);
+  if (s.at === 0) return moveTo(s, 0, [{ page: "library", sub: "general" }, ...s.hist.slice(1)]);
   return moveTo(s, s.at - 1, [...s.hist.slice(0, s.at), ...s.hist.slice(s.at + 1)]);
 }
 

@@ -1,1 +1,1 @@
-export { UpdateHero } from "./UpdateHero";
+export { UpdateHero, WhatsNew } from "./UpdateHero";

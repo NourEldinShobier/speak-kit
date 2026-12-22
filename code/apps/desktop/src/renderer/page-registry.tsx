@@ -6,8 +6,6 @@ import { lazy, Suspense, type ComponentType, type Dispatch } from "react";
 import type { AppState } from "../shared/ipc";
 import { LibraryPage } from "./features/library";
 import { Reader } from "./features/reader";
-import { VoiceChatPage } from "./features/voice-chat";
-import { VoicesPage } from "./features/voices";
 import type { MenuPage } from "./routes";
 import type { OpenDoc, ShellAction } from "./shell-model";
 
@@ -18,8 +16,11 @@ export interface PageProps {
   doc: OpenDoc | null;
 }
 
-// Dictation is the landing page, but its pages, styles and code still load as a chunk on first use, so the shell paints without them.
+// Dictation's pages, styles and code load as a chunk on first use, so the shell paints without them.
 const DictationPage = lazy(() => import("./features/dictation").then((m) => ({ default: m.DictationPage })));
+// Voices (with its Voice chat tab) is not the landing page, so it stays out of the first paint too. Two lazy entries, so going from one route to the other remounts on the right tab.
+const VoicesPage = lazy(() => import("./features/voice-chat").then((m) => ({ default: m.VoiceChatPage })));
+const VoiceChatPage = lazy(() => import("./features/voice-chat").then((m) => ({ default: m.VoiceChatPage })));
 // History holds the dictation history and the transcripts; it is rarely opened too.
 const HistoryPage = lazy(() => import("./features/transcripts").then((m) => ({ default: m.HistoryRoute })));
 const VocabularyPage = lazy(() => import("./features/vocabulary").then((m) => ({ default: m.VocabularyPage })));
@@ -44,8 +45,8 @@ function LibraryRoute({ s, dispatch, doc }: PageProps) {
 
 export const PAGE_REGISTRY: Record<MenuPage, ComponentType<PageProps>> = {
   library: LibraryRoute,
-  voices: ({ s }) => <VoicesPage s={s} />,
-  "voice-chat": ({ s }) => <VoiceChatPage s={s} />,
+  voices: ({ s }) => later(<VoicesPage s={s} initial="voices" />),
+  "voice-chat": ({ s }) => later(<VoiceChatPage s={s} />),
   dictation: ({ dispatch }) => later(<DictationPage openHistory={() => dispatch({ type: "go", page: "history" })} />),
   modes: () => later(<AppsPage />),
   vocabulary: () => later(<VocabularyPage />),

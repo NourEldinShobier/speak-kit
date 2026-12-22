@@ -1,37 +1,34 @@
 import type { Dispatch } from "react";
-import { Button, EmptyState, Icon, Select, onArrowKeys, type IconName } from "@speakkit/ui";
+import { Button, EmptyState, Icon, ProgressBar, Select, onArrowKeys } from "@speakkit/ui";
 import type { DocMeta, SearchHit } from "../../../shared/library/contract";
 import { useT } from "../../i18n";
 import { DocRow } from "./DocRow";
 import { library } from "./api";
-import { FILTERS, SORTS, type SortId } from "./model";
+import { clock, estimateMs, FILTERS, leftMs, SORTS, type SortId } from "./model";
 import { bodyKind, type LibraryAction, type LibraryUi, type LibraryView } from "./page-model";
 
-function Stat({ label, icon, tone, value, unit }: { label: string; icon: IconName; tone: string; value: string | number; unit?: string }) {
-  return (
-    <div className="lib-stat">
-      <span className="lib-stat__label">{label}</span>
-      <span className={`lib-stat__icon lib-stat__icon--${tone}`}>
-        <Icon name={icon} size={16} />
-      </span>
-      <span className="lib-stat__value">
-        {value}
-        {unit && <small>{unit}</small>}
-      </span>
-    </div>
-  );
-}
-
-function Stats({ view }: { view: LibraryView }) {
+/** "Continue listening": the reading last left part way, with what is left of it. */
+function ContinueCard({ doc, speed, open }: { doc: DocMeta; speed: number; open(doc: DocMeta): void }) {
   const { t } = useT();
-  const min = Math.ceil(view.totalMs / 60_000);
-  const done = view.all.filter((d) => d.finished).length;
+  const percent = Math.round(doc.progress.fraction * 100);
   return (
-    <div className="lib-stats">
-      <Stat label={t("lib.statReadings")} icon="book" tone="blue" value={view.all.length} />
-      <Stat label={t("lib.statAudio")} icon="headphones" tone="blue" value={min} unit={t("lib.statMin")} />
-      <Stat label={t("lib.statFinished")} icon="circle-check" tone="green" value={done} unit={t("lib.statOf", { n: view.all.length })} />
-    </div>
+    <section className="lib-continue" data-testid="continue-card">
+      <span className="lib-continue__icon">
+        <Icon name="headphones" size={20} />
+      </span>
+      <div className="lib-continue__text">
+        <span className="lib-continue__caps">{t("lib.continueTitle")}</span>
+        <h2 dir="auto">{doc.title}</h2>
+        <p>
+          <span>{t("lib.leftOf", { left: clock(leftMs(doc, speed)), total: clock(estimateMs(doc.wordCount, speed)) })}</span>
+          <span>{percent}%</span>
+        </p>
+        <ProgressBar value={percent} thin label={t("lib.readPct", { percent })} />
+      </div>
+      <Button variant="primary" iconLeft="player-play" onClick={() => open(doc)}>
+        {t("lib.continue")}
+      </Button>
+    </section>
   );
 }
 
@@ -136,7 +133,7 @@ export function LibraryBody(p: BodyProps) {
   if (kind === "library-empty") return <Empty kind={kind} ui={p.ui} dispatch={p.dispatch} pickFiles={p.pickFiles} />;
   return (
     <>
-      <Stats view={p.view} />
+      {p.view.resume && <ContinueCard doc={p.view.resume} speed={p.speed} open={p.open} />}
       <FilterBar ui={p.ui} dispatch={p.dispatch} />
       {p.hits && (
         <div className="lib-count" role="status">

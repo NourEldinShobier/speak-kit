@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import type { DocMeta } from "../../../shared/library/contract";
 import { loadLocale, translate } from "../../../shared/i18n";
-import { clock, continueDoc, dayLabel, estimateMs, filterDocs, highlightParts, rowStatus, sortDocs, span, subtitle } from "./model";
+import { clock, continueDoc, dayLabel, estimateMs, filterDocs, highlightParts, rowIcon, rowStatus, sortDocs, span, subtitle } from "./model";
 
 const doc = (o: Partial<DocMeta>): DocMeta => ({
   id: "x",
@@ -74,7 +74,7 @@ describe("rowStatus", () => {
   it("covers finished, new and in progress", () => {
     expect(rowStatus(doc({ finished: true }), 1)).toEqual({ kind: "finished", percent: 100, label: "Finished" });
     expect(rowStatus(doc({}), 1)).toMatchObject({ kind: "new", label: "New" });
-    expect(rowStatus(doc({ openedAt: 1, wordCount: 1500, progress: { sentence: 9, fraction: 0.5 } }), 1)).toEqual({ kind: "progress", percent: 50, label: "50% · 5 min left" });
+    expect(rowStatus(doc({ openedAt: 1, wordCount: 1500, progress: { sentence: 9, fraction: 0.5 } }), 1)).toEqual({ kind: "progress", percent: 50, label: "5:00 left" });
   });
   it("describes the origin, with pages for PDFs", () => {
     expect(subtitle(doc({}))).toBe("Pasted text");
@@ -111,5 +111,14 @@ describe("in another language", () => {
     expect(dayLabel(now, now, { t: fr, locale: "fr" })).toBe("Aujourd’hui");
     expect(dayLabel(new Date(2026, 10, 9, 12).getTime(), now, { t: (k, v) => translate("es", k, v), locale: "es" })).toBe("lun");
     expect(dayLabel(new Date(2026, 9, 27, 12).getTime(), now)).toBe("Oct 27");
+  });
+});
+
+describe("rowIcon", () => {
+  it("tells web pages, PDFs, pasted text and other files apart", () => {
+    expect(rowIcon(doc({ source: "url", format: "url" }))).toEqual({ icon: "world", tone: "sky" });
+    expect(rowIcon(doc({ source: "file", format: "pdf" }))).toEqual({ icon: "file-text", tone: "amber" });
+    expect(rowIcon(doc({ source: "paste", format: "text" }))).toEqual({ icon: "clipboard", tone: "purple" });
+    expect(rowIcon(doc({ source: "file", format: "markdown" }))).toEqual({ icon: "file-text", tone: "blue" });
   });
 });

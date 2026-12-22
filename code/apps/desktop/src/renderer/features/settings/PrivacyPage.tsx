@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
-import { Banner, Button, SettingRow, SettingsSection } from "@speakkit/ui";
+import { Banner, Button, Icon, SettingsSection, StatusPill } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import { NETWORK_HOSTS, WHEN_LABEL } from "../../../shared/settings/network";
 import { MIC_ACCESS_KEY, type MicAccess } from "../../../shared/settings/permissions";
 import "../../../shared/i18n/packs/speech";
+import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
 import { api, Page } from "../../ui";
+import { Advanced } from "./Advanced";
 import { rowAttr } from "./focus";
+import { IconRow } from "./IconRow";
+import { StorageFolder, StorageSection } from "./StoragePage";
 
 /** The operating system's microphone answer, asked again when the window comes back to the front (the user may have changed it there). */
 function useMic(): MicAccess | null {
@@ -58,14 +62,27 @@ export function PrivacyPage({ s }: { s: AppState }) {
   const blocked = mic === "denied" || mic === "restricted";
   return (
     <Page title={t("privacy.title")} lead={t("privacy.lead")}>
+      <div className="sk-hero sk-hero--green">
+        <span className="sk-hero__tile" aria-hidden="true">
+          <Icon name="shield-check" />
+        </span>
+        <div>
+          <div className="sk-hero__title">{t("s.privacy.hero")}</div>
+          <div className="sk-hero__sub">{t("s.privacy.heroBody")}</div>
+        </div>
+      </div>
       <SettingsSection title={t("privacy.permissions")}>
-        <SettingRow
+        <IconRow
           {...rowAttr("privacy/microphone")}
+          icon="microphone"
+          tint="green"
           label={t("privacy.mic")}
           description={t("privacy.micHint")}
           control={
             <div className="sk-row-actions">
-              <span data-testid="mic-status">{mic ? t(MIC_ACCESS_KEY[mic]) : t("privacy.checking")}</span>
+              <StatusPill tone={mic === "granted" ? "green" : "orange"}>
+                <span data-testid="mic-status">{mic ? t(MIC_ACCESS_KEY[mic]) : t("privacy.checking")}</span>
+              </StatusPill>
               <Button onClick={() => api.openSystemSettings("microphone")}>{t(s.platform === "darwin" ? "privacy.openMac" : "privacy.openWin")}</Button>
             </div>
           }
@@ -76,11 +93,15 @@ export function PrivacyPage({ s }: { s: AppState }) {
           {t("privacy.blockedBody")}
         </Banner>
       )}
-      <SettingsSection title={t("privacy.network")} description={t("privacy.networkHint")}>
-        <div {...rowAttr("privacy/network")} className="sk-pad">
-          <NetworkTable />
-        </div>
-      </SettingsSection>
+      <StorageSection />
+      <Advanced page="privacy" title={t("s.privacy.details")} subtitle={t("s.privacy.detailsHint")}>
+        <SettingsSection title={t("privacy.network")} description={t("privacy.networkHint")}>
+          <div {...rowAttr("privacy/network")} className="sk-pad">
+            <NetworkTable />
+          </div>
+        </SettingsSection>
+        <StorageFolder />
+      </Advanced>
     </Page>
   );
 }

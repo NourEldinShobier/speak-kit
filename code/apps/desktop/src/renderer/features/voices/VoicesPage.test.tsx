@@ -17,16 +17,15 @@ const page = () =>
   );
 
 describe("VoicesPage", () => {
-  it("has a search box and no filter dropdown or detail dialog", () => {
+  it("has the three tabs, search, accent and quality filters and the voice count", () => {
     const html = page();
-    expect(html).toContain('aria-label="Search voices"');
-    expect(html).not.toContain("Filter voices");
+    for (const text of [">Voices<", ">Pronunciations<", ">Voice chat<", 'aria-label="Search voices"', "All accents", "Any quality", "0 Kokoro voices"]) expect(html).toContain(text);
     expect(html).not.toContain('role="dialog"');
   });
 
-  it("points to the pronunciations below the voices, with no link to another page", () => {
+  it("points to the Pronunciations tab", () => {
     const html = page();
-    expect(html).toContain("Words sound wrong when read aloud?");
+    expect(html).toContain("Words said wrong?");
     expect(html).toContain("Fix a pronunciation");
   });
 });

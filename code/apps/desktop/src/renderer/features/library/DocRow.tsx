@@ -1,7 +1,7 @@
 import { Badge, DropdownMenu, DropdownMenuItem, DropdownMenuSeparator, Icon, IconButton, ProgressBar } from "@speakkit/ui";
 import type { DocMeta, SearchHit } from "../../../shared/library/contract";
 import { useT } from "../../i18n";
-import { clock, dayLabel, estimateMs, FORMAT_BADGE, highlightParts, rowStatus, subtitle } from "./model";
+import { clock, dayLabel, estimateMs, highlightParts, rowIcon, rowStatus, subtitle } from "./model";
 
 function Marked({ text, query }: { text: string; query: string }) {
   return (
@@ -28,14 +28,21 @@ interface RowActions {
   onDelete(): void;
 }
 
-function RowStatus({ status }: { status: ReturnType<typeof rowStatus> }) {
+/** The middle column: how much is left, finished, or a scan that still needs reading. A new reading says so beside its title. */
+function RowStatus({ status, scanned }: { status: ReturnType<typeof rowStatus>; scanned: boolean }) {
   const { t } = useT();
-  let content;
-  if (status.kind === "progress") {
+  let content = null;
+  if (scanned) {
+    content = (
+      <Badge className="lib-badge lib-badge--scan">
+        <Icon name="scan" size={16} /> {t("lib.scanned")}
+      </Badge>
+    );
+  } else if (status.kind === "progress") {
     content = (
       <>
-        <ProgressBar value={status.percent} thin label={t("lib.readPct", { percent: status.percent })} />
         <span>{status.label}</span>
+        <ProgressBar value={status.percent} thin label={t("lib.readPct", { percent: status.percent })} />
       </>
     );
   } else if (status.kind === "finished") {
@@ -44,8 +51,6 @@ function RowStatus({ status }: { status: ReturnType<typeof rowStatus> }) {
         <Icon name="check" size={12} /> {status.label}
       </Badge>
     );
-  } else {
-    content = <Badge className="lib-badge lib-badge--new">{status.label}</Badge>;
   }
   return <span className="lib-row__status">{content}</span>;
 }
@@ -80,19 +85,24 @@ export function DocRow({ doc, speed, now, query, hit, actions }: { doc: DocMeta;
   const lang = useT();
   const { t } = lang;
   const status = rowStatus(doc, speed, t);
-  const badge = FORMAT_BADGE[doc.format];
+  const tile = rowIcon(doc);
   return (
     <li className="lib-row" data-testid="doc-row">
       <button type="button" className="lib-row__main" onClick={actions.onOpen} aria-label={t("lib.open", { title: doc.title })}>
-        <span className="lib-row__tile">{badge ? <b>{badge}</b> : <Icon name={doc.source === "url" ? "world" : "clipboard"} size={20} />}</span>
+        <span className={`lib-row__tile lib-row__tile--${tile.tone}`}>
+          <Icon name={tile.icon} size={18} />
+        </span>
         <span className="lib-row__text">
-          <span className="lib-row__title" dir="auto">
-            <Marked text={doc.title} query={query} />
+          <span className="lib-row__head">
+            <span className="lib-row__title" dir="auto">
+              <Marked text={doc.title} query={query} />
+            </span>
+            {status.kind === "new" && !doc.needsOcr && <Badge className="lib-badge lib-badge--new">{status.label}</Badge>}
           </span>
           <span className="lib-row__sub">{hit?.snippet ? <Marked text={hit.snippet} query={query} /> : <Marked text={subtitle(doc, t)} query={query} />}</span>
         </span>
-        <RowStatus status={status} />
-        <span className="lib-row__len">{doc.needsOcr ? t("lib.scanned") : clock(estimateMs(doc.wordCount, speed))}</span>
+        <RowStatus status={status} scanned={!!doc.needsOcr} />
+        <span className="lib-row__len">{doc.needsOcr ? "" : clock(estimateMs(doc.wordCount, speed))}</span>
         <span className="lib-row__day">{dayLabel(doc.openedAt ?? doc.addedAt, now, lang)}</span>
       </button>
       <DropdownMenu trigger={<IconButton name="dots" variant="ghost" label={t("lib.more", { title: doc.title })} size={28} />}>

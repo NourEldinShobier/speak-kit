@@ -120,6 +120,31 @@ function Learn({ s, confirm }: { s: DictationStatus; confirm: (hotkey: string) =
   );
 }
 
+/** The dictation keys as rows of Settings > Shortcuts; they edit the same values as the Dictation page. */
+export function DictationKeyRows({ s }: { s: DictationStatus }) {
+  const [ask, setAsk] = useState<{ hotkey: string; resolve(ok: boolean): void } | null>(null);
+  const confirm = (hotkey: string) => new Promise<boolean>((resolve) => setAsk({ hotkey, resolve }));
+  const c = s.settings;
+  return (
+    <>
+      <SettingRow
+        className="lm-row--control"
+        label="Dictation"
+        description={shortcutLead[c.mode]}
+        control={<HotkeyRecorder slot="dictation" label="Dictation shortcut" value={c.hotkey} restore="ControlRight" status={s} save={(hotkey) => patch({ hotkey })} confirmAdvanced={confirm} mouse />}
+      />
+      <SettingRow
+        className="lm-row--control"
+        label="Paste last dictation"
+        description="Also in the tray and in History."
+        control={<HotkeyRecorder slot="pasteLast" label="Paste last dictation" value={c.pasteLastHotkey} restore="ControlLeft+AltLeft+KeyV" status={s} save={(pasteLastHotkey) => patch({ pasteLastHotkey })} confirmAdvanced={confirm} mouse />}
+      />
+      <CancelKeyRow s={s} />
+      <AdvancedKeysDialog ask={ask} close={(ok) => (ask?.resolve(ok), setAsk(null))} />
+    </>
+  );
+}
+
 /** Dictation shortcut, mode, cancel key and the other shortcuts. */
 export function ShortcutsSections({ s }: { s: DictationStatus }) {
   const [ask, setAsk] = useState<{ hotkey: string; resolve(ok: boolean): void } | null>(null);

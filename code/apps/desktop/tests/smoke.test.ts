@@ -45,7 +45,7 @@ describe("desktop app", () => {
 
     await page.getByText("Connected", { exact: true }).first().waitFor();
     await page.getByRole("button", { name: "Finish" }).click();
-    await page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
 
     const proc = app.process();
     await app.close();
@@ -72,7 +72,7 @@ describe("desktop app", () => {
 
   it("closing the window hides it to the tray; a second launch focuses the first", async () => {
     const first = await start({ config: SETUP_DONE });
-    await first.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await first.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.close());
     const visible = () => first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isVisible()));
     expect(await visible()).toBe(false);
@@ -94,7 +94,7 @@ describe("desktop app", () => {
         port: busy,
         config: SETUP_DONE,
       });
-      await page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+      await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
       expect((await health(busy + 1)).app).toBe("speakkit");
     } finally {
       blocker.close();
@@ -103,7 +103,7 @@ describe("desktop app", () => {
 
   it("a voice engine that failed to start does not trap the user: the app still opens", async () => {
     const { page, port } = await start({ config: SETUP_DONE, env: { SPEAKKIT_FAKE_STATE: "error" } });
-    await page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect((await health(port)).engine.state).toBe("error");
     await page.getByRole("link", { name: "Voices" }).click();
     await page.getByRole("heading", { name: "Voices", exact: true }).waitFor();

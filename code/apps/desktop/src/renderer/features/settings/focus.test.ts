@@ -12,7 +12,7 @@ describe("requested row", () => {
   it("knows which rows sit behind a fold", () => {
     expect(isAdvancedRow("about", "about/log")).toBe(true);
     expect(isAdvancedRow("about", "about/models-folder")).toBe(true);
-    expect(isAdvancedRow("about", "about/version")).toBe(false);
+    expect(isAdvancedRow("about", "about/updates")).toBe(false);
     expect(isAdvancedRow("general", "about/log")).toBe(false);
     expect(isAdvancedRow("about", null)).toBe(false);
   });

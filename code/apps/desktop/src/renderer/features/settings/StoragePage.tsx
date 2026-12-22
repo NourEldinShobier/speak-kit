@@ -1,25 +1,18 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Button, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { StorageInfo } from "../../../shared/ipc";
-import { api, cleanError, formatBytes, Page } from "../../ui";
+import { api, cleanError, formatBytes } from "../../ui";
+import { rowAttr } from "./focus";
+import { IconRow } from "./IconRow";
+import { storageSizes, storageTotal } from "./page-model";
 import { DeleteDownloadsDialog, type DeletePhase } from "./DeleteDownloadsDialog";
 import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
-import type { Translator } from "../../i18n";
 
 // Transcript settings load with the transcripts feature, which is rarely needed.
 const TranscriptSettings = lazy(() => import("../transcripts").then((m) => ({ default: m.TranscriptSettings })));
 
 const share = (n: number, total: number) => (total ? `${(n / total) * 100}%` : "0%");
-
-function usageRows(st: StorageInfo, t: Translator["t"]): [string, number, string][] {
-  return [
-    [t("s.store.voice"), st.modelsBytes, "var(--tag-blue)"],
-    [t("s.store.ocr"), st.cacheBytes, "var(--tag-yellow)"],
-    [t("s.store.logs"), st.logsBytes, "var(--tag-orange)"],
-    [t("s.store.other"), st.otherBytes, "var(--tag-purple)"],
-  ];
-}
 
 function useDeleteFlow(reload: () => void) {
   const [phase, setPhase] = useState<DeletePhase>({ step: "closed" });
@@ -36,60 +29,54 @@ function useDeleteFlow(reload: () => void) {
   return { phase, setPhase, remove };
 }
 
-function UsageRows({ rows, total }: { rows: [string, number, string][]; total: number }) {
-  return (
-    <>
-      <div className="sk-pad" data-testid="storage-bar">
-        <div className="sk-bar">
-          {rows.map(([k, n]) => (
-            <i key={k} style={{ width: share(n, total) }} />
-          ))}
-        </div>
-      </div>
-      {rows.map(([k, n, color]) => (
-        <SettingRow
-          key={k}
-          label={
-            <>
-              <span className="sk-sw" style={{ background: color }} />
-              {k}
-            </>
-          }
-          control={<span>{formatBytes(n)}</span>}
-        />
-      ))}
-    </>
-  );
-}
-
-export function StoragePage() {
+/** The Storage part of Privacy and storage: what is used, the button that frees it, and the transcript settings. */
+export function StorageSection() {
   const { t } = useT();
   const [st, setSt] = useState<StorageInfo | null>(null);
   const load = useCallback(() => api.storage().then(setSt, () => {}), []);
   useEffect(() => void load(), [load]);
   const { phase, setPhase, remove } = useDeleteFlow(load);
-  const total = st ? st.modelsBytes + st.cacheBytes + st.logsBytes + st.otherBytes : 0;
-  const rows = st ? usageRows(st, t) : [];
+  const total = st ? storageTotal(st) : 0;
+  const parts = st ? [st.modelsBytes, st.cacheBytes, st.logsBytes, st.otherBytes] : [];
   return (
-    <Page title={t("s.store.title")} lead={st ? t("s.store.lead", { size: formatBytes(total) }) : t("s.store.measuring")}>
-      <SettingsSection title={t("s.store.folder")} description={st?.modelsDir}>
-        <UsageRows rows={rows} total={total} />
-        <SettingRow
-          className="lm-row--control"
-          label={t("s.store.deleteModels")}
-          description={t("s.store.deleteHint")}
+    <>
+      <SettingsSection title={t("s.store.title")}>
+        <IconRow
+          {...rowAttr("storage/models")}
+          icon="download"
+          tint="blue"
+          label={st ? t("s.store.used", { size: formatBytes(total) }) : t("s.store.measuring")}
+          description={st ? t("s.store.breakdown", storageSizes(st, formatBytes)) : ""}
           control={
-            <Button variant="danger" iconLeft="trash" disabled={!st} onClick={() => setPhase({ step: "confirm" })}>
-              {t("s.store.delete")}
+            <Button disabled={!st} onClick={() => setPhase({ step: "confirm" })}>
+              {t("s.store.free")}
             </Button>
           }
         />
-        <SettingRow label={t("s.store.speechModels")} description={t("s.store.speechModelsHint")} />
+        <div className="sk-pad" data-testid="storage-bar">
+          <div className="sk-bar">
+            {parts.map((n, i) => (
+              <i key={i} style={{ width: share(n, total) }} />
+            ))}
+          </div>
+        </div>
       </SettingsSection>
       <Suspense fallback={null}>
         <TranscriptSettings />
       </Suspense>
       {st ? <DeleteDownloadsDialog phase={phase} storage={st} onConfirm={remove} onClose={() => setPhase({ step: "closed" })} /> : null}
-    </Page>
+    </>
+  );
+}
+
+/** Where the downloads live, shown in the page's details fold. */
+export function StorageFolder() {
+  const { t } = useT();
+  const [dir, setDir] = useState<string>();
+  useEffect(() => void api.storage().then((st) => setDir(st.modelsDir), () => {}), []);
+  return (
+    <SettingsSection title={t("s.store.folder")} description={dir}>
+      <SettingRow label={t("s.store.speechModels")} description={t("s.store.speechModelsHint")} />
+    </SettingsSection>
   );
 }

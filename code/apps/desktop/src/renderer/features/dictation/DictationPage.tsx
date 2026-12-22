@@ -153,30 +153,30 @@ function ModelCard({ m, label, blurb, tag, t }: { m: Model; label: string; blurb
 /** Fast / Accurate: two cards. The chosen model keeps working while the other downloads. */
 function QualityChooser({ s, t }: { s: DictationStatus; t: T }) {
   const none = !s.models.some((m) => m.installed);
-  const [open, setOpen] = useState(true);
+  const [choice, setOpen] = useState<boolean>();
   const pick = (tag: string) => s.models.find((m) => m.tag === tag && !m.more) ?? s.models.find((m) => m.tag === tag);
   const fast = pick("Fast");
   const accurate = pick("Accurate");
   const chosen = s.models.find((m) => m.selected);
+  // Closed until asked for; open by itself while there is no model yet or one is downloading.
+  const open = choice ?? (none || s.models.some((m) => m.progress));
+  const lead = fast && accurate ? t("dp.qualityLead", { fast: sizeText(fast.bytes), accurate: sizeText(accurate.bytes) }) : "";
   return (
     <div className="dp-quality" data-testid="speech-quality">
       <div className="dp-quality__head">
         <div>
           <h4>{none ? t("dp.noModel") : t("dp.quality")}</h4>
-          <p>{none ? t("dp.noModelHint") : t("dp.qualityLead")}</p>
+          <p>{none ? t("dp.noModelHint") : lead}</p>
         </div>
         <Button iconRight={open ? "chevron-up" : "chevron-down"} aria-expanded={open} onClick={() => setOpen(!open)}>
           {chosen?.tag === "Accurate" ? t("dp.accurate") : t("dp.fast")}
         </Button>
       </div>
       {open && (
-        <>
-          <div className="dp-quality__cards">
+        <div className="dp-quality__cards">
             {fast && <ModelCard m={fast} label={t("dp.fast")} blurb={t("dp.fastBlurb")} t={t} />}
             {accurate && <ModelCard m={accurate} label={t("dp.accurate")} blurb={t("dp.accurateBlurb")} tag={t("dp.larger")} t={t} />}
-          </div>
-          <p className="dp-quality__note">{t("dp.qualityNote")}</p>
-        </>
+        </div>
       )}
     </div>
   );
@@ -215,7 +215,7 @@ function Main({ s, t, showShortcuts }: { s: DictationStatus; t: T; showShortcuts
         description={t("dp.micAuto")}
         control={
           <span className="dict-status__acts">
-            <Meter />
+            {c.enabled && <Meter bars={10} />}
             <Select label={t("dp.mic")} value={c.microphone || AUTO} onChange={(m) => void patchDictation({ microphone: m === AUTO ? "" : m })} options={micOptions(s.devices, c.microphone)} />
           </span>
         }

@@ -16,7 +16,7 @@ afterEach(async () => {
 const DONE = { setupDone: true, setupSkipped: false };
 const configOf = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "config.json"), "utf8"));
 const openGeneral = async (l: Launched, settings = "Settings", general = "General") => {
-  await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+  await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
   await l.page.getByRole("link", { name: settings }).click();
   await l.page.getByRole("heading", { name: general, exact: true, level: 1 }).waitFor();
 };

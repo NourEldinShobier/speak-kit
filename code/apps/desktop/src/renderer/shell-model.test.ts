@@ -11,7 +11,7 @@ describe("old and unknown places", () => {
   });
 
   it("opens Dictation for a page this version does not have, and keeps a known place as it is", () => {
-    expect(resolveNav({ page: "meetings" })).toEqual({ page: "dictation" });
+    expect(resolveNav({ page: "meetings" })).toEqual({ page: "library" });
     expect(resolveNav({ page: "settings", sub: "storage" })).toEqual({ page: "settings", sub: "storage" });
     expect(resolveNav({ page: "dictation", tab: "models" })).toEqual({ page: "dictation", tab: "models" });
   });
@@ -31,16 +31,16 @@ describe("navigation", () => {
       { type: "go", page: "voices" },
       { type: "go", page: "modes" },
     ]);
-    expect(s.hist.map((l) => l.page)).toEqual(["dictation", "voices", "modes"]);
+    expect(s.hist.map((l) => l.page)).toEqual(["library", "voices", "modes"]);
     s = run([{ type: "back" }, { type: "back" }, { type: "back" }], s);
-    expect(currentLoc(s).page).toBe("dictation");
+    expect(currentLoc(s).page).toBe("library");
     s = run([{ type: "forward" }], s);
     expect(currentLoc(s).page).toBe("voices");
   });
 
   it("drops the forward entries when going somewhere new, and ignores a repeat of the current place", () => {
     let s = run([{ type: "go", page: "voices" }, { type: "go", page: "modes" }, { type: "back" }, { type: "go", page: "history" }]);
-    expect(s.hist.map((l) => l.page)).toEqual(["dictation", "voices", "history"]);
+    expect(s.hist.map((l) => l.page)).toEqual(["library", "voices", "history"]);
     s = run([{ type: "go", page: "history" }], s);
     expect(s.hist).toHaveLength(3);
   });
@@ -66,16 +66,16 @@ describe("navigation", () => {
       { type: "go", page: "settings", sub: "shortcuts" },
       { type: "go", page: "settings", sub: "about" },
     ]);
-    expect(s.hist.map((l) => l.page)).toEqual(["dictation", "voices", "settings"]);
+    expect(s.hist.map((l) => l.page)).toEqual(["library", "voices", "settings"]);
     const closed = run([{ type: "close-settings" }], s);
     expect(currentLoc(closed)).toEqual({ page: "voices", sub: "general" });
-    expect(closed.hist.map((l) => l.page)).toEqual(["dictation", "voices"]);
+    expect(closed.hist.map((l) => l.page)).toEqual(["library", "voices"]);
     expect(run([{ type: "close-settings" }], closed)).toBe(closed);
   });
 
   it("close-settings opens Dictation when Settings was the first entry and waits while a dialog is open", () => {
     const first = { ...initShell(), hist: [{ page: "settings" as const, sub: "storage" as const }] };
-    expect(currentLoc(run([{ type: "close-settings" }], first)).page).toBe("dictation");
+    expect(currentLoc(run([{ type: "close-settings" }], first)).page).toBe("library");
     const withDialog = run([
       { type: "go", page: "settings" },
       { type: "quit", open: true },
@@ -90,7 +90,7 @@ describe("navigation", () => {
     ]);
     expect(run([{ type: "go", page: "library" }], open).doc).toEqual({ id: "d1", autoplay: true });
     expect(run([{ type: "go", page: "voices" }], open).doc).toBeNull();
-    expect(run([{ type: "back" }], open).doc).toBeNull();
+    expect(run([{ type: "go", page: "voices" }, { type: "back" }], open).doc).toBeNull();
   });
 });
 

@@ -96,6 +96,17 @@ describe("the Dictation page", () => {
     expect(text(page(status()))).not.toContain("The hotkey could not start");
   });
 
+  it("draws the level meter only while dictation is on, when the microphone may be open", () => {
+    expect(page(status())).toContain('role="meter"');
+    expect(page(status({ settings: { ...status().settings, enabled: false } }))).not.toContain('role="meter"');
+  });
+
+  it("keeps the Fast and Accurate cards closed once a model is installed, with both sizes in one line", () => {
+    expect(page(status())).not.toContain('data-testid="model-fast"');
+    expect(text(page(status()))).toContain("Fast 356 MB, Accurate 574 MB.");
+    expect(page(status({ models: [{ ...turbo, installed: false, selected: false }, parakeet] }))).toContain('data-testid="model-fast"');
+  });
+
   it("links to the history with its count", () => {
     expect(text(page(status()))).toContain("View history (128)");
   });

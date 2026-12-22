@@ -29,7 +29,7 @@ const box = (p: Page, sel: string) => probe(p, sel).then((b) => b!);
 describe("title bar on macOS (data-platform=darwin set by hand; Windows keeps its native caption buttons)", () => {
   it("the right group runs to the far right with equal right and top gaps while the search box stays centred", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await l.page.evaluate(() => (document.documentElement.dataset.platform = "darwin"));
     const bell = await box(l.page, ".sk-bell");
     const search = await box(l.page, ".sk-search");
