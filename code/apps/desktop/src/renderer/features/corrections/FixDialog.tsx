@@ -63,7 +63,7 @@ export function FixDialog({ item, onClose }: { item: HistoryItem | null; onClose
     <Modal
       open={item !== null}
       onClose={onClose}
-      title={t.t("fx.title")} icon={<Icon name="pencil" size={18} />}
+      title={t.t("fx.title")} sub={learned ? undefined : t.t("fx.lead")} icon={<Icon name="pencil" size={18} />}
       width={520}
       footer={
         learned ? (
@@ -91,7 +91,6 @@ export function FixDialog({ item, onClose }: { item: HistoryItem | null; onClose
         </div>
       ) : (
       <div className="corr-fix">
-        <p className="corr-fix__hint">{t.t("fx.lead")}</p>
         <div className="corr-fix__label">
           {t.t("fx.heard")}
           <p className="corr-fix__heard">{item?.text.trim()}</p>

@@ -82,6 +82,7 @@ export const ES_DICTPAGES: Record<keyof typeof DICTPAGES, string> = {
   "vp.title": "Vocabulario",
   "vp.lead": "Palabras que Speak Kit debe escribir siempre a tu manera.",
   "vp.add": "Añadir una palabra",
+  "vp.take": "Añadir",
   "vp.import": "Importar",
   "vp.export": "Exportar",
   "vp.statWords": "Palabras guardadas",

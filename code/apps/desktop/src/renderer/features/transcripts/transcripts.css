@@ -311,7 +311,6 @@
 }
 
 /* Import dialog. */
-.tr-dlg__lead,
 .tr-dlg__hint {
   margin: 0 0 16px;
   color: var(--text-secondary);

@@ -608,6 +608,12 @@
   border-color: var(--accent-default);
   box-shadow: 0 0 0 3px rgb(45 105 252 / 0.15);
 }
+/* A multi-line box takes the same focus as a single-line one; the doubled pseudo-class outranks the generic focus ring. */
+.lm textarea:is(:focus, .is-focus):is(:focus, .is-focus) {
+  outline-color: transparent;
+  border-color: var(--accent-default);
+  box-shadow: 0 0 0 3px rgb(45 105 252 / 0.15);
+}
 .lm-input--sm {
   height: 28px;
 }
@@ -1358,11 +1364,8 @@
   }
 }
 .lm-select__trigger:is(:focus-visible, .is-focus) {
-  border-color: var(--stroke-focus-field);
-  box-shadow:
-    inset 0 0 0 1px var(--stroke-focus-field),
-    var(--shadow-control);
-  outline-color: transparent;
+  border-color: var(--accent-default);
+  box-shadow: 0 0 0 3px rgb(45 105 252 / 0.15);
 }
 .lm-select.is-disabled .lm-select__trigger {
   background: color-mix(in srgb, var(--stroke-control) 50%, transparent);
@@ -1755,7 +1758,8 @@ button.lm-card { margin: 0; box-shadow: var(--shadow-card); }
 }
 .lm-card > * + .lm-row,
 .lm-card > * + .dp-quality,
-.lm-card > .dp-quality + * {
+.lm-card > .dp-quality + *,
+.lm-card > * + :has(> .lm-row:first-child) {
   border-top: 1px solid var(--stroke-divider);
 }
 .lm-row {
@@ -1784,7 +1788,8 @@ button.lm-card { margin: 0; box-shadow: var(--shadow-card); }
 }
 /* A control row after the first has a 1 px divider on top: 15 px padding plus the divider keeps the control 16 px from the row edge and the row 68 high. */
 .lm-card > .lm-row + .lm-row.lm-row--control,
-.lm-card > .lm-row + .lm-row:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))) {
+.lm-card > .lm-row + .lm-row:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))),
+.lm-card > * + * > .lm-row:first-child:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))) {
   padding-top: 11px;
 }
 .lm-row__text {

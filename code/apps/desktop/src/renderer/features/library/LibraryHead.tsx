@@ -9,19 +9,20 @@ function AddMenu({ dispatch, pickFiles }: { dispatch: Dispatch<LibraryAction>; p
   const { t } = useT();
   return (
     <DropdownMenu
+      className="lib-addmenu"
       trigger={
         <Button variant="primary" iconLeft="plus">
           {t("lib.add")}
         </Button>
       }
     >
-      <DropdownMenuItem icon="file-import" onSelect={pickFiles}>
+      <DropdownMenuItem icon="file-import" shortcut="Ctrl O" onSelect={pickFiles}>
         {t("lib.chooseFiles")}
       </DropdownMenuItem>
-      <DropdownMenuItem icon="clipboard" onSelect={() => dispatch({ type: "dialog", dialog: { kind: "paste" } })}>
+      <DropdownMenuItem icon="clipboard" shortcut="Ctrl N" onSelect={() => dispatch({ type: "dialog", dialog: { kind: "paste" } })}>
         {t("lib.pasteText")}
       </DropdownMenuItem>
-      <DropdownMenuItem icon="link" onSelect={() => dispatch({ type: "dialog", dialog: { kind: "url" } })}>
+      <DropdownMenuItem icon="world" onSelect={() => dispatch({ type: "dialog", dialog: { kind: "url" } })}>
         {t("lib.fromUrl")}
       </DropdownMenuItem>
     </DropdownMenu>
@@ -47,13 +48,16 @@ export function LibraryHead({ loaded, view, query, dispatch, pickFiles }: HeadPr
   const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "f") return;
+      const key = e.key.toLowerCase();
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !["f", "o", "n"].includes(key)) return;
       e.preventDefault();
-      wrap.current?.querySelector("input")?.focus();
+      if (key === "f") wrap.current?.querySelector("input")?.focus();
+      else if (key === "o") pickFiles();
+      else dispatch({ type: "dialog", dialog: { kind: "paste" } });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [dispatch, pickFiles]);
   return (
     <header className="lib-head">
       <div>

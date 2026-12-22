@@ -815,9 +815,9 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 68px;
-  padding: 16px;
-  /* the divider is drawn inside the row so the row stays exactly 68 high */
+  min-height: 48px;
+  padding: 10px 16px;
+  /* the divider is drawn inside the row so it adds no height */
   box-shadow: inset 0 1px 0 var(--stroke-divider);
 }
 /* The keys (or the Not assigned badge) sit right-aligned next to the pencil button. */
@@ -933,8 +933,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 68px;
-  padding: 16px;
+  min-height: 64px;
+  padding: 14px 16px;
 }
 .op-card-top .lm-field {
   flex: 0 1 240px;

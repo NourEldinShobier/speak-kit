@@ -110,7 +110,7 @@ function Words({ terms, update, dialog, setDialog, t, onImport, onError }: { onE
                 <Icon name="arrow-right" size={16} />
                 <b>{x.word}</b>
                 <Button size="sm" variant="primary" onClick={() => update((list) => acceptSuggestions(list, [x.id]))}>
-                  {t("vp.add")}
+                  {t("vp.take")}
                 </Button>
                 <IconButton name="x" label={t("vp.delete", { word: x.word })} size={24} onClick={() => update((list) => removeTerm(list, x.id))} />
               </li>

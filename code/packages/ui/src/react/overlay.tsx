@@ -92,6 +92,10 @@ export interface PopoverProps {
   onOpenChange?: (open: boolean) => void;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
+  /** Gap to the trigger in px (default 6). */
+  sideOffset?: number;
+  /** Shift along the aligned edge in px; with align "end" a negative value moves towards the end. */
+  alignOffset?: number;
   /** Width of the surface in px (default 320). */
   width?: number;
   className?: string;
@@ -100,7 +104,7 @@ export interface PopoverProps {
 }
 
 /** Click-to-open panel next to the trigger on Radix Popover: Escape and outside click close it, focus returns to the trigger. */
-export function Popover({ trigger, title, children, defaultOpen = false, open, onOpenChange, side = "bottom", align = "start", width, className, hideTitle }: PopoverProps) {
+export function Popover({ trigger, title, children, defaultOpen = false, open, onOpenChange, side = "bottom", align = "start", sideOffset = 6, alignOffset = 0, width, className, hideTitle }: PopoverProps) {
   const [inner, setInner] = useState(defaultOpen);
   const isOpen = open ?? inner;
   return (
@@ -112,7 +116,7 @@ export function Popover({ trigger, title, children, defaultOpen = false, open, o
       }}
     >
       <RPopover.Trigger asChild>{trigger({ onClick: () => {}, "aria-expanded": isOpen, "aria-haspopup": "dialog" })}</RPopover.Trigger>
-      <RPopover.Content asChild side={side} align={align} sideOffset={6} collisionPadding={8}>
+      <RPopover.Content asChild side={side} align={align} sideOffset={sideOffset} alignOffset={alignOffset} collisionPadding={8}>
         <PopoverSurface aria-label={title} title={hideTitle ? undefined : title} className={cx("lm-popover--floating", className)} style={width ? { width } : undefined}>
           {children}
         </PopoverSurface>

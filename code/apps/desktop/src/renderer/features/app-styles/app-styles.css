@@ -1,5 +1,5 @@
 /* How your text is written: style rows, the style picker, the add dialog and the Advanced fold. */
-.ws { display: grid; gap: 12px; margin-block: 24px; }
+.ws { display: grid; gap: 12px; margin-block: 24px 0; }
 .ws h3 { margin: 0; font-size: 16px; font-weight: 600; }
 .ws h3 + p { margin: 2px 0 0; color: var(--text-secondary); }
 .ws-style { min-inline-size: 180px; justify-content: space-between; }

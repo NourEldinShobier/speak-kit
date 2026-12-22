@@ -1,4 +1,4 @@
-import { button, h, icon } from "@speakkit/ui/vanilla";
+import { button, h, icon, iconButton } from "@speakkit/ui/vanilla";
 import type { Surface } from "./types";
 
 const TOAST_ICON = { err: "alert-circle", ok: "circle-check", info: "info-circle" } as const;
@@ -16,13 +16,15 @@ export class Notices {
     this.dockEl = dockEl;
   }
 
+  /** An error is a card (tile, title, message, close); the rest are the 32 px bar. */
   toast(message: string, kind: "ok" | "info" | "err" = "ok", action?: { label: string; run: () => void }) {
     this.toastEl?.remove();
     clearTimeout(this.toastTimer);
+    const card = kind === "err";
     const t = h(
       "div",
-      { class: `lm-float lm-float--bar lm-toast sk-toast is-${kind}${this.dockEl() ? " is-up" : ""}`, role: kind === "err" ? "alert" : "status", "data-sk": "toast" },
-      icon(TOAST_ICON[kind], 16),
+      { class: `lm-float ${card ? "sk-toast--card" : "lm-float--bar"} lm-toast sk-toast is-${kind}${this.dockEl() ? " is-up" : ""}`, role: card ? "alert" : "status", "data-sk": "toast" },
+      card ? h("span", { class: "sk-toast__tile" }, icon(TOAST_ICON[kind], 16)) : icon(TOAST_ICON[kind], 16),
       h("div", { class: "lm-toast__msg" }, message),
     );
     if (action) {
@@ -37,6 +39,7 @@ export class Notices {
       b.dataset.sk = "toast-action";
       t.append(b);
     }
+    if (card) t.append(iconButton({ name: "x", label: "Dismiss", size: 24, onClick: () => t.remove() }));
     this.s.shell.root.append(t);
     this.toastEl = t;
     this.toastTimer = window.setTimeout(

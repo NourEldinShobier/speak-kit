@@ -135,11 +135,6 @@
   box-shadow: var(--shadow-control);
   font: inherit;
 }
-.lib-textarea:focus-visible {
-  outline: 0;
-  border-color: var(--stroke-focus-field);
-  box-shadow: inset 0 0 0 1px var(--stroke-focus-field);
-}
 
 .lib-bar {
   display: flex;
@@ -376,3 +371,23 @@
 .lib-way__tile--info { background: #dff0fd; color: #1666a8; }
 .lib-way b { font-size: 14px; line-height: 18px; font-weight: 600; }
 .lib-way > span:last-child { font-size: 12.5px; line-height: 16px; color: var(--text-secondary); }
+
+/* The Add menu: 230 px, 30 px rows, key hints as chips. */
+.lm-menu.lib-addmenu {
+  width: 230px;
+  gap: 1px;
+  border-radius: 12px;
+}
+.lib-addmenu .lm-menu__item {
+  height: 30px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.lib-addmenu .lm-menu__shortcut {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--fill-hover);
+  line-height: 18px;
+  letter-spacing: 0;
+}

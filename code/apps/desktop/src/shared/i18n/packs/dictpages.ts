@@ -83,6 +83,7 @@ export const DICTPAGES = definePack({
   "vp.title": "Vocabulary",
   "vp.lead": "Words Speak Kit should always spell your way.",
   "vp.add": "Add a word",
+  "vp.take": "Add",
   "vp.import": "Import",
   "vp.export": "Export",
   "vp.statWords": "Words saved",

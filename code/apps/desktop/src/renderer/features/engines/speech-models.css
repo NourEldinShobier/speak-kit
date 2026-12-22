@@ -223,9 +223,6 @@
   font-size: 13px;
   color: var(--text-secondary);
 }
-.sk-import p {
-  margin: 0;
-}
 .sk-import__field {
   display: flex;
   flex-direction: column;

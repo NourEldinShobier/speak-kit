@@ -172,6 +172,37 @@
 .sk-toast.is-up {
   bottom: 96px;
 }
+.sk-toast.sk-toast--card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inset-inline-start: auto;
+  inset-inline-end: 24px;
+  bottom: 24px;
+  width: 360px;
+  max-width: calc(100% - 32px);
+  padding: 12px;
+  border-radius: 12px;
+  transform: none;
+  white-space: normal;
+  font-weight: 600;
+}
+.sk-toast.sk-toast--card.is-up {
+  bottom: 96px;
+}
+.sk-toast__tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--chip-red);
+  color: var(--tag-red);
+}
+.sk-toast__tile .lm-icon {
+  color: inherit;
+}
 .sk-toast.is-ok > .lm-icon {
   color: var(--tag-green);
 }

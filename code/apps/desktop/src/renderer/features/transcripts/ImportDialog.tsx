@@ -106,6 +106,7 @@ export function ImportDialog({ open, settings, onClose, onStarted }: Props) {
   const noModel = settings?.model.installed === false;
   return (
     <Modal
+      sub="Speak Kit turns the speech in the file into text on this computer. The file is not changed and nothing is uploaded."
       open={open}
       onClose={run.working ? () => {} : close}
       title="Import an audio file"
@@ -121,7 +122,6 @@ export function ImportDialog({ open, settings, onClose, onStarted }: Props) {
         </>
       }
     >
-      <p className="tr-dlg__lead">Speak Kit turns the speech in the file into text on this computer. The file is not changed and nothing is uploaded.</p>
       <DropZone file={choice.file} working={run.working} onAccept={choice.accept} />
       {choice.error ? (
         <Problem text={choice.error} />

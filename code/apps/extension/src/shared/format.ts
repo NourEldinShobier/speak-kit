@@ -1,7 +1,6 @@
 import { clock } from "@speakkit/protocol";
 
 export { clock };
-export const timeLeft = (elapsedMs: number, totalMs: number) => `${clock(totalMs - elapsedMs)} left`;
 export const speedLabel = (v: number) => `${Number(v.toFixed(2))}x`;
 export const clampSpeed = (v: number) => Math.min(3, Math.max(0.5, Math.round(v * 10) / 10));
 export const hostOf = (url?: string) => {

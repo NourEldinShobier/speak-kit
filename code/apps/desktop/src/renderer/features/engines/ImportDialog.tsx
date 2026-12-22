@@ -15,7 +15,6 @@ interface FormProps {
 function ImportForm({ kind, name, error, setKind, setName }: FormProps) {
   return (
     <div className="sk-import">
-      <p>Speak Kit checks the file's header, copies it into its own folder and identifies it by its fingerprint. Whisper model files (.bin) work. Nothing is copied if the check fails.</p>
       <label className="sk-import__field">
         <span>Name</span>
         <TextInput aria-label="Model name" placeholder="Shown in the list" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
@@ -75,7 +74,7 @@ export function ImportDialog({ open, onClose, run }: { open: boolean; onClose():
     </>
   );
   return (
-    <Modal open={open} onClose={onClose} title="Import a model file" icon={<Icon name="download" size={18} />} width={480} footer={footer}>
+    <Modal open={open} onClose={onClose} title="Import a model file" sub="Speak Kit checks the file's header, copies it into its own folder and identifies it by its fingerprint. Whisper model files (.bin) work. Nothing is copied if the check fails." icon={<Icon name="download" size={18} />} width={480} footer={footer}>
       <ImportForm kind={kind} name={name} error={error} setKind={setKind} setName={setName} />
     </Modal>
   );

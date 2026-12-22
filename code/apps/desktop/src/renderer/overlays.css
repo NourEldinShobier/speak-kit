@@ -5,7 +5,7 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding-top: 120px;
+  padding-top: 84px;
   background: var(--scrim);
 }
 .sk-pal__box {
@@ -20,7 +20,7 @@
   overflow: hidden;
 }
 .sk-pal__in {
-  height: 54px;
+  height: 56px;
   flex: none;
   display: flex;
   align-items: center;
@@ -43,7 +43,7 @@
 .sk-pal__list {
   flex: 1;
   overflow: auto;
-  padding: 4px 8px 8px;
+  padding: 8px;
 }
 .sk-pal__label {
   padding: 8px 8px 4px;
@@ -60,7 +60,7 @@
   border-radius: var(--radius-palette-item);
 }
 .sk-pal__row {
-  height: 36px;
+  height: 40px;
   padding: 0 8px;
   color: var(--text-primary);
 }
@@ -187,24 +187,39 @@
   margin-inline-start: auto;
 }
 
+/* Notifications: a 300 px float with its own padding per part. */
+.sk-notify.lm-popover {
+  gap: 0;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: var(--float-shadow);
+}
+.sk-notify .lm-popover__title {
+  margin: 0;
+  padding: 14px 14px 10px 16px;
+  font-size: 15px;
+  line-height: 20px;
+}
 .sk-activity {
-  width: 320px;
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  padding: 0 6px 6px;
 }
 .sk-activity > div {
-  padding: 8px 4px;
-  border-top: 1px solid var(--stroke-hairline);
-}
-.sk-activity > div:first-child {
-  border-top: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
 }
 .sk-activity b {
   display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
 }
 .sk-activity span {
   color: var(--text-secondary);
   font-size: 12px;
+  line-height: 16px;
 }
 
 .sk-quit {
@@ -223,10 +238,6 @@
   display: block;
   color: var(--text-secondary);
   font-size: 12px;
-}
-.sk-modal-sub {
-  margin: 0;
-  color: var(--text-secondary);
 }
 .sk-detail {
   display: grid;
@@ -268,11 +279,6 @@
   color: var(--text-primary);
   font: inherit;
 }
-.sk-area:focus-visible {
-  outline: 0;
-  border-color: var(--stroke-focus-field);
-  box-shadow: inset 0 0 0 1px var(--stroke-focus-field);
-}
 
 /* The lines of a release: in the update card (small) and on the What is new page. */
 .sk-notes {
@@ -305,7 +311,7 @@
 .sk-pal__row.is-active > .lm-icon { background: var(--surface-card); color: var(--cta); }
 .sk-pal__foot { background: #fafafa; }
 
-.sk-caughtup { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 8px 12px; text-align: center; }
-.sk-caughtup__tile { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 4px; border-radius: 10px; background: #f0f0f0; color: var(--text-secondary); }
-.sk-caughtup b { font-size: 13px; font-weight: 600; }
-.sk-caughtup span:last-child { font-size: 12px; color: var(--text-secondary); }
+.sk-caughtup { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 24px 28px; text-align: center; }
+.sk-caughtup__tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #f0f0f0; color: var(--text-secondary); }
+.sk-caughtup b { font-size: 15px; font-weight: 600; line-height: 20px; }
+.sk-caughtup span:last-child { font-size: 13px; line-height: 20px; color: var(--text-secondary); }

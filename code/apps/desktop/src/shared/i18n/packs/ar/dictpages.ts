@@ -82,6 +82,7 @@ export const AR_DICTPAGES: Record<keyof typeof DICTPAGES, string> = {
   "vp.title": "المفردات",
   "vp.lead": "كلمات يجب أن يكتبها Speak Kit دائمًا بطريقتك.",
   "vp.add": "أضف كلمة",
+  "vp.take": "أضف",
   "vp.import": "استيراد",
   "vp.export": "تصدير",
   "vp.statWords": "الكلمات المحفوظة",

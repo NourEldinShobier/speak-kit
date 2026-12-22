@@ -90,8 +90,11 @@
 .dp-quality__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+}
+.dp-quality__text {
+  flex: 1;
+  min-width: 0;
 }
 .dp-quality__head h4,
 .dp-quality__head p {

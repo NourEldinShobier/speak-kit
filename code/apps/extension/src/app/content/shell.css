@@ -146,8 +146,8 @@
 .sk-vlist {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  max-height: 200px;
+  gap: 12px;
+  max-height: 212px;
   overflow: auto;
   margin-inline-end: -6px;
   padding-inline-end: 6px;

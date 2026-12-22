@@ -62,6 +62,7 @@ export function SystemDialog({ state, actions }: { state: SystemDialogState | nu
           open
           onClose={close}
           title={t("sys.diskTitle")}
+          sub={t("sys.diskBody", { model: state.model, need: state.need, drive: state.drive, free: state.free })}
           width={480}
           icon={<Icon name="database" size={20} />}
           footer={
@@ -72,9 +73,7 @@ export function SystemDialog({ state, actions }: { state: SystemDialogState | nu
               </Button>
             </>
           }
-        >
-          <p className="sk-modal-sub">{t("sys.diskBody", { model: state.model, need: state.need, drive: state.drive, free: state.free })}</p>
-        </Modal>
+        />
       );
     case "checksum": {
       const what = t(state.what === "update" ? "sys.whatUpdate" : "sys.whatVoice");
@@ -84,6 +83,7 @@ export function SystemDialog({ state, actions }: { state: SystemDialogState | nu
           open
           onClose={close}
           title={t(state.what === "update" ? "sys.sumTitleUpdate" : "sys.sumTitle")}
+          sub={t("sys.sumBody", { what })}
           width={480}
           icon={<Icon name="shield" size={20} />}
           iconTone="red"
@@ -96,7 +96,6 @@ export function SystemDialog({ state, actions }: { state: SystemDialogState | nu
             </>
           }
         >
-          <p className="sk-modal-sub">{t("sys.sumBody", { what })}</p>
           {detail ? (
             <dl className="sk-detail">
               <div>
@@ -114,6 +113,7 @@ export function SystemDialog({ state, actions }: { state: SystemDialogState | nu
           open
           onClose={close}
           title={t("sys.micTitle")}
+          sub={t("sys.micBody")}
           width={480}
           icon={<Icon name="microphone" size={20} />}
           footer={
@@ -124,9 +124,7 @@ export function SystemDialog({ state, actions }: { state: SystemDialogState | nu
               </Button>
             </>
           }
-        >
-          <p className="sk-modal-sub">{t("sys.micBody")}</p>
-        </Modal>
+        />
       );
     case "repairing":
       return (
@@ -134,6 +132,7 @@ export function SystemDialog({ state, actions }: { state: SystemDialogState | nu
           open
           onClose={close}
           title={t("sys.repairTitle", { model: state.model })}
+          sub={t("sys.repairBody")}
           width={480}
           icon={<Icon name="shield" size={20} />}
           iconTone="red"
@@ -147,7 +146,6 @@ export function SystemDialog({ state, actions }: { state: SystemDialogState | nu
           }
           hint={state.secondsLeft === undefined ? t("sys.repairEstimating") : t("sys.repairLeft", { s: state.secondsLeft })}
         >
-          <p className="sk-modal-sub">{t("sys.repairBody")}</p>
           <div className="sk-detail" data-testid="repair-progress">
             <div>
               <span>{t("sys.repairOf", { done: state.done, total: state.total })}</span>

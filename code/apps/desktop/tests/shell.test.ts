@@ -70,7 +70,7 @@ describe("shell", () => {
     expect(await style(".sk-setup__scroll", ["overflow-y"])).toEqual(["auto"]);
     expect(await style(".sk-setup__col", ["overflow-x", "overflow-y"])).toEqual(["visible", "visible"]);
     const [scroll, card] = [await box(l, ".sk-setup__scroll"), await box(l, ".sk-setup .lm-card")];
-    expect([scroll.x < card.x - 1, scroll.x + scroll.width > card.x + card.width + 1, card.width]).toEqual([true, true, 634]);
+    expect([scroll.x < card.x - 1, scroll.x + scroll.width > card.x + card.width + 1, card.width]).toEqual([true, true, 640]); // RV27: the card is as wide as the hero above it
     const next = await box(l, ".sk-setup__foot .lm-btn--primary");
     expect(next.height).toBe(32);
     // Blue: the colour may be serialised as rgb, srgb or oklab, so read the pixel it paints.

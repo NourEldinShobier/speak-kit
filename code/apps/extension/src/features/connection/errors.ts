@@ -20,15 +20,15 @@ export const errorText = (code?: ErrorCode, message?: string): { title: string; 
     case "app-not-running":
       return { title: "Speak Kit isn't running", sub: "Open the app. This connects by itself.", actions: ["open-app", "retry"] };
     case "token-rejected":
-      return { title: "Speak Kit needs to be paired", actions: ["settings", "retry"] };
+      return { title: "Speak Kit needs to be paired", sub: "Open Settings to pair with the app again.", actions: ["settings", "retry"] };
     case "engine-not-ready":
-      return { title: "Voice engine is still loading", actions: ["retry"] };
+      return { title: "Voice engine is still loading", sub: "Retry in a moment.", actions: ["retry"] };
     case "page-unreadable":
-      return { title: "Speak Kit can't read this page", actions: [] };
+      return { title: "Speak Kit can't read this page", sub: "There is no text here that it can read.", actions: [] };
     case "file-access":
-      return { title: "Allow file access for Speak Kit", actions: ["settings"] };
+      return { title: "Allow file access for Speak Kit", sub: "Turn it on in the extension details.", actions: ["settings"] };
     default:
-      return { title: message || "Something went wrong", actions: ["retry"] };
+      return { title: message || "Something went wrong", sub: "Reading is paused. Retry to carry on.", actions: ["retry"] };
   }
 };
 

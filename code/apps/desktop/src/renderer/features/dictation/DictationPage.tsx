@@ -168,7 +168,10 @@ function QualityChooser({ s, t }: { s: DictationStatus; t: T }) {
   return (
     <div className="dp-quality" data-testid="speech-quality">
       <div className="dp-quality__head">
-        <div>
+        <span className="dp-tile dp-tile--purple" aria-hidden="true">
+          <Icon name="sparkles" size={18} />
+        </span>
+        <div className="dp-quality__text">
           <h4>{none ? t("dp.noModel") : t("dp.quality")}</h4>
           <p>{none ? t("dp.noModelHint") : lead}</p>
         </div>

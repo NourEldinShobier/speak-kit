@@ -16,7 +16,6 @@ interface Props {
 
 /** The text between the title and the buttons; a component of its own so a test can render it without the dialog portal. */
 export function DeleteDownloadsBody({ phase, storage }: Pick<Props, "phase" | "storage">) {
-  const { t } = useT();
   if (phase.step === "done")
     return (
       <p className="sk-modal-text" style={{ margin: 0 }}>
@@ -30,17 +29,14 @@ export function DeleteDownloadsBody({ phase, storage }: Pick<Props, "phase" | "s
       </p>
     );
   return (
-    <>
-      <p className="sk-modal-text">{t("s.store.confirmBody")}</p>
-      <div className="sk-quit" data-testid="delete-downloads-list">
-        {downloadRows(storage).map(([a, b]) => (
-          <div key={a}>
-            {a}
-            <span>{b}</span>
-          </div>
-        ))}
-      </div>
-    </>
+    <div className="sk-quit" data-testid="delete-downloads-list">
+      {downloadRows(storage).map(([a, b]) => (
+        <div key={a}>
+          {a}
+          <span>{b}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -54,6 +50,7 @@ export function DeleteDownloadsDialog({ phase, storage, onConfirm, onClose }: Pr
       onClose={phase.step === "working" ? () => {} : onClose}
       title={t(finished ? "s.store.doneTitle" : "s.store.confirmTitle")}
       width={480}
+      sub={finished ? undefined : t("s.store.confirmBody")}
       footer={
         finished ? (
           <Button onClick={onClose}>{t("common.close")}</Button>

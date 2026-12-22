@@ -14,6 +14,7 @@ export function StylePickDialog({ title, value, groups, onClose, onPick }: { tit
       open
       onClose={onClose}
       title={title}
+      sub={t("apps.pick.hint")}
       icon={<Icon name="device-desktop" size={18} />}
       width={640}
       footer={
@@ -31,7 +32,6 @@ export function StylePickDialog({ title, value, groups, onClose, onPick }: { tit
         </>
       }
     >
-      <p style={{ margin: "0 0 8px" }}>{t("apps.pick.hint")}</p>
       <div className="ws-pick" role="radiogroup" aria-label={title}>
         {groups.map((g) => (
           <fieldset key={g.label}>
@@ -98,6 +98,7 @@ export function AddAppDialog({ styles, groups, initial, onClose, onAdd }: { styl
       open
       onClose={onClose}
       title={t("apps.add.title")}
+      sub={t("apps.add.lead")}
       icon={<Icon name="adjustments-horizontal" size={18} />}
       width={520}
       footer={
@@ -116,7 +117,6 @@ export function AddAppDialog({ styles, groups, initial, onClose, onAdd }: { styl
           submit();
         }}
       >
-        <p style={{ margin: 0 }}>{t("apps.add.lead")}</p>
         <Segmented
           label={t("apps.add.kind")}
           value={kind}

@@ -85,6 +85,10 @@
   font-size: 12px;
 }
 /* Every row in a setup card has the same 14 px above and below (the token card's padding). */
+.sk-setup .lm-card {
+  margin: 0;
+  box-shadow: 0 0 0 1px var(--stroke-control);
+}
 .sk-setup .lm-card .lm-row.lm-row {
   padding-block: var(--card-pad-y);
 }

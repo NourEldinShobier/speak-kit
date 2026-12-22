@@ -6,6 +6,7 @@ vi.hoisted(() => {
 });
 
 import { DeleteDownloadsBody } from "./DeleteDownloadsDialog";
+import { englishT } from "../../../shared/i18n";
 import { downloadRows, resultText } from "./downloads";
 
 const storage = { modelsBytes: 92_000_000, cacheBytes: 12_000_000 };
@@ -38,9 +39,10 @@ describe("resultText", () => {
 });
 
 describe("DeleteDownloadsBody", () => {
-  it("lists the sizes and says the library stays", () => {
+  it("lists the sizes; the dialog subtitle says the library stays", () => {
     const html = renderToStaticMarkup(<DeleteDownloadsBody phase={{ step: "confirm" }} storage={storage} />);
-    for (const text of ["Voice models", "92 MB", "Your library and settings stay."]) expect(html).toContain(text);
+    for (const text of ["Voice models", "92 MB"]) expect(html).toContain(text);
+    expect(englishT("s.store.confirmBody")).toContain("Your library and settings stay.");
   });
 
   it("shows the result after the delete", () => {
