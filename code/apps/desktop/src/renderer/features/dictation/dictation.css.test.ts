@@ -26,7 +26,7 @@ describe("dictation styles", () => {
 describe("the dictation pill and Reduce motion", () => {
   const hud = readFileSync(new URL("./hud.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   it("stops the level-bar transition and the spinner when the system asks for reduced motion", () => {
-    expect(hud).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.hud__bars i \{\s*transition: none;\s*\}\s*\.hud__wave i \{\s*animation: none;\s*\}\s*\.hud \.lm-spin \{\s*animation: none;/);
+    expect(hud).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.hud__bars i,\s*\.hud__wave i \{\s*transition: none;\s*\}\s*\.hud \.lm-spin \{\s*animation: none;/);
     expect(hud).toContain('.hud[data-reduce-motion="1"] .hud__bars i'); // Settings > Reduce motion forces the same rules
   });
 });

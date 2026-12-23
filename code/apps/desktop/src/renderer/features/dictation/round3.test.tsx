@@ -42,11 +42,10 @@ describe("second language row", () => {
 describe("recording pill", () => {
   const view = (language?: string) => ({ kind: "recording", level: 0.5, since: 0, locked: false, hotkey: "Right Shift", ...(language ? { language } : {}) }) as unknown as HudView;
 
-  it("names the language between the bars and the words, only for a second-language take", () => {
+  it("names the language after the words, only for a second-language take", () => {
     const h = renderToStaticMarkup(<Pill view={view("ar")} />);
-    expect(h).toContain('<span class="hud__lang">Arabic</span>');
-    expect(h.indexOf("hud__bars")).toBeLessThan(h.indexOf("hud__lang"));
-    expect(h.indexOf("hud__lang")).toBeLessThan(h.indexOf("Let go to finish"));
+    expect(h).toContain('<span class="hud__fact hud__lang">Arabic</span>');
+    expect(h.indexOf("Let go to finish")).toBeLessThan(h.indexOf("hud__lang"));
     expect(renderToStaticMarkup(<Pill view={view()} />)).not.toContain("hud__lang");
   });
 });

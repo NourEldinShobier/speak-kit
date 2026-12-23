@@ -101,8 +101,13 @@ export class HudPresenter {
 
   /** A short message that is not about a recording (Paste last). */
   toast(text: string, tone: "ok" | "error" = "ok", icon: "alert-triangle" | "alert-circle" = "alert-triangle"): void {
+    this.#flash(tone === "error" ? { kind: "error", text, icon } : { kind: "notice", text });
+  }
+
+  /** Shows a view for a moment, then goes back to what the state says. */
+  #flash(view: HudView): void {
     clearTimeout(this.#ready);
-    this.#show(tone === "error" ? { kind: "error", text, icon } : { kind: "notice", text });
+    this.#show(view);
     this.#ready = setTimeout(() => this.#render(), READY_MS + 1000);
   }
 
@@ -127,7 +132,8 @@ export class HudPresenter {
 
   /** The keyboard listener was rebuilt (after the lock screen or sleep): say so when a recording is still running. */
   reconnected(): void {
-    if (this.#state.status === "locked") this.toast(at("hud.reconnected", { key: hotkeyText(this.#key(), this.#d.platform) }));
+    if (this.#state.status !== "locked") return;
+    this.#flash({ kind: "notice", text: at("hud.reconnected.title"), detail: at("hud.tapToFinish", { key: hotkeyText(this.#key(), this.#d.platform) }), icon: "microphone" });
   }
 
   /** The pointer is over (or left) the pill: a Pasted or Copied pill stays while it is over, and goes a second after it leaves. */

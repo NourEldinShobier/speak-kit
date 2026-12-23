@@ -59,8 +59,8 @@ describe("the HUD for each dictation state", () => {
   });
 
   it("says Cancelled and No speech heard", () => {
-    expect(hudViewFor(input({ status: "idle", notice: { kind: "cancelled" } }))).toEqual({ kind: "notice", text: "Cancelled" });
-    expect(hudViewFor(input({ status: "idle", notice: { kind: "no-speech" } }))).toEqual({ kind: "notice", text: "No speech heard" });
+    expect(hudViewFor(input({ status: "idle", notice: { kind: "cancelled" } }))).toEqual({ kind: "notice", text: "Cancelled", icon: "cancelled" });
+    expect(hudViewFor(input({ status: "idle", notice: { kind: "no-speech" } }))).toEqual({ kind: "notice", text: "No speech heard", icon: "no-speech" });
   });
 });
 
@@ -69,7 +69,7 @@ describe("errors", () => {
     ["mic-denied", "Microphone access is blocked", "sound-settings"],
     ["mic-missing", "No microphone found", "sound-settings"],
     ["mic-silent", "Microphone is muted or too quiet", "sound-settings"],
-    ["focus-failed", "Could not return to the app. The text is in History", "copy-last"],
+    ["focus-failed", "Could not return to the app", "copy-last"],
     ["model-missing", "Speech model missing", "download"],
   ])("%s says %s and offers %s", (code, text, action) => {
     expect(errorView(code, false)).toMatchObject({ kind: "error", text, action: { id: action } });
@@ -81,7 +81,16 @@ describe("errors", () => {
   });
 
   it("offers Try again for a failed insertion without needing a kept recording, because the text is in History", () => {
-    expect(errorView("insert-failed", false)).toMatchObject({ text: "Could not insert the text. It is in History", action: { label: "Try again", id: "paste-again" } });
+    expect(errorView("insert-failed", false)).toMatchObject({ text: "Could not insert the text", detail: "It is in History", action: { label: "Try again", id: "paste-again" } });
+  });
+
+  it.each([
+    ["focus-failed", "Could not return to the app", "The text is in History"],
+    ["insert-failed", "Could not insert the text", "It is in History"],
+    ["model-loading", "Speech model still loading", "Wait a moment"],
+  ])("%s has a title and a next step, joined for the Settings page", (code, text, detail) => {
+    expect(errorView(code, false)).toMatchObject({ text, detail });
+    expect(failureLine(code, false).text).toBe(`${text}. ${detail}`);
   });
 
   it("explains the errors that have nothing to press", () => {
@@ -125,7 +134,7 @@ describe("the last failure on the Settings page", () => {
   it("says why a missing model is missing: offline gets Retry, a read-only models folder gets no button", () => {
     expect(errorView("model-missing", false, undefined, { offline: true })).toMatchObject({ kind: "error", text: "Needs internet once", action: { label: "Retry", id: "download" } });
     const ro = errorView("model-missing", false, undefined, { modelsReadOnly: true });
-    expect(ro).toMatchObject({ kind: "error", text: "Speech model missing. Install it from the installed Speak Kit app." });
+    expect(ro).toMatchObject({ kind: "error", text: "Speech model missing", detail: "Install it from the installed Speak Kit app"});
     expect(ro).not.toHaveProperty("action");
     expect(errorView("model-missing", false)).toMatchObject({ action: { id: "download" } });
   });

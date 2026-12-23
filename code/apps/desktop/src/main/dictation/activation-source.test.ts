@@ -260,8 +260,9 @@ describe("pills for activation", () => {
     expect(hudViewFor({ ...base, state: { status: "idle", notice: { kind: "cancelled", undoable: true } } })).toEqual({
       kind: "notice",
       text: "Cancelled",
+      icon: "cancelled",
       action: { label: "Undo", id: "undo-cancel" },
     });
-    expect(hudViewFor({ ...base, state: { status: "idle", notice: { kind: "cancelled" } } })).toEqual({ kind: "notice", text: "Cancelled" });
+    expect(hudViewFor({ ...base, state: { status: "idle", notice: { kind: "cancelled" } } })).toEqual({ kind: "notice", text: "Cancelled", icon: "cancelled" });
   });
 });

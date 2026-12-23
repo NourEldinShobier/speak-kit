@@ -1,206 +1,242 @@
-/* The HUD pill: 40 high, fully round, 1px app button border, floating shadow. Round controls (icon circle, button, X) sit 6px in from the edge; a bare dot, wave, spinner or text sits 16px in; 8px gaps. The window is larger than the pill so its shadow is not cut off. */
+/* The HUD pill: 48 high, fully round, 1px app button border, floating shadow. Bordered = clickable; a tinted circle with no border = state; plain grey text = quiet fact.
+   The window (640x80) is larger than the pill, 16px above and below, so the shadow is not cut off. */
 .hud {
+  --hud-h: 48px;
+  --hud-inset: 8px; /* round control to outer edge: top, bottom and end alike */
+  --hud-ctl: calc(var(--hud-h) - 2 * var(--hud-inset));
   display: flex;
   align-items: center;
-  gap: 8px;
-  block-size: 40px;
+  gap: 12px;
+  block-size: var(--hud-h);
   box-sizing: border-box;
-  padding-inline: 15px; /* + 1px ring = 16px */
-  border-radius: 20px;
+  padding-inline: 19px; /* + 1px ring = 20px for bare text */
   border: 1px solid var(--stroke-button, #d0d5dd);
+  border-radius: calc(var(--hud-h) / 2);
   background: var(--surface-card, #fff);
-  --hud-blue: var(--cta);
-  color: #1a1a1a;
+  color: var(--text-primary, #1b2230);
   font: 500 14px/20px var(--font-sans, Inter, system-ui, sans-serif);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 3px 9px rgb(0 0 0 / 0.12); /* reaches 12px below: the room a 64px window leaves */
+  letter-spacing: -0.01em;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 4px 12px rgb(0 0 0 / 0.16); /* reaches 16px below: the room an 80px window leaves */
   white-space: nowrap;
   user-select: none;
-  max-inline-size: calc(100% - 20px); /* 10px each side of the 640px window for the shadow's 9px blur */
+  max-inline-size: calc(100% - 32px);
 }
-.hud b {
-  font-weight: 500;
-  min-inline-size: 0; /* a long app name or translation is cut with an ellipsis, not off the window */
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.hud__hint {
-  color: #6b6b6b;
-  font-weight: 400;
-  font-size: 13px;
-  line-height: 20px;
-}
-.hud__dot {
+/* Long translations: only the words give way, never the buttons, time or facts. */
+.hud > * {
   flex: none;
-  inline-size: 10px;
-  block-size: 10px;
-  border-radius: 5px;
-  background: var(--hud-blue);
 }
-.hud__bars {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  block-size: 24px;
+.hud:has(> .hud__lead:first-child) {
+  padding-inline-start: calc(var(--hud-inset) - 1px);
 }
-/* The level bars' heights come from the component; drawn 1.2x taller in the 40px pill. */
-.hud__bars:not(.hud__wave) i {
-  transform: scaleY(1.2);
-}
-.hud__bars i {
-  inline-size: 3px;
-  border-radius: 2px;
-  background: var(--hud-blue);
-  transition: block-size 80ms linear;
-}
-/* Transcribing (RV04): five short 3px bars, a gentle wave on transform only (no layout, no main-thread work). */
-.hud__wave {
-  gap: 2px;
-  block-size: 16px;
-}
-.hud__wave i {
-  inline-size: 3px;
-  border-radius: 2px;
-  transition: none;
-  animation: hud-wave 1.2s ease-in-out infinite;
-}
-.hud__wave i:nth-child(2) {
-  animation-delay: 0.12s;
-}
-.hud__wave i:nth-child(3) {
-  animation-delay: 0.24s;
-}
-.hud__wave i:nth-child(4) {
-  animation-delay: 0.36s;
-}
-.hud__wave i:nth-child(5) {
-  animation-delay: 0.48s;
-}
-@keyframes hud-wave {
-  0%,
-  100% {
-    transform: scaleY(0.6);
-    opacity: 0.7;
-  }
-  50% {
-    transform: scaleY(1.25);
-    opacity: 1;
-  }
-}
-.hud__time {
-  color: #6b6b6b;
-  font-variant-numeric: tabular-nums;
-}
-.hud__act {
-  all: unset;
-  box-sizing: border-box;
-  block-size: 28px;
-  padding-inline: 14px; /* RV05: Skip, Undo, Retry, Done all measure the same each side (14px) */
-  border-radius: 14px;
-  background: var(--tint-blue, #eaf0ff);
-  color: #1f3fd1; /* RV05 Skip / Undo ink */
-  font: 600 13px/28px var(--font-sans, Inter, system-ui, sans-serif);
-  cursor: pointer;
-}
-.hud__act:focus-visible {
-  outline: 2px solid var(--cta);
-  outline-offset: 2px;
+.hud:has(> .hud__btn:last-child) {
+  padding-inline-end: calc(var(--hud-inset) - 1px);
 }
 
-/* Round controls sit 6px in (1px ring + 5px): an end button or X, and the leading icon circle in every state. */
-.hud:has(> button) {
-  padding-inline-end: 5px;
-}
-.hud:has(> .hud__chip:first-child) {
-  padding-inline-start: 5px;
-}
-.hud__x {
-  all: unset;
-  box-sizing: border-box;
-  flex: none;
+.hud__lead {
   display: grid;
   place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 14px;
-  background: #f3f4f6; /* visible at rest: hover cannot be discovered before pointing */
-  color: #1a1a1a;
-  cursor: pointer;
+  inline-size: var(--hud-ctl);
+  block-size: var(--hud-ctl);
+  border-radius: 50%;
+  background: #f2f4f7;
+  color: var(--text-secondary, #475467);
 }
-.hud__x:focus-visible {
-  outline: 2px solid var(--cta);
-  outline-offset: 2px;
+.hud__lead svg,
+.hud__lead .lm-spin {
+  inline-size: 18px;
+  block-size: 18px;
 }
-@media (hover: hover) and (pointer: fine) {
-  .hud__x:hover {
-    background: #e5e7eb;
-  }
+.hud__lead--live {
+  background: var(--tint-blue, #eaf0ff);
+  color: var(--cta, #2d69fc);
 }
-.hud__muted {
-  color: #6b6b6b;
-}
-.hud__act--primary {
-  background: var(--hud-blue);
-  color: var(--text-on-cta);
-}
-@media (hover: hover) and (pointer: fine) {
-  .hud__act.hud__act--primary:hover {
-    background: color-mix(in srgb, var(--cta) 90%, black);
-  }
-}
-.hud__online {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  block-size: 24px;
-  color: var(--primary-pressed, #1f54d2);
-  font-size: 13px;
-}
-.hud__chip {
-  flex: none;
-  display: grid;
-  place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 14px;
-  background: #f3f4f6;
-  color: #374151;
-}
-.hud__chip--ok {
+.hud__lead--ok {
   background: var(--chip-green, #d5f3e0);
   color: var(--tag-green, #17693d);
 }
-.hud__chip--error {
+.hud__lead--error {
   background: #fde8e8;
   color: #b42318;
 }
-@media (hover: hover) and (pointer: fine) {
-  .hud__act:hover {
-    background: #dde6fc;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .hud[data-kind="error"] .hud__act:hover {
-    background: #fbd9d6;
-  }
+.hud .lm-spin {
+  color: var(--cta, #2d69fc);
 }
 
-/* An error's action button is tinted red like its icon; spinners are blue. */
-.hud[data-kind="error"] .hud__act {
-  background: #fdeceb;
-  color: #b42318;
+/* One line, or title over caption inside the same 48px. */
+.hud > .hud__text {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
 }
-.hud .lm-spin {
-  color: var(--hud-blue);
+.hud__title {
+  display: block;
+  font-weight: 500;
+}
+.hud__title:not(:only-child) {
+  line-height: 18px;
+}
+.hud__caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-tertiary, #5f6a7d);
+}
+/* A long sentence takes two 14/18 lines, never an ellipsis: cap the width, not the message. */
+.hud__title--wrap {
+  white-space: normal;
+  line-height: 18px;
+  max-inline-size: 360px;
+  text-wrap: balance;
+}
+/* One line: title plus a quiet fact (or the key on Ready), on one baseline. */
+.hud__line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.hud__fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.hud__fact svg {
+  flex: none;
+  inline-size: 13px;
+  block-size: 13px;
+}
+.hud__line .hud__fact,
+.hud__key {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-tertiary, #5f6a7d);
+}
+.hud__line .hud__fact {
+  align-items: baseline;
+}
+.hud__line .hud__fact svg {
+  align-self: center;
+}
+
+/* Live bars: still centred, 3px wide with 3px gaps, up to 24px high. */
+.hud__bars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  block-size: 24px;
+}
+.hud__bars i,
+.hud__wave i {
+  inline-size: 3px;
+  border-radius: 2px;
+  background: var(--cta, #2d69fc);
+  transition: block-size 80ms linear;
+}
+
+/* Recording stage: both layers share one cell, so the width is the same for the whole take. */
+.hud__stage {
+  display: grid;
+  align-items: center;
+  min-block-size: 24px;
+}
+.hud__stage > span {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hud__stage > .hud__how[data-off] {
+  opacity: 0;
+}
+.hud__stage > .hud__live {
+  inline-size: 0;
+  min-inline-size: 100%;
+}
+.hud__stage > .hud__live[data-off] {
+  visibility: hidden;
+}
+.hud__wave {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  column-gap: 3px;
+  block-size: 24px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+}
+.hud__wave b {
+  display: flex;
+  align-items: center;
+  block-size: 24px;
+}
+.hud__time {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-tertiary, #5f6a7d);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Buttons: the app's button look (1px edge, small shadow), fully round. */
+.hud__btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  block-size: var(--hud-ctl);
+  min-inline-size: var(--hud-ctl);
+  padding-inline: 14px;
+  border: 1px solid var(--stroke-button, #d0d5dd);
+  border-radius: calc(var(--hud-ctl) / 2);
+  background: var(--surface-raised, #fff);
+  color: var(--text-label-on-white, #171717);
+  font: 500 13px/16px var(--font-sans, Inter, system-ui, sans-serif);
+  box-shadow: var(--shadow-control, 0 1px 2px rgb(0 0 0 / 0.08));
+  cursor: pointer;
+}
+.hud__btn--primary {
+  border-color: var(--primary-edge, #1f54d2);
+  background: var(--cta, #2d69fc);
+  color: var(--text-on-cta, #fff);
+  font-weight: 600;
+  box-shadow: var(--shadow-cta, 0 1px 2px rgb(0 0 0 / 0.16));
+}
+.hud__btn--icon {
+  inline-size: var(--hud-ctl);
+  padding: 0;
+}
+.hud__btn--icon svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+.hud__btn:focus-visible {
+  outline: 2px solid var(--cta, #2d69fc);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hud__btn:hover {
+    background: var(--fill-raised-hover, #f9fafb);
+  }
+  .hud__btn--primary:hover {
+    background: var(--primary-hover, #2559d9);
+  }
 }
 
 /* Reduce motion (the system setting): the level bars jump instead of gliding and the spinner stands still. */
 @media (prefers-reduced-motion: reduce) {
-  .hud__bars i {
-    transition: none;
-  }
+  .hud__bars i,
   .hud__wave i {
-    animation: none;
+    transition: none;
   }
   .hud .lm-spin {
     animation: none;
@@ -208,42 +244,10 @@
 }
 
 /* Settings > Reduce motion: the same rules, forced on. */
-.hud[data-reduce-motion="1"] .hud__bars i {
+.hud[data-reduce-motion="1"] .hud__bars i,
+.hud[data-reduce-motion="1"] .hud__wave i {
   transition: none;
 }
-.hud[data-reduce-motion="1"] .hud__wave i,
 .hud[data-reduce-motion="1"] .lm-spin {
   animation: none;
-}
-
-/* The second-language take names its language between the level bars and the words (N-SL4). */
-.hud__lang {
-  display: inline-flex;
-  align-items: center;
-  block-size: 24px;
-  padding-inline: 10px;
-  border-radius: 12px;
-  background: #f3f4f6;
-  font-size: 13px;
-}
-
-/* Glyphs in proportion to the 40px pill. */
-.hud__chip svg,
-.hud__x svg,
-.hud__online svg,
-.hud .lm-spin {
-  inline-size: 18px;
-  block-size: 18px;
-}
-
-/* Long translations: only the words give way, never the buttons, timer, language tag or end cap. */
-.hud > * {
-  flex: none;
-}
-.hud > b,
-.hud > span:not([class]) {
-  flex: 0 1 auto;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }

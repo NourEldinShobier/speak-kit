@@ -53,17 +53,17 @@ export function stateScript(state: HudState): string {
   })()`;
 }
 
-/** Applies a view's mouse mode to the window. Level updates arrive many times a second, so the window is touched only when the mode changes, which keeps a hover over the cancel button. */
+/** Applies a view's mouse mode to the window. Level updates arrive many times a second, so the window is touched only when the mode changes, which keeps a hover over the pill. */
 function mouseGate(w: Pick<BrowserWindow, "setIgnoreMouseEvents">) {
   let mode: ReturnType<typeof mouseMode> = "ignore";
   const apply = (ignore: boolean, forward: boolean) => w.setIgnoreMouseEvents(ignore, { forward });
   return {
     view(view: HudView): void {
       const next = mouseMode(view);
-      if (next !== mode) apply(next !== "click", next === "forward");
+      if (next !== mode) apply(true, next === "forward");
       mode = next;
     },
-    /** The pointer is over (or left) a button of a recording. */
+    /** The pointer is over (or left) the pill. */
     over(on: boolean): void {
       if (mode === "forward") apply(!on, true);
     },

@@ -168,7 +168,7 @@ export class DictationService {
     const os = (this.os =
       this.#o.os ??
       (await createDictationOs({
-        hud: { page: page("hud.html"), width: 640, height: 64, bridge: true, place: () => (this.#cfg.indicator === "top" ? "top" : "bottom") },
+        hud: { page: page("hud.html"), width: 640, height: 80, bridge: true, place: () => (this.#cfg.indicator === "top" ? "top" : "bottom") },
         onHudWindow: (w) => (this.#hudWindow = w),
         onTyping: (on) => this.#output.onTyping(on),
         onStall: (gapMs, stall) => this.#ctx.log.warn("hotkey stall", stallMessage(gapMs, stall)),

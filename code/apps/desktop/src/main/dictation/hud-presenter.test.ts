@@ -162,7 +162,7 @@ describe("HUD presenter", () => {
     p.onState(state({ status: "locked" }));
     vi.advanceTimersByTime(200);
     p.reconnected();
-    expect(shown.at(-1)).toEqual({ kind: "notice", text: `Keyboard reconnected. Still recording. Press ${keys} to finish.` });
+    expect(shown.at(-1)).toEqual({ kind: "notice", text: "Keyboard reconnected", detail: `Tap ${keys} to finish`, icon: "microphone" });
     vi.advanceTimersByTime(4000);
     expect(shown.at(-1)).toMatchObject({ kind: "recording", locked: true });
   });
@@ -197,7 +197,7 @@ describe("HUD presenter", () => {
     expect(a.shown.at(-1)).toMatchObject({ kind: "error", action: { id: "download" } });
     const b = setup({ why: () => ({ modelsReadOnly: true }) });
     b.p.onState(state({ status: "error", code: "model-missing" }));
-    expect(b.shown.at(-1)).toMatchObject({ kind: "error", text: "Speech model missing. Install it from the installed Speak Kit app." });
+    expect(b.shown.at(-1)).toMatchObject({ kind: "error", text: "Speech model missing", detail: "Install it from the installed Speak Kit app"});
   });
 
   it("reads the failure of a download", () => {

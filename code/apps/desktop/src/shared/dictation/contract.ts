@@ -140,8 +140,10 @@ type HudBody =
   | { kind: "transcribing"; loading?: true; skip?: { label: string; id: HudAction; key?: string }; sending?: { service: string; id: HudAction; key?: string } }
   | { kind: "pasted" }
   | { kind: "copied"; reason: "clipboard" | "elevated" | "secure-input" }
-  | { kind: "notice"; text: string; action?: { label: string; id: HudAction } }
-  | { kind: "error"; text: string; icon: "microphone-off" | "download" | "alert-triangle" | "alert-circle" | "shield-check" | "lock"; action?: { label: string; id: HudAction } };
+  /** `detail` is a second line under `text`; `icon` picks the leading circle (an info mark when absent). */
+  | { kind: "notice"; text: string; detail?: string; icon?: "cancelled" | "no-speech" | "microphone"; action?: { label: string; id: HudAction } }
+  /** With `detail`, `text` is the title and `detail` the next step. */
+  | { kind: "error"; text: string; detail?: string; icon: "microphone-off" | "download" | "alert-triangle" | "alert-circle" | "shield-check" | "lock"; action?: { label: string; id: HudAction } };
 
 /** `locale` is the language of the words around the pill; main adds it when it sends a view. */
 /** `online`: the text of this dictation goes to an online service, and the pill says so. */
