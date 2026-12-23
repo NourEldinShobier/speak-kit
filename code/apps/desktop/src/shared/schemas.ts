@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { DEFAULT_VOICE, DEFAULT_VOICE_CHAT_VOICE, VOICE_CHAT_VOICES } from "@speakkit/protocol";
+import { DEFAULT_VOICE, DEFAULT_VOICE_CHAT_PROVIDER, DEFAULT_VOICE_CHAT_VOICE, VOICE_CHAT_COMPANIES, VOICE_CHAT_PROVIDERS, VOICE_CHAT_VOICES } from "@speakkit/protocol";
 import { normalizeApiKey } from "./voice-chat";
 import { UPDATE_ACTIONS } from "./updates";
 import { DictationConfigSchema } from "./dictation/settings";
@@ -85,6 +85,7 @@ export const ConfigSchema = v.object({
   voice: fb(v.pipe(v.string(), v.minLength(1), v.maxLength(64), v.regex(/^(?!cb_[0-9a-f]{8}$)/)), DEFAULT_VOICE),
   speed: fb(v.pipe(v.number(), v.minValue(0.5), v.maxValue(3)), 1),
   voiceChatVoice: fb(v.picklist(VOICE_CHAT_VOICES), DEFAULT_VOICE_CHAT_VOICE),
+  voiceChatProvider: fb(v.picklist(VOICE_CHAT_PROVIDERS), DEFAULT_VOICE_CHAT_PROVIDER),
   dictation: fb(DictationConfigSchema, v.parse(DictationConfigSchema, {})),
   transcripts: fb(TranscriptsConfigSchema, v.parse(TranscriptsConfigSchema, {})),
   engines: fb(EnginesConfigSchema, v.parse(EnginesConfigSchema, {})),
@@ -131,8 +132,10 @@ const ExportOptionsSchema = v.object({
   conflict: v.optional(v.picklist(["replace", "keep-both"])),
 });
 
-const EXTERNAL_LINKS = ["webstore", "release-notes", "issues", "security", "openai-key", "groq-key"] as const;
+const EXTERNAL_LINKS = ["webstore", "release-notes", "issues", "security", "openai-key", "groq-key", "google-key"] as const;
 const OPEN_PATHS = ["models", "logs", "data"] as const;
+/** Whose key a voice chat call is about; left out it is OpenAI's. */
+const company = v.optional(v.picklist(VOICE_CHAT_COMPANIES), "openai");
 
 /** Argument tuple schema per IPC method. Main validates every call with these before running the handler. */
 export const ARGS = {
@@ -165,18 +168,14 @@ export const ARGS = {
   openExtensionsPage: v.tuple([v.pipe(v.string(), v.minLength(1), v.maxLength(32))]),
   copyExtensionPath: v.tuple([]),
   showExtensionFolder: v.tuple([]),
-  voiceChatStatus: v.tuple([]),
+  voiceChatStatus: v.tuple([company]),
   // The key is trimmed and checked for its shape here; a call with anything else is refused before a handler runs, and the error never repeats it.
-  voiceChatSetKey: v.tuple([
-    v.pipe(
-      v.string(),
-      v.maxLength(1000),
-      v.trim(),
-      v.check((k) => normalizeApiKey(k) !== null),
-    ),
-  ]),
-  voiceChatRemoveKey: v.tuple([]),
-  voiceChatTestKey: v.tuple([]),
+  voiceChatSetKey: v.pipe(
+    v.tuple([v.pipe(v.string(), v.maxLength(1000), v.trim()), company]),
+    v.check(([key, of]) => normalizeApiKey(key, of) !== null, "not the shape of a key"),
+  ),
+  voiceChatRemoveKey: v.tuple([company]),
+  voiceChatTestKey: v.tuple([company]),
   diagnosticsLog: v.tuple([v.pipe(v.number(), v.integer(), v.minValue(0))]),
   logEvent: v.tuple([
     v.strictObject({

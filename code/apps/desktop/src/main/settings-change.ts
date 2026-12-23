@@ -2,7 +2,7 @@ import { SLOT_NAMES } from "../shared/dictation/conflicts";
 import type { DictationStatus } from "../shared/dictation/contract";
 import type { DictationPatch } from "../shared/dictation/settings";
 import type { SettingsResult, ShortcutResult } from "../shared/ipc";
-import type { VoiceChatVoice } from "@speakkit/protocol";
+import type { VoiceChatProvider, VoiceChatVoice } from "@speakkit/protocol";
 import { validateChange, type AreaName } from "../shared/control/settings-registry";
 import type { ConfigPatch } from "../shared/schemas";
 import type { ShortcutId } from "../shared/shortcuts";
@@ -18,6 +18,7 @@ export interface ChangeTargets {
   resetShortcuts(): Promise<unknown>;
   setLaunchAtLogin(on: boolean): Promise<unknown>;
   setVoiceChatVoice(voice: VoiceChatVoice): void;
+  setVoiceChatProvider(provider: VoiceChatProvider): void;
 }
 
 /** The one way a Settings page changes settings: validated by the registry, then stored. Nothing is stored when any part is refused. */
@@ -38,6 +39,7 @@ export async function applyChange(t: ChangeTargets, change: Readonly<Record<stri
     if (Object.keys(checked.app).length) await t.patchApp(checked.app);
     for (const [area, patch] of Object.entries(checked.areas)) await t.patchArea(area as AreaName, patch);
     if (checked.system.voiceChatVoice !== undefined) t.setVoiceChatVoice(checked.system.voiceChatVoice);
+    if (checked.system.voiceChatProvider !== undefined) t.setVoiceChatProvider(checked.system.voiceChatProvider);
     if (checked.system.launchAtLogin !== undefined) await t.setLaunchAtLogin(checked.system.launchAtLogin);
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : String(e) };

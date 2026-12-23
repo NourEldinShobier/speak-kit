@@ -46,6 +46,7 @@ export type ExtraToBg =
   /** sent by the content script dock */
   | { t: "preview-voice"; voice: string }
   | { t: "open-app" }
+  | { t: "voice-provider" } // reply VoiceChatStatus as the app sent it, or { ok: false }
   | { t: "launch-app" } // reply { ok, via } : opens the speakkit:// deep link (see features/connection/launch.ts)
   /** load the model ahead of the click; the worker debounces and ignores failures */
   | { t: "warm"; reason?: "popup" | "hover" | "selection" | "dock" | "options" | undefined }

@@ -157,7 +157,6 @@ const mainWindow: MainWindow = new MainWindow(config, {
 windowVisible = () => mainWindow.isVisible();
 const micOwners = createMicOwners();
 const stores = keyStores(dataDir, safeStorage);
-const keyStore = stores.openai;
 const voiceChat = createVoiceChat({
   // Notes use the model the online rewriter would pick for OpenAI, with the voice chat's own key.
   writerModel: async (key, signal) => {
@@ -166,7 +165,7 @@ const voiceChat = createVoiceChat({
     const code = r.code === "refused" ? "key-rejected" : r.code === "no-credit" || r.code === "rate-limited" ? r.code : r.code === "unreachable" ? "offline" : "unavailable";
     return { ok: false, code };
   },
-  store: keyStore,
+  stores,
   config,
   saveConfig: store.save,
   log,

@@ -52,6 +52,7 @@ describe("service worker router", () => {
         "read-tab",
         "reader",
         "set-auto-play",
+        "voice-provider",
         "warm",
       ].sort(),
     );

@@ -1,5 +1,5 @@
 import type { StorageItem } from "./storage-items";
-import type { Health, VoiceList } from "@speakkit/protocol";
+import type { Health, VoiceChatCompany, VoiceList } from "@speakkit/protocol";
 import type { DesktopError } from "./errors";
 import type { RendererLogEntry } from "./log-record";
 import type { Config } from "./schemas";
@@ -109,7 +109,7 @@ export interface ExtensionInfo {
 export type ExtensionAction = { ok: true } | { ok: false; reason: "missing" };
 export type ExtensionOpen = { ok: true } | { ok: false; error: DesktopError };
 
-export type ExternalLink = "webstore" | "release-notes" | "issues" | "security" | "openai-key" | "groq-key";
+export type ExternalLink = "webstore" | "release-notes" | "issues" | "security" | "openai-key" | "groq-key" | "google-key";
 export type OpenPath = "models" | "logs" | "data";
 
 /** Main to renderer, besides the state stream. */
@@ -170,13 +170,13 @@ export interface Api {
   copyExtensionPath(): Promise<ExtensionAction>;
   showExtensionFolder(): Promise<ExtensionAction>;
   /** Experimental: starts an operating-system drag of the extension folder. */
-  /** Voice chat key: only whether one is saved. The key itself never comes back to the renderer. */
-  voiceChatStatus(): Promise<VoiceChatKeyStatus>;
-  /** Encrypts the key with the operating system and stores it; refused when the computer cannot encrypt. */
-  voiceChatSetKey(key: string): Promise<VoiceChatSaveResult>;
-  voiceChatRemoveKey(): Promise<VoiceChatKeyStatus>;
-  /** Asks OpenAI whether the saved key is accepted. */
-  voiceChatTestKey(): Promise<VoiceChatTestResult>;
+  /** Voice chat key of a company (OpenAI when left out): only whether one is saved. The key itself never comes back to the renderer. */
+  voiceChatStatus(company?: VoiceChatCompany): Promise<VoiceChatKeyStatus>;
+  /** Encrypts the key with the operating system and stores it; refused when the computer cannot encrypt. A Google key is tested first and saved only when it works. */
+  voiceChatSetKey(key: string, company?: VoiceChatCompany): Promise<VoiceChatSaveResult>;
+  voiceChatRemoveKey(company?: VoiceChatCompany): Promise<VoiceChatKeyStatus>;
+  /** Asks the company whether the saved key is accepted. */
+  voiceChatTestKey(company?: VoiceChatCompany): Promise<VoiceChatTestResult>;
   /** The log lines since the last read; `lines` is null when the file did not grow, so the view stays as it is. */
   diagnosticsLog(sinceSize: number): Promise<{ size: number; lines: string[] | null }>;
   /** A window reports an uncaught error, an unhandled rejection or a React boundary catch; main writes it to the log (rate limited, 2 KB per field). */

@@ -16,12 +16,19 @@ import { ignore, sleep } from "../../shared/ignore";
  */
 /** Counts conversations: the voice document echoes it, so messages of a conversation that is over are ignored. 0 until the first one (also after a worker restart). */
 let sid = 0;
-const toVoiceDoc = (tabId: number, voice: VoiceCommand, extra: { cfg?: { port: number; token: string }; sid?: number } = {}) =>
-  sendOffscreen({ to: "offscreen", voice, tabId, sid: extra.sid ?? sid, ...(extra.cfg ? { cfg: extra.cfg } : {}) });
+/** The conversation whose page is gone. Its document says goodbye to the provider first and then reports `closed`; until then its tab stays in voiceTabs. */
+let leaving = 0;
+/** Sends to the voice document; one that is gone needs no command. */
+const toVoiceDoc = (tabId: number, voice: VoiceCommand, to = sid) => void sendOffscreen({ to: "offscreen", voice, tabId, sid: to }).catch(ignore);
 
 /** The voice document holds only the microphone and the model's voice; the player has its own, so closing one never takes the other. */
 async function closeVoiceDoc() {
-  if (!voiceTabs.size && (await hasOffscreen()) && !voiceTabs.size) await chrome.offscreen.closeDocument().catch(ignore); // not if a new conversation began while asking
+  if ((await hasOffscreen()) && !voiceTabs.size) await chrome.offscreen.closeDocument().catch(ignore); // not if a new conversation began while asking
+}
+
+/** The conversation of the tab is over, and so is its document. */
+function over(tabId: number) {
+  if (voiceTabs.delete(tabId)) void closeVoiceDoc(); // else something else already took the document
 }
 
 /** Pauses what is being read (the document is about to be replaced; Resume starts it again from the same sentence). */
@@ -43,10 +50,10 @@ async function begin(tabId: number, up: Extract<VoiceUp, { t: "start" }>) {
   try {
     await pausePlayer();
     await closeOffscreen(); // the player's document, or a conversation of another tab
-    await createOffscreen({ url: `${OFFSCREEN_URL}?voice`, reasons: ["USER_MEDIA" as chrome.offscreen.Reason], justification: "Listens through the microphone and plays the model's voice" });
+    await createOffscreen({ url: `${OFFSCREEN_URL}?voice`, reasons: ["USER_MEDIA" as chrome.offscreen.Reason], justification: "Voice chat" });
     await connect();
-    if (mine !== sid || !voiceTabs.has(tabId)) return; // ended or replaced while connecting
-    await toVoiceDoc(tabId, up, { cfg: { port: await getPort(), token: await getToken() } });
+    if (mine !== sid || leaving === sid || !voiceTabs.has(tabId)) return; // ended, replaced or left while connecting
+    await sendOffscreen({ to: "offscreen", voice: up, tabId, sid, cfg: { port: await getPort(), token: await getToken() } });
   } catch {
     voiceTabs.delete(tabId);
     tellEnded(tabId, "unavailable");
@@ -68,14 +75,15 @@ export function onVoicePort(port: chrome.runtime.Port) {
   port.onMessage.addListener((m: unknown) => {
     const up = parseVoiceUp(m);
     if (up?.t === "start") void begin(tabId, up);
-    else if (up && voiceTabs.has(tabId)) void toVoiceDoc(tabId, up).catch(ignore);
+    else if (up && voiceTabs.has(tabId)) toVoiceDoc(tabId, up);
   });
   port.onDisconnect.addListener(() => {
     if (voicePorts.get(tabId) !== port) return;
     voicePorts.delete(tabId);
-    if (!voiceTabs.delete(tabId)) return;
-    void toVoiceDoc(tabId, { t: "end" }).catch(ignore);
-    void closeVoiceDoc();
+    if (!voiceTabs.has(tabId)) return;
+    leaving = sid; // the document is told to end the conversation, and is closed when it says so
+    toVoiceDoc(tabId, { t: "end" });
+    setTimeout(() => leaving === sid && over(tabId), 2000); // no word came (the goodbye takes up to 500 ms), and no new conversation has begun
   });
 }
 
@@ -86,7 +94,7 @@ chrome.windows.onRemoved.addListener((id) => {
   if (id !== micWindow?.id) return;
   const { sid: asked } = micWindow;
   micWindow = undefined;
-  void toVoiceDoc(0, { t: "mic", ok: false }, { sid: asked }).catch(ignore);
+  toVoiceDoc(0, { t: "mic", ok: false }, asked);
 });
 /** A window left from an earlier attempt has already answered (usually "blocked") and would never ask again: it is closed, and a fresh one asks. */
 async function openMicWindow(asked: number) {
@@ -97,21 +105,14 @@ async function openMicWindow(asked: number) {
   if (win?.id !== undefined) micWindow = { id: win.id, sid: asked };
 }
 
-/** What the voice session reports. A tab without a port is a page that is gone (or a worker that restarted): its session is ended. */
+/** What the voice session reports. A conversation this worker does not know (it restarted) is ended. */
 export function onVoiceFromOffscreen({ tabId, sid: from, msg }: Extract<FromOffscreen, { kind: "voice" }>) {
   if (msg.t === "need-mic") return void openMicWindow(from);
   if (from !== sid) {
     // The worker restarted: nobody is listening to that conversation. The document is told to end it, and closed once it has.
-    if (sid === 0) void (msg.t === "closed" ? closeVoiceDoc() : toVoiceDoc(tabId, { t: "end" }, { sid: from }).catch(ignore));
-    return;
+    if (sid) return;
+    return msg.t === "closed" ? void closeVoiceDoc() : toVoiceDoc(tabId, { t: "end" }, from);
   }
-  if (msg.t === "closed") {
-    voiceTabs.delete(tabId);
-    return void closeVoiceDoc();
-  }
-  if (voicePorts.has(tabId)) tell(tabId, msg);
-  else {
-    voiceTabs.delete(tabId);
-    void toVoiceDoc(tabId, { t: "end" }).catch(ignore);
-  }
+  if (msg.t === "closed") return over(tabId);
+  if (leaving !== sid) tell(tabId, msg); // else it was told to end when its page left, and a port of this tab is another page's by now
 }

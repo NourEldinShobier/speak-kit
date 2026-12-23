@@ -25,11 +25,21 @@ export function mapFailure(status: number, body: unknown): VoiceChatErrorCode {
   return "unavailable";
 }
 
-interface Call extends OpenAiOptions {
-  key: string;
+interface HttpCall extends OpenAiOptions {
   path: string;
   init: RequestInit;
   defaultTimeoutMs: number;
+}
+
+/** One request to a provider and its JSON body. A redirect is refused: the key goes to the named host only. The error text of a failed call is dropped. */
+export async function requestJson(c: HttpCall): Promise<{ status: number; ok: boolean; body: unknown } | { offline: true }> {
+  const signal = AbortSignal.any([AbortSignal.timeout(c.timeoutMs ?? c.defaultTimeoutMs), ...(c.signal ? [c.signal] : [])]);
+  try {
+    const res = await c.fetch(`${c.baseUrl}${c.path}`, { ...c.init, redirect: "error", signal });
+    return { status: res.status, ok: res.ok, body: await readJson(res) };
+  } catch {
+    return { offline: true }; // no connection, DNS failure or timeout
+  }
 }
 
 async function readJson(res: Response): Promise<unknown> {
@@ -40,16 +50,11 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
-async function call(c: Call): Promise<OpenAiResult<unknown>> {
-  const signal = AbortSignal.any([AbortSignal.timeout(c.timeoutMs ?? c.defaultTimeoutMs), ...(c.signal ? [c.signal] : [])]);
-  let res: Response;
-  try {
-    res = await c.fetch(`${c.baseUrl}${c.path}`, { ...c.init, headers: { ...c.init.headers, Authorization: `Bearer ${c.key}` }, signal });
-  } catch {
-    return { ok: false, code: "offline" }; // no connection, DNS failure or timeout; the error text is dropped
-  }
-  const body = await readJson(res);
-  return res.ok ? { ok: true, value: body } : { ok: false, code: mapFailure(res.status, body) };
+/** A request with the key as bearer token. */
+export async function call(c: HttpCall & { key: string }): Promise<OpenAiResult<unknown>> {
+  const r = await requestJson({ ...c, init: { ...c.init, headers: { ...c.init.headers, Authorization: `Bearer ${c.key}` } } });
+  if ("offline" in r) return { ok: false, code: "offline" };
+  return r.ok ? { ok: true, value: r.body } : { ok: false, code: mapFailure(r.status, r.body) };
 }
 
 /** GET /v1/models: the cheapest call that needs a valid key. */

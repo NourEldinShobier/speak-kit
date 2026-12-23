@@ -123,3 +123,27 @@ describe("main content and the page cap", () => {
     expect(hit?.[0]).toContain("pelican");
   });
 });
+
+describe("the smaller limit of GPT-Live", () => {
+  const bytes = (t: string) => new TextEncoder().encode(t).length;
+  const text = (r: ReturnType<typeof buildInstructions>) => (r.ok ? r.instructions : "");
+
+  it("outlines a page that the Realtime models still take whole", () => {
+    const long = {
+      ...page,
+      text: "The harbor wakes before the first ferry.\n\n".repeat(1).concat(Array.from({ length: 900 }, (_, i) => `Paragraph ${i} about boats and the tide.`).join("\n\n"), "x ".repeat(6000)),
+    };
+    const live = buildInstructions(long, "openai-live");
+    expect(live.ok && !!live.index).toBe(true);
+    expect(bytes(text(live))).toBeLessThanOrEqual(44_500);
+    const whole = buildInstructions(long, "openai-realtime-mini");
+    expect(whole.ok && whole.index).toBeUndefined();
+  });
+
+  it("cuts a selection at 15 000 characters, and earlier in a script with several bytes a character", () => {
+    expect(text(buildInstructions({ ...page, selection: "a".repeat(20_000) }, "openai-live"))).toContain("only its first 15000 characters");
+    const arabic = buildInstructions({ ...page, selection: "\u0628".repeat(20_000) }, "openai-live");
+    expect(text(arabic)).toContain("only its first 7500 characters");
+    expect(bytes(text(arabic))).toBeLessThanOrEqual(44_500);
+  });
+});

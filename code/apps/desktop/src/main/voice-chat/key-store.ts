@@ -69,7 +69,7 @@ export class KeyStore {
  * The key files, one for each online service. The OpenAI key was saved as voice-chat-key.bin before there was a second service: the file is renamed
  * (the encrypted bytes are not read), and voice chat and transcript notes use it under its new name. If the rename fails the old file stays in use.
  */
-export function keyStores(dataDir: string, safe: SafeStorageLike): { openai: KeyStore; groq: KeyStore } {
+export function keyStores(dataDir: string, safe: SafeStorageLike): { openai: KeyStore; groq: KeyStore; google: KeyStore } {
   const old = path.join(dataDir, "voice-chat-key.bin");
   let openai = path.join(dataDir, "openai-key.bin");
   if (existsSync(old) && !existsSync(openai)) {
@@ -79,5 +79,6 @@ export function keyStores(dataDir: string, safe: SafeStorageLike): { openai: Key
       openai = old;
     }
   }
-  return { openai: new KeyStore(openai, safe), groq: new KeyStore(path.join(dataDir, "groq-key.bin"), safe) };
+  const store = (file: string) => new KeyStore(path.join(dataDir, file), safe);
+  return { openai: new KeyStore(openai, safe), groq: store("groq-key.bin"), google: store("google-key.bin") };
 }

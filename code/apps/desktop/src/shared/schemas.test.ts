@@ -151,11 +151,30 @@ describe("voice chat", () => {
 
   it("setKey trims the key and accepts only the shape of a secret key", () => {
     const parsed = v.safeParse(ARGS.voiceChatSetKey, [`  ${KEY}\n`]);
-    expect(parsed.success && parsed.output).toEqual([KEY]);
+    expect(parsed.success && parsed.output).toEqual([KEY, "openai"]);
     for (const bad of ["", "sk-short", "pk-proj-0123456789abcdef0123", "sk-proj-has space-0123456789abcdef", "sk-proj-has\nnewline-0123456789abcdef", `sk-${"a".repeat(500)}`, "x".repeat(2000)])
       expect(v.safeParse(ARGS.voiceChatSetKey, [bad]).success).toBe(false);
     expect(v.safeParse(ARGS.voiceChatSetKey, []).success).toBe(false);
     expect(v.safeParse(ARGS.voiceChatSetKey, [42]).success).toBe(false);
+  });
+
+  it("setKey checks the shape of the named company, and its error does not repeat the key", () => {
+    const google = "AIza.Fake_Google-key-0123456789";
+    expect(v.safeParse(ARGS.voiceChatSetKey, [google, "google"]).success).toBe(true);
+    expect(v.safeParse(ARGS.voiceChatSetKey, [google, "someone"]).success).toBe(false);
+    const refused = v.safeParse(ARGS.voiceChatSetKey, [google]);
+    expect(refused.success).toBe(false);
+    expect(refused.issues?.map((i) => i.message).join()).not.toContain(google);
+    expect(v.safeParse(ARGS.voiceChatSetKey, ["too short", "google"]).success).toBe(false);
+  });
+
+  it("the provider defaults to OpenAI Realtime, and an unknown saved one falls back to it", () => {
+    expect(parseConfig({}).voiceChatProvider).toBe("openai-realtime");
+    expect(parseConfig({ voiceChatProvider: "gemini-live" }).voiceChatProvider).toBe("gemini-live");
+    expect(parseConfig({ voiceChatProvider: "nobody" }).voiceChatProvider).toBe("openai-realtime");
+    expect(v.safeParse(ConfigPatchSchema, { voiceChatProvider: "gemini-live" }).success).toBe(false);
+    expect(validateChange({ voiceChatProvider: "openai-live" })).toMatchObject({ ok: true, system: { voiceChatProvider: "openai-live" } });
+    expect(validateChange({ voiceChatProvider: "nobody" }).ok).toBe(false);
   });
 
   it("the registry accepts the Realtime voices only", () => {

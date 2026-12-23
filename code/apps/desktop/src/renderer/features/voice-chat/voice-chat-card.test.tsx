@@ -7,7 +7,7 @@ vi.hoisted(() => {
 });
 
 import { VoiceChatCard, VoiceChatKeyRows } from "./VoiceChatCard";
-import { cardReducer, initCard, keyLine, type CardAction, type CardState } from "./voice-chat-model";
+import { cardReducer, initCard, type CardAction, type CardState } from "./voice-chat-model";
 
 const run = (actions: CardAction[], from: CardState = initCard()) => actions.reduce(cardReducer, from);
 const rows = (st: CardState) => renderToStaticMarkup(<VoiceChatKeyRows st={st} dispatch={() => {}} />);
@@ -16,10 +16,35 @@ const SAVED = { hasKey: true, canEncrypt: true };
 const KEY = "sk-proj-Card_Key-0123456789abcdef";
 
 describe("card state", () => {
-  it("starts without a key and says so", () => {
-    const st = run([{ type: "loaded", status: NO_KEY }]);
-    expect(keyLine(st)).toBe("No key saved");
-    expect(st.notice).toBeNull();
+  it("starts without a notice", () => {
+    expect(run([{ type: "loaded", status: NO_KEY }])).toMatchObject({ company: "openai", status: NO_KEY, notice: null, badKey: false });
+  });
+
+  it("a Google key that was tested and saved can be used at once", () => {
+    const st = run(
+      [
+        { type: "draft", text: "x" },
+        { type: "busy", what: "save" },
+        { type: "saved", result: { ok: true } },
+      ],
+      initCard("google"),
+    );
+    expect(st).toMatchObject({ draft: "", status: SAVED, notice: { tone: "ok", text: "The key works and is saved. You can start talking in your browser." } });
+  });
+
+  it("a wrong Google key stays typed, marks the field and names Google", () => {
+    const st = run(
+      [
+        { type: "loaded", status: NO_KEY },
+        { type: "draft", text: "typed" },
+        { type: "busy", what: "save" },
+        { type: "saved", result: { ok: false, code: "key-rejected" } },
+      ],
+      initCard("google"),
+    );
+    expect(st).toMatchObject({ draft: "typed", status: NO_KEY, badKey: true });
+    expect(st.notice?.text).toBe("Google did not accept this key. Check that you copied all of it. A new key can take a minute to start working.");
+    expect(run([{ type: "draft", text: "typed2" }], st)).toMatchObject({ badKey: false, notice: null });
   });
 
   it("saving clears the typed key and shows it as saved", () => {
@@ -34,11 +59,11 @@ describe("card state", () => {
       { type: "busy", what: "test" },
     ]);
     expect(testing).toMatchObject({ busy: "test", notice: { tone: "info" } });
-    expect(run([{ type: "tested", result: { ok: true } }], testing)).toMatchObject({ busy: null, notice: { tone: "ok", text: "OpenAI accepted this key" } });
+    expect(run([{ type: "tested", result: { ok: true } }], testing)).toMatchObject({ busy: null, notice: { tone: "ok", text: "The key works and is saved. You can start talking in your browser." } });
   });
 
   it.each([
-    ["key-rejected", "OpenAI did not accept this key"],
+    ["key-rejected", "OpenAI did not accept this key. Check that you copied all of it."],
     ["no-credit", "Your OpenAI account has no credit"],
     ["rate-limited", "OpenAI is limiting requests right now. Try again in a minute."],
     ["offline", "Speak Kit could not reach OpenAI. Check your internet connection."],
@@ -98,26 +123,44 @@ describe("one operation at a time", () => {
       ]),
     );
     expect(html).toMatch(/<input[^>]*disabled/);
-    expect((html.match(/<button[^>]*disabled/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Save key/);
   });
 });
 
 describe("card markup", () => {
-  it("no key: a password field, Save and the helper text; Test key and Remove key are off", () => {
-    const html = rows(run([{ type: "loaded", status: NO_KEY }]));
-    expect(html).toContain('type="password"');
-    expect(html).toContain("Stored on this computer, encrypted by your operating system. Sent only to OpenAI.");
-    expect(html).toContain('for="voice-chat-key"');
-    expect(html).not.toContain("Show key");
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Test key/);
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Remove key/);
+  it("Google: its own link, help and the free plan line, and Checking while the key is tested", () => {
+    const html = rows(
+      run(
+        [
+          { type: "loaded", status: NO_KEY },
+          { type: "draft", text: "typed" },
+          { type: "busy", what: "save" },
+        ],
+        initCard("google"),
+      ),
+    );
+    for (const text of ["Google key", "Get a Google key", "sent only to Google.", "On Google&#x27;s free plan", "Checking..."]) expect(html).toContain(text);
+    expect(html).not.toContain("OpenAI");
   });
 
-  it("saved: the field is empty with the placeholder Saved and the actions are on", () => {
+  it("no key: a password field, a disabled Save key and the helper text; Test key and Remove key are not there", () => {
+    const html = rows(run([{ type: "loaded", status: NO_KEY }]));
+    expect(html).toContain('type="password"');
+    expect(html).toContain("One key for all three OpenAI models. Kept encrypted on this computer and sent only to OpenAI.");
+    expect(html).toContain('<label for="voice-chat-key">OpenAI key</label>');
+    expect(html).toContain('placeholder="Paste your OpenAI key"');
+    expect(html).not.toContain("Show key");
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Save key/);
+    expect(html).not.toContain("Test key");
+    expect(html).not.toContain("Remove key");
+  });
+
+  it("saved: the field is empty with the placeholder Key saved and the actions are on", () => {
     const html = rows(run([{ type: "loaded", status: SAVED }]));
-    expect(html).toContain('placeholder="Saved"');
+    expect(html).toContain('placeholder="Key saved"');
     expect(html).toContain('value=""');
-    expect(html).toContain("Key saved");
+    expect(html).toContain("Test key");
+    expect(html).toContain("Remove key");
     expect(html).not.toMatch(/<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Test key/);
     expect(html).not.toMatch(/<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Remove key/);
   });
@@ -169,15 +212,28 @@ describe("card markup", () => {
   it("encryption unavailable: the field and Save are off and the reason is shown", () => {
     const html = rows(run([{ type: "loaded", status: { hasKey: false, canEncrypt: false } }]));
     expect(html).toContain("This computer cannot encrypt secrets");
-    expect(html).not.toContain("Stored on this computer");
+    expect(html).not.toContain("Kept encrypted on this computer");
     expect(html).toMatch(/<input[^>]*disabled/);
   });
 
-  it("the whole card lists the voice and the model as plain text", () => {
+  it("the whole tab offers the four models in one group, with today's model chosen, the OpenAI key and the voice", () => {
     const html = renderToStaticMarkup(<VoiceChatCard s={appState()} />);
     expect(html).not.toMatch(/>Voice chat</);
-    expect(html).toContain(">OpenAI account<");
-    expect(html).toContain(">gpt-realtime-2.1<");
+    for (const name of ["GPT Realtime 2.1", "GPT Realtime 2.1 mini", "GPT-Live 1.2", "Gemini Live 1"]) expect(html).toContain(`<b>${name}</b>`);
+    const radios = html.match(/<input[^>]*type="radio"[^>]*>/g) ?? [];
+    expect(radios).toHaveLength(4);
+    expect(new Set(radios.map((r) => /name="([^"]*)"/.exec(r)?.[1])).size).toBe(1);
+    expect(radios.filter((r) => r.includes("checked"))).toEqual([expect.stringContaining('value="openai-realtime"')]);
+    expect(html).toContain(">OpenAI key<");
     expect(html).toContain("Marin");
+  });
+
+  it("with Gemini chosen: the Google key card and no voice to choose", () => {
+    const s = appState();
+    const html = renderToStaticMarkup(<VoiceChatCard s={{ ...s, config: { ...s.config, voiceChatProvider: "gemini-live" } }} />);
+    expect(html).toContain(">Google key<");
+    expect(html).not.toContain(">OpenAI key<");
+    expect(html).toContain("Google picks the voice. There is nothing to choose.");
+    expect(html).not.toContain("Marin");
   });
 });

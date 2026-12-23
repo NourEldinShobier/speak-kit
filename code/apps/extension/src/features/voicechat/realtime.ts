@@ -1,197 +1,146 @@
-import { voiceChatSessionLimits, type VoiceProblem } from "@speakkit/protocol";
-import type { RealtimeUsage } from "./cost";
-import { openAiCode, openAiProblem } from "./errors";
-import { SEARCH_TOOL, type ToolEvent } from "./search-tool";
+import { VOICE_CHAT_PROVIDER_INFO, VOICE_SEARCH_TOOL, voiceChatSessionLimits, type VoiceChatSession, type VoiceProblem } from "@speakkit/protocol";
+import { REALTIME_PRICES, type RealtimeUsage } from "./cost";
+import { eventProblem, openAiCode, openAiProblem } from "./errors";
+import { LinkFailure, type LinkDeps, type LinkHooks, type PageText, type VoiceLink } from "./link-types";
+import { REALTIME_EVENTS } from "./machine";
+import { mintSession, voiceStatus } from "./mint";
+import { CONNECT_TIMEOUT_MS, Peer } from "./peer";
+import type { ToolEvent } from "./search-tool";
+import { Turns } from "./turns";
 import { ignore } from "../../shared/ignore";
 
-/** The Realtime API over WebRTC, in a page that owns the microphone. Authenticates with a client secret only. */
 export const OPENAI_BASE = "https://api.openai.com";
-const CONNECT_TIMEOUT_MS = 15_000;
-const DISCONNECT_GRACE_MS = 4000;
 /** A session.update over this is not sent: the instructions at their cap, the session fields around them and the JSON escaping of the page text fit with room to spare. */
 const MAX_UPDATE_BYTES = 262_144;
 
 /** A server event of the data channel that the session reacts to. */
 export type RealtimeEvent = ToolEvent & { type: string; error?: { code?: string; type?: string }; transcript?: string; response?: ToolEvent["response"] & { usage?: RealtimeUsage } };
 
-export class RealtimeFailure extends Error {
-  readonly problem: VoiceProblem;
-  constructor(problem: VoiceProblem) {
-    super(problem);
-    this.problem = problem;
-  }
-}
+/** GPT Realtime 2.1 and its mini model over WebRTC. Authenticates with a short-lived client secret from the desktop app only. */
+export class RealtimeLink implements VoiceLink {
+  private peer: Peer | undefined;
+  private session: VoiceChatSession | undefined;
+  private deaf = false;
+  /** the last send(), for a peer that does not exist yet */
+  private sending = true;
+  private connected = false;
+  private readonly turns: Turns;
+  private readonly provider: "openai-realtime" | "openai-realtime-mini";
+  private readonly hooks: LinkHooks;
+  private readonly deps: LinkDeps;
 
-export interface RealtimeOptions {
-  base: string;
-  secret: string;
-  voice: string;
-  instructions: string;
-  /** the page is only outlined in the instructions: the session gets the search_page tool */
-  search?: boolean;
-  stream: MediaStream;
-  fetch: typeof fetch;
-  onEvent(e: RealtimeEvent): void;
-  /** the connection is gone (not called after close()) */
-  onLost(): void;
-}
-
-const rms = (a: AnalyserNode, buf: Uint8Array<ArrayBuffer>) => {
-  a.getByteTimeDomainData(buf);
-  let sum = 0;
-  for (const b of buf) sum += ((b - 128) / 128) ** 2;
-  return Math.min(1, Math.sqrt(sum / buf.length) * 4);
-};
-
-/** One peer connection with the model; the microphone stream belongs to the caller and survives a reconnect. */
-export class Realtime {
-  private pc = new RTCPeerConnection();
-  private dc: RTCDataChannel;
-  private audio = new Audio();
-  private ctx = new AudioContext();
-  private micLevel: AnalyserNode;
-  private outLevel: AnalyserNode;
-  private buf = new Uint8Array(new ArrayBuffer(512));
-  private closed = false;
-  private grace: ReturnType<typeof setTimeout> | undefined;
-  private readonly o: RealtimeOptions;
-
-  constructor(o: RealtimeOptions) {
-    this.o = o;
-    this.micLevel = this.analyser(o.stream);
-    this.outLevel = this.ctx.createAnalyser();
-    this.outLevel.fftSize = 512;
-    this.audio.autoplay = true;
-    this.pc.ontrack = (e) => {
-      const remote = e.streams[0] ?? new MediaStream([e.track]);
-      this.audio.srcObject = remote;
-      this.ctx.createMediaStreamSource(remote).connect(this.outLevel);
-    };
-    for (const t of o.stream.getAudioTracks()) this.pc.addTrack(t, o.stream);
-    this.dc = this.pc.createDataChannel("oai-events");
-    this.dc.onmessage = (m) => this.onMessage(m.data);
-    this.dc.onclose = () => this.lost();
-    this.pc.onconnectionstatechange = () => {
-      const s = this.pc.connectionState;
-      clearTimeout(this.grace);
-      if (s === "failed" || s === "closed") this.lost();
-      else if (s === "disconnected") this.grace = setTimeout(() => this.lost(), DISCONNECT_GRACE_MS);
-    };
+  constructor(provider: "openai-realtime" | "openai-realtime-mini", hooks: LinkHooks, deps: LinkDeps) {
+    this.provider = provider;
+    this.hooks = hooks;
+    this.deps = deps;
+    this.turns = new Turns(REALTIME_PRICES[provider], {
+      send: (ev) => this.sendEvent(ev),
+      answered: () => hooks.event({ t: "response-done" }),
+      cost: hooks.cost,
+    });
   }
 
-  private analyser(s: MediaStream) {
-    const a = this.ctx.createAnalyser();
-    a.fftSize = 512;
-    this.ctx.createMediaStreamSource(s).connect(a);
-    return a;
-  }
-
-  private onMessage(data: unknown) {
-    try {
-      const e = JSON.parse(String(data)) as RealtimeEvent;
-      if (typeof e.type === "string") this.o.onEvent(e);
-    } catch {
-      /* not JSON: ignore */
+  /** A fresh client secret from the app, or the problem to show. Each connection uses its own. */
+  async prepare(): Promise<VoiceProblem | undefined> {
+    const m = await mintSession(this.deps.app());
+    if (!m.ok) {
+      // The app has no client secret for a model of the other kind and says "unavailable"; its status tells whether that is the reason.
+      const s = m.problem === "unavailable" ? await voiceStatus(this.deps.app()) : undefined;
+      return s?.ok && s.provider !== this.provider ? "provider-changed" : m.problem;
     }
-  }
-
-  private lost() {
-    if (this.closed) return;
-    this.close();
-    this.o.onLost();
+    if (m.session.model !== VOICE_CHAT_PROVIDER_INFO[this.provider].model) return "provider-changed";
+    this.session = m.session;
+    return undefined;
   }
 
   /** Offers the microphone, trades the SDP for the model's answer and configures the session once the data channel is open. */
-  async connect(): Promise<void> {
-    const open = new Promise<void>((res, rej) => {
-      this.dc.onopen = () => res();
-      setTimeout(() => rej(new RealtimeFailure("offline")), CONNECT_TIMEOUT_MS);
-    });
-    open.catch(ignore); // a failure before it is awaited is reported by the step that failed
-    await this.pc.setLocalDescription(await this.pc.createOffer());
+  async connect(stream: MediaStream, page: PageText): Promise<void> {
+    if (!this.session || this.session.expiresAt * 1000 < Date.now() + 5000) {
+      const problem = await this.prepare(); // the permission window took its time
+      if (problem) throw new LinkFailure(problem);
+    }
+    const { clientSecret, voice } = this.session!;
+    const peer = (this.peer = new Peer({
+      stream,
+      label: "oai-events",
+      onEvent: (e) => this.onEvent(e as RealtimeEvent),
+      onLost: () => this.connected && this.hooks.lost(), // while connecting, this call reports the failure
+    }));
+    peer.deafen(this.deaf);
+    if (!this.sending) peer.send(false);
+    const open = peer.opened();
+    const body = await peer.offer();
     let res: Response;
     try {
-      res = await this.o.fetch(`${this.o.base}/v1/realtime/calls`, {
+      res = await fetch(`${this.deps.openAiBase}/v1/realtime/calls`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${this.o.secret}`, "Content-Type": "application/sdp" },
-        body: this.pc.localDescription?.sdp ?? "",
+        headers: { Authorization: `Bearer ${clientSecret}`, "Content-Type": "application/sdp" },
+        body,
         signal: AbortSignal.timeout(CONNECT_TIMEOUT_MS),
       });
     } catch {
-      throw new RealtimeFailure("offline");
+      throw new LinkFailure("offline");
     }
-    if (!res.ok) throw new RealtimeFailure(openAiProblem({ status: res.status, code: openAiCode(await res.json().catch(ignore)) }));
-    await this.pc.setRemoteDescription({ type: "answer", sdp: await res.text() });
+    if (!res.ok) throw new LinkFailure(openAiProblem({ status: res.status, code: openAiCode(await res.json().catch(ignore)) }));
+    await peer.answer(await res.text());
     await open;
-    this.setInstructions(this.o.instructions, this.o.voice, this.o.search);
-    void this.ctx.resume().catch(ignore);
+    this.update(page, voice);
+    peer.listen();
+    this.connected = true;
+  }
+
+  private onEvent(e: RealtimeEvent) {
+    if (typeof e.type !== "string") return;
+    this.deps.trace?.received(e);
+    const m = REALTIME_EVENTS[e.type];
+    if (e.type === "response.done") this.turns.responseDone(e);
+    else if (m) this.hooks.event(m);
+    else if (e.type === "error") {
+      const p = eventProblem(e);
+      if (p) this.hooks.problem(p);
+    }
+  }
+
+  setPage(page: PageText) {
+    this.update(page);
+    return true;
   }
 
   /**
    * Cost control: low reasoning, short answers, old turns dropped at a token limit, server VAD (the model hears turns, nothing is sent while the track is off).
-   * Throws a RealtimeFailure when the update is over the size cap ("too-long") or the channel refuses it ("unavailable"): the model must not run without the page.
+   * Throws a LinkFailure when the update is over the size cap ("too-long") or the channel refuses it ("unavailable"): the model must not run without the page.
    */
-  setInstructions(instructions: string, voice?: string, search = false) {
+  private update({ instructions, index }: PageText, voice?: string) {
+    this.turns.index = index;
     const session = {
       type: "realtime",
       instructions,
       ...voiceChatSessionLimits(),
-      tools: search ? [SEARCH_TOOL] : [],
+      tools: index ? [VOICE_SEARCH_TOOL] : [],
       tool_choice: "auto",
       reasoning: { effort: "low" },
       audio: { input: { turn_detection: { type: "server_vad", silence_duration_ms: 600, create_response: true, interrupt_response: true } }, ...(voice ? { output: { voice } } : {}) },
     };
-    if (this.dc.readyState !== "open") return;
-    const payload = JSON.stringify({ type: "session.update", session });
-    if (new TextEncoder().encode(payload).length > MAX_UPDATE_BYTES) throw new RealtimeFailure("too-long");
-    try {
-      this.dc.send(payload);
-    } catch {
-      throw new RealtimeFailure("unavailable");
-    }
+    if (!this.peer?.ready) return;
+    const update = { type: "session.update", session };
+    if (new TextEncoder().encode(JSON.stringify(update)).length > MAX_UPDATE_BYTES) throw new LinkFailure("too-long");
+    if (!this.peer.sendEvent(update)) throw new LinkFailure("unavailable");
   }
 
-  /** Sends one client event (tool answers, item deletes). False when the channel is not open. */
-  sendEvent(ev: object): boolean {
-    if (this.dc.readyState !== "open") return false;
-    try {
-      this.dc.send(JSON.stringify(ev));
-      return true;
-    } catch {
-      return false;
-    }
+  private sendEvent(ev: object) {
+    this.deps.trace?.sending(ev);
+    this.peer?.sendEvent(ev);
   }
 
-  /** Mute and idle switch the microphone off: the track is disabled and detached from the connection, so no audio packets leave the page. */
   send(on: boolean) {
-    for (const t of this.o.stream.getAudioTracks()) t.enabled = on;
-    for (const s of this.pc.getSenders()) if (s.track?.kind === "audio" || !s.track) void s.replaceTrack(on ? (this.o.stream.getAudioTracks()[0] ?? null) : null).catch(ignore);
+    this.sending = on;
+    this.peer?.send(on);
   }
-
-  /** Audio bytes sent so far (tests check that nothing is sent while muted). */
-  async bytesSent(): Promise<number> {
-    let n = 0;
-    for (const s of (await this.pc.getStats()).values()) if (s.type === "outbound-rtp" && s.kind === "audio") n += s.bytesSent as number;
-    return n;
-  }
-
-  level(which: "mic" | "out"): number {
-    return rms(which === "mic" ? this.micLevel : this.outLevel, this.buf);
-  }
-
-  /** Mute or unmute the assistant's voice; the microphone is untouched. */
   deafen(on: boolean) {
-    this.audio.muted = on;
+    this.deaf = on;
+    this.peer?.deafen(on);
   }
-
-  /** Closes the connection and the audio plumbing. Does not stop the microphone stream. */
-  close() {
-    this.closed = true;
-    clearTimeout(this.grace);
-    this.dc.onclose = this.dc.onmessage = this.pc.onconnectionstatechange = null;
-    this.dc.close();
-    this.pc.close();
-    this.audio.srcObject = null;
-    void this.ctx.close().catch(ignore);
-  }
+  level = (which: "mic" | "out") => this.peer?.level(which) ?? 0;
+  bytesSent = () => this.peer?.bytesSent() ?? Promise.resolve(0);
+  close = () => this.peer?.close() ?? Promise.resolve();
 }

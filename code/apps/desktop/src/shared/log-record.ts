@@ -29,8 +29,8 @@ const CTX_KEY = /^[A-Za-z_][\w.]{0,39}$/;
 /** Fields that hold what the user said, wrote or was sent: never logged, whatever the value looks like. */
 const CONTENT_KEY = /^(text|transcript|prompt|content|authorization|token|api[-_]?key|secret|password|cookie)$/i;
 
-/** OpenAI secret keys (sk-...), Realtime client secrets (ek_...) and the pairing token (64 hex characters). */
-const KEY = /(?:sk-[A-Za-z0-9_-]{8,}|ek_[A-Za-z0-9]{8,}|\b[a-f0-9]{40,}\b)/gi;
+/** OpenAI secret keys (sk-...), Realtime client secrets (ek_...), Google keys (AIza..., and AQ. for the newer ones) and the pairing token (64 hex characters). */
+const KEY = /(?:sk-[A-Za-z0-9_-]{8,}|ek_[A-Za-z0-9]{8,}|AIza[A-Za-z0-9_-]{20,}|\bAQ\.[A-Za-z0-9_-]{20,}|\b[a-f0-9]{40,}\b)/gi;
 /** `Bearer <token>` wherever it sits (an Authorization header, an error message). */
 const BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]{6,}/gi;
 /** `authorization: ...`, `"token":"..."`, `apiKey=...`, also inside JSON text that was escaped once. */
