@@ -22,6 +22,7 @@ const test = base.extend<{ vc: Fx }>({
     const peer = await ext.ctx.newPage();
     await peer.goto(ext.fx.url("/peer"));
     const ai = await new FakeOpenAi(peer, app.secrets).start();
+    app.answer = ai.answer;
     await ext.pair(app);
     await ext.voiceTest({ base: ai.base });
     await ext.sw.evaluate(() => chrome.storage.local.set({ "speakkit.voiceConsent": true }));
@@ -68,10 +69,10 @@ test.describe("starting a conversation", () => {
     await talk(page);
     const card = sk(page, "voice-consent");
     await expect(card).toBeVisible();
-    await expect(card).toContainText("Your voice and the page text go to your provider, OpenAI");
-    await expect(card).toContainText("The page address (without its query) is included");
-    await expect(card).toContainText("sent again if the connection is restored");
-    await expect(card).toContainText("OpenAI bills conversations to your account");
+    await expect(card).toContainText("Your voice and the page text go to OpenAI. You need an OpenAI API key");
+    await expect(card).toContainText("The page address is sent too, without the part after the question mark");
+    await expect(card).toContainText("If the connection drops, the page text is sent again");
+    await expect(card).toContainText("OpenAI bills you");
     await shot(card, "consent-card");
     await sk(page, "voice-consent-start").click();
     await expect(pill(page)).toBeVisible();
@@ -704,6 +705,75 @@ test.describe("the service worker", () => {
     await phase(page, "idle");
     ext.resetCdp();
     expect(await ext.off<number>("window.__speakkitVoice.micLive()")).toBeGreaterThan(0);
+  });
+});
+
+test.describe("other models", () => {
+  const ready = { "gemini-live": { event_type: "interaction.connected" }, "openai-live": { type: "session.started" } } as const;
+  for (const provider of ["gemini-live", "openai-live"] as const) {
+    test(`${provider}: the app opens the session, sound says who speaks, another page opens a new one, and End says goodbye`, async ({ vc: { ext, app, ai } }) => {
+      app.provider = provider;
+      await ext.sw.evaluate(() => chrome.storage.local.set({ "speakkit.voiceConsent.google": true }));
+      const page = await ext.open("/article");
+      const greet = async () => {
+        await expect.poll(ai.open).toBe(true);
+        await ai.send(ready[provider]);
+      };
+      await talk(page);
+      await greet();
+      await phase(page, "idle");
+      expect([app.secrets.length, ai.calls.length, app.connects.length]).toEqual([0, 0, 1]);
+      expect(app.connects[0]).toMatchObject({ provider, search: false, instructions: expect.stringContaining("P3S1 the quiet harbor wakes") });
+
+      if (provider === "gemini-live") {
+        await ai.send({ event_type: "output.transcript.start", transcript_id: "t1", source: "user" });
+        await ai.send({ event_type: "output.transcript.delta", transcript_id: "t1", text: "wh" });
+      } else await ai.send({ type: "session.input_transcript.delta" });
+      await phase(page, "listening");
+      await phase(page, "thinking");
+      await ai.speak(1);
+      await phase(page, "speaking");
+      await ai.speak(0);
+      await phase(page, "idle");
+
+      await page.evaluate(() => {
+        const p = document.createElement("p");
+        p.textContent = `NEWCONTENT ${"fresh words arrive on the page. ".repeat(80)}`;
+        document.querySelector("article")!.append(p);
+      });
+      await says(page, "Page changed");
+      await sk(page, "voice-action").click();
+      await expect.poll(() => app.connects.length).toBe(2);
+      await greet();
+      await phase(page, "idle");
+      expect(app.connects[1]).toMatchObject({ provider, instructions: expect.stringContaining("NEWCONTENT") });
+
+      await sk(page, "voice-end").click();
+      await says(page, "Ended");
+      await closed(ext);
+      const goodbye = provider === "gemini-live" ? "interaction.cancel" : "session.close";
+      await expect.poll(async () => (await ai.received()).filter((e) => (e.event_type ?? e.type) === goodbye).length).toBe(2); // the first page's session and the last one
+    });
+  }
+
+  test("someone who agreed for OpenAI is asked again for Google, and No sends nothing", async ({ vc: { ext, app } }) => {
+    app.provider = "gemini-live";
+    const page = await ext.open("/article");
+    await talk(page);
+    const card = sk(page, "voice-consent");
+    await expect(card).toContainText("Talk about this page with Google");
+    await expect(card).toContainText("On Google's free plan");
+    await shot(card, "consent-card-google");
+    await sk(page, "voice-consent-later").click();
+    await expect(card).toHaveCount(0);
+    expect(app.connects).toEqual([]);
+  });
+
+  test("the mini model uses the same agreement as the other OpenAI models", async ({ vc: { ext, app, ai } }) => {
+    app.provider = "openai-realtime-mini";
+    const page = await ext.open("/article");
+    await connected(page);
+    expect((await lastUpdate(ai))?.instructions).toContain("P3S1");
   });
 });
 

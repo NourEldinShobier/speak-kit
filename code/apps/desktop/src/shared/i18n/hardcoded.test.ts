@@ -24,6 +24,7 @@ const PAGES = [
   "features/library/PasteDialog.tsx",
   "features/library/UrlDialog.tsx",
   "features/voices/VoicesPage.tsx",
+  "features/voice-chat/ModelCard.tsx",
   "features/voice-chat/VoiceChatCard.tsx",
   "features/voice-chat/VoiceChatPage.tsx",
   "features/settings/AboutPage.tsx",

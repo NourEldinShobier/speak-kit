@@ -22,7 +22,7 @@ export const MENU: { group: string; items: MenuItemDef[] }[] = [
     items: [
       { page: "library", label: "Library", icon: "book", lead: "Everything you saved to read later.", keywords: "readings saved articles" },
       { page: "voices", label: "Voices", icon: "headphones", lead: "Pick a voice and hear it.", keywords: "preview speaker pronunciation read as" },
-      { page: "voice-chat", label: "Voice chat", icon: "message", lead: "Talk to an assistant out loud.", keywords: "talk conversation openai", under: "voices" },
+      { page: "voice-chat", label: "Voice chat", icon: "message", lead: "Talk to an assistant out loud.", keywords: "talk conversation openai google gemini", under: "voices" },
     ],
   },
   {

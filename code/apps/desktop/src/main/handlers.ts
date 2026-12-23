@@ -79,6 +79,7 @@ const changeTargets = (d: HandlerDeps): ChangeTargets => ({
   resetShortcuts: d.resetShortcuts,
   setLaunchAtLogin: async (on) => applyLaunchAtLogin(d, on),
   setVoiceChatVoice: (voice) => (d.voiceChat.setVoice(voice), void d.publish()),
+  setVoiceChatProvider: (provider) => (d.voiceChat.setProvider(provider), void d.publish()),
 });
 
 /** The settings file was edited outside the app: take the new values (they are already in the file, so nothing is saved). */

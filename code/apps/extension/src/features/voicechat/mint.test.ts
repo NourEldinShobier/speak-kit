@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { mintSession, voiceStatus } from "./mint";
+import { connectVoice, mintSession, voiceStatus } from "./mint";
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const deps = (res: Response | Error, seen: { url?: string; auth?: string } = {}) => ({
@@ -42,7 +42,27 @@ describe("mintSession", () => {
 
 describe("voiceStatus", () => {
   it("reads whether the app has a key", async () => {
-    expect(await voiceStatus(deps(json(200, { hasKey: false })))).toEqual({ ok: true, hasKey: false });
+    expect(await voiceStatus(deps(json(200, { hasKey: false })))).toEqual({ ok: true, hasKey: false, provider: "openai-realtime" }); // an app from before the choice
+    expect(await voiceStatus(deps(json(200, { hasKey: true, provider: "gemini-live" })))).toEqual({ ok: true, hasKey: true, provider: "gemini-live" });
+    expect(await voiceStatus(deps(json(200, { hasKey: true, provider: "someone-new" })))).toEqual({ ok: false, problem: "unavailable" }); // never taken for OpenAI
     expect(await voiceStatus(deps(new TypeError("x")))).toEqual({ ok: false, problem: "app-not-running" });
+  });
+});
+
+describe("connectVoice", () => {
+  const req = { provider: "gemini-live", sdp: "offer", instructions: "page", search: false } as const;
+  const go = (res: Response | Error) => connectVoice(deps(res), req, new AbortController().signal);
+
+  it("returns the answer of the provider that was asked for, and nothing else", async () => {
+    expect(await go(json(200, { provider: "gemini-live", sdp: "answer" }))).toEqual({ ok: true, sdp: "answer" });
+    expect(await go(json(200, { provider: "openai-live", sdp: "answer" }))).toEqual({ ok: false, problem: "unavailable" });
+    expect(await go(json(200, {}))).toEqual({ ok: false, problem: "unavailable" });
+  });
+
+  it("maps the app's codes, a rejected token and an app that is gone", async () => {
+    expect(await go(json(409, { code: "provider-changed" }))).toEqual({ ok: false, problem: "provider-changed" });
+    expect(await go(json(424, { code: "key-rejected" }))).toEqual({ ok: false, problem: "key-rejected" });
+    expect(await go(json(401, {}))).toEqual({ ok: false, problem: "unpaired" });
+    expect(await go(new TypeError("x"))).toEqual({ ok: false, problem: "app-not-running" });
   });
 });

@@ -1,3 +1,4 @@
+import type { VoiceChatCompany } from "@speakkit/protocol";
 import type { VoiceChatKeyStatus, VoiceChatSaveResult, VoiceChatTestResult } from "../../../shared/voice-chat";
 import { at } from "../../../shared/i18n";
 import "../../../shared/i18n/packs/voices";
@@ -7,7 +8,11 @@ export interface Notice {
   text: string;
 }
 
+export const COMPANY_NAMES: Record<VoiceChatCompany, string> = { openai: "OpenAI", google: "Google" };
+
 export interface CardState {
+  /** Whose key this is. */
+  company: VoiceChatCompany;
   /** Null until main answered. */
   status: VoiceChatKeyStatus | null;
   /** What is being typed. The only place the renderer ever holds a key; cleared on save. */
@@ -16,6 +21,8 @@ export interface CardState {
   /** The one operation in flight; its result is the only one the card accepts. */
   busy: "save" | "test" | "remove" | null;
   notice: Notice | null;
+  /** The notice is about the key itself, so the field gets the red edge. */
+  badKey: boolean;
 }
 
 export type CardAction =
@@ -29,30 +36,35 @@ export type CardAction =
   | { type: "removed"; status: VoiceChatKeyStatus }
   | { type: "failed" };
 
-export const initCard = (): CardState => ({ status: null, draft: "", reveal: false, busy: null, notice: null });
+export const initCard = (company: VoiceChatCompany = "openai"): CardState => ({ company, status: null, draft: "", reveal: false, busy: null, notice: null, badKey: false });
 
-export const noEncryption = (): string => at("vc.noEncryption");
-export const keyHelp = (): string => at("vc.help");
-
-const TEST_TEXT = {
+const FAILURE_TEXT = {
   "key-rejected": "vc.t.rejected",
   "no-credit": "vc.t.noCredit",
   "rate-limited": "vc.t.rateLimited",
   offline: "vc.t.offline",
   unavailable: "vc.t.unavailable",
   "no-key": "vc.t.noKey",
+  "encryption-unavailable": "vc.noEncryption",
+  "save-failed": "vc.saveFailed",
 } as const;
 
-const SAVE_TEXT = { "encryption-unavailable": "vc.noEncryption", "save-failed": "vc.saveFailed" } as const;
+function failed(s: CardState, code: keyof typeof FAILURE_TEXT): CardState {
+  const badKey = code === "key-rejected";
+  const text = badKey && s.company === "google" ? "vc.t.rejectedGoogle" : FAILURE_TEXT[code];
+  return { ...s, busy: null, badKey, notice: { tone: "error", text: at(text, { company: COMPANY_NAMES[s.company] }) } };
+}
 
 function afterSave(s: CardState, result: VoiceChatSaveResult): CardState {
-  if (result.ok) return { ...s, status: { hasKey: true, canEncrypt: true }, draft: "", reveal: false, busy: null, notice: { tone: "ok", text: at("vc.keySaved") } };
+  // Main tested a Google key before it saved it.
+  if (result.ok)
+    return { ...s, status: { hasKey: true, canEncrypt: true }, draft: "", reveal: false, busy: null, notice: { tone: "ok", text: at(s.company === "google" ? "vc.works" : "vc.keySaved") } };
   const status = result.code === "encryption-unavailable" && s.status ? { ...s.status, canEncrypt: false } : s.status;
-  return { ...s, busy: null, status, notice: { tone: "error", text: at(SAVE_TEXT[result.code]) } };
+  return failed({ ...s, status }, result.code);
 }
 
 function afterTest(s: CardState, result: VoiceChatTestResult): CardState {
-  return { ...s, busy: null, notice: result.ok ? { tone: "ok", text: at("vc.accepted") } : { tone: "error", text: at(TEST_TEXT[result.code]) } };
+  return result.ok ? { ...s, busy: null, notice: { tone: "ok", text: at("vc.works") } } : failed(s, result.code);
 }
 
 function afterRemove(s: CardState, status: VoiceChatKeyStatus): CardState {
@@ -64,13 +76,13 @@ export function cardReducer(s: CardState, a: CardAction): CardState {
     case "loaded":
       return { ...s, status: a.status };
     case "draft":
-      return { ...s, draft: a.text, reveal: a.text ? s.reveal : false, notice: null };
+      return { ...s, draft: a.text, reveal: a.text ? s.reveal : false, notice: null, badKey: false };
     case "reveal":
       return { ...s, reveal: !s.reveal };
     case "invalid":
-      return { ...s, notice: { tone: "error", text: at("vc.invalid") } };
+      return { ...s, badKey: true, notice: { tone: "error", text: at(s.company === "google" ? "vc.invalidGoogle" : "vc.invalid") } };
     case "busy":
-      return { ...s, busy: a.what, notice: a.what === "test" ? { tone: "info", text: at("vc.checking") } : null };
+      return { ...s, busy: a.what, badKey: false, notice: a.what === "test" ? { tone: "info", text: at("vc.checking", { company: COMPANY_NAMES[s.company] }) } : null };
     case "saved":
       return s.busy === "save" ? afterSave(s, a.result) : s;
     case "tested":
@@ -84,10 +96,4 @@ export function cardReducer(s: CardState, a: CardAction): CardState {
       return unreachable;
     }
   }
-}
-
-/** The state of the key in words, for the row label. */
-export function keyLine(s: CardState): string {
-  if (!s.status) return at("vc.lineChecking");
-  return s.status.hasKey ? at("vc.keySaved") : at("vc.lineNone");
 }

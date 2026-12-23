@@ -18,7 +18,7 @@ Speak Kit is a set of speaking tools for Chrome and your desktop: have pages rea
 
 ## Features
 
-**Voice chat.** Press the Talk button on a page, or Alt+Shift+V, and ask about it out loud. A small pill at the top of the page shows when it is listening, thinking or speaking. It uses OpenAI's Realtime API with your own key.
+**Voice chat.** Press the Talk button on a page, or Alt+Shift+V, and ask about it out loud. A small pill at the top of the page shows when it is listening, thinking or speaking. It uses a voice model of OpenAI or Google, whichever you choose, with your own key.
 
 **Read aloud.** Select text in Chrome, press a key, and a natural voice reads it while the current sentence and word are highlighted. The Chrome extension reads selections and whole pages, with a floating player, a reader view and a side panel queue. 28 Kokoro voices run on the CPU of any computer.
 
@@ -59,7 +59,7 @@ Dictation downloads a speech model when you first turn it on (about 550 MB for t
 
 ## Voice chat
 
-Voice chat needs an OpenAI API key. Add it in the app under Voice chat. The key is stored encrypted by your operating system and is never given to the extension; the extension receives a short-lived session secret from the app for each conversation. Start a conversation from the Talk button on a page or with Alt+Shift+V.
+Voice chat needs an API key from OpenAI or Google. Choose the model and add the key in the app under Voice chat: GPT Realtime 2.1, GPT Realtime 2.1 mini and GPT-Live 1.2 share one OpenAI key, Gemini Live 1 uses a Google key. Keys are stored encrypted by your operating system and are never given to the extension. For the two GPT Realtime models the extension receives a short-lived session secret from the app for each conversation; for GPT-Live and Gemini Live the app opens the session itself and the extension receives no secret. Start a conversation from the Talk button on a page or with Alt+Shift+V.
 
 ## Privacy
 
@@ -67,7 +67,7 @@ Reading aloud, dictation and transcripts run on your computer. The local server 
 
 The optional Learn correction shortcut reads the text of the field you were typing in once, at the moment you press it; nothing leaves your computer.
 
-Voice chat is the exception, and only while a conversation is open: your microphone audio, the text of the page and its address are sent to OpenAI and billed to your key.
+Voice chat is the exception, and only while a conversation is open: your microphone audio, the text of the page and its address are sent to the company whose model you chose, OpenAI or Google, and billed to your key. They never go to the other one. On Google's free plan, Google may use what you say and the page text to improve its products, and people may read them; turn on billing for the Google key to prevent this.
 
 ## Contributing
 

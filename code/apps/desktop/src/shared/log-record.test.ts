@@ -13,6 +13,10 @@ describe("redact", () => {
     expect(out).toContain("Bearer [redacted]");
   });
 
+  it("blanks both kinds of Google key", () => {
+    for (const s of ["AIzaFakeFakeFake_0123456789-abcdefgh", "AQ.Ab8FakeFakeFake_0123456789-abcdefgh"]) expect(redact(`failed: ${s}, twice`)).toBe("failed: [redacted], twice");
+  });
+
   it("blanks a token inside JSON that was escaped once", () => {
     expect(redact(JSON.stringify({ msg: JSON.stringify({ token: "secretvalue1" }) }))).not.toContain("secretvalue1");
   });

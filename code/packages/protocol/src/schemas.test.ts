@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
 import { engineListSchema, errorBodySchema, parseHealth, parseVoiceList } from "./schemas";
-import { parseVoiceChatError, parseVoiceChatSession, parseVoiceChatStatus } from "./voice-chat-app";
+import {
+  DEFAULT_VOICE_CHAT_PROVIDER,
+  VOICE_CHAT_PROVIDERS,
+  parseVoiceChatConnect,
+  parseVoiceChatConnectError,
+  parseVoiceChatConnected,
+  parseVoiceChatError,
+  parseVoiceChatSession,
+  parseVoiceChatStatus,
+} from "./voice-chat-app";
 import * as v from "valibot";
 
 const engine = { id: "kokoro", state: "downloading", progress: 0.4 };
@@ -46,6 +55,28 @@ describe("voice chat schemas", () => {
     expect(parseVoiceChatSession({ ...ok, model: "gpt-realtime" })).toBeUndefined();
     expect(parseVoiceChatSession({ ...ok, clientSecret: "" })).toBeUndefined();
     expect(parseVoiceChatSession({ ...ok, voice: "nope" })).toBeUndefined();
+    expect(parseVoiceChatSession({ ...ok, model: "gpt-realtime-2.1-mini" })?.model).toBe("gpt-realtime-2.1-mini");
+  });
+
+  it("reads the chosen provider from the status, and refuses one it does not know", () => {
+    expect(DEFAULT_VOICE_CHAT_PROVIDER).toBe(VOICE_CHAT_PROVIDERS[0]);
+    for (const provider of VOICE_CHAT_PROVIDERS) expect(parseVoiceChatStatus({ hasKey: true, provider })).toEqual({ hasKey: true, provider });
+    expect(parseVoiceChatStatus({ hasKey: true, provider: "someone-new" })).toBeUndefined();
+  });
+
+  it("parses a connect body strictly, with its size limits", () => {
+    const ok = { provider: "gemini-live", sdp: "v=0", instructions: "Talk about the page.", search: false };
+    expect(parseVoiceChatConnect(ok)).toEqual(ok);
+    for (const bad of [{ provider: "openai-realtime" }, { sdp: "" }, { sdp: "x".repeat(65_537) }, { instructions: "" }, { instructions: "x".repeat(204_801) }, { search: "no" }, { model: "x" }])
+      expect(parseVoiceChatConnect({ ...ok, ...bad })).toBeUndefined();
+    expect(parseVoiceChatConnected({ provider: "openai-live", sdp: "v=0" })).toEqual({ provider: "openai-live", sdp: "v=0" });
+    expect(parseVoiceChatConnected({ provider: "openai-live" })).toBeUndefined();
+  });
+
+  it("only the connect errors know provider-changed", () => {
+    expect(parseVoiceChatConnectError({ code: "provider-changed" })).toBe("provider-changed");
+    expect(parseVoiceChatConnectError({ code: "no-key" })).toBe("no-key");
+    expect(parseVoiceChatError({ code: "provider-changed" })).toBeUndefined();
   });
 
   it("reads the code of an error body and rejects an unknown code", () => {

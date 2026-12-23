@@ -22,6 +22,7 @@ export const SETTINGS_LINKS: Record<Exclude<ExternalLink, "webstore">, string> =
   security: "https://github.com/NourEldinShobier/speak-kit/security/advisories/new",
   "openai-key": PROVIDERS.openai.keyUrl,
   "groq-key": PROVIDERS.groq.keyUrl,
+  "google-key": "https://aistudio.google.com/apikey",
 };
 
 /** The IPC methods of the Settings pages that need the operating system: the log tail and permissions. */
