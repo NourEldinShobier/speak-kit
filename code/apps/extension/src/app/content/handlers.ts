@@ -131,6 +131,10 @@ export function makeHandlers(c: Ctx, p: Parts): UiHandlers {
     ...links(c),
     ...reading(c, p.docs),
     ...site(c),
+    openPlayer: () => {
+      c.ui?.reopenDock();
+      c.showPlayer();
+    },
     backToCurrent: () => p.follow.back(),
     warm: (reason) => c.warm(reason),
     openReader: () => p.reader.open(),

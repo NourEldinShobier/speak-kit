@@ -47,6 +47,11 @@ export class Dock {
     if (ACTIVE.includes(this.m.status)) this.hd.stop();
   }
 
+  /** The user asked for the player again: forget that it was closed. The next render shows it. */
+  reopen() {
+    this.dismissed = null;
+  }
+
   render(m: UiModel) {
     const prev = this.m;
     this.m = m;

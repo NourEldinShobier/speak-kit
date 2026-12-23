@@ -184,6 +184,10 @@ test.describe("in-page UI", () => {
       await tab.hover();
       expect(await axeViolations(page, "speakkit-ui"), "axe: launcher tab, hovered").toEqual([]);
       expect(await layoutIssues(page, "speakkit-ui"), "layout: launcher tab").toEqual([]);
+      await tab.click();
+      await expect(sk(page, "dock-play")).toBeVisible();
+      expect(await axeViolations(page, "speakkit-ui"), "axe: player opened from the tab").toEqual([]);
+      expect(await layoutIssues(page, "speakkit-ui"), "layout: player opened from the tab").toEqual([]);
     });
 
     test(`bubble, gutter and toast, ${mode}`, async ({ ext, app }) => {

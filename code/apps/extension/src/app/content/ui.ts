@@ -56,6 +56,9 @@ export class Ui {
   hideBubble() {
     this.launcher.hideBubble();
   }
+  reopenDock() {
+    this.dock.reopen();
+  }
   showGutter(el: Element | null, via?: HTMLElement) {
     this.launcher.showGutter(el, via);
   }

@@ -67,13 +67,13 @@ beforeEach(() => {
 });
 
 describe("resting tab", () => {
-  test("an idle launcher rests as a focusable tab at the saved height; click reads the page", () => {
+  test("an idle launcher rests as a focusable tab at the saved height; click only opens the player", () => {
     setup();
     const tab = $("[data-sk=launcher-tab]")!;
-    expect([tab.className, tab.style.top, tab.getAttribute("role"), tab.getAttribute("aria-label")]).toEqual(["sk-tab", "360px", "button", "Listen to this page"]);
+    expect([tab.className, tab.style.top, tab.getAttribute("role"), tab.getAttribute("aria-label")]).toEqual(["sk-tab", "360px", "button", "Open the player"]);
     expect($("[data-sk=launcher-pill]")).toBeNull();
     click(tab);
-    expect(calls).toEqual(["listen"]);
+    expect(calls).toEqual(["openPlayer"]);
   });
 
   test("while reading, the tab goes away and the bottom player is the reading UI", () => {

@@ -4,7 +4,7 @@ import type { Surface } from "./types";
 
 /**
  * The resting tab: a small tab on the right edge, shown only while idle (reading controls are the bottom player in player/dock.ts).
- * Click or Enter starts reading; dragging moves it up and down and the height is persisted on release.
+ * Click or Enter opens the player paused (nothing is read until Play or Talk);dragging moves it up and down and the height is persisted on release.
  */
 export class EdgeLauncher {
   private tab: HTMLElement | null = null;
@@ -50,19 +50,20 @@ export class EdgeLauncher {
     t.dataset.sk = "launcher-tab";
     t.setAttribute("role", "button");
     t.tabIndex = 0;
-    t.setAttribute("aria-label", "Listen to this page");
+    t.setAttribute("aria-label", "Open the player");
+    t.title = "Open the player";
     t.style.top = `${this.top()}px`;
     t.append(icon("chevron-left", 10));
     this.drag(t);
     t.addEventListener("pointerenter", () => this.s.hd.warm("hover"));
     t.addEventListener("click", () => {
-      if (!this.dragged) this.s.hd.listen();
+      if (!this.dragged) this.s.hd.openPlayer();
     });
     t.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
       e.stopPropagation();
-      this.s.hd.listen();
+      this.s.hd.openPlayer();
     });
     this.s.shell.root.append(t);
     this.tab = t;

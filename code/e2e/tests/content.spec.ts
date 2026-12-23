@@ -95,13 +95,20 @@ test.describe("paragraph gutter", () => {
 });
 
 test.describe("edge launcher", () => {
-  test("resting tab -> click reads -> the player takes over, pauses and resumes", async ({ ext, app }) => {
+  test("resting tab -> click opens the player paused -> Play reads, pauses and resumes", async ({ ext, app }) => {
     await ext.pair(app);
     const page = await ext.open("/article");
     const tab = sk(page, "launcher-tab");
     await expect(tab).toBeVisible({ timeout: 8000 });
     expect((await tab.boundingBox())!.width).toBeLessThan(30);
     await tab.click();
+    await expect(sk(page, "dock-play")).toBeVisible();
+    await expect(sk(page, "dock-talk")).toBeVisible();
+    await tab.click(); // again: still nothing is read
+    await page.waitForTimeout(800);
+    expect(await ext.offscreenCount()).toBe(0);
+    expect(app.engine.calls).toHaveLength(0); // no speech was requested from the app
+    await sk(page, "dock-play").click();
     await ext.waitState("playing");
     // Reading controls live on the bottom player; the tab is only there while idle.
     await expect(sk(page, "dock")).toBeVisible();

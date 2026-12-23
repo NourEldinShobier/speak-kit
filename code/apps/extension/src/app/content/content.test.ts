@@ -70,10 +70,31 @@ describe("edge launcher", () => {
     await page.context().close();
   });
 
-  test("click reads the page, and while reading the bottom player replaces the tab", async () => {
+  test("click opens paused, sends no read request", async () => {
+    const page = await open();
+    const reads = async () => (await sent(page)).filter((m) => m.t === "read" || (m.t === "player" && m.command.cmd === "play"));
+    await page.click("[data-sk=launcher-tab]");
+    await page.waitForSelector("[data-sk=dock][data-state=idle]");
+    await page.waitForSelector("[data-sk=dock-play]");
+    await page.waitForSelector("[data-sk=dock-talk]");
+    await page.click("[data-sk=launcher-tab]");
+    expect(await reads()).toEqual([]);
+    // closing the player from its menu does not stop the tab from opening it again
+    await page.click("[data-sk=dock-more]");
+    await page.click("[data-sk=menu-close]");
+    await page.waitForFunction(() => !document.querySelector("speakkit-ui")?.shadowRoot?.querySelector("[data-sk=dock]"));
+    await page.click("[data-sk=launcher-tab]");
+    await page.waitForSelector("[data-sk=dock-play]");
+    expect(await reads()).toEqual([]);
+    await page.context().close();
+  });
+
+  test("Play on the opened player reads the page from the start, and the bottom player replaces the tab", async () => {
     const page = await open();
     await page.click("[data-sk=launcher-tab]");
+    await page.click("[data-sk=dock-play]");
     const doc = await lastPlay(page);
+    expect(doc.startIndex).toBe(0);
     expect(doc.source).toBe("page");
     expect(doc.sentences.length).toBeGreaterThan(10);
     expect(doc.tabId).toBe(-1);

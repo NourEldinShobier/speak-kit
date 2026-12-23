@@ -11,7 +11,7 @@ export function AppearsCard({ s, upd }: Pick<SectionProps, "s" | "upd">) {
           { title: "Floating dock", desc: "Compact player at the bottom of the page while reading.", on: s.show.dock, onChange: (v) => upd((x) => ({ ...x, show: { ...x.show, dock: v } })) },
           {
             title: "Edge launcher",
-            desc: "A tab at the page edge. Hover to open, click Listen. Drag it up or down to move it.",
+            desc: "A tab at the page edge. Click to open the player, then Read or Talk. Drag it up or down to move it.",
             on: s.launcher.enabled,
             onChange: (v) => upd((x) => ({ ...x, launcher: { ...x.launcher, enabled: v } })),
           },

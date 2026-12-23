@@ -39,6 +39,8 @@ export interface UiModel {
 
 export interface UiHandlers {
   listen(): void;
+  /** Open the player bar paused and ready: nothing is read until Play or Talk. */
+  openPlayer(): void;
   readSelection(): void;
   copySelection(): void;
   readFromHere(el: Element): void;

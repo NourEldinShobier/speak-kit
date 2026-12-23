@@ -161,6 +161,7 @@ class Controller implements Ctx {
     const st = this.state;
     this.voice.ifLoaded((v) => v.end());
     this.tabEvent({ t: "close", docId: st?.docId });
+    this.playerAsked = false;
     this.session.close();
     this.playback.stopHighlight();
     if (st) this.state = { ...st, status: "idle" };
