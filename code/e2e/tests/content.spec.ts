@@ -95,34 +95,20 @@ test.describe("paragraph gutter", () => {
 });
 
 test.describe("edge launcher", () => {
-  test("hidden tab -> hover expands -> Listen reads -> reading state", async ({ ext, app }) => {
+  test("resting tab -> click reads -> the player takes over, pauses and resumes", async ({ ext, app }) => {
     await ext.pair(app);
     const page = await ext.open("/article");
     const tab = sk(page, "launcher-tab");
     await expect(tab).toBeVisible({ timeout: 8000 });
     expect((await tab.boundingBox())!.width).toBeLessThan(30);
-    await tab.hover();
-    await expect(sk(page, "launcher-pill")).toBeVisible();
-    await sk(page, "launcher-play").click();
+    await tab.click();
     await ext.waitState("playing");
-    // The pill collapses after its close delay once the pointer is away from it.
-    await expect
-      .poll(
-        async () => {
-          await page.mouse.move(300 + Math.random() * 40, 300);
-          return sk(page, "launcher-tab").count();
-        },
-        { timeout: 8000, message: await page.evaluate(() => document.querySelector("speakkit-ui")?.shadowRoot?.innerHTML.slice(0, 600) ?? "no host") },
-      )
-      .toBe(1);
-    await expect(sk(page, "launcher-tab")).toHaveClass(/reading/, { timeout: 6000 });
-    // Reading: the tab is only a slim progress rail; the pill (hover or Enter) has the play/pause button.
-    const rail = (await sk(page, "launcher-tab").boundingBox())!;
-    expect([rail.width, rail.height]).toEqual([12, 96]);
-    await sk(page, "launcher-tab").hover();
-    await sk(page, "launcher-play").click();
+    // Reading controls live on the bottom player; the tab is only there while idle.
+    await expect(sk(page, "dock")).toBeVisible();
+    await expect(tab).toHaveCount(0);
+    await sk(page, "dock-toggle").click();
     await ext.waitState("paused");
-    await sk(page, "launcher-play").click();
+    await sk(page, "dock-toggle").click();
     await ext.waitState("playing");
   });
 
@@ -152,26 +138,17 @@ test.describe("edge launcher", () => {
     void b3;
   });
 
-  test("the pill closes 1.5 s after the pointer leaves it", async ({ ext, app }) => {
-    await ext.pair(app);
-    const page = await ext.open("/article");
-    await expect(sk(page, "launcher-tab")).toBeVisible({ timeout: 8000 });
-    await sk(page, "launcher-tab").hover();
-    await expect(sk(page, "launcher-pill")).toBeVisible();
-    await page.mouse.move(300, 300);
-    await page.waitForTimeout(600);
-    await expect(sk(page, "launcher-pill")).toBeVisible(); // still within the delay
-    await expect(sk(page, "launcher-pill")).toHaveCount(0, { timeout: 3000 });
-  });
-
-  test("the tab sits on the right edge and hover opens the pill", async ({ ext, app }) => {
+  test("the tab sits on the right edge; hovering it opens nothing and starts nothing", async ({ ext, app }) => {
     await ext.pair(app);
     const page = await ext.open("/article");
     await expect(sk(page, "launcher-tab")).toBeVisible({ timeout: 8000 });
     const vw = page.viewportSize()!.width;
     expect((await sk(page, "launcher-tab").boundingBox())!.x).toBeGreaterThan(vw - 40);
     await sk(page, "launcher-tab").hover();
-    await expect(sk(page, "launcher-pill")).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(sk(page, "launcher-pill")).toHaveCount(0);
+    await expect(sk(page, "dock")).toHaveCount(0);
+    expect(await ext.offscreenCount()).toBe(0); // nothing was read
   });
 
   test("launcher disabled: no tab", async ({ ext, app }) => {
@@ -297,18 +274,14 @@ test.describe("engine asleep (B22)", () => {
     }
   });
 
-  test("the edge pill's tooltip says Wakes on play for an unloaded engine", async ({ ext }) => {
+  test("the idle player says Wakes on play for an unloaded engine", async ({ ext }) => {
     const app = await startApp({ state: "unloaded", loadMs: 800 });
     app.engine.warm = () => {};
     try {
       await ext.pair(app);
+      await ext.setSettings({ sites: { [new URL(ext.fx.url("/")).hostname]: "always-dock" } });
       const page = await ext.open("/article");
-      await page.mouse.move(1270, 300);
-      const tab = sk(page, "launcher-tab");
-      await expect(tab).toBeVisible({ timeout: 10_000 });
-      await tab.click();
-      await sk(page, "launcher-play").hover();
-      await expect(sk(page, "launcher-tooltip")).toContainText("Wakes on play", { timeout: 10_000 });
+      await expect(sk(page, "dock")).toContainText(/wakes on play/i, { timeout: 10_000 });
     } finally {
       await app.stop();
     }

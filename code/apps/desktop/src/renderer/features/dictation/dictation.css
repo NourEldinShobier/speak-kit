@@ -538,7 +538,7 @@
 .dict-hotkey__menu {
   display: none;
 }
-@media (max-width: 899px) {
+@media (max-width: 999px) {
   .dict-hotkey__wide {
     display: none;
   }
@@ -546,7 +546,7 @@
     display: inline-flex;
   }
 }
-@media (max-width: 899px) {
+@media (max-width: 999px) {
   .dict-hotkey {
     inline-size: auto;
   }

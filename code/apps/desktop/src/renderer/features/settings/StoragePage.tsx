@@ -25,6 +25,9 @@ function useStorage() {
   return { info, items, load };
 }
 
+/** Number and unit isolated as left to right, so right-to-left text does not turn "4.1 GB" into "GB 4.1". */
+const sizeLtr = (bytes: number) => `\u2066${formatBytes(bytes)}\u2069`;
+
 function KeepRow() {
   const { t } = useT();
   const retention = useDictation()?.settings.retention ?? "7d";
@@ -50,8 +53,8 @@ export function StorageSection() {
         <SettingRow
           {...rowAttr("storage/models")}
           className="lm-row--control"
-          label={info ? t("s.store.used", { size: formatBytes(storageTotal(info)) }) : t("s.store.measuring")}
-          description={info ? t("s.store.parts", storageParts(info, items, formatBytes)) : undefined}
+          label={info ? t("s.store.used", { size: sizeLtr(storageTotal(info)) }) : t("s.store.measuring")}
+          description={info ? t("s.store.parts", storageParts(info, items, sizeLtr)) : undefined}
           control={
             <Button disabled={!info} onClick={() => setOpen(true)}>
               {t("s.store.free")}

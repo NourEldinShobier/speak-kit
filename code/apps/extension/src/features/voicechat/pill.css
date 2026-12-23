@@ -219,3 +219,8 @@
   gap: 8px;
   margin-block-start: 4px;
 }
+/* "Start talking" opens focused: a 2 px gap, then a 2 px blue ring. */
+.sk .sk-vc-foot .lm-btn--primary:focus-visible {
+  outline: 2px solid var(--accent-default, #2d69fc);
+  outline-offset: 2px;
+}

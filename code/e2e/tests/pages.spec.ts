@@ -143,8 +143,7 @@ test.describe("frames, shadow DOM, hidden text and fields", () => {
     await ext.pair(app);
     const page = await ext.open("/artifact3");
     await expect(inner(page).locator("h1")).toBeVisible();
-    await page.locator('[data-sk="launcher-tab"]').hover();
-    await page.locator('[data-sk="launcher-play"]').click();
+    await page.locator('[data-sk="launcher-tab"]').click();
     await ext.waitState("playing");
     await expect.poll(() => spoken(app)[0]).toBe("Artifact heading");
     expect((await stateOf(ext)).status).toBe("playing");

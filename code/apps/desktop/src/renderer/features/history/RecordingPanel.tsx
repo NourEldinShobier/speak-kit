@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Banner, Button, Icon, IconButton, Select } from "@speakkit/ui";
 import type { DictationModelId, DictationStatus, HistoryItem } from "../../../shared/dictation/contract";
 import type { DictationConfig } from "../../../shared/dictation/settings";
+import { at as tr } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
 import { LANGUAGE_OPTIONS, clockText, dictation, timeText, versionsCapNote } from "../dictation";
 
 /** The recording's bytes from the main process as a blob URL that lives only while the row is open. */
@@ -42,11 +44,11 @@ function Player({ id, durationMs, kept }: { id: string; durationMs: number; kept
   };
   return (
     <div className="dict-rec__player">
-      <IconButton name={playing ? "player-pause" : "player-play"} variant="secondary" size={28} label={playing ? "Pause recording" : "Play recording"} disabled={!url} onClick={toggle} />
+      <IconButton name={playing ? "player-pause" : "player-play"} variant="secondary" size={28} label={tr(playing ? "rp.pause" : "rp.play")} disabled={!url} onClick={toggle} />
       <input
         type="range"
         className="dict-rec__bar"
-        aria-label="Position in the recording"
+        aria-label={tr("rp.position")}
         min={0}
         max={Math.max(1, durationMs)}
         value={Math.min(at, durationMs)}
@@ -60,7 +62,7 @@ function Player({ id, durationMs, kept }: { id: string; durationMs: number; kept
         {clockText(at)} / {clockText(durationMs)}
       </span>
       <span className="dict-rec__kept">{kept}</span>
-      {failed ? <span className="dict-rec__err">The recording could not be played.</span> : null}
+      {failed ? <span className="dict-rec__err">{tr("rp.cannotPlay")}</span> : null}
       {url ? (
         // eslint-disable-next-line jsx-a11y/media-has-caption -- a dictation recording has no captions; the text is the row itself
         <audio
@@ -85,23 +87,21 @@ function Versions({ item, s }: { item: HistoryItem; s: DictationStatus }) {
   return (
     <div className="dict-rec__versions">
       <div className="dict-rec__vhead">
-        <b>Versions</b>
-        <span>
-          {versions.findIndex((v) => v.id === current) + 1} of {versions.length}
-        </span>
+        <b>{tr("rp.versions")}</b>
+        <span>{tr("rp.of", { i: versions.findIndex((v) => v.id === current) + 1, n: versions.length })}</span>
       </div>
-      <ul aria-label="Versions">
+      <ul aria-label={tr("rp.versions")}>
         {versions.map((v) => (
           <li key={v.id} className="dict-rec__version" data-version={v.id} data-current={v.id === current || undefined}>
             <span className="dict-rec__vtext">
-              <b>{v.model ? modelName(s, v.model) : "Dictation"}</b>
+              <b>{v.model ? modelName(s, v.model) : tr("rp.dictation")}</b>
               <span>
                 {timeText(v.at)}
                 {v.ms ? ` · ${(v.ms / 1000).toFixed(1)} s` : ""}
                 {v.id !== current ? ` · ${v.text}` : ""}
               </span>
             </span>
-            {v.id === current ? <span className="lm-badge dict-rec__inuse">In use</span> : <Button onClick={() => void dictation.historyUseVersion(item.id, v.id)}>Use this text</Button>}
+            {v.id === current ? <span className="lm-badge dict-rec__inuse">{tr("rp.inUse")}</span> : <Button onClick={() => void dictation.historyUseVersion(item.id, v.id)}>{tr("rp.use")}</Button>}
           </li>
         ))}
       </ul>
@@ -111,10 +111,10 @@ function Versions({ item, s }: { item: HistoryItem; s: DictationStatus }) {
 }
 
 function failureText(s: DictationStatus, error: string | undefined, model: string): string {
-  if (error === "model-missing") return `${modelName(s, model)} is not installed.`;
-  if (error === "no-audio") return "The recording is not there any more.";
-  if (error === "busy") return "Finish the dictation in progress, then try again.";
-  return `${modelName(s, model)} could not transcribe this recording.`;
+  if (error === "model-missing") return tr("rp.notInstalled", { name: modelName(s, model) });
+  if (error === "no-audio") return tr("rp.gone");
+  if (error === "busy") return tr("rp.busy");
+  return tr("rp.failed", { name: modelName(s, model) });
 }
 
 function AgainFailure({ text, missing, openDictation }: { text: string; missing: boolean; openDictation(): void }) {
@@ -124,12 +124,12 @@ function AgainFailure({ text, missing, openDictation }: { text: string; missing:
       role="alert"
       action={
         <>
-          {missing ? <Button onClick={openDictation}>Open Dictation</Button> : null}
-          <Button onClick={() => void dictation.historyCancelRetranscribe()}>Dismiss</Button>
+          {missing ? <Button onClick={openDictation}>{tr("rp.openDictation")}</Button> : null}
+          <Button onClick={() => void dictation.historyCancelRetranscribe()}>{tr("dp.dismiss")}</Button>
         </>
       }
     >
-      {text} The first version is kept.
+      {text} {tr("rp.firstKept")}
     </Banner>
   );
 }
@@ -153,28 +153,28 @@ function Again({ item, s, openDictation }: { item: HistoryItem; s: DictationStat
     <div className="dict-rec__again">
       <div className="dict-rec__again-row">
         <Select
-          label="Model for transcribing again"
+          label={tr("rp.model")}
           value={model}
           onChange={(m) => setModel(m as DictationModelId)}
           options={s.models.map((m) => ({ value: m.id, label: m.name }))}
           disabled={running}
         />
-        <Select label="Language for transcribing again" value={language} onChange={(l) => setLanguage(l as DictationConfig["language"])} options={spoken} disabled={running} />
+        <Select label={tr("rp.language")} value={language} onChange={(l) => setLanguage(l as DictationConfig["language"])} options={spoken} disabled={running} />
         {running ? (
           <>
             <span className="dict-rec__running" role="status">
-              <Icon name="loader-2" size={16} className="lm-spin" /> Transcribing with {modelName(s, redo.model)}
+              <Icon name="loader-2" size={16} className="lm-spin" /> {tr("rp.running", { name: modelName(s, redo.model) })}
             </span>
-            <Button onClick={() => void dictation.historyCancelRetranscribe()}>Cancel</Button>
+            <Button onClick={() => void dictation.historyCancelRetranscribe()}>{tr("vp.cancel")}</Button>
           </>
         ) : (
           <Button iconLeft="refresh" onClick={() => void dictation.historyRetranscribe(item.id, model, language)}>
-            Transcribe again
+            {tr("rp.again")}
           </Button>
         )}
         <span className="dict-rec__spacer" />
         <Button variant="danger" iconLeft="trash" disabled={running} onClick={() => void dictation.historyDeleteRecording(item.id)}>
-          Delete recording
+          {tr("rp.deleteRec")}
         </Button>
       </div>
       {failure ? <AgainFailure text={failure} missing={redo?.error === "model-missing"} openDictation={openDictation} /> : null}

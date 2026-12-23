@@ -19,6 +19,8 @@ export { FLOAT_PAD } from "./float";
 export { Float } from "./react/float";
 export type { FloatProps } from "./react/float";
 export { Select, PopoverSurface, Popover } from "./react/overlay";
+/** Gives Radix selects, toggle groups and tabs the reading direction. */
+export { Direction } from "radix-ui";
 export type { SelectOption, SelectProps, PopoverProps } from "./react/overlay";
 export { Dialog, Modal, openerOf } from "./react/dialog";
 export type { DialogProps, ModalProps } from "./react/dialog";

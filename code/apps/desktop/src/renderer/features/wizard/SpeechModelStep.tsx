@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Banner, Button, Icon } from "@speakkit/ui";
 import { hotkeyText } from "../../../shared/dictation/keys";
 import { dictation, useDictation } from "../dictation";
+import "../../../shared/i18n/packs/dictpages";
+import "../dictation/dictation-page.css";
+import { StatusCard } from "../dictation/StatusCard";
 import { models, useSpeechModels } from "../engines";
 import { toDesktopError } from "../../../shared/errors";
 import { errorText } from "../../../shared/error-text";
@@ -142,14 +145,12 @@ export function SpeechModelStep({ onBack, onNext }: { onBack(): void; onNext(): 
       )}
       {phase !== "folder" && (
         <section className="sk-try">
-          <div className="sk-try__head">
-            <span>{t("setup.tryIt")}</span>
-            <span>{sp(t("setup.tryHint"))}</span>
-          </div>
-          <div className="sk-try__field">
-            <input aria-label={t("setup.tryIt")} placeholder={t("setup.tryPlaceholder")} value={text} onChange={(e) => setText(e.target.value)} />
-            <kbd>{key}</kbd>
-          </div>
+          {/* The Dictation page's own card; its try field reports what was typed here. */}
+          {d && (
+            <div className="lm-card sk-card" onInput={(e) => { const f = e.target as HTMLInputElement; if (f.type === "text") setText(f.value); }}>
+              <StatusCard s={d} />
+            </div>
+          )}
           {stage === "listening" && (
             <div className="sk-note sk-note--blue" role="status">
               <Icon name="microphone" size={18} />

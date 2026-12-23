@@ -3,6 +3,8 @@ import { TEXT_DAYS } from "@speakkit/transcripts/pure";
 import { Banner, EmptyState, Skeleton, TextInput, onArrowKeys } from "@speakkit/ui";
 import type { Push, SettingsView } from "../../../shared/transcripts/contract";
 import { transcripts } from "./api";
+import { at } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
 import { TranscriptRow } from "./TranscriptRow";
 import { useTranscriptList, type ListState } from "./useTranscripts";
 
@@ -18,15 +20,13 @@ interface Props {
   setSearch(s: string): void;
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 /** The line under the list: how many, and how long they are kept. */
-const footer = (count: number): string => `${plural(count, "transcript", "transcripts")}. Transcripts are deleted after ${TEXT_DAYS} days.`;
+const footer = (count: number): string => at("trs.foot", { n: count, days: TEXT_DAYS });
 
 function Rows({ rows, query, onOpen, onDelete, reload }: { rows: Row[]; query: string; onOpen(id: string): void; onDelete(r: Row): void; reload(): void }) {
   const now = Date.now();
   return (
-    <div className="lm-card tr-list" role="list" aria-label="Transcripts" onKeyDown={onArrowKeys(".tr-row__main")}>
+    <div className="lm-card tr-list" role="list" aria-label={at("trs.list")} onKeyDown={onArrowKeys(".tr-row__main")}>
       {rows.map((r) => (
         <div key={r.id} role="listitem">
           <TranscriptRow
@@ -46,7 +46,7 @@ function Rows({ rows, query, onOpen, onDelete, reload }: { rows: Row[]; query: s
 
 function Loading() {
   return (
-    <div className="lm-card tr-loading" aria-busy="true" aria-label="Loading transcripts">
+    <div className="lm-card tr-loading" aria-busy="true" aria-label={at("trs.loadingList")}>
       {[0, 1, 2].map((i) => (
         <div key={i} className="tr-row tr-row--skeleton">
           <Skeleton lines={[45, 25]} />
@@ -60,8 +60,8 @@ function Notices({ settings }: { settings: SettingsView | null }) {
   return (
     <>
       {settings?.notice.newer ? (
-        <Banner tone="warning" title="Saved by a newer Speak Kit">
-          Your transcripts were saved by a newer version. They are shown here but not changed. Update Speak Kit to edit them.
+        <Banner tone="warning" title={at("trs.newerTitle")}>
+          {at("trs.newerBody")}
         </Banner>
       ) : null}
       {settings?.notice.unreadable ? (
@@ -70,7 +70,7 @@ function Notices({ settings }: { settings: SettingsView | null }) {
         </Banner>
       ) : null}
       {settings?.notice.recoveredFrom ? (
-        <Banner tone="warning">The list of transcripts could not be read, so it was set aside and a new one started. Your audio and words may still be in the folder.</Banner>
+        <Banner tone="warning">{at("trs.recovered")}</Banner>
       ) : null}
     </>
   );
@@ -88,19 +88,19 @@ function Body({ list, rows, search, onOpen, onImport, onDelete }: BodyProps) {
   if (list.error) {
     return (
       <div className="lm-card">
-        <EmptyState icon="alert-triangle" title="Transcripts could not be loaded" primary={{ label: "Try again", onClick: list.reload }}>
-          Something went wrong while reading your transcripts. They are still on this computer.
+        <EmptyState icon="alert-triangle" title={at("trs.errorTitle")} primary={{ label: at("dp.tryAgain"), onClick: list.reload }}>
+          {at("trs.errorBody")}
         </EmptyState>
       </div>
     );
   }
   if (rows === null) return <Loading />;
-  if (rows.length === 0 && search.trim() !== "") return <p className="tr-none">Nothing matches that search.</p>;
+  if (rows.length === 0 && search.trim() !== "") return <p className="tr-none">{at("trs.noMatch")}</p>;
   if (rows.length === 0) {
     return (
       <div className="lm-card">
-        <EmptyState icon="file-text" title="No transcripts yet" primary={{ label: "Import audio file", onClick: onImport }}>
-          Turn an audio file into text. Everything stays on this computer.
+        <EmptyState icon="file-text" title={at("trs.emptyTitle")} primary={{ label: at("trs.import"), onClick: onImport }}>
+          {at("trs.emptyBody")}
         </EmptyState>
       </div>
     );
@@ -108,7 +108,7 @@ function Body({ list, rows, search, onOpen, onImport, onDelete }: BodyProps) {
   return (
     <>
       <Rows rows={rows} query={search} onOpen={onOpen} onDelete={onDelete} reload={list.reload} />
-      <p className="tr-foot">{search.trim() !== "" ? `${plural(rows.length, "match", "matches")}.` : footer(rows.length)}</p>
+      <p className="tr-foot">{search.trim() !== "" ? at("trs.matches", { n: rows.length }) : footer(rows.length)}</p>
     </>
   );
 }
@@ -121,8 +121,8 @@ export function TranscriptsTab({ push, settings, onOpen, onImport, onDelete, sea
       <div className="tr-bar">
         <TextInput
           icon="search"
-          aria-label="Search titles and transcripts"
-          placeholder="Search titles and transcripts"
+          aria-label={at("trs.search")}
+          placeholder={at("trs.search")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="tr-search"

@@ -119,7 +119,10 @@ export class VoicePill {
     this.key = key;
     const hadFocus = !!this.el && (this.shell.root.getRootNode() as ShadowRoot).activeElement?.closest(".sk-vp") === this.el;
     const el = h("div", { class: "sk-vp", "data-sk": "voice-pill" });
-    el.append(modeSwitch("talk", () => this.hd.read?.(), () => this.hd.talk?.(), { read: "voice-read", talk: "voice-talk" }));
+    const modes = modeSwitch("talk", () => this.hd.read?.(), () => {}, { read: "voice-read", talk: "voice-talk" });
+    // The switch leaves its pressed side without a handler; on a finished or failed bar, Talk is how to start again.
+    if (problem || this.view.phase === "ended") modes.lastElementChild!.addEventListener("click", () => this.hd.talk?.());
+    el.append(modes);
     if (key.startsWith("grid")) this.buildGrid(el);
     else this.buildNotice(el, problem);
     this.el?.replaceWith(el);

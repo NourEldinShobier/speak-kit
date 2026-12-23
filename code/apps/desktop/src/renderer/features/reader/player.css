@@ -83,6 +83,11 @@
   flex-direction: column;
   gap: 12px;
 }
+/* slider and presets fill the popover, so both margins match */
+.rd-pop--speed > * {
+  align-self: stretch;
+  inline-size: 100%;
+}
 /* The value sits at the end of the popover's "Speed" title row. */
 .rd-pop--speed .rd-speed {
   align-self: flex-end;

@@ -135,7 +135,7 @@ export function HomeView(p: HomeViewProps) {
                   key={i.id}
                   icon="microphone"
                   title={i.text}
-                  sub={[rowApp(i) || "Speak Kit", ago(i.at, p.now, locale)].join(", ")}
+                  sub={[rowApp(i) || "Speak Kit", ago(i.at, p.now, locale)].join(locale === "ar" ? "، " : ", ")}
                   action={<IconButton name={p.copied === i.id ? "check" : "copy"} size={32} label={p.copied === i.id ? t("home.copied") : t("home.copyNamed", { text: entryLabel(i.text) })} onClick={() => p.onCopy(i.id)} />}
                 />
               ))}

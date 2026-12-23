@@ -22,6 +22,8 @@ vi.mock("../engines", () => ({
 }));
 vi.mock("../extension", () => ({ InstallExtension: () => <div>install</div>, ExtensionStatus: () => null }));
 vi.mock("../../change", () => ({ change: vi.fn() }));
+// The Dictation page's card has its own tests; the mocked status here is only what the step reads.
+vi.mock("../dictation/StatusCard", () => ({ StatusCard: () => null }));
 vi.mock("./dictation-step", () => ({ languageChoice: () => undefined, practiceStage: () => "idle", seenPress: (p: boolean) => p }));
 
 vi.stubGlobal("navigator", { onLine: true });

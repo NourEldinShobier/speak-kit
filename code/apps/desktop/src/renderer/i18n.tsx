@@ -1,5 +1,6 @@
 import { Fragment, createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { loadLocale, resolveLocale, setActiveLocale, translate, translateOr, type Locale, type StringKey } from "../shared/i18n";
+import { Direction } from "@speakkit/ui";
+import { directionOf, loadLocale, resolveLocale,setActiveLocale, translate, translateOr, type Locale, type StringKey } from "../shared/i18n";
 
 export interface Translator {
   locale: Locale;
@@ -27,7 +28,11 @@ export function LocaleProvider({ choice, children }: { choice: string; children:
     void loadLocale(locale).then(() => live && setValue(make(locale))); // a new object re-renders the screens once the table arrives
     return () => void (live = false);
   }, [locale]);
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={value}>
+      <Direction.Provider dir={directionOf(locale)}>{children}</Direction.Provider>
+    </Ctx.Provider>
+  );
 }
 
 /** Text with `**bold**` parts, which a translation keeps in its own word order. */

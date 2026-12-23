@@ -73,6 +73,9 @@ function IdleActions({ m, a }: { m: PopupModel; a: PopupActions }) {
           Reader view
         </Button>
       </div>
+      <Button className="sk-fill" iconLeft="microphone" onClick={a.talk}>
+        Talk about this page
+      </Button>
       {m.hidden && <Button onClick={a.showOnPage}>Show on this page</Button>}
       <p className="pp-hint">{m.engine === "unloaded" ? "The voice wakes when you press play. Select text to read just that part." : "Select text to read just that part."}</p>
     </section>

@@ -28,7 +28,7 @@ const STATUS_TEXT: Record<"token" | "checking", { title: string; sub: string; ch
 function statusText(st: ConnState, ok: Connected | null) {
   if (!ok) return STATUS_TEXT[st === "token" ? st : "checking"];
   const { state, progress } = ok.health.engine;
-  const sub = state === "ready" ? "Paired automatically on this computer. Nothing to copy or paste." : engineText(state, progress);
+  const sub = state === "ready" ? "Paired with the app on this computer." : engineText(state, progress);
   return { title: "Connected to Speak Kit", sub, chip: "Connected", tone: "green" as const };
 }
 
@@ -125,7 +125,7 @@ function TokenField({ token, rejected, editor }: { token: string; rejected: bool
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           />
         </div>
-        {paired && !rejected && <div className="lm-field__hint">Paired automatically from the desktop app</div>}
+        {paired && !rejected && <div className="lm-field__hint">Paired with the desktop app</div>}
         {rejected && <div className="lm-field__error">Token rejected. Copy a new one from Speak Kit &gt; Settings &gt; Browser integration.</div>}
       </div>
     </div>

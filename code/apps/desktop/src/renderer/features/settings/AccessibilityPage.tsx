@@ -8,7 +8,7 @@ import { useT } from "../../i18n";
 const Caps = ({ text }: { text: string }) => (
   <span className="sk-caps">
     {text.split(/[,،]\s*/).map((group) => (
-      <span key={group} className="sk-keys" dir="ltr">
+      <span key={group} className="sk-keys" dir={/[\u0600-\u06ff]/.test(group) ? "rtl" : "ltr"}>
         {group.split("+").map((k) => (
           <Kbd key={k}>{k}</Kbd>
         ))}

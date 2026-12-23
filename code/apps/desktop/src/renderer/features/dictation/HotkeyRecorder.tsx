@@ -3,8 +3,9 @@ import { Button, DropdownMenu, DropdownMenuItem, Icon, IconButton, Kbd } from "@
 import { findConflict, type Slot } from "../../../shared/dictation/conflicts";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { hotkeyLabels, usesAdvancedKey } from "../../../shared/dictation/keys";
-import { interpretKeys, REFUSAL_TEXT, type Refusal } from "../../../shared/dictation/recorder-model";
+import { interpretKeys, type Refusal } from "../../../shared/dictation/recorder-model";
 import { useT } from "../../i18n";
+import { at } from "../../../shared/i18n";
 import { dictation, platformName } from "./api";
 import { allShortcuts, conflictText } from "./shortcuts-model";
 
@@ -65,7 +66,7 @@ function useMouseLearn(commit: (value: string) => Promise<void>, setNote: (n: Re
     const r = await dictation.learnButton();
     setLearning(false);
     if (r.ok) void commit(r.id);
-    else if (r.reason !== "cancelled") setNote({ kind: "refused", text: MOUSE_FAILED[r.reason] });
+    else if (r.reason !== "cancelled") setNote({ kind: "refused", text: at(MOUSE_FAILED[r.reason]) });
   };
   return { learning, start: () => void start(), cancel: () => void dictation.cancelLearnButton() };
 }
@@ -90,15 +91,14 @@ interface Props {
   mouse?: boolean;
 }
 
-const MOUSE_FAILED = {
-  unavailable: "No Logitech mouse answered. Turn it on, connect it and try again.",
-  timeout: "No button was pressed. Try again.",
-} as const;
+const MOUSE_FAILED = { unavailable: "sct.noMouse", timeout: "sct.noPress" } as const;
 
-const refusalText = (why: Refusal): string => (why === "needs-key" && platformName() === "darwin" ? "Use a modifier such as Command, or a key such as F9." : REFUSAL_TEXT[why]);
+const REFUSAL_KEYS = { unsupported: "sct.unsupported", altgr: "sct.altgr", "needs-key": "sct.needsKey", "too-many": "sct.tooMany" } as const satisfies Record<Refusal, string>;
+
+const refusalText = (why: Refusal): string => at(why === "needs-key" && platformName() === "darwin" ? "sct.macKey" : REFUSAL_KEYS[why]);
 
 const Chips = ({ value }: { value: string }) => (
-  <span className="dict-hotkey__chips">
+  <span className="dict-hotkey__chips" dir="ltr">
     {hotkeyLabels(value, platformName()).map((k) => (
       <Kbd key={k}>{k}</Kbd>
     ))}
@@ -112,7 +112,7 @@ function RecordingRow({ label, prompt, stop, line }: { label: string; prompt: st
         <i className="dict-hotkey__dot" />
         {prompt}
       </div>
-      <Button onClick={stop}>Cancel</Button>
+      <Button onClick={stop}>{at("vp.cancel")}</Button>
       {line}
     </div>
   );
@@ -156,8 +156,8 @@ export function HotkeyRecorder({ slot, label, value, status, save, restore, conf
   });
 
   const line = note && <RecorderLine note={note} value={value} ready={status?.hotkeyReady ?? true} />;
-  if (recording) return <RecordingRow label={label} prompt="Press the new keys" stop={stop} line={line} />;
-  if (mouseLearn.learning) return <RecordingRow label={label} prompt="Press a button on your mouse" stop={mouseLearn.cancel} line={line} />;
+  if (recording) return <RecordingRow label={label} prompt={at("x.pressKeys")} stop={stop} line={line} />;
+  if (mouseLearn.learning) return <RecordingRow label={label} prompt={at("x.pressMouse")} stop={mouseLearn.cancel} line={line} />;
   return (
     <div className="dict-hotkey" role="group" aria-label={label}>
       <Resting
@@ -190,8 +190,8 @@ interface RestingProps {
 function Resting({ label, value, restore, start, mouse, commit, mouseOnly }: RestingProps) {
   const { t } = useT();
   const button = mouse && (
-    <Button aria-label={`Use a mouse button for ${label}`} onClick={mouse}>
-      Mouse button
+    <Button aria-label={at("x.mouseFor", { label })} onClick={mouse}>
+      {at("dp.mouse")}
     </Button>
   );
   if (mouseOnly) return <>{button}</>;
@@ -201,7 +201,7 @@ function Resting({ label, value, restore, start, mouse, commit, mouseOnly }: Res
       <span className="dict-hotkey__wide">{button}</span>
       <span className="dict-hotkey__menu">
         <DropdownMenu trigger={<IconButton name="dots" label={`${t("shortcuts.change")}: ${label}`} />}>
-          <DropdownMenuItem onSelect={mouse}>Mouse button</DropdownMenuItem>
+          <DropdownMenuItem onSelect={mouse}>{at("dp.mouse")}</DropdownMenuItem>
         </DropdownMenu>
       </span>
     </>
@@ -209,9 +209,9 @@ function Resting({ label, value, restore, start, mouse, commit, mouseOnly }: Res
   if (!value)
     return (
       <>
-        <span className="dict-hotkey__unset">Not set</span>
-        <Button aria-label={`Add shortcut: ${label}`} onClick={start}>
-          Add shortcut
+        <span className="dict-hotkey__unset">{at("x.notSet")}</span>
+        <Button aria-label={`${at("x.addShortcut")}: ${label}`} onClick={start}>
+          {at("x.addShortcut")}
         </Button>
         {mouseButton}
       </>
@@ -224,8 +224,8 @@ function Resting({ label, value, restore, start, mouse, commit, mouseOnly }: Res
       </Button>
       {mouseButton}
       {restore !== undefined && value !== restore && (
-        <Button aria-label={`Restore the default ${label}`} onClick={() => commit(restore)}>
-          Restore default
+        <Button aria-label={`${at("x.restore")} ${label}`} onClick={() => commit(restore)}>
+          {at("x.restore")}
         </Button>
       )}
     </>
@@ -244,19 +244,19 @@ function RecorderLine({ note, value, ready }: { note: RecorderNote; value: strin
     case "saving":
       return (
         <span className="dict-hotkey__note" role="status">
-          Saving
+          {at("x.saving")}
         </span>
       );
     case "saved":
       return (
         <span className="dict-hotkey__note dict-hotkey__note--ok" role="status">
-          <Icon name="check" size={12} /> Saved. {ready ? `Try it: press ${hotkeyLabels(value, platformName()).join(" ")}.` : "Waiting for the keyboard listener to start before you can try it."}
+          <Icon name="check" size={12} /> {ready ? at("x.savedTry", { keys: `\u2066${hotkeyLabels(value, platformName()).join(" ")}\u2069` }) : at("x.savedWait")}
         </span>
       );
     case "failed":
       return (
         <span className="dict-hotkey__problem" role="alert">
-          Could not save. The shortcut was not changed.
+          {at("x.saveFailed")}
         </span>
       );
   }

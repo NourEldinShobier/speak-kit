@@ -224,9 +224,12 @@ export class ReaderView {
 
   private panel(): HTMLElement {
     const r = this.d.settings();
-    const font = h("select", { class: "sk-reader-font", "aria-label": "Font" }, ...FONTS.map(([id, label]) => h("option", { value: id }, label)));
-    font.value = r.font;
-    font.addEventListener("change", () => this.change({ font: font.value as ReaderSettings["font"] }));
+    const font = segmented({
+      label: "Font",
+      value: r.font,
+      items: FONTS.map(([id, label]) => ({ id, label })),
+      onChange: (id) => this.change({ font: id as ReaderSettings["font"] }),
+    });
     const theme = segmented({
       label: "Theme",
       value: r.theme,
@@ -239,7 +242,7 @@ export class ReaderView {
     const hl = toggle({ checked: r.highlight, label: "Highlight sentence", onChange: (on) => this.change({ highlight: on }) });
     const size = this.stepRow("size", "Text size", SIZES, r.size);
     const width = this.stepRow("width", "Page width", WIDTHS, r.width);
-    const pop = popoverSurface("Reading settings", panelRow("Font", font), size, width, panelRow("Theme", theme.el), panelRow("Highlight sentence", hl));
+    const pop = popoverSurface("Reading settings", panelRow("Font", font.el), size, width, panelRow("Theme", theme.el), panelRow("Highlight sentence", hl));
     pop.classList.add("sk-pop-reading");
     return pop;
   }

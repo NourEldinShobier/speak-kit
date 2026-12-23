@@ -406,11 +406,11 @@ body {
 /* three 104 px dropdowns in one row (popup 328 px wide), all 36 high */
 .sk-voices__filters {
   display: grid;
-  grid-template-columns: repeat(3, 104px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .sk-voices__filters .lm-select {
-  width: 104px;
+  width: 100%;
 }
 .sk-voices__filters .lm-select__trigger {
   min-width: 0;
@@ -864,12 +864,13 @@ body {
 }
 .op-add {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 16px;
 }
 .op-add .lm-field {
-  flex: 1 1 160px;
+  flex: 1 1 360px;
   min-width: 0;
 }
 .op-add .lm-input {
@@ -1216,11 +1217,9 @@ body {
 .op-group {
   padding: 14px 10px 4px;
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 14px;
-  letter-spacing: 0.44px;
-  text-transform: uppercase;
 }
 .pp-title {
   font-size: 13px;
@@ -1260,6 +1259,8 @@ body {
 
 
 .op-card > .op-card-d:first-child{margin:0;padding:12px 16px}
+/* The problem banner sits under the header, inset like the popup's. */
+.sp>.sk-pink{margin:0 8px 6px}
 .sp-empty{flex:0;justify-content:flex-start;margin:0 8px 8px}
 .sp-empty .lm-empty{background:none;box-shadow:none;border-radius:0}
 .sp-empty .lm-empty__tile{background:var(--accent-subtle);color:var(--accent-default)}

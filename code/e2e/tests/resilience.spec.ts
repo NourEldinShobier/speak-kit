@@ -99,7 +99,7 @@ test.describe("several tabs start reading at once", () => {
 
 test.describe("the app changes under a running extension", () => {
   test("the token is rotated while playing: the reading stops with a re-pair state, and pairing again works", async ({ ext, app }) => {
-    ext.allowed.push(/ERR_CONNECTION|Failed to fetch|401|Unauthorized|offscreen/i);
+    ext.allowed.push(/ERR_CONNECTION|ERR_FILE_NOT_FOUND|404 \(Not Found\)|Failed to fetch|401|Unauthorized|offscreen/i); // the options page probes pairing.json and /pair/request before the token is set
     await ext.pair(app);
     await ext.setSettings({ launcher: { enabled: false } });
     const page = await ext.open("/article");

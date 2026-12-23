@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { plural, type PlayerState } from "@speakkit/protocol";
 import { Button, EmptyState, Icon, IconButton, Logo, Slider, Toggle } from "@speakkit/ui";
 import { clock, hostOf, minutes, speedLabel } from "../../shared/format";
@@ -44,11 +45,16 @@ function NowPlaying({ state, outline, para, a }: { state: PlayerState; outline: 
         <span>{clock(state.elapsedMs)}</span>
         <span>-{clock(Math.max(0, state.totalMs - state.elapsedMs))}</span>
       </div>
+      {state.status === "preparing" && (
+        <p className="sp-now-s" role="status">
+          Preparing the first sentence.
+        </p>
+      )}
       <div className="sp-ctl">
         <IconButton name="player-skip-back" label="Previous paragraph" size={28} onClick={() => a.block(-1)} />
         <IconButton name="rewind-backward-10" label="Back 10 seconds" size={28} onClick={() => a.seekMs(-10000)} />
-        <Button variant="primary" className="sk-primary-round" aria-label={state.status === "playing" ? "Pause" : "Play"} onClick={a.toggle}>
-          <Icon name={state.status === "playing" ? "player-pause" : "player-play"} size={16} />
+        <Button variant="primary" className="sk-primary-round" aria-label={state.status === "preparing" ? "Preparing" : state.status === "playing" ? "Pause" : "Play"} disabled={state.status === "preparing"} onClick={a.toggle}>
+          <Icon name={state.status === "preparing" ? "loader-2" : state.status === "playing" ? "player-pause" : "player-play"} size={16} {...(state.status === "preparing" && { className: "lm-spin" })} />
         </Button>
         <IconButton name="rewind-forward-10" label="Forward 10 seconds" size={28} onClick={() => a.seekMs(10000)} />
         <IconButton name="player-skip-forward" label="Next paragraph" size={28} onClick={() => a.block(1)} />
@@ -93,7 +99,8 @@ function UpNext({ queue, a }: { queue: QueueSnapshot; a: PanelActions }) {
       <ul className="sp-queue" aria-label="Up next">
         {queue.items.map((it) => (
           <li key={it.docId}>
-            <button type="button" className="sp-item" aria-label={`Play ${it.title} now`} onClick={() => a.playItem(it.docId)}>
+            <button type="button" className="sp-item" onClick={() => a.playItem(it.docId)}>
+              <span className="sk-sr">Play now: </span>
               <span className="sp-tile">
                 <Icon name="world" size={16} />
               </span>
@@ -132,7 +139,7 @@ const AutoPlay = ({ on, onChange }: { on: boolean; onChange: (on: boolean) => vo
 );
 
 /** Side panel: now playing with the paragraph outline, then the queue. */
-export function QueuePanel({ state, queue, a }: { state: PlayerState | null; queue: QueueSnapshot | null; a: PanelActions }) {
+export function QueuePanel({ state, queue, a, banner }: { state: PlayerState | null; queue: QueueSnapshot | null; a: PanelActions; banner?: ReactNode }) {
   const now = isActive(state) ? state : null;
   const empty = !now && !queue?.items.length;
   return (
@@ -144,6 +151,7 @@ export function QueuePanel({ state, queue, a }: { state: PlayerState | null; que
         </div>
         <IconButton name="adjustments" label="Settings" onClick={a.settings} />
       </header>
+      {banner}
       {empty ? (
         <section className="sp-empty">
           <EmptyState icon="list" title="Nothing queued" primary={{ label: "Listen to this page", onClick: a.addPage }}>

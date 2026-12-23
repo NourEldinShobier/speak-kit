@@ -2,6 +2,7 @@ import { DropdownMenuItem, DropdownMenuSeparator, Icon, ProgressBar } from "@spe
 import type { DocMeta, SearchHit } from "../../../shared/library/contract";
 import { useT } from "../../i18n";
 import { RowMenu, useRowMenu } from "../row-menu";
+import { listSep } from "../../../shared/i18n";
 import { clock, dayLabel, estimateMs, highlightParts, rowIcon, rowStatus, subtitle } from "./model";
 
 function Marked({ text, query }: { text: string; query: string }) {
@@ -116,7 +117,7 @@ export function DocRow({ doc, speed, now, query, hit, actions }: { doc: DocMeta;
           </span>
           <span className="lib-row__sub">
             <Marked text={hit?.snippet || sub} query={query} />
-            <span className="lib-row__subday">, {dayLabel(doc.openedAt ?? doc.addedAt, now, lang)}</span>
+            <span className="lib-row__subday">{listSep(lang.locale)}{dayLabel(doc.openedAt ?? doc.addedAt, now, lang)}</span>
           </span>
         </span>
         <RowStatus status={status} scanned={!!doc.needsOcr} />

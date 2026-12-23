@@ -6,6 +6,7 @@ import { useT } from "../../i18n";
 import { meetings } from "./api";
 import { focusLater, recordButton } from "./focus";
 import { KeepAudioDialog, ViewDialogs, type Asking } from "./MeetingViewDialogs";
+import { meetingDate } from "./date";
 import { MeetingToast } from "./parts";
 import { TranscriptLines } from "./TranscriptLines";
 import { useMeetingAudio } from "./useMeetingAudio";
@@ -42,7 +43,7 @@ export function MeetingView({ id, onBack }: { id: string; onBack(): void }) {
   const copy = () => void window.speakkitTranscripts.copyText(id, { from: 0, to: Number.MAX_SAFE_INTEGER }).then((ok) => ok && setNote({ kind: "copied" }));
   const report = (saved: Saved) => (saved.ok || !saved.canceled) && setNote({ kind: "saved", saved });
   const save = (kind: ExportKind) => void meetings().saveTranscript(id, kind, { you: t("meet.you"), others: t("meet.others") }).then(report);
-  const date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(doc.createdAt);
+  const date = meetingDate(locale, doc.createdAt, "long");
 
   return (
     <div className="meet-view">

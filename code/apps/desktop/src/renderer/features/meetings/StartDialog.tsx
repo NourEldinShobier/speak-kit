@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MeetingTrack } from "../../../shared/meetings/contract";
 import { useT } from "../../i18n";
 import { meetings } from "./api";
+import { meetingDate } from "./date";
 import { LevelMeters, MeetingDialog } from "./parts";
 import { StartNotes } from "./StartNotes";
 import { rememberDevices, takeState } from "./useMeeting";
@@ -11,7 +12,7 @@ import { usePreview } from "./usePreview";
 const HEADPHONES_SEEN = "meetings.headphonesSeen";
 export function StartDialog({ onClose, onInfo, onDownloadModel }: { onClose(): void; onInfo(): void; onDownloadModel(): void }) {
   const { t, locale } = useT();
-  const [title, setTitle] = useState(() => t("meet.defaultTitle", { when: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date()) }));
+  const [title, setTitle] = useState(() => t("meet.defaultTitle", { when: meetingDate(locale, new Date()) }));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [modelMissing, setModelMissing] = useState(false);

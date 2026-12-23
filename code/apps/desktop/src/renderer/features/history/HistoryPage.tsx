@@ -211,8 +211,7 @@ function Entries(p: {
 export async function historyLeadNow(): Promise<string> {
   const items = await dictation.historyList(undefined);
   if (!items.length) return at("hp.nothing");
-  const { n, words } = weekLine(items, Date.now());
-  return `${n} dictations, ${words} words this week`;
+  return at("x.histWeek", weekLine(items, Date.now()));
 }
 
 /** The numbers the page reads from the status: how many entries, which retention, whether recordings are kept, and the revision that reloads the list. */

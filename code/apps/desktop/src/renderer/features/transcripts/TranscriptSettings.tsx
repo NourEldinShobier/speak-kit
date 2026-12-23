@@ -6,29 +6,31 @@ import { attempt, patchTranscripts, transcripts } from "./api";
 import { sizeText } from "./model";
 import { usePush, useSettingsView } from "./useTranscripts";
 import "./transcripts.css";
+import { at } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
 
-const SECTION = { title: "Transcripts", description: "Imported audio files. Everything stays on this computer." } as const;
+const section = () => ({ title: at("x.trSection"), description: at("x.trSectionSub") });
 
 function DeleteAudioDialog({ open, onClose, onConfirm }: { open: boolean; onClose(): void; onConfirm(): void }) {
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Delete all audio?"
+      title={at("x.trDeleteTitle")}
       width={400}
       footer={
         <>
           <Button onClick={onClose} data-autofocus>
-            Cancel
+            {at("vp.cancel")}
           </Button>
           <Button variant="danger" onClick={onConfirm}>
-            Delete all audio
+            {at("x.trDeleteAll")}
           </Button>
         </>
       }
     >
       <p className="sk-modal-text" style={{ margin: 0 }}>
-        The audio kept for imports that did not finish is deleted from this computer. The transcripts stay. You cannot undo it.
+        {at("x.trDeleteBody")}
       </p>
     </Modal>
   );
@@ -37,9 +39,9 @@ function DeleteAudioDialog({ open, onClose, onConfirm }: { open: boolean; onClos
 function NotesSwitch({ view, patch }: { view: SettingsView; patch(p: TranscriptsPatch): void }) {
   return (
     <SettingRow
-      label="Write notes with OpenAI"
-      description="A title, a two sentence summary and chapters for each finished transcript. Off by default. When on, the text of every finished transcript is sent to OpenAI with your key. Audio is never sent. If it fails, you keep the transcript."
-      control={<Toggle aria-label="Write notes with OpenAI" checked={view.config.notes} onChange={(notes) => patch({ notes })} />}
+      label={at("x.trNotes")}
+      description={at("x.trNotesSub")}
+      control={<Toggle aria-label={at("x.trNotes")}checked={view.config.notes} onChange={(notes) => patch({ notes })} />}
     />
   );
 }
@@ -50,12 +52,12 @@ function InUse({ view, onDeleteAudio }: { view: SettingsView; onDeleteAudio(): v
     <>
       <SettingRow
         className="lm-row--control"
-        label="In use now"
-        description={`${s.count} ${s.count === 1 ? "transcript" : "transcripts"}, ${sizeText(s.audioBytes)} of audio.`}
+        label={at("x.trInUse")}
+        description={at("x.trUse", { count: s.count, size: `\u2066${sizeText(s.audioBytes)}\u2069` })}
         control={
           s.audioBytes > 0 && (
             <Button variant="danger" onClick={onDeleteAudio}>
-              Delete all audio
+              {at("x.trDeleteAll")}
             </Button>
           )
         }
@@ -71,11 +73,11 @@ export function TranscriptSettings() {
   const [asking, setAsking] = useState(false);
   const save = (p: TranscriptsPatch) => void attempt(patchTranscripts(p)).then((r) => r && set(r));
   if (!view) {
-    return <SettingsSection {...SECTION}>{failed ? <Banner tone="error">The transcript settings could not be loaded.</Banner> : <SettingRow label="Loading..." />}</SettingsSection>;
+    return <SettingsSection {...section()}>{failed ? <Banner tone="error">{at("x.trLoadError")}</Banner> : <SettingRow label={at("x.loading")} />}</SettingsSection>;
   }
   return (
     <>
-      <SettingsSection {...SECTION}>
+      <SettingsSection {...section()}>
         <NotesSwitch view={view} patch={save} />
         <InUse view={view} onDeleteAudio={() => setAsking(true)} />
       </SettingsSection>

@@ -26,7 +26,7 @@ export function Meter({ bars = BARS }: { bars?: number }) {
   }, []);
   const lit = Math.round(level * bars);
   return (
-    <div className="dict-meter" role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)}>
+    <div className="dict-meter" role="meter" aria-label={at("au.micLevel")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)}>
       {Array.from({ length: bars }, (_, i) => (
         <i key={i} data-on={i < lit || undefined} />
       ))}
@@ -36,8 +36,8 @@ export function Meter({ bars = BARS }: { bars?: number }) {
 
 /** Automatic first, then what is plugged in. A saved device that is not plugged in stays listed, so the choice is not lost silently. */
 export function micOptions(devices: DictationStatus["devices"], saved: string) {
-  const options = [{ value: AUTO, label: at("dp.automatic") }, ...devices.map((d) => ({ value: d.id, label: d.label || "Microphone" }))];
-  if (saved && !devices.some((d) => d.id === saved)) options.push({ value: saved, label: "Saved microphone (not connected)" });
+  const options = [{ value: AUTO, label: at("dp.automatic") }, ...devices.map((d) => ({ value: d.id, label: d.label || at("au.mic") }))];
+  if (saved && !devices.some((d) => d.id === saved)) options.push({ value: saved, label: at("au.savedMic") });
   return options;
 }
 
@@ -66,7 +66,7 @@ function MicProblem({ s, line }: { s: DictationStatus; line: ReturnType<typeof m
   const { t } = useT();
   return (
     <NoticeStrip>
-      <Banner tone="warning" title={line.text} action={line.link ? <Button onClick={() => void dictation.openSoundSettings()}>Open privacy settings</Button> : undefined}>
+      <Banner tone="warning" title={line.text} action={line.link ? <Button onClick={() => void dictation.openSoundSettings()}>{t("au.openPrivacy")}</Button> : undefined}>
         {s.mic.kind === "blocked" ? t(isMac(platformName()) ? "dictation.micBlockedMac" : "dictation.micBlockedWin") : t("dictation.micCheck")}
       </Banner>
     </NoticeStrip>
@@ -77,9 +77,9 @@ function CaptureRows({ c }: { c: DictationStatus["settings"] }) {
   return (
     <>
       <SettingRow
-        label="Skip long pauses"
-        description="Cuts the middle out of long pauses before the speech is decoded, which is faster on slow computers. If nothing is heard that way, the whole recording is used."
-        control={<Toggle aria-label="Skip long pauses" checked={c.skipPauses} onChange={(skipPauses) => void patchDictation({ skipPauses })} />}
+        label={at("au.skipPauses")}
+        description={at("au.skipPausesSub")}
+        control={<Toggle aria-label={at("au.skipPauses")}checked={c.skipPauses} onChange={(skipPauses) => void patchDictation({ skipPauses })} />}
       />
     </>
   );
@@ -98,19 +98,19 @@ export function MicrophoneCard({ s }: { s: DictationStatus }) {
   const line = micLine(s.mic, true, s.enabled ? undefined : { inputs });
   const options = micOptions(s.devices, c.microphone);
   return (
-    <SettingsSection title="Microphone">
+    <SettingsSection title={at("au.mic")}>
       <SettingRow
         className="lm-row--control"
-        label="Microphone"
-        description="Automatic uses the system default and never picks a virtual or phone input."
-        control={<Select label="Microphone" value={c.microphone || AUTO} onChange={(microphone) => void patchDictation({ microphone: microphone === AUTO ? "" : microphone })} options={options} />}
+        label={at("au.mic")}
+        description={at("au.micSub")}
+        control={<Select label={at("au.mic")} value={c.microphone || AUTO} onChange={(microphone) => void patchDictation({ microphone: microphone === AUTO ? "" : microphone })} options={options} />}
       />
-      <SettingRow className="lm-row--control" label="Input level" description={line.text} control={s.enabled ? <Meter /> : null} />
+      <SettingRow className="lm-row--control" label={at("dp.level")} description={line.text} control={s.enabled ? <Meter /> : null} />
       {line.problem && <MicProblem s={s} line={line} />}
       <SettingRow
-        label="Avoid headset microphones"
-        description="A Bluetooth headset switches to a call profile when its microphone opens, which makes music and calls sound worse. Speak Kit uses the built-in or a wired microphone instead, unless you pick the headset above."
-        control={<Toggle aria-label="Avoid headset microphones" checked={c.avoidBluetooth} onChange={(avoidBluetooth) => void patchDictation({ avoidBluetooth })} />}
+        label={at("au.avoidBt")}
+        description={at("au.avoidBtSub")}
+        control={<Toggle aria-label={at("au.avoidBt")}checked={c.avoidBluetooth} onChange={(avoidBluetooth) => void patchDictation({ avoidBluetooth })} />}
       />
       <CaptureRows c={c} />
     </SettingsSection>
@@ -121,14 +121,14 @@ export function OutputCard({ s }: { s: DictationStatus }) {
   const { t } = useT();
   const c = s.settings;
   return (
-    <SettingsSection title="Output">
+    <SettingsSection title={t("au.output")}>
       <SettingRow
         className="lm-row--control"
-        label="After you speak"
+        label={t("dp.after")}
         description={t(OUTPUT_HELP[c.output])}
         control={
           <Segmented
-            label="After you speak"
+            label={t("dp.after")}
             value={c.output}
             onChange={(output) => void patchDictation({ output: output as typeof c.output })}
             items={OUTPUT_OPTIONS.map((o) => ({ id: o.id, label: t(o.label) }))}
@@ -136,9 +136,9 @@ export function OutputCard({ s }: { s: DictationStatus }) {
         }
       />
       <SettingRow
-        label="Space before the text"
-        description="Adds a space when the character before the cursor is a letter, a digit or closing punctuation, so the text does not run into what is already there. Nothing is added after a selection or when the field cannot be read."
-        control={<Toggle aria-label="Space before the text" checked={c.smartSpacing} onChange={(smartSpacing) => void patchDictation({ smartSpacing })} />}
+        label={t("au.space")}
+        description={t("au.spaceSub")}
+        control={<Toggle aria-label={t("au.space")}checked={c.smartSpacing} onChange={(smartSpacing) => void patchDictation({ smartSpacing })} />}
       />
       <NoticeStrip>
         <Banner tone="info" role="status">
@@ -160,12 +160,12 @@ export function FeedbackCard({ s }: { s: DictationStatus }) {
   const { t } = useT();
   const c = s.settings;
   return (
-    <SettingsSection title="Feedback">
+    <SettingsSection title={t("au.feedback")}>
       <SettingRow
         className="lm-row--control"
-        label="Recording indicator"
-        description="Where the small recording bar appears, on the screen the pointer is on. Hidden still shows failures that need you."
-        control={<Select label="Recording indicator" value={c.indicator} onChange={(indicator) => void patchDictation({ indicator: indicator as typeof c.indicator })} options={INDICATOR_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} />}
+        label={t("au.indicator")}
+        description={t("au.indicatorSub")}
+        control={<Select label={t("au.indicator")}value={c.indicator} onChange={(indicator) => void patchDictation({ indicator: indicator as typeof c.indicator })} options={INDICATOR_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} />}
       />
     </SettingsSection>
   );

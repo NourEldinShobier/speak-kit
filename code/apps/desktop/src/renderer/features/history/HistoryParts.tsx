@@ -1,5 +1,7 @@
 import { Banner, Button } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
+import { at } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
 import { api } from "../../ui";
 import { dictation } from "../dictation";
 
@@ -8,18 +10,19 @@ export function Notices({ s }: { s: DictationStatus }) {
   return (
     <>
       {s.historyStatus === "newer" ? (
-        <Banner tone="warning" title="This history was saved by a newer Speak Kit" action={<Button onClick={() => void api.updateAction("check")}>Check for updates</Button>}>
-          It is left unchanged and a copy was made next to it. Nothing is saved to it until you update, so what you dictate now is not kept after you quit.
+        <Banner tone="warning" title={at("rp.newerTitle")} action={<Button onClick={() => void api.updateAction("check")}>{at("rp.checkUpdates")}</Button>}>
+          {at("rp.newerBody")}
         </Banner>
       ) : null}
       {s.historyStatus === "unreadable" ? (
-        <Banner tone="warning" title="The history file could not be read">
-          {s.historyCopy ? `A copy was kept as ${s.historyCopy} next to it. ` : ""}The history starts empty, and what you dictate from now on replaces the unreadable file.
+        <Banner tone="warning" title={at("rp.unreadableTitle")}>
+          {s.historyCopy ? `${at("rp.copyKept", { name: s.historyCopy })} ` : ""}
+          {at("rp.unreadableBody")}
         </Banner>
       ) : null}
       {s.keptRecordings > 0 ? (
-        <Banner tone="warning" title="A recording could not be moved to the Recycle Bin" action={<Button onClick={() => void dictation.historyDismissNotice()}>Dismiss</Button>}>
-          {s.keptRecordings === 1 ? "The file is" : `${s.keptRecordings} files are`} still in Speak Kit&apos;s data folder. The entry is gone; the recording was kept, not deleted.
+        <Banner tone="warning" title={at("rp.binTitle")} action={<Button onClick={() => void dictation.historyDismissNotice()}>{at("dp.dismiss")}</Button>}>
+          {at("rp.binBody", { n: s.keptRecordings })}
         </Banner>
       ) : null}
     </>

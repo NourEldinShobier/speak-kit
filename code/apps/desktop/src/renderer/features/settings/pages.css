@@ -41,12 +41,19 @@
   align-self: flex-start;
   color: var(--text-primary);
 }
-/* Advanced on General: a heading over sibling cards, not a card around cards. */
+/* Advanced on General: the toggle is a card like the others; what it opens stays sibling cards, not cards in a card. */
 .sk-general-fold .sk-fold--row {
+  margin: 0;
   box-shadow: none;
   background: none;
 }
-.sk-general-fold .sk-fold--row > .sk-fold__toggle,
+.sk-general-fold .sk-fold--row > .sk-fold__toggle {
+  width: calc(100% - 6px);
+  margin: 3px;
+  padding-inline: 13px 12px;
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card), 0 0 0 3px var(--surface-tray);
+}
 .sk-general-fold .sk-fold--row > .sk-fold__body {
   padding-inline: 0;
 }
@@ -54,12 +61,23 @@
   margin-block-start: calc(32px - var(--page-gap, 24px));
 }
 @media (max-width: 899px) {
-  .sk-general-fold .sk-fold__text span {
-    display: none;
+  .sk-general-fold .sk-fold--row > .sk-fold__toggle .sk-fold__text {
+    flex-direction: column;
+    gap: 2px;
   }
 }
 .sk-unset {
   color: var(--text-secondary);
+}
+/* The same key cap as the dictation rows (.dict-hotkey), so one card has one style. */
+.sk-keys .lm-kbd {
+  block-size: 28px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 10px;
+  font-size: 12px;
+  color: var(--text-primary);
+  border: 1px solid #e0e0e0;
 }
 .sk-pill-dot::before {
   content: "";

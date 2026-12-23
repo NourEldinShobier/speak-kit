@@ -32,6 +32,8 @@ export interface PopupActions {
   listenPage(): void;
   listenSelection(): void;
   readerView(): void;
+  /** start a conversation about the page (or end the open one) */
+  talk(): void;
   toggle(): void;
   stop(): void;
   replay(): void;

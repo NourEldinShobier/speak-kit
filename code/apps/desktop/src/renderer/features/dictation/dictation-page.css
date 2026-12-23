@@ -24,4 +24,12 @@
   .dp-rows .dp-style.lm-row { flex-direction: column; align-items: flex-start; gap: 8px; padding-block: 10px; text-align: start; }
   .dp-rows .dp-style .lm-row__text { flex: none; align-self: stretch; }
   .dp-rows .dp-style:not(.dp-style--off, .dp-style--warn) .lm-row__desc { display: none; }
+  /* Outranks the shared control row, which centres its children. */
+  .dp-rows .dp-style.lm-row .lm-row__control { align-self: flex-start; }
+}
+/* Around 900 px the style switch leaves the text too narrow a column, so it goes under the text. */
+@media (min-width: 900px) and (max-width: 999px) {
+  .dp-rows .dp-style.lm-row { flex-direction: column; align-items: flex-start; gap: 8px; padding-block: 10px; text-align: start; }
+  .dp-rows .dp-style .lm-row__text { flex: none; align-self: stretch; }
+  .dp-rows .dp-style.lm-row .lm-row__control { align-self: flex-start; }
 }

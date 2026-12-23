@@ -1,10 +1,10 @@
 import { FILLER_LANGUAGES, FORMATTING_LANGUAGES, MAX_TERMS, MAX_WORD, SYMBOL_LANGUAGES, validateWord, type ImportResult, type Term } from "@speakkit/dictation";
-import { at, type StringKey } from "../../../shared/i18n";
+import { activeLocale, at, listSep, type StringKey } from "../../../shared/i18n";
 import "../../../shared/i18n/packs/dictpages";
 import type { Cleanup } from "../../../shared/dictation/settings";
 import { languageName } from "../../speech-text";
 
-const names = (codes: readonly string[]) => codes.map(languageName).join(", ");
+const names = (codes: readonly string[]) => codes.map(languageName).join(listSep(activeLocale()));
 
 export interface Draft {
   word: string;

@@ -5,7 +5,7 @@ import { defaultSettings, type SectionProps } from "../settings";
 import { previewVoice } from "../../shared/client";
 import { clampSpeed, speedLabel, wordsPerMinute } from "../../shared/format";
 import { Card, PageHead } from "../../shared/ui";
-import { langLabel,voiceName } from "./catalog";
+import { langLabel, voiceDesc, voiceName } from "./catalog";
 import { useVoices, type VoicesState } from "./hooks";
 
 const PAUSES = { none: 0, short: 0.4, long: 0.8 } as const;
@@ -26,7 +26,7 @@ function DefaultVoiceRow({ s, upd, list: { voices, status } }: Pick<SectionProps
   return (
     <SettingRow
       label="Default voice"
-      description={cur ? `${cur.lang === "en-US" ? "American" : "British"} English` : "Choose from the voices installed in the app."}
+      description={cur ? voiceDesc(cur) : "Choose from the voices installed in the app."}
       control={
         <Select
           label="Default voice"

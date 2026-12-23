@@ -98,7 +98,7 @@ export const AR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.privacy.netLocal": "التنزيلات والبحث عن التحديثات",
   "s.privacy.netOnline": "التنزيلات والتحديثات و{service}",
   "s.privacy.stored": "المخزَّن على هذا الكمبيوتر",
-  "s.browser.sub": "استمع إلى صفحات الويب في Chrome أو Edge أو Brave.",
+  "s.browser.sub": "استمع إلى صفحات الويب في متصفحك.",
   "s.browser.three": "ثلاث خطوات، نحو دقيقتين.",
   "s.browser.c1": "افتح صفحة الإضافات",
   "s.browser.c1b": "اضغط الزر. يفتح متصفحك الصفحة الصحيحة.",

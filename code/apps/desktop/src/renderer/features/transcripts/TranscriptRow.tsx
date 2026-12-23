@@ -1,4 +1,6 @@
 import type { Row } from "@speakkit/transcripts/pure";
+import { at } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
 import { Button, Chip, Icon, IconButton, ProgressBar } from "@speakkit/ui";
 import { Marked } from "./Marked";
 import { dateText, lengthText, progressOf, removedText } from "./model";
@@ -25,8 +27,8 @@ const kindOf = (r: Row): Kind => {
 function Meta({ row }: { row: Row }) {
   return (
     <span className="tr-row__sub">
-      <Chip>Imported</Chip>
-      {row.notesState === "writing" ? <Chip>Writing notes</Chip> : null}
+      <Chip>{at("trs.imported")}</Chip>
+      {row.notesState === "writing" ? <Chip>{at("trs.writingNotes")}</Chip> : null}
       {row.sourceName ? <span>{row.sourceName}</span> : null}
     </span>
   );
@@ -40,16 +42,16 @@ function Running({ row, onCancel }: { row: Row; onCancel(): void }) {
         <ProgressBar block thin {...(p.fraction !== null && { value: Math.round(p.fraction * 100) })} label={`${row.title}: ${p.label}`} />
         <span className="tr-row__label">{p.label}</span>
       </div>
-      <Button size="sm" onClick={onCancel} aria-label={`Cancel: ${row.title}`}>
-        Cancel
+      <Button size="sm" onClick={onCancel} aria-label={at("trs.cancelName", { title: row.title })}>
+        {at("vp.cancel")}
       </Button>
     </div>
   );
 }
 
 const stoppedText = (r: Row): string => {
-  if (r.status === "failed") return r.failure?.message ?? "Transcription failed.";
-  return r.status === "cancelled" ? "Stopped before it finished." : "Interrupted before it finished.";
+  if (r.status === "failed") return r.failure?.message ?? at("trs.failed");
+  return at(r.status === "cancelled" ? "trs.cancelled" : "trs.interrupted");
 };
 
 function Stopped({ row, onResume, onDelete }: { row: Row; onResume(): void; onDelete(): void }) {
@@ -61,12 +63,12 @@ function Stopped({ row, onResume, onDelete }: { row: Row; onResume(): void; onDe
       </span>
       <span className="tr-row__btns">
         {row.audioBytes > 0 || row.chunksDone > 0 ? (
-          <Button size="sm" onClick={onResume} aria-label={`${failed ? "Try again" : "Resume"}: ${row.title}`}>
-            {failed ? "Try again" : "Resume"}
+          <Button size="sm" onClick={onResume} aria-label={at("trs.named", { action: at(failed ? "dp.tryAgain" : "trs.resume"), title: row.title })}>
+            {at(failed ? "dp.tryAgain" : "trs.resume")}
           </Button>
         ) : null}
-        <Button size="sm" variant="danger" onClick={onDelete} aria-label={`Delete: ${row.title}`}>
-          Delete
+        <Button size="sm" variant="danger" onClick={onDelete} aria-label={at("trs.named", { action: at("hp.delete"), title: row.title })}>
+          {at("hp.delete")}
         </Button>
       </span>
     </div>
@@ -88,10 +90,10 @@ function Details({ row, now }: { row: Row; now: number }) {
 function Actions({ row, onOpen, onDelete }: Pick<RowProps, "row" | "onOpen" | "onDelete">) {
   return (
     <span className="tr-row__acts">
-      <Button size="sm" onClick={onOpen} aria-label={`Open transcript: ${row.title}`}>
-        Open
+      <Button size="sm" onClick={onOpen} aria-label={at("trs.openName", { title: row.title })}>
+        {at("trs.open")}
       </Button>
-      <IconButton name="trash" label={`Delete: ${row.title}`} size={28} onClick={onDelete} />
+      <IconButton name="trash" label={at("trs.named", { action: at("hp.delete"), title: row.title })} size={28} onClick={onDelete} />
     </span>
   );
 }
@@ -101,7 +103,7 @@ export function TranscriptRow({ row, now, query = "", onOpen, onDelete, onCancel
   const kind = kindOf(row);
   return (
     <div className="tr-row" data-testid="transcript-row" data-row={row.id} data-status={row.status}>
-      <button type="button" className="tr-row__main" onClick={onOpen} disabled={kind === "live"} aria-label={`Open: ${row.title}`}>
+      <button type="button" className="tr-row__main" onClick={onOpen} disabled={kind === "live"} aria-label={at("trs.named", { action: at("trs.open"), title: row.title })}>
         <span className="tr-row__icon">
           <Icon name="file-text" size={16} />
         </span>

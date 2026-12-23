@@ -99,7 +99,7 @@ export const ES_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.privacy.netLocal": "Descargas y búsqueda de actualizaciones",
   "s.privacy.netOnline": "Descargas, búsqueda de actualizaciones y {service}",
   "s.privacy.stored": "Guardado en este equipo",
-  "s.browser.sub": "Escucha páginas web en Chrome, Edge o Brave.",
+  "s.browser.sub": "Escucha páginas web en tu navegador.",
   "s.browser.three": "Tres pasos, unos dos minutos.",
   "s.browser.c1": "Abre la página de extensiones",
   "s.browser.c1b": "Pulsa el botón. Tu navegador abre la página correcta.",

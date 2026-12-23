@@ -120,11 +120,11 @@ test.describe("read-aloud pill (dock)", () => {
 });
 
 test.describe("reader view", () => {
-  test("opens from the launcher pill; reading settings change the view and persist; highlights move; closing keeps the audio", async ({ ext, app }) => {
+  test("opens from the player; reading settings change the view and persist; highlights move; closing keeps the audio", async ({ ext, app }) => {
     await ext.pair(app);
+    await ext.setSettings({ sites: { [new URL(ext.fx.url("/")).hostname]: "always-dock" } });
     let page = await ext.open("/article");
-    await sk(page, "launcher-tab").hover();
-    await sk(page, "launcher-reader").click();
+    await sk(page, "dock-reader").click();
     const reader = sk(page, "reader");
     await expect(reader).toBeVisible();
     await expect(reader.locator(".sk-reader-title")).toBeVisible();
@@ -135,16 +135,14 @@ test.describe("reader view", () => {
     await sk(page, "reader-settings").click();
     const panel = page.locator(".sk-pop-reading");
     await expect(panel).toBeVisible();
-    await panel.getByRole("radio", { name: "Serif" }).click();
+    await panel.getByRole("radiogroup", { name: "Font" }).getByRole("radio", { name: "Serif" }).click();
     await expect(reader).toHaveAttribute("data-rfont", "serif");
     await panel.getByRole("radio", { name: "Light" }).click();
     await expect(reader).toHaveAttribute("data-rtheme", "light");
     await expect(reader).toHaveAttribute("data-theme", "light");
-    const size = panel.getByRole("slider", { name: "Text size" });
-    await size.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect.poll(async () => (await ext.settings()).reader?.size).toBe(19);
-    await expect.poll(() => reader.evaluate((e) => (e as HTMLElement).style.getPropertyValue("--rd-size"))).toBe("19px");
+    await panel.getByRole("radiogroup", { name: "Text size" }).getByRole("radio", { name: "L", exact: true }).click();
+    await expect.poll(async () => (await ext.settings()).reader?.size).toBe(22);
+    await expect.poll(() => reader.evaluate((e) => (e as HTMLElement).style.getPropertyValue("--rd-size"))).toBe("22px");
     await expect.poll(async () => (await ext.settings()).reader?.font).toBe("serif");
     expect((await ext.settings()).reader?.theme).toBe("light");
     await page.keyboard.press("Escape");

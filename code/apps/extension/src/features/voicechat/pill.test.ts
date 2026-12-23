@@ -130,3 +130,20 @@ describe("keys and the headphones button", () => {
     p.destroy();
   });
 });
+
+describe("the Talk side of the switch", () => {
+  test("starts again on an ended or failed bar, and does nothing while the conversation is open", () => {
+    const talk = vi.fn();
+    const own = new VoicePill({ host: root, root, width: 1280, height: 720, popover: null, togglePopover: () => {}, closePopover: () => {}, placeHostAfter: () => {} }, { mute() {}, end() {}, act() {}, talk });
+    const press = () => (root.querySelector("[data-sk=voice-talk]") as HTMLElement).click();
+    own.render(view("idle"));
+    press();
+    expect(talk).toHaveBeenCalledTimes(0);
+    own.render(view("ended"));
+    press();
+    own.render(view("ended", { problem: "offline" }));
+    press();
+    expect(talk).toHaveBeenCalledTimes(2);
+    own.destroy();
+  });
+});

@@ -146,7 +146,6 @@ describe("reader: header", () => {
     const header = l.page.locator("header.rd-top");
     expect(await header.getByRole("button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? e.textContent))).toEqual([
       "Back to library",
-      "Library",
       "Find in text",
       "Display settings",
       "Export audio",

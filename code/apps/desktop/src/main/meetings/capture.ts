@@ -86,6 +86,7 @@ interface Run {
   stall: number;
   ticks: number;
   cancelTick?: () => void;
+  devices?: Partial<PerTrack<string>> | undefined;
 }
 
 const freeOnDisk = async (dir: string) => {
@@ -127,6 +128,7 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
       reopened: { ...r.reopened },
       capWarning: r.written >= cap.warnSamples,
       lowSpace: r.lowSpace,
+      ...(r.devices && { devices: r.devices }),
     });
   };
 
@@ -256,6 +258,7 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
       if (!result.ok) return await fail(result.reason);
       if (died) return await fail("capture-lost");
       opened = true;
+      r.devices = result.devices;
       r.cancelTick = every(1000, () => void tick(r));
       report(r);
       return current;

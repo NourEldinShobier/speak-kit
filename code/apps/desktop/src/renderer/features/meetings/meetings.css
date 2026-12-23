@@ -1,6 +1,7 @@
 .meet-dialog .lm-dialog__icon { display: none; }
 .meet-dialog .lm-dialog__well { display: flex; flex-direction: column; gap: 12px; background: none; border: 0; padding-block: 0; padding-inline: 4px; }
-.meet-dialog__info { position: absolute; inset-block-start: 16px; inset-inline-end: 48px; }
+.meet-dialog .meet-dialog__info { position: absolute; inset-block-start: 13px; /* level with the close button */ inset-inline-end: 48px; }
+.meet-dialog .lm-dialog__head > .lm-btn { top: 13px; }
 .meet-hint, .meet-note { margin: 0; color: var(--text-tertiary); font-size: 12px; line-height: 16px; }
 .meet-hint--strong { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
 .meet-note { padding: 12px; border-radius: var(--radius-control); background: var(--surface-tray); }

@@ -84,7 +84,7 @@ describe("QueuePanel", () => {
     const { a, fn } = actions();
     const m = await mount(<QueuePanel state={playing} queue={queue} a={a} />);
     await click(m.root.querySelectorAll(".sp-outline button")[2]!);
-    await click(byLabel(m.root, "Play Second article now"));
+    await click([...m.root.querySelectorAll(".sp-item")].find((b) => b.textContent!.startsWith("Play now: Second article")) ?? null);
     await click(byLabel(m.root, "Remove Second article"));
     await click(m.root.querySelector(".sk-link"));
     expect(fn.mock.calls).toEqual([["seekSentence", 6], ["playItem", "d2"], ["removeItem", "d2"], ["clear"]]);

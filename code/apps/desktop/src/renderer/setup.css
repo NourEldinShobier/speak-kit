@@ -430,10 +430,8 @@ html[data-platform="darwin"] .sk-setup__head .sk-setup__title {
 .sk-meter > i { width: 3px; min-height: 4px; border-radius: 2px; background: var(--dot-green); transition: height 0.1s; }
 .sk-meter.is-flat > i { background: var(--text-secondary); opacity: 0.4; }
 .sk-try { display: flex; flex-direction: column; gap: 8px; }
-.sk-try__head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text-secondary); }
-.sk-try__field { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 44px; border: 1px solid var(--border, #e5e5e5); border-radius: 12px; }
-.sk-try__field input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; }
-.sk-try__field kbd { padding: 2px 8px; border-radius: 6px; background: var(--chip-gray); font: inherit; font-size: 13px; color: var(--text-secondary); }
+/* The setup window is short: a lower picture keeps step 1's button above the footer. */
+.sk-setup .sk-pic { height: 64px; }
 
 .sk-setup .sk-note { margin-top: 8px; overflow-wrap: anywhere; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--radius-card); font-size: 14px; }
 .sk-note > span { display: flex; flex-direction: column; gap: 2px; }

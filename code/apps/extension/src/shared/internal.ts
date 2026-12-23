@@ -60,7 +60,7 @@ export type TabUiMessage = { t: "tab-ui" };
 export interface VoiceInfo {
   id: string;
   name: string;
-  /** "US English" / "UK English" */
+  /** "US English, woman" / "British English, man" */
   desc: string;
   quality: string;
   gender?: "female" | "male";

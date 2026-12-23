@@ -2,35 +2,54 @@ import { MAX_VERSIONS } from "@speakkit/dictation";
 import type { HistoryItem } from "../../../shared/dictation/contract";
 import { DICTATION_LANGUAGES, type DictationConfig } from "../../../shared/dictation/settings";
 import { SPOKEN_LANGUAGE_LABELS } from "../../../shared/speech-models/config";
+import { activeLocale, at as tr } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
 
-export const RETENTION_OPTIONS: { value: DictationConfig["retention"]; label: string }[] = [
-  { value: "off", label: "Do not keep" },
-  { value: "24h", label: "24 hours" },
-  { value: "7d", label: "7 days" },
-  { value: "30d", label: "30 days" },
-  { value: "forever", label: "Forever" },
-];
+// English keeps its US date and time format.
+const dateLocale = () => (activeLocale() === "en" ? "en-US" : activeLocale());
+
+const RETENTION_KEYS = { off: "x.retOff", "24h": "x.ret24h", "7d": "x.ret7d", "30d": "x.ret30d", forever: "x.retForever" } as const;
+
+/** Labels are read at render time, in the language in use. */
+export const RETENTION_OPTIONS: { value: DictationConfig["retention"]; label: string }[] = (["off", "24h", "7d", "30d", "forever"] as const).map((value) => ({
+  value,
+  get label() {
+    return tr(RETENTION_KEYS[value]);
+  },
+}));
 
 const LANGUAGE_LABELS: Readonly<Record<string, string>> = { ...SPOKEN_LANGUAGE_LABELS, keyboard: "Follow keyboard" };
 
-export const LANGUAGE_OPTIONS: { value: DictationConfig["language"]; label: string }[] = DICTATION_LANGUAGES.map((value) => ({ value, label: LANGUAGE_LABELS[value] ?? value }));
+function languageLabel(value: string): string {
+  if (activeLocale() === "en") return LANGUAGE_LABELS[value] ?? value;
+  if (value === "auto") return tr("rp.auto");
+  if (value === "keyboard") return tr("rp.keyboard");
+  return new Intl.DisplayNames([activeLocale()], { type: "language" }).of(value) ?? value;
+}
+
+export const LANGUAGE_OPTIONS: { value: DictationConfig["language"]; label: string }[] = DICTATION_LANGUAGES.map((value) => ({
+  value,
+  get label() {
+    return languageLabel(value);
+  },
+}));
 
 export const languageNote = (language: DictationConfig["language"]) => (language === "keyboard" ? "dp.langKeyboard" : "dp.langSpoken") satisfies string;
 
 /** Shown once an entry holds the most versions: the next "Transcribe again" replaces the oldest one that is neither the original nor in use. */
-export const versionsCapNote = (count: number): string => (count >= MAX_VERSIONS ? "Oldest other version is replaced." : "");
+export const versionsCapNote = (count: number): string => (count >= MAX_VERSIONS ? tr("rp.capNote") : "");
 
 /** "9:41 PM" in the person's own clock. */
-export const timeText = (at: number) => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+export const timeText = (at: number) => new Date(at).toLocaleTimeString(dateLocale(),{ hour: "numeric", minute: "2-digit" });
 
 const startOfDay = (t: number) => new Date(new Date(t).setHours(0, 0, 0, 0)).getTime();
 
 /** "Today", "Yesterday", or the date. */
 export function dayLabel(at: number, now: number): string {
   const days = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  return new Date(at).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  if (days <= 0) return tr("x.today");
+  if (days === 1) return tr("x.yesterday");
+  return new Date(at).toLocaleDateString(dateLocale(),{ weekday: "long", month: "long", day: "numeric" });
 }
 
 export interface DayGroup {
@@ -68,8 +87,8 @@ export function emptyHint(r: DictationConfig["retention"]): string {
 }
 
 export function historyFooter(shown: number, total: number, r: DictationConfig["retention"]): string {
-  const old = OLD_TEXT[r] ? ` Entries older than ${OLD_TEXT[r]} are removed.` : "";
-  const count = shown === total ? `${entriesText(total)}.` : `Showing ${shown} of ${total}.`;
+  const old = OLD_TEXT[r] ? ` ${tr("x.footOld", { age: tr(RETENTION_KEYS[r]) })}` : "";
+  const count = shown !== total ? tr("x.footShown", { shown, total }) : activeLocale() === "en" ? `${entriesText(total)}.` : tr("x.footAll", { n: total });
   return `${count}${old}`;
 }
 
@@ -168,6 +187,14 @@ const DAY = 24 * HOUR;
 
 /** "Removed in 3 days" under each history entry. */
 export function expiryText(ms: number | null, what = "Removed"): string {
+  if (activeLocale() !== "en") {
+    if (ms === null) return tr("rp.forever");
+    const kind = what === "Kept for" ? "kept" : "gone";
+    if (ms < MIN) return tr(`rp.${kind}Soon`);
+    if (ms < HOUR) return tr(`rp.${kind}Min`, { n: Math.ceil(ms / MIN) });
+    if (ms < DAY) return tr(`rp.${kind}Hour`, { n: Math.ceil(ms / HOUR) });
+    return tr(`rp.${kind}Day`, { n: Math.ceil(ms / DAY) });
+  }
   if (ms === null) return "Kept for ever";
   if (ms < MIN) return `${what} in less than a minute`;
   if (ms < HOUR) return `${what} in ${plural(Math.ceil(ms / MIN), "minute")}`;

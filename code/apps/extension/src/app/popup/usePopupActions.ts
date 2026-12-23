@@ -22,7 +22,7 @@ interface Deps {
   setLaunch: (s: PopupModel["launch"]) => void;
 }
 
-type Group = Pick<PopupActions, "listenPage" | "listenSelection" | "readerView" | "showOnPage">;
+type Group = Pick<PopupActions, "listenPage" | "listenSelection" | "readerView" | "talk" | "showOnPage">;
 
 // The tab may still be loading when the button is clicked right after the popup opens.
 const resolveTab = async (d: Deps) => d.tabId ?? (await activeTab())?.id;
@@ -41,6 +41,12 @@ function readActions(d: Deps): Group {
       const id = await resolveTab(d);
       if (id === undefined) return;
       await chrome.tabs.sendMessage(id, { t: "tab-ui" } satisfies TabUiMessage);
+      if (!__TEST__) window.close();
+    },
+    talk: async () => {
+      const id = await resolveTab(d);
+      if (id === undefined) return;
+      await chrome.tabs.sendMessage(id, { t: "voice-toggle" });
       if (!__TEST__) window.close();
     },
     readerView: async () => {

@@ -37,8 +37,8 @@ test.describe("popup, keyboard only", () => {
   test("Tab order follows the screen, every stop shows a focus indicator, Enter on Listen starts reading", async ({ ext, app }) => {
     const { popup } = await begin(ext, app, "/article");
     await expect(popup.locator(".pp")).toHaveAttribute("data-view", "idle");
-    const stops = await tabThrough(popup, 6);
-    expect(stops.map((s) => s.name)).toEqual(["Open settings", "Listen to this page", "Reader view", expect.stringMatching(/^Voice: /), expect.stringMatching(/^Speed /), "Open app"]);
+    const stops = await tabThrough(popup, 7);
+    expect(stops.map((s) => s.name)).toEqual(["Open settings", "Listen to this page", "Reader view", "Talk about this page", expect.stringMatching(/^Voice: /), expect.stringMatching(/^Speed /), "Open app"]);
     for (const s of stops) expect(s.outline || s.shadow, `${s.name} shows focus`).toBe(true);
     await popup.getByRole("button", { name: "Listen to this page" }).focus();
     await popup.keyboard.press("Enter");
@@ -76,11 +76,11 @@ test.describe("options and side panel, keyboard only", () => {
     const opt = await ext.pair(app);
     await opt.goto(ext.url("options"));
     await opt.locator("main h1").waitFor();
-    const stops = await tabThrough(opt, 7);
-    expect(stops.map((s) => s.name)).toEqual(["General", "Voice and speed", "Voice chat", "Highlighting", "Reader view", "Shortcuts", "Sites and filters"]);
+    const stops = await tabThrough(opt, 8);
+    expect(stops.map((s) => s.name)).toEqual(["General", "Voice and speed", "Reader view", "Highlighting", "Edge launcher", "Shortcuts", "Sites and filters", "Voice chat"]);
     for (const s of stops) expect(s.outline || s.shadow, `${s.name} shows focus`).toBe(true);
     await opt.keyboard.press("Enter");
-    await expect(opt.getByRole("heading", { level: 1, name: "Sites and filters" })).toBeVisible();
+    await expect(opt.getByRole("heading", { level: 1, name: "Voice chat" })).toBeVisible();
   });
 
   test("side panel: every control can be reached and shows focus", async ({ ext, app }) => {

@@ -7,16 +7,20 @@ import { TranscriptsTab } from "./TranscriptsTab";
 import { TranscriptView } from "./TranscriptView";
 import { usePush, useSettingsView } from "./useTranscripts";
 import "./transcripts.css";
+import { at } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
+import { useT } from "../../i18n";
 
 // The dictation history is its own feature; it loads when its tab is first shown.
 const DictationHistory = lazy(() => import("../history").then((m) => ({ default: m.DictationHistoryPage })));
 
 function useDictationLead(): string {
-  const [lead, setLead] = useState("What you dictated recently.");
+  const [lead, setLead] = useState<string>();
+  const { locale } = useT();
   useEffect(() => {
     void import("../history").then((m) => m.historyLeadNow()).then(setLead, () => {});
-  }, []);
-  return lead;
+  }, [locale]);
+  return lead ?? at("x.histLead");
 }
 
 type View = { kind: "list" } | { kind: "transcript"; id: string };
@@ -29,21 +33,21 @@ function DeleteDialog({ doomed, onClose, onConfirm }: { doomed: Doomed | null; o
     <Modal
       open={doomed !== null}
       onClose={onClose}
-      title="Delete this transcript?" icon={<Icon name="trash" size={18} />} iconTone="red"
+      title={at("trs.deleteOneTitle")}icon={<Icon name="trash" size={18} />} iconTone="red"
       width={400}
       footer={
         <>
           <Button onClick={onClose} data-autofocus>
-            Cancel
+            {at("vp.cancel")}
           </Button>
           <Button variant="danger" onClick={() => doomed && onConfirm(doomed)}>
-            Delete
+            {at("hp.delete")}
           </Button>
         </>
       }
     >
       <p className="sk-modal-text" style={{ margin: 0 }}>
-        {doomed?.title} is deleted from this computer, with its audio. You cannot undo it.
+        {at("trs.deleteOneBody", { title: doomed?.title ?? "" })}
       </p>
     </Modal>
   );
@@ -54,21 +58,21 @@ function DeleteAllDialog({ open, count, onClose, onConfirm }: { open: boolean; c
     <Modal
       open={open}
       onClose={onClose}
-      title="Delete all transcripts?" icon={<Icon name="trash" size={18} />} iconTone="red"
+      title={at("trs.deleteAllTitle")}icon={<Icon name="trash" size={18} />} iconTone="red"
       width={400}
       footer={
         <>
           <Button onClick={onClose} data-autofocus>
-            Cancel
+            {at("vp.cancel")}
           </Button>
           <Button variant="danger" onClick={onConfirm}>
-            Delete all
+            {at("trs.deleteAllBtn")}
           </Button>
         </>
       }
     >
       <p className="sk-modal-text" style={{ margin: 0 }}>
-        {count === 1 ? "The transcript is" : `All ${count} transcripts are`} deleted from this computer, with {count === 1 ? "its" : "their"} audio. You cannot undo it.
+        {at("trs.deleteAllBody", { n: count })}
       </p>
     </Modal>
   );
@@ -85,14 +89,14 @@ function HeaderActions({ onImport, onSettings, onDeleteAll }: Actions) {
   return (
     <div className="tr-actions">
       <Button variant="primary" iconLeft="upload" onClick={onImport}>
-        Import audio file
+        {at("trs.import")}
       </Button>
-      <DropdownMenu trigger={<Button aria-label="More" iconLeft="dots" />} align="end">
+      <DropdownMenu trigger={<Button aria-label={at("trs.more")} iconLeft="dots" />} align="end">
         <DropdownMenuItem icon="folder" onSelect={onSettings}>
-          Transcript settings
+          {at("trs.settings")}
         </DropdownMenuItem>
         <DropdownMenuItem icon="trash" destructive onSelect={onDeleteAll}>
-          Delete all transcripts
+          {at("trs.deleteAll")}
         </DropdownMenuItem>
       </DropdownMenu>
     </div>
@@ -113,19 +117,19 @@ function Frame({ tab, setTab, lead, actions, children }: FrameProps) {
     <div className="sk-page tr-page">
       <div className="sk-page__bar">
         <div className="sk-page__head">
-          <h1>History</h1>
+          <h1>{at("hp.title")}</h1>
           <p>{lead}</p>
         </div>
         {actions}
       </div>
       <Segmented
-        label="History"
+        label={at("hp.title")}
         variant="settings"
         value={tab}
         onChange={(t) => setTab(t as Tab)}
         items={[
-          { id: "dictations", label: "Dictations" },
-          { id: "transcripts", label: "Transcripts" },
+          { id: "dictations", label: at("x.tabDictations") },
+          { id: "transcripts", label: at("x.tabTranscripts") },
         ]}
       />
       {children}
@@ -171,7 +175,7 @@ function TranscriptsPage({ push, setTab, openSettings }: PageProps) {
   }
   const actions = <HeaderActions onImport={() => setImporting(true)} onSettings={openSettings} onDeleteAll={() => void transcripts.list().then((r) => setAllCount(r.length))} />;
   return (
-    <Frame tab="transcripts" setTab={setTab} lead="Dictations and transcripts, kept on this computer." actions={actions}>
+    <Frame tab="transcripts" setTab={setTab} lead={at("x.histBothLead")} actions={actions}>
       <TranscriptsTab
         push={push}
         settings={settings}

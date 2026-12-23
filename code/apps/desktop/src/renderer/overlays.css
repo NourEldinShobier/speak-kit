@@ -276,8 +276,9 @@
 }
 .sk-area {
   width: 100%;
-  min-height: 120px;
-  resize: vertical;
+  min-height: 118px; /* five whole 20 px lines, padding and border */
+  line-height: 20px;
+  resize: none;
   box-sizing: border-box;
   padding: 8px 12px;
   border: 1px solid var(--stroke-control);
@@ -311,8 +312,17 @@
   justify-content: space-between;
 }
 
-/* N-L2: icon tiles, blue selection, uppercase group labels, grey footer */
-.sk-pal__label { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+/* N-L2: icon tiles, blue selection, sentence-case group labels, grey footer */
+.sk-pal__label { font-size: 12px; font-weight: 600; }
+/* The app's disclosure row in dialogs: a chevron at the end, not the browser's triangle. */
+.corr-fix__more > summary,
+.vocab-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; list-style: none; }
+.corr-fix__more > summary::-webkit-details-marker,
+.vocab-more > summary::-webkit-details-marker { display: none; }
+.corr-fix__more > summary::after,
+.vocab-more > summary::after { content: ""; flex: none; width: 6px; height: 6px; margin-inline-end: 4px; border: solid currentcolor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
+.corr-fix__more[open] > summary::after,
+.vocab-more[open] > summary::after { rotate: 225deg; }
 .sk-pal__row > .lm-icon { box-sizing: content-box; flex: none; padding: 4px; border-radius: 6px; background: #f0f0f0; }
 .sk-pal__row.is-active,
 .sk-pal__best.is-active { background: #eaf0ff; box-shadow: none; }

@@ -154,10 +154,14 @@ function RulesCard({ s, upd }: Pick<SectionProps, "s" | "upd">) {
     <section className="op-sec" aria-labelledby="rules-h">
       <h2 id="rules-h">Rules</h2>
       <div className="lm-card op-card">
-      <div className="op-card-top">
+      {entries.length === 0 ? (
         <p className="op-card-d">Applies to the site and its subdomains.</p>
-        {entries.length > 0 && <TextInput icon="search" aria-label="Search rules" placeholder={`Search ${plural(entries.length, "rule", "rules")}`} value={q} onChange={(e) => setQ(e.target.value)} />}
-      </div>
+      ) : (
+        <div className="op-card-top">
+          <p className="op-card-d">Applies to the site and its subdomains.</p>
+          <TextInput icon="search" aria-label="Search rules" placeholder={`Search ${plural(entries.length, "rule", "rules")}`} value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+      )}
       <RuleAdder upd={upd} />
       <ul className="op-rules" aria-label="Site rules">
         {shown.map(([h, r]) => (
@@ -189,17 +193,11 @@ function SiteAwareCard() {
   );
 }
 
-const focusAdder = () => document.querySelector<HTMLInputElement>(".op-add input")?.focus();
-
 /** The default for other sites and the per-site rules, then what to skip and the site-aware switch. */
 export function SitesSection({ s, upd, saved }: SectionProps) {
   return (
     <>
-      <PageHead title="Sites and filters" desc="Where Speak Kit stays quiet or reads on its own." saved={saved} onReset={() => upd((x) => ({ ...x, skip: defaultSettings().skip }))}>
-        <Button variant="primary" iconLeft="plus" onClick={focusAdder}>
-          Add site
-        </Button>
-      </PageHead>
+      <PageHead title="Sites and filters" desc="Where Speak Kit stays quiet or reads on its own." saved={saved} onReset={() => upd((x) => ({ ...x, skip: defaultSettings().skip }))} />
       <div className="lm-card op-card">
         <SettingRow
           label="Sites not in the list"

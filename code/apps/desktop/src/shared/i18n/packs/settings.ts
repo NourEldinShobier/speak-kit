@@ -98,7 +98,7 @@ export const SETTINGS = definePack({
   "s.privacy.netLocal": "Downloads and update checks",
   "s.privacy.netOnline": "Downloads, update checks and {service}",
   "s.privacy.stored": "Stored on this computer",
-  "s.browser.sub": "Listen to web pages in Chrome, Edge or Brave.",
+  "s.browser.sub": "Listen to web pages in your browser.",
   "s.browser.three": "Three steps, about two minutes.",
   "s.browser.c1": "Open the extensions page",
   "s.browser.c1b": "Press the button. Your browser opens the right page.",

@@ -26,7 +26,8 @@ function useWarning(s: Recording) {
 }
 
 function Meters() {
-  return <LevelMeters levels={useMeetingLevels()} devices={recordingDevices()} />;
+  const s = useMeeting();
+  return <LevelMeters levels={useMeetingLevels()} devices={(s.state === "recording" ? s.devices : undefined) ?? recordingDevices()} />;
 }
 
 function Chip({ s }: { s: Recording }) {

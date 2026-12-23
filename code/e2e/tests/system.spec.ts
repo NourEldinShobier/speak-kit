@@ -73,7 +73,7 @@ test.describe("queue and side panel", () => {
     const c = await ext.open("/lists");
     const panel = await ext.sidepanel(a);
     await expect(panel.getByRole("heading", { name: "Nothing queued" })).toBeVisible();
-    await panel.getByRole("button", { name: "Add this page" }).click(); // starts reading A (queue was empty)
+    await panel.getByRole("button", { name: "Listen to this page" }).click(); // starts reading A (queue was empty)
     await ext.waitState("playing");
     await expect(panel.getByRole("region", { name: "Now playing" })).toBeVisible();
     // The outline lists the paragraphs of the playing page.
@@ -87,7 +87,7 @@ test.describe("queue and side panel", () => {
     await expect(sk(b, "toast")).toContainText("Added to queue");
     await panel.getByRole("button", { name: "Remove Lists And Tables" }).click();
     await expect(queue.locator("li")).toHaveCount(1);
-    await panel.getByRole("button", { name: "Play Selection Targets now" }).click();
+    await panel.getByRole("button", { name: /^Play now: Selection Targets/ }).click();
     await expect.poll(async () => (await ext.state()).title).toBe("Selection Targets");
     await expect(queue.locator("li")).toHaveCount(0);
     await ext.menu("speakkit-add-queue", c);
@@ -127,13 +127,12 @@ test.describe("queue and side panel", () => {
 test.describe("site rules (edited in the options page)", () => {
   async function addRule(ext: import("../support/ext").Ext, host: string, rule: string) {
     const opt = await ext.ctx.newPage();
-    await opt.goto(ext.url("options"));
-    await opt.getByText("Advanced", { exact: true }).click();
+    await opt.goto(ext.url("options") + "#sites");
     await opt.getByLabel("Site", { exact: true }).fill(host);
     const label = { "always-dock": "Always show dock", "hide-controls": "Hide controls", "never-read": "Never read" }[rule]!;
     await opt.getByRole("combobox", { name: "Rule for new site" }).click(); // Radix Select
     await opt.getByRole("option", { name: label }).click();
-    await opt.getByRole("button", { name: "Add site", exact: true }).click();
+    await opt.locator(".op-add").getByRole("button", { name: "Add site", exact: true }).click();
     await expect.poll(async () => (await ext.settings()).sites?.[host]).toBe(rule);
     return opt;
   }
@@ -210,11 +209,13 @@ test.describe("settings apply live", () => {
       await ext.bg({ t: "read-tab", tabId: id, mode: "page" });
       await ext.waitState("playing");
       await expect.poll(() => sentenceRule(p)).toContain("speakkit-sentence");
+      // Only the tab being read has a player, so its theme is checked while it is.
+      const shell = sk(p, "dock").locator("xpath=ancestor::div[contains(@class,'sk')][1]");
+      if (p === dark) await expect(shell).toHaveAttribute("data-theme", "dark");
+      else await expect(shell).not.toHaveAttribute("data-theme", "dark");
     }
     const [l, d] = [await sentenceRule(light), await sentenceRule(dark)];
     expect(d).not.toBe(l);
-    await expect(sk(dark, "launcher-tab").locator("xpath=ancestor::div[contains(@class,'sk')][1]")).toHaveAttribute("data-theme", "dark");
-    await expect(sk(light, "launcher-tab").locator("xpath=ancestor::div[contains(@class,'sk')][1]")).not.toHaveAttribute("data-theme", "dark");
   });
 });
 
@@ -236,9 +237,10 @@ test.describe("two tabs", () => {
     const popup = await ext.popup(b);
     await expect(popup.locator(".pp")).toHaveAttribute("data-view", "playing");
     await expect(popup.locator(".pp")).toContainText("The Long Harbor");
-    // B's launcher is not in the reading layout.
-    await expect(sk(b, "launcher-tab")).not.toHaveClass(/reading/);
-    await expect(sk(a, "launcher-tab")).toHaveClass(/reading/, { timeout: 6000 });
+    // Only A shows the reading player; B keeps the resting tab.
+    await expect(sk(b, "dock")).toHaveCount(0);
+    await expect(sk(b, "launcher-tab")).toBeVisible();
+    await expect(sk(a, "dock")).toBeVisible({ timeout: 6000 });
     // Reading B replaces A: A's highlight is cleared.
     await ext.bg({ t: "read-tab", tabId: await ext.tabId(b), mode: "page" });
     await expect.poll(async () => (await ext.state()).tabId).toBe(await ext.tabId(b));

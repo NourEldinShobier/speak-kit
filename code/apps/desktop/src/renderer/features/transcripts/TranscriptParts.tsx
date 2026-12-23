@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { clock, type Detail, type Match } from "@speakkit/transcripts/pure";
 import { Button, IconButton, TextInput } from "@speakkit/ui";
 import { transcripts } from "./api";
+import { at } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
 import { matchText, pieces } from "./model";
 
 export const PAGE = 400;
@@ -20,7 +22,7 @@ function Title({ detail, onSaved }: { detail: Detail; onSaved(): void }) {
         <span>{detail.title}</span>
         <IconButton
           name="pencil"
-          label="Rename"
+          label={at("trs.rename")}
           size={28}
           variant="secondary"
           onClick={() => {
@@ -42,16 +44,16 @@ function Title({ detail, onSaved }: { detail: Detail; onSaved(): void }) {
       <TextInput
         autoFocus
         onFocus={(e) => e.target.select()}
-        aria-label="Title"
+        aria-label={at("trs.title")}
         value={text}
         maxLength={200}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
       />
       <Button type="submit" variant="primary" disabled={!text.trim()}>
-        Save
+        {at("wd.save")}
       </Button>
-      <Button onClick={() => setEditing(false)}>Cancel</Button>
+      <Button onClick={() => setEditing(false)}>{at("vp.cancel")}</Button>
     </form>
   );
 }
@@ -73,7 +75,7 @@ export function Lines({ detail, query, matches, current, limit, setLimit }: Line
   }, [matches]);
   return (
     <>
-      <ol className="lm-card tr-lines" aria-label="Transcript" data-query={query || undefined}>
+      <ol className="lm-card tr-lines" aria-label={at("x.trSection")} data-query={query || undefined}>
         {detail.segments.slice(0, limit).map((s, i) => {
           const ranges = perSegment.get(i) ?? [];
           return (
@@ -98,7 +100,7 @@ export function Lines({ detail, query, matches, current, limit, setLimit }: Line
         <p className="tr-foot">
           Showing the first {limit} of {detail.segments.length} lines.{" "}
           <Button size="sm" onClick={() => setLimit(limit + PAGE)}>
-            Show more
+            {at("trs.showMore")}
           </Button>
         </p>
       ) : null}
@@ -118,14 +120,14 @@ interface FindProps {
 export function Find({ query, setQuery, current, total, onStep }: FindProps) {
   return (
     <div className="tr-find">
-      <TextInput icon="search" aria-label="Search in this transcript" placeholder="Search in this transcript" value={query} onChange={(e) => setQuery(e.target.value)} className="tr-find__field" />
+      <TextInput icon="search" aria-label={at("trs.searchIn")} placeholder={at("trs.searchIn")} value={query} onChange={(e) => setQuery(e.target.value)} className="tr-find__field" />
       {query.trim() ? (
         <span className="tr-find__count" role="status">
           {matchText(current, total)}
         </span>
       ) : null}
-      <IconButton name="chevron-up" label="Previous match" size={36} variant="secondary" disabled={total === 0} onClick={() => onStep(-1)} />
-      <IconButton name="chevron-down" label="Next match" size={36} variant="secondary" disabled={total === 0} onClick={() => onStep(1)} />
+      <IconButton name="chevron-up" label={at("trs.prev")} size={36} variant="secondary" disabled={total === 0} onClick={() => onStep(-1)} />
+      <IconButton name="chevron-down" label={at("trs.next")} size={36} variant="secondary" disabled={total === 0} onClick={() => onStep(1)} />
     </div>
   );
 }
@@ -144,14 +146,14 @@ export function Head({ detail: d, facts, onChanged, onDelete }: HeadProps) {
       <div className="tr-head">
         <Title detail={d} onSaved={onChanged} />
         <div className="tr-head__acts">
-          <IconButton name="trash" label="Delete" size={36} variant="secondary" onClick={onDelete} />
+          <IconButton name="trash" label={at("hp.delete")} size={36} variant="secondary" onClick={onDelete} />
         </div>
       </div>
       <p className="tr-facts">
         {facts}.{" "}
         {d.audioBytes > 0 ? (
           <button type="button" className="tr-link" onClick={() => void transcripts.deleteAudio(d.id).then(onChanged)}>
-            Delete audio
+            {at("trs.deleteAudio")}
           </button>
         ) : null}
       </p>

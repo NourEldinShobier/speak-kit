@@ -1,4 +1,6 @@
 import type { Row } from "@speakkit/transcripts/pure";
+import { activeLocale, at as tr } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAY = 86_400_000;
@@ -24,16 +26,18 @@ const hhmm = (d: Date) => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).p
 export function dateText(at: number, now: number): string {
   const d = new Date(at);
   const days = Math.round((startOfDay(now) - startOfDay(at)) / DAY);
-  if (days === 0) return `Today, ${hhmm(d)}`;
-  if (days === 1) return `Yesterday, ${hhmm(d)}`;
+  const locale = activeLocale();
+  const time = locale === "en" ? hhmm(d) : d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+  if (days === 0) return tr("trs.today", { time });
+  if (days === 1) return tr("trs.yesterday", { time });
+  if (locale !== "en") return d.toLocaleDateString(locale, { month: "short", day: "numeric", ...(d.getFullYear() !== new Date(now).getFullYear() && { year: "numeric" }) });
   const base = `${MONTHS[d.getMonth()]} ${d.getDate()}`;
   return d.getFullYear() === new Date(now).getFullYear() ? base : `${base}, ${d.getFullYear()}`;
 }
 
 /** Under a row's date: "Removed in 29 days" or "Removed today". */
 export function removedText(daysLeft: number): string {
-  if (daysLeft === 0) return "Removed today";
-  return `Removed in ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`;
+  return daysLeft === 0 ? tr("trs.removedToday") : tr("trs.removedIn", { n: daysLeft });
 }
 
 /** 148 MB, 1.2 GB, 12 KB. */
@@ -59,11 +63,11 @@ export interface Progress {
 export function progressOf(r: Pick<Row, "status" | "chunksDone" | "chunksTotal" | "durationSec" | "queued">): Progress | null {
   switch (r.status) {
     case "queued":
-      return { label: r.queued && r.queued > 1 ? `Waiting, number ${r.queued} in line` : "Waiting for the speech engine", fraction: 0 };
+      return { label: r.queued && r.queued > 1 ? tr("trs.waitingN", { n: r.queued }) : tr("trs.waiting"),fraction: 0 };
     case "transcribing": {
       const f = r.chunksTotal ? r.chunksDone / r.chunksTotal : 0;
       const min = Math.floor((r.durationSec * f) / 60);
-      return { label: r.chunksTotal ? `${min} of ${Math.max(1, Math.round(r.durationSec / 60))} min transcribed` : "Preparing", fraction: f };
+      return { label: r.chunksTotal ? tr("trs.minutes", { done: min, total: Math.max(1, Math.round(r.durationSec / 60)) }) : tr("trs.preparing"),fraction: f };
     }
     default:
       return null;
@@ -91,7 +95,7 @@ export function pieces(text: string, ranges: readonly { from: number; to: number
 }
 
 /** "2 of 4" for the search inside a transcript, "No matches" when there are none. */
-export const matchText = (current: number, total: number): string => (total === 0 ? "No matches" : `${current + 1} of ${total}`);
+export const matchText = (current: number, total: number): string => (total === 0 ? tr("trs.noMatches") : tr("trs.of", { i: current + 1, n: total }));
 
 /** The words of a search found in a stretch of text, for the snippet under a result: every typed word, case ignored, wherever it starts a word. */
 export function marked(text: string, query: string): Piece[] {

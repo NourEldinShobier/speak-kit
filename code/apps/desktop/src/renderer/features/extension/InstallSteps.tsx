@@ -16,7 +16,7 @@ interface Props {
 }
 
 /** The address of the extensions page, as the person types it. Other Chromium builds answer to chrome://. */
-export const extensionsAddress = (id: string | null) => `${id && ["edge", "brave", "vivaldi", "opera"].includes(id) ? id : "chrome"}://extensions`;
+export const extensionsAddress = (id: string | null) => `${id && ["edge", "brave", "vivaldi", "opera", "comet"].includes(id) ? id : "chrome"}://extensions`;
 
 function Card({ n, address, title, body, children }: { n: 1 | 2 | 3; address: string; title: string; body: string; children?: ReactNode }) {
   return (

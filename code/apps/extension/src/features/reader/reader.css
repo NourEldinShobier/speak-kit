@@ -201,13 +201,3 @@
   padding-top: 100px;
 }
 
-.sk-reader-font {
-  width: 150px;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--stroke-control);
-  border-radius: var(--radius-control);
-  background: var(--surface-card);
-  color: var(--text-primary);
-  font: inherit;
-}

@@ -51,7 +51,7 @@ function Tools(p: ToolbarProps) {
           </Button>
         </>
       )}
-      <DropdownMenu trigger={<IconButton name="dots" label={t("hp.moreActions")} disabled={p.loading} />}>
+      <DropdownMenu trigger={<IconButton name="dots" size={32} variant="secondary" label={t("hp.moreActions")} disabled={p.loading} />}>
         <DropdownMenuItem icon="microphone" onSelect={p.onRecordings}>
           {t("hp.keepRec", { state: p.keepRecordings ? t("hp.stateOn") : t("hp.stateOff") })}
         </DropdownMenuItem>

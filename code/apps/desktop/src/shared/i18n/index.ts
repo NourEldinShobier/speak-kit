@@ -36,6 +36,8 @@ export const languageOptions = (systemLabel: string) => [{ value: "system", labe
 
 /** The writing direction of a language; the document takes it as `dir`. */
 export const directionOf = (locale: Locale): "ltr" | "rtl" => (locale === "ar" ? "rtl" : "ltr");
+/** The comma that joins parts of one line. */
+export const listSep = (locale: Locale): string => (locale === "ar" ? "، " : ", ");
 
 /** The language the interface shows: the chosen one, or for "system" the first system language that has a table. Anything unknown is English. */
 export function resolveLocale(choice: string, systemLanguages: readonly string[]): Locale {

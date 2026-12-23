@@ -48,7 +48,7 @@ export class SelectionBubble {
       size: "sm",
       iconRight: "chevron-down",
       label: chip(),
-      ariaLabel: "Speed",
+      ariaLabel: `Speed ${chip()}`,
       onClick: () => {
         if (!this.el) return;
         shell.togglePopover({
@@ -61,6 +61,7 @@ export class SelectionBubble {
                 hd.setSpeed(v);
                 const text = [...set.childNodes].find((n) => /\d/.test(n.textContent ?? ""));
                 if (text) text.textContent = speedLabel(v);
+                set.setAttribute("aria-label", `Speed ${speedLabel(v)}`);
               },
             }),
           place: (el, a, sh) => {
@@ -76,7 +77,7 @@ export class SelectionBubble {
       size: "sm",
       iconRight: "chevron-down",
       label: this.s.model().voiceName || "Voice",
-      ariaLabel: "Voice",
+      ariaLabel: `Voice ${this.s.model().voiceName || ""}`.trim(),
       onClick: () =>
         shell.togglePopover({
           kind: "voice",
@@ -89,6 +90,7 @@ export class SelectionBubble {
                 hd.setVoice(v.id);
                 const text = [...voice.childNodes].find((n) => n.nodeType === 3 || n.textContent);
                 if (text) text.textContent = v.name;
+                voice.setAttribute("aria-label", `Voice ${v.name}`);
               },
               onPreview: (id) => hd.previewVoice(id),
               alive: (el) => el.isConnected,

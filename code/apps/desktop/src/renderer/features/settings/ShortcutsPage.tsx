@@ -17,7 +17,7 @@ import "./pages.css";
 const DictationKeyRows = lazy(() => import("../dictation").then((m) => ({ default: m.DictationKeyRows })));
 
 const Keys = ({ accelerator, platform, scope }: { accelerator: string; platform: string; scope: "app" | "global" }) => (
-  <span className="sk-keys">
+  <span className="sk-keys" dir="ltr">
     {showAccelerator(accelerator, platform, scope)
       .split("+")
       .map((k) => (

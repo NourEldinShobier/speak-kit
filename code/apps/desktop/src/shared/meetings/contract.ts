@@ -45,6 +45,8 @@ export type MeetingState =
       capWarning: boolean;
       /** Under 2 GB free. */
       lowSpace: boolean;
+      /** Names of the devices opened at the start, when the source gave them. */
+      devices?: Partial<PerTrack<string>> | undefined;
     }
   | { state: "stopping"; meetingId: string }
   | { state: "failed"; reason: MeetingFailure; meetingId?: string };

@@ -88,7 +88,7 @@ describe("SidePanelApp", () => {
     await click(byLabel(m.root, "Pause"));
     await click(byLabel(m.root, "Next paragraph"));
     await click(byLabel(m.root, "Back 10 seconds"));
-    await click(byLabel(m.root, "Play Second article now"));
+    await click([...m.root.querySelectorAll(".sp-item")].find((b) => b.textContent!.startsWith("Play now: Second article")) ?? null);
     await click(byLabel(m.root, "Remove Second article"));
     await click(m.root.querySelector(".sk-link"));
     expect(commands()).toEqual([

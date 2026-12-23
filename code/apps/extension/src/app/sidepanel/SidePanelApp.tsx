@@ -52,10 +52,16 @@ export function SidePanelApp() {
     if (tab?.id !== undefined) void send({ t: "read-tab", tabId: tab.id, mode: "page" });
   };
   return (
-    <>
-      {offline && <PinkBanner onAction={() => void send({ t: "launch-app" }).then(refresh)} />}
-      {failed && <PinkBanner title="Reading stopped" body={ERROR_TEXT[failed]} action="Try again" variant="secondary" onAction={() => void readAgain()} />}
-      <QueuePanel state={state} queue={queue} a={actions} />
-    </>
+    <QueuePanel
+      state={state}
+      queue={queue}
+      a={actions}
+      banner={
+        <>
+          {offline && <PinkBanner onAction={() => void send({ t: "launch-app" }).then(refresh)} />}
+          {failed && <PinkBanner title="Reading stopped" body={ERROR_TEXT[failed]} action="Try again" variant="secondary" onAction={() => void readAgain()} />}
+        </>
+      }
+    />
   );
 }

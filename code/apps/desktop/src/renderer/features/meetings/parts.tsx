@@ -64,13 +64,14 @@ const TOAST_TONE = { ok: "success", red: "error", orange: "warning" } as const;
 
 export function MeetingToast({ tone, icon, title, body, action, onClose }: { tone: "ok" | "red" | "orange"; icon: "circle-check" | "alert-circle" | "info-circle"; title: string; body: string; action?: { label: string; onClick(): void } | undefined; onClose(): void }) {
   const { t } = useT();
-  // In document.body: the title bar that owns the end toasts dims its content and must not hold them.
+  // In the app root: the title bar that owns the end toasts dims its content and must not hold them.
+  // Not document.body: the theme tokens are declared on .lm, so a toast outside it has no card, border or shadow.
   return createPortal(
     <div className="lm-toast-slot">
       <Toast tone={TOAST_TONE[tone]} icon={icon} title={title} action={action} onClose={onClose} closeLabel={t("common.close")}>
         <span dir="auto">{body}</span>
       </Toast>
     </div>,
-    document.body,
+    document.querySelector(".lm") ?? document.body,
   );
 }

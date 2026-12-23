@@ -2,7 +2,8 @@
 .dict-hist .dict-hist__bar { flex-wrap: nowrap; gap: 8px; }
 .dict-hist .dict-hist__bar[data-selecting] { flex-wrap: wrap; }
 .dict-hist .dict-hist__bar > .lm-field { flex: 1; min-inline-size: 0; }
-.dict-hist .dict-hist__tools { min-inline-size: 0; }
+.dict-hist .dict-hist__tools { min-inline-size: 0; align-items: center; }
+.dict-hist .dict-hist__tools .lm-btn--icon { width: 36px; height: 36px; }
 .hist-row {
   display: flex;
   align-items: center;
@@ -34,6 +35,7 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 18px;
+  text-align: -webkit-match-parent; /* dir=auto orders the string; the page direction aligns it */
   text-overflow: ellipsis;
   white-space: nowrap;
 }

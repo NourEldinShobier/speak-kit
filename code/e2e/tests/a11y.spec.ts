@@ -176,15 +176,14 @@ test.describe("in-page UI", () => {
   for (const dark of [false, true]) {
     const mode = dark ? "dark page" : "light page";
 
-    test(`launcher tab and pill, ${mode}`, async ({ ext, app }) => {
+    test(`launcher tab, ${mode}`, async ({ ext, app }) => {
       const page = await pageUi(ext, app, "/article", dark);
       const tab = sk(page, "launcher-tab");
       await expect(tab).toBeVisible({ timeout: 8000 });
       expect(await axeViolations(page, "speakkit-ui"), "axe: launcher tab").toEqual([]);
       await tab.hover();
-      await expect(sk(page, "launcher-pill")).toBeVisible();
-      expect(await axeViolations(page, "speakkit-ui"), "axe: launcher pill").toEqual([]);
-      expect(await layoutIssues(page, "speakkit-ui"), "layout: launcher pill").toEqual([]);
+      expect(await axeViolations(page, "speakkit-ui"), "axe: launcher tab, hovered").toEqual([]);
+      expect(await layoutIssues(page, "speakkit-ui"), "layout: launcher tab").toEqual([]);
     });
 
     test(`bubble, gutter and toast, ${mode}`, async ({ ext, app }) => {

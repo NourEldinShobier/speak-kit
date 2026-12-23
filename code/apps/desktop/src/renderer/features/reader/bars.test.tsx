@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { PlayerState, Voice } from "@speakkit/protocol";
-import type { DocMeta } from "../../../shared/library/contract";
 
 vi.hoisted(() => {
   (globalThis as { window?: unknown }).window = { speakkit: {}, speakkitLibrary: {} };
@@ -11,10 +10,9 @@ import { PlayerBar } from "./PlayerBar";
 import { ReaderTop } from "./ReaderParts";
 
 const noop = () => {};
-const meta = { id: "d1", title: "T", source: "paste", origin: "Pasted text" } as DocMeta;
 const voices = [{ id: "af_heart", name: "Heart", lang: "en-US", gender: "female" }] as Voice[];
 
-const top = () => renderToStaticMarkup(<ReaderTop meta={meta} panel={null} displayOpen={false} blocked={false} dispatch={noop} onBack={noop} onExport={noop} />);
+const top = () => renderToStaticMarkup(<ReaderTop panel={null} displayOpen={false} blocked={false} dispatch={noop} onBack={noop} onExport={noop} />);
 const bar = () =>
   renderToStaticMarkup(
     <PlayerBar

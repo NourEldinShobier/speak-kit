@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Meeting } from "../../../shared/meetings/contract";
 import type { Row } from "@speakkit/transcripts";
 import { useT } from "../../i18n";
+import { meetingTime } from "./date";
 import "../library/library.css";
 import { dayLabel } from "../library/model";
 import { meetings, timeLabel } from "./api";
@@ -64,7 +65,7 @@ export function UnfinishedRow({ meeting, onChanged }: { meeting: Meeting; onChan
       .catch(() => setFailed(true))
       .finally(() => (setBusy(false), onChanged()));
   };
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(meeting.startedAt);
+  const time = meetingTime(locale, meeting.startedAt);
   return (
     <Shell title={meeting.title} sub={failed ? <span role="alert" className="meet-row__error">{t("meet.recoverFailed")}</span> : t("meet.unfinished", { time })}>
       <Button size="sm" disabled={busy} onClick={() => setConfirm(true)}>
