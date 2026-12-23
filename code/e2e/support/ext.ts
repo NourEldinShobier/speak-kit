@@ -263,6 +263,18 @@ export class Ext {
 type Fx = { app: App; ext: Ext; appOptions: AppOptions };
 type Wx = { fx: Fixture };
 
+/**
+ * Makes a Speak Kit app that runs on this machine (the installed one, a dev build) look closed: the extension looks for it on
+ * 47615 and the ports after it, which include the dev port 47625. Test apps listen on random ports. Runs inside the extension.
+ */
+function hideRealApp() {
+  const send = globalThis.fetch.bind(globalThis);
+  globalThis.fetch = (input, init) => {
+    const m = /^http:\/\/127\.0\.0\.1:(\d+)\//.exec(input instanceof Request ? input.url : String(input));
+    return m && Number(m[1]) >= 47615 && Number(m[1]) < 47635 ? Promise.reject(new TypeError("Failed to fetch")) : send(input, init);
+  };
+}
+
 export const test = base.extend<Fx, Wx>({
   fx: [
     // Playwright requires the destructuring pattern, even when no fixture is used.
@@ -301,6 +313,8 @@ export const test = base.extend<Fx, Wx>({
     });
     const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
     const id = new URL(sw.url()).host;
+    await sw.evaluate(hideRealApp);
+    await ctx.addInitScript(hideRealApp);
     // At install the service worker reads the settings and writes them back normalized. A page that saves between its read and its write
     // loses the change, so start only once that write is done (a slow machine makes the window long).
     await expect.poll(() => sw.evaluate(async () => (await chrome.storage.sync.get("speakkit.settingsVersion"))["speakkit.settingsVersion"]), { timeout: 15_000 }).toBeDefined();
