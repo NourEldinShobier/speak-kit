@@ -1,12 +1,13 @@
 import type { PlayerStatus } from "@speakkit/protocol";
 import type { IconName } from "@speakkit/ui";
-import { avatar, button, h, icon, iconButton, menu, menuItem, progress } from "@speakkit/ui/vanilla";
+import { avatar, button, h, icon, iconButton, progress } from "@speakkit/ui/vanilla";
 import { errorText } from "../connection";
 import { above } from "../../shared/placement";
 import { speedLabel } from "../../shared/format";
 import { modeSwitch } from "../../shared/mode-switch";
 import type { Shell, UiHandlers, UiModel } from "../../shared/ui-types";
 import { ACTIVE, dockSize, type DockSize, dockText, dockVisible, idleSubtitle, TOGGLE, WAKING_AFTER_MS } from "./dock-model";
+import { dockMenu } from "./dock-menu";
 import { speedPopover } from "./speed-popover";
 import { voicePopover } from "../voices";
 
@@ -96,76 +97,22 @@ export class Dock {
   }
 
   private menu(): HTMLElement {
-    const fold = this.size === "compact" && this.m.status !== "idle" && this.m.status !== "error";
-    const moreVoice = () => {
-      this.shell.closePopover();
-      const anchor = this.el?.querySelector<HTMLElement>("[data-sk=dock-more]") ?? this.el!;
-      this.shell.togglePopover({ kind: "voice", anchor, build: () => this.voices(), place: above(() => this.el) });
-    };
-    const failed = this.m.status === "error";
-    const retry = failed && errorText(this.m.error?.code).actions.includes("open-app");
-    const extras = [...(fold ? ["menu-prev", "menu-next", "menu-voice"] : []), ...(retry ? ["dock-retry"] : []), ...(failed ? ["dock-details"] : [])];
-    const item = (label: string, icon: IconName, run: () => void) =>
-      menuItem({
-        label,
-        icon,
-        onSelect: () => {
-          this.shell.closePopover();
-          run();
-        },
-      });
-    const details = () => {
-      this.details = !this.details;
-      this.build(this.visible());
-      this.patch();
-    };
-    const m = menu(
-      ...(retry ? [item("Retry", "refresh", () => this.hd.retry())] : []),
-      ...(failed ? [item("Details", "adjustments", details)] : []),
-      ...(fold
-        ? [
-            item("Previous paragraph", "player-skip-back", () => this.hd.prevBlock()),
-            item("Next paragraph", "player-skip-forward", () => this.hd.nextBlock()),
-            menuItem({ label: this.m.voiceName ? `Voice · ${this.m.voiceName}` : "Voice", icon: "microphone", onSelect: moreVoice }),
-          ]
-        : []),
-      menuItem({
-        label: "Settings",
-        icon: "settings",
-        onSelect: () => {
-          this.shell.closePopover();
-          this.hd.openOptions();
-        },
-      }),
-      menuItem({
-        label: "Close",
-        icon: "x",
-        onSelect: () => {
-          this.shell.closePopover();
-          this.dismiss();
-        },
-      }),
-      menuItem({
-        label: "Hide for this tab",
-        icon: "eye-off",
-        onSelect: () => {
-          this.shell.closePopover();
-          this.hd.closeTab();
-        },
-      }),
-      menuItem({
-        label: "Hide on this site",
-        icon: "world",
-        onSelect: () => {
-          this.shell.closePopover();
-          this.hd.hideOnSite();
-        },
-      }),
-    );
-    m.classList.add("sk-menu");
-    m.querySelectorAll("button")[m.querySelectorAll("button").length - 2]!.before(h("div", { class: "sk-msep", role: "separator" }));
-    m.querySelectorAll<HTMLElement>("button").forEach((b, i) => (b.dataset.sk = [...extras, "menu-settings", "menu-close", "menu-hide-tab", "menu-hide-site"][i]!));
-    return m;
+    return dockMenu({
+      m: this.m,
+      fold: this.size === "compact" && this.m.status !== "idle" && this.m.status !== "error",
+      shell: this.shell,
+      hd: this.hd,
+      voice: () => {
+        const anchor = this.el?.querySelector<HTMLElement>("[data-sk=dock-more]") ?? this.el!;
+        this.shell.togglePopover({ kind: "voice", anchor, build: () => this.voices(), place: above(() => this.el) });
+      },
+      details: () => {
+        this.details = !this.details;
+        this.build(this.visible());
+        this.patch();
+      },
+      dismiss: () => this.dismiss(),
+    });
   }
 
   private build(visible: boolean) {
@@ -190,7 +137,7 @@ export class Dock {
   }
 
   private modes() {
-    return modeSwitch("read", () => {}, () => this.hd.talk(), { read: "dock-read", talk: "dock-talk" });
+    return modeSwitch("read", { read: () => {}, talk: () => this.hd.talk() }, { read: "dock-read", talk: "dock-talk" });
   }
 
   private buildConnecting(d: HTMLElement) {
@@ -219,12 +166,12 @@ export class Dock {
     const view = TOGGLE[m.status as keyof typeof TOGGLE];
     const loading = m.status === "preparing";
     const done = m.status === "finished";
-    const btn = (name: IconName, label: string, sk: string, onClick: () => void, disabled = false) => iconButton({ name, label, size: 24, data: { sk }, disabled, onClick });
-    const idle = loading || done;
-    const prev = btn("player-skip-back", "Previous paragraph", "dock-prev", () => this.hd.prevBlock(), idle);
-    const next = btn("player-skip-forward", "Next paragraph", "dock-next", () => this.hd.nextBlock(), idle);
-    const back = btn("rewind-backward-10", "Back 10 seconds", "dock-back10", () => this.hd.skip(-10_000), idle);
-    const fwd = btn("rewind-forward-10", "Forward 10 seconds", "dock-fwd10", () => this.hd.skip(10_000), idle);
+    const btn = (name: IconName, label: string, o: { sk: string; onClick: () => void; disabled?: boolean }) => iconButton({ name, label, size: 24, data: { sk: o.sk }, disabled: o.disabled ?? false, onClick: o.onClick });
+    const disabled = loading || done;
+    const prev = btn("player-skip-back", "Previous paragraph", { sk: "dock-prev", onClick: () => this.hd.prevBlock(), disabled });
+    const next = btn("player-skip-forward", "Next paragraph", { sk: "dock-next", onClick: () => this.hd.nextBlock(), disabled });
+    const back = btn("rewind-backward-10", "Back 10 seconds", { sk: "dock-back10", onClick: () => this.hd.skip(-10_000), disabled });
+    const fwd = btn("rewind-forward-10", "Forward 10 seconds", { sk: "dock-fwd10", onClick: () => this.hd.skip(10_000), disabled });
     const toggle = h(
       "button",
       { type: "button", class: "lm-btn lm-btn--primary lm-btn--icon sk-play", "aria-label": view.label, "data-sk": "dock-toggle", disabled: loading },
@@ -235,8 +182,8 @@ export class Dock {
     const text = h("span", { class: "sk-dock-text" });
     const bar = this.seekBar(!loading && !done);
     const mid = h("div", { class: "sk-dock-mid" }, text, bar.el);
-    const stop = btn("player-stop", "Stop", "dock-stop", () => this.hd.stop());
-    const close = btn("x", "Close", "dock-close", () => this.hd.closeTab());
+    const stop = btn("player-stop", "Stop", { sk: "dock-stop", onClick: () => this.hd.stop() });
+    const close = btn("x", "Close", { sk: "dock-close", onClick: () => this.hd.closeTab() });
     if (this.size === "compact") {
       const speed = this.speedButton();
       d.append(this.modes(), back, toggle, fwd, mid, speed, stop);
@@ -306,14 +253,20 @@ export class Dock {
     const open = et.actions.includes("open-app");
     if (open) d.append(act({ label: "Open app", sk: "dock-open-app", run: () => this.hd.openApp(), primary: true }));
     if (et.actions.includes("settings")) d.append(act({ label: "Settings", sk: "dock-settings", run: () => this.hd.openOptions(), primary: true }));
-    if (et.actions.includes("retry") && !open) d.append(act({ label: m.error?.code === "page-unreadable" ? "Try again" : "Retry", sk: "dock-retry", run: () => this.hd.retry(), primary: m.error?.code !== "page-unreadable" }));
+    if (et.actions.includes("retry") && !open) {
+      const unreadable = m.error?.code === "page-unreadable";
+      d.append(act({ label: unreadable ? "Try again" : "Retry", sk: "dock-retry", run: () => this.hd.retry(), primary: !unreadable }));
+    }
     d.append(this.moreButton());
     this.shell.root.append(d);
-    if (this.details) {
-      const t = h("div", { class: "sk-dtext", "data-sk": "dock-details-text" }, `${m.error?.code ?? "error"}: ${m.error?.message ?? "No further detail was reported."}`);
-      this.shell.root.append(t);
-      this.extra.push(t);
-    }
+    if (this.details) this.showDetails();
+  }
+
+  private showDetails() {
+    const { error } = this.m;
+    const t = h("div", { class: "sk-dtext", "data-sk": "dock-details-text" }, `${error?.code ?? "error"}: ${error?.message ?? "No further detail was reported."}`);
+    this.shell.root.append(t);
+    this.extra.push(t);
   }
 
   /** Thin progress bar (kit progress) with click and drag to seek. */

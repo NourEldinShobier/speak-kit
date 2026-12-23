@@ -29,7 +29,7 @@ export const normalizeSettings = (raw: unknown): Settings => parseSettings(raw);
 export function mergeSettings(cur: Settings, patch: DeepPartial<Settings>): Settings {
   const out: Record<string, unknown> = { ...cur };
   for (const [key, value] of Object.entries(patch)) {
-    const base = (cur as unknown as Record<string, unknown>)[key];
+    const base = cur[key as keyof Settings];
     out[key] = isObj(value) && isObj(base) && key !== "sites" ? { ...base, ...value } : value;
   }
   return normalizeSettings(out);

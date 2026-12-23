@@ -53,9 +53,7 @@ function NowPlaying({ state, outline, para, a }: { state: PlayerState; outline: 
       <div className="sp-ctl">
         <IconButton name="player-skip-back" label="Previous paragraph" size={28} onClick={() => a.block(-1)} />
         <IconButton name="rewind-backward-10" label="Back 10 seconds" size={28} onClick={() => a.seekMs(-10000)} />
-        <Button variant="primary" className="sk-primary-round" aria-label={state.status === "preparing" ? "Preparing" : state.status === "playing" ? "Pause" : "Play"} disabled={state.status === "preparing"} onClick={a.toggle}>
-          <Icon name={state.status === "preparing" ? "loader-2" : state.status === "playing" ? "player-pause" : "player-play"} size={16} {...(state.status === "preparing" && { className: "lm-spin" })} />
-        </Button>
+        <PlayButton status={state.status} onClick={a.toggle} />
         <IconButton name="rewind-forward-10" label="Forward 10 seconds" size={28} onClick={() => a.seekMs(10000)} />
         <IconButton name="player-skip-forward" label="Next paragraph" size={28} onClick={() => a.block(1)} />
         <Button size="sm" aria-label={`Speed ${speedLabel(state.speed)}, click to change`} onClick={a.cycleSpeed}>
@@ -63,6 +61,22 @@ function NowPlaying({ state, outline, para, a }: { state: PlayerState; outline: 
         </Button>
       </div>
     </section>
+  );
+}
+
+const PLAY_BUTTON = {
+  preparing: { label: "Preparing", icon: "loader-2" },
+  playing: { label: "Pause", icon: "player-pause" },
+  other: { label: "Play", icon: "player-play" },
+} as const;
+
+function PlayButton({ status, onClick }: { status: PlayerState["status"]; onClick: () => void }) {
+  const busy = status === "preparing";
+  const view = PLAY_BUTTON[status === "preparing" || status === "playing" ? status : "other"];
+  return (
+    <Button variant="primary" className="sk-primary-round" aria-label={view.label} disabled={busy} onClick={onClick}>
+      <Icon name={view.icon} size={16} {...(busy && { className: "lm-spin" })} />
+    </Button>
   );
 }
 

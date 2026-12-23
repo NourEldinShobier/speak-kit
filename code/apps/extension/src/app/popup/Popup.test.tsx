@@ -62,11 +62,11 @@ describe("problem screens", () => {
     ["offline", "Speak Kit isn't running", "Open app", "openApp"],
     ["token", "Pair Speak Kit with this browser", "Re-pair", "options"],
     ["version", "Speak Kit needs an update", "Download the latest app", "download"],
-    ["pdf", "Chrome's PDF viewer can't be read", "Paste text in the app", "openApp"],
-    ["unreadable", "Can't read this page", "Paste text in the app", "openApp"],
+    ["pdf", "PDFs open in Chrome's viewer", "Open Speak Kit", "openApp"],
+    ["unreadable", "This page can't be read", "Open Speak Kit", "openApp"],
     ["read-error", "Speak Kit could not read this page", "Try again", "listenPage"],
-    ["fileurl", "Allow access to file URLs", "Open extension settings", "extSettings"],
-    ["engine-missing", "The voice engine isn't ready", "Open Speak Kit", "openApp"],
+    ["fileurl", "This file needs permission", "Open extension settings", "extSettings"],
+    ["engine-missing", "The voice engine didn't start", "Open Speak Kit", "openApp"],
   ];
   test.each(cases)("%s shows its message and a primary action", async (view, title, label, action) => {
     const { a, fn } = actions();
@@ -75,6 +75,13 @@ describe("problem screens", () => {
     expect(text(m.root.querySelector("section[role=alert]"))).toContain(title);
     await click(button(m.root, label));
     expect(fn.mock.calls).toEqual([[action]]);
+    await m.unmount();
+  });
+
+  test("engine-missing says to download when no voice is installed", async () => {
+    const { a } = actions();
+    const m = await mount(<PopupScreen m={model({ view: "engine-missing", engine: "missing" })} a={a} />);
+    expect(text(m.root.querySelector("section[role=alert]"))).toContain("No voice installed yet");
     await m.unmount();
   });
 

@@ -162,7 +162,12 @@ export class KokoroEngine extends LifecycleEngine {
     // Repair only on proof: a stat failure says nothing about the file, so it never deletes. A readable file of the wrong size, or with a wrong checksum, is deleted so the loader downloads it again.
     const file = modelPath(this.#o);
     const want = expectedBytes(this.#o);
-    const info = await stat(file).catch(() => undefined);
+    let info: Awaited<ReturnType<typeof stat>> | undefined;
+    try {
+      info = await stat(file);
+    } catch {
+      // Missing or unreadable: no proof the file is bad, so it stays for the loader to handle.
+    }
     if (info) {
       const bad = (want !== undefined && info.size !== want) || (this.#o.sha256 !== undefined && (await sha256Of(file)) !== this.#o.sha256.toLowerCase());
       if (bad) {
