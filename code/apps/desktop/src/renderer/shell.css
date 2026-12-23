@@ -395,3 +395,12 @@ a {
     background-color: rgb(0 0 0 / 0.32);
   }
 }
+
+/* Tabular figures space out hyphens in running text and titles; times, counts and prices keep them. */
+.lm h1,
+.lm h2,
+.lm h3,
+.lm [dir="auto"],
+.lm article {
+  font-variant-numeric: normal;
+}

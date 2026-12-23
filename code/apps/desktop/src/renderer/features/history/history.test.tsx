@@ -41,4 +41,11 @@ describe("History row actions", () => {
     expect(html).toContain("More history actions");
     expect(html).not.toContain("Paste again");
   });
+
+  it("names the online service only for the version it made", () => {
+    const versions = ["v1", "v2"].map((id) => ({ id, model: "m", at: 1, text: id, ms: 0 }));
+    const sent = (version: string) => row(item("o", at(0), { online: { service: "openai" }, versions, version }));
+    expect(sent("v1")).toContain("OpenAI");
+    expect(sent("v2")).not.toContain("OpenAI");
+  });
 });

@@ -222,3 +222,7 @@
 .tdy-remove {
   margin-inline-end: auto;
 }
+
+.tdy-body {
+  display: contents;
+}

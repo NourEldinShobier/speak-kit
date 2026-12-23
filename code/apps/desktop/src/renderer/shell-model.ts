@@ -8,6 +8,8 @@ export interface Loc {
   page: Page;
   /** What the page shows instead of its list. Only Meetings uses it: a meeting, or the running recording. */
   view?: string | undefined;
+  /** The reading open on the library page: a place of its own, so Back closes it. */
+  doc?: OpenDoc | undefined;
 }
 
 /** A reading open in the reader, shown inside the library page. */
@@ -29,7 +31,6 @@ export interface ShellState {
   /** A dictation was recording when the quit dialog opened. */
   quitRecording: boolean;
   exporting: ExportOpen | null;
-  doc: OpenDoc | null;
 }
 
 export type ShellAction =
@@ -94,18 +95,19 @@ export const initShell = (): ShellState => ({
   quit: false,
   quitRecording: false,
   exporting: null,
-  doc: null,
 });
 
 export const currentLoc = (s: ShellState): Loc => s.hist[s.at]!;
 
-/** Moving to another page closes the open reading. */
-function moveTo(s: ShellState, at: number, hist: Loc[]): ShellState {
-  const samePage = hist[at]!.page === currentLoc(s).page;
-  return { ...s, hist, at, sheet: false, doc: samePage ? s.doc : null };
+const moveTo = (s: ShellState, at: number, hist: Loc[]): ShellState => ({ ...s, hist, at, sheet: false });
+
+/** Back or forward to a reading shows it without starting to read aloud again. */
+function revisit(s: ShellState, at: number): ShellState {
+  const l = s.hist[at]!;
+  return moveTo(s, at, l.doc?.autoplay ? s.hist.map((x, i) => (i === at ? { ...x, doc: { ...l.doc!, autoplay: false } } : x)) : s.hist);
 }
 
-const sameLoc = (a: Loc, b: Loc) => a.page === b.page && a.view === b.view;
+const sameLoc = (a: Loc, b: Loc) => a.page === b.page && a.view === b.view && a.doc?.id === b.doc?.id;
 
 function go(s: ShellState, to: Loc): ShellState {
   if (sameLoc(currentLoc(s), to)) return s;
@@ -125,7 +127,7 @@ function swapView(s: ShellState, from: string, to: string | undefined): ShellSta
   return { ...s, hist, at };
 }
 
-type NavAction = Extract<ShellAction, { type: "go" | "swap-view" | "back" | "forward" }>;
+type NavAction = Extract<ShellAction, { type: "go" | "swap-view" | "back" | "forward" | "open-doc" }>;
 
 /** The actions that only set a flag or a value; navigation is in `shellReducer`. */
 function flagReducer(s: ShellState, a: Exclude<ShellAction, NavAction>): ShellState {
@@ -142,8 +144,6 @@ function flagReducer(s: ShellState, a: Exclude<ShellAction, NavAction>): ShellSt
       return { ...s, quit: a.open, quitRecording: a.open && !!a.recording };
     case "export":
       return { ...s, exporting: a.open };
-    case "open-doc":
-      return { ...s, doc: a.doc };
     default: {
       const unreachable: never = a;
       return unreachable;
@@ -157,10 +157,12 @@ export function shellReducer(s: ShellState, a: ShellAction): ShellState {
       return go(s, { page: a.page, ...(a.view && { view: a.view }) });
     case "swap-view":
       return swapView(s, a.from, a.to);
+    case "open-doc":
+      return go(s, { page: "library", ...(a.doc && { doc: a.doc }) });
     case "back":
-      return s.at > 0 ? moveTo(s, s.at - 1, s.hist) : s;
+      return s.at > 0 ? revisit(s, s.at - 1) : s;
     case "forward":
-      return s.at < s.hist.length - 1 ? moveTo(s, s.at + 1, s.hist) : s;
+      return s.at < s.hist.length - 1 ? revisit(s, s.at + 1) : s;
     default:
       return flagReducer(s, a);
   }

@@ -3,6 +3,7 @@ import { Icon, Spinner, type IconName } from "@speakkit/ui";
 import type { HudAction, HudView } from "../../../shared/dictation/contract";
 import { directionOf, resolveLocale } from "../../../shared/i18n";
 import "../../../shared/i18n/packs/main";
+import "../../../shared/i18n/packs/tidying";
 import { LocaleProvider, useT } from "../../i18n";
 import { dictation, platformName } from "./api";
 import "./hud.css";
@@ -147,7 +148,25 @@ function Failure({ view }: { view: Extract<HudView, { kind: "error" }> }) {
 
 function Transcribing({ view }: { view: Extract<HudView, { kind: "transcribing" }> }) {
   const { t } = useT();
-  const { skip } = view;
+  const { skip, sending } = view;
+  if (sending)
+    return (
+      <>
+        <Wave />
+        <b>{t("tidy.hudSending", { service: sending.service })}</b>
+        <button
+          type="button"
+          className="hud__x"
+          aria-label={t("hud.cancel")}
+          title={`${t("hud.cancel")}, ${sending.key ?? "Esc"}`}
+          onClick={() => dictation.hudAction(sending.id)}
+          onPointerEnter={() => dictation.hudPointer(true)}
+          onPointerLeave={() => dictation.hudPointer(false)}
+        >
+          <Icon name="x" size={16} />
+        </button>
+      </>
+    );
   const waiting = view.loading ? t("hud.loadingModel") : t("hud.transcribing");
   return (
     <>

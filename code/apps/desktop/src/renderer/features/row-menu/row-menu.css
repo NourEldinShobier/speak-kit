@@ -8,3 +8,11 @@
   height: 30px;
   border-radius: 6px;
 }
+
+.row-menu__anchor {
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}

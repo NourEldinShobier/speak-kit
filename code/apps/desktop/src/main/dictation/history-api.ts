@@ -142,6 +142,7 @@ export class HistoryApi {
       ...(e.versions && { versions: e.versions }),
       ...(e.version && { version: e.version }),
       ...(e.via && { via: e.via }),
+      ...(e.online && { online: e.online }),
     };
   }
 

@@ -31,6 +31,8 @@ export interface Activity {
   kind: "error" | "pair" | "info" | "export" | "update" | "reading";
   title: string;
   body: string;
+  /** A new line with the same tag replaces this one; "meeting-live:" lines leave when the recording stops. */
+  tag?: string;
 }
 
 /** Last authenticated call from a browser extension (seen by the server's request channel). */
@@ -109,13 +111,14 @@ export interface ExtensionInfo {
 export type ExtensionAction = { ok: true } | { ok: false; reason: "missing" };
 export type ExtensionOpen = { ok: true } | { ok: false; error: DesktopError };
 
-export type ExternalLink = "webstore" | "release-notes" | "issues" | "security" | "openai-key" | "groq-key" | "google-key";
+export type ExternalLink = "webstore" | "release-notes" | "issues" | "security" | "openai-key" | "groq-key" | "google-key" | "openai-data" | "groq-data";
 export type OpenPath = "models" | "logs" | "data";
 
 /** Main to renderer, besides the state stream. */
 export type UiEvent =
   | { type: "nav"; page: Page | "settings"; sub?: SettingsSub; tab?: DictationTab }
-  | { type: "fix-key"; provider: "openai" | "groq" }
+  /** `speech`: open the speech to text dialog, not the tidying one. */
+  | { type: "fix-key"; provider: "openai" | "groq"; speech?: true }
   /** The tray panel asked to record a meeting: the Meetings page opens with the start dialog. Not sent while one is being recorded. */
   | { type: "record-meeting" }
   /** A notice or the tray leads to one meeting on the Meetings page: by its id in the library or, with `recording`, to the recording page of `MeetingState.meetingId`. */

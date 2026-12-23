@@ -16,9 +16,9 @@ const status = (over: Partial<DictationConfig>, languages = ["en", "ar", "fr"]) 
 const row = (s: DictationStatus) => renderToStaticMarkup(<SecondLanguageRow s={s} />);
 
 describe("second language row", () => {
-  it("unset: placeholder, Not set, Add shortcut, the plain line", () => {
+  it("unset: placeholder, Not set, Set, the plain line", () => {
     const h = row(status({}));
-    for (const words of ["Choose language", "Not set", "Add shortcut", "Give your other language its own key."]) expect(h).toContain(words);
+    for (const words of ["Choose language", "Not set", ">Set</button>", "Give your other language its own key."]) expect(h).toContain(words);
     expect(h).not.toContain("Restore default");
   });
 

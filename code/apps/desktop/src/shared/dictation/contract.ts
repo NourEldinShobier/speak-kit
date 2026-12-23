@@ -109,6 +109,8 @@ export interface HistoryItem {
   model?: string;
   durationMs: number;
   rewrite?: RewriteOutcome;
+  /** Set when an online speech service was chosen for this take. */
+  online?: { service: "openai" | "groq"; failed?: true };
   /** The learned fixes that changed the text before it was inserted. */
   corrected?: { heard: string; correct: string }[];
   /** Milliseconds until the entry is removed; null when it is kept for ever. */
@@ -134,7 +136,8 @@ type HudBody =
   | { kind: "ready"; hotkey: string }
   | { kind: "recording"; locked: boolean; startedAt: number; level: number; hotkey: string; /** Name of the key that cancels this recording, when one does. */ cancel?: string; /** Language code of a second-language recording: the pill shows it as a tag, and `hotkey` is the second key. */ language?: string }
   /** `loading` while the speech model is still being loaded; `skip` while the writer tidies the text: its button (and the key, when one is named) ends the wait and the text goes in as said. */
-  | { kind: "transcribing"; loading?: true; skip?: { label: string; id: HudAction; key?: string } }
+  /** `sending` while the recording goes to an online service: the pill reads "Sending to {service}" and its button cancels. */
+  | { kind: "transcribing"; loading?: true; skip?: { label: string; id: HudAction; key?: string }; sending?: { service: string; id: HudAction; key?: string } }
   | { kind: "pasted" }
   | { kind: "copied"; reason: "clipboard" | "elevated" | "secure-input" }
   | { kind: "notice"; text: string; action?: { label: string; id: HudAction } }
@@ -157,6 +160,8 @@ export type RewriteWriterResult = { ok: true } | { ok: false; code: "no-key" | "
 export interface RewriteProviderList {
   providers: { id: RewriteProviderId; name: string; keyUrl: string; hasKey: boolean }[];
   writer: RewriteWriter;
+  /** Who turns speech into text; a choice with no saved key reads as this computer. */
+  speech?: RewriteWriter;
   canEncrypt: boolean;
 }
 
@@ -220,6 +225,8 @@ export interface DictationBridge {
   rewriteRemoveKey(id: RewriteProviderId): Promise<RewriteProviderList>;
   /** Refused for a service when this computer cannot encrypt or has no key for it. */
   rewriteSetWriter(writer: RewriteWriter): Promise<RewriteWriterResult>;
+  /** The speech choice, set by "Turn on" (or back to this computer). Never changes tidying. */
+  speechSetWriter(writer: RewriteWriter): Promise<RewriteWriterResult>;
   /** Tidies the sample sentence with the given key, or the saved one. */
   rewriteTry(id: RewriteProviderId, key?: string): Promise<RewriteTryResult>;
   onStatus(cb: (s: DictationStatus) => void): () => void;
@@ -322,6 +329,7 @@ export const DICTATION_ARGS = {
   rewriteSaveKey: v.tuple([providerId, apiKey]),
   rewriteRemoveKey: v.tuple([providerId]),
   rewriteSetWriter: v.tuple([v.picklist(REWRITE_WRITERS)]),
+  speechSetWriter: v.tuple([v.picklist(REWRITE_WRITERS)]),
   rewriteTry: v.tuple([providerId, v.optional(apiKey)]),
 } as const satisfies Record<DictationMethod, v.GenericSchema<unknown[]>>;
 

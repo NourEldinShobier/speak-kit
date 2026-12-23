@@ -13,7 +13,7 @@ describe("releaseNoteLines", () => {
       "",
       "**Full Changelog**: https://github.com/o/r/compare/v1...v2",
     ].join("\n");
-    expect(releaseNoteLines(body)).toEqual(["feat(dictation): paste last dictation", "fix(tray): keep the menu open"]);
+    expect(releaseNoteLines(body)).toEqual(["Paste last dictation", "Keep the menu open"]);
   });
 
   it("reads the HTML that electron-updater passes on", () => {
@@ -46,7 +46,7 @@ describe("releaseNoteLines", () => {
   });
 
   it("handles Windows line endings and bold or code marks", () => {
-    expect(releaseNoteLines("* **fix**: the `Esc` key\r\n* second")).toEqual(["fix: the Esc key", "second"]);
+    expect(releaseNoteLines("* **fix**: the `Esc` key\r\n* second")).toEqual(["The Esc key", "second"]);
   });
 });
 

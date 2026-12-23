@@ -5,6 +5,7 @@ import { NETWORK_HOSTS, WHEN_LABEL } from "../../../shared/settings/network";
 import { MIC_ACCESS_KEY, type MicAccess } from "../../../shared/settings/permissions";
 import "../../../shared/i18n/packs/speech";
 import "../../../shared/i18n/packs/settings";
+import "../../../shared/i18n/packs/tidying";
 import { useT } from "../../i18n";
 import { api, Page } from "../../ui";
 import { SERVICE_NAMES } from "../tidying/model";
@@ -76,13 +77,15 @@ export function PrivacyPage({ s, onOpenMeetings }: { s: AppState; onOpenMeetings
   const service = list && list.writer !== "local" ? SERVICE_NAMES[list.writer] : null;
   const notes = s.config.transcripts.notes;
   const blocked = mic === "denied" || mic === "restricted";
+  const speaks = list?.speech && list.speech !== "local" ? SERVICE_NAMES[list.speech] : null;
+  const online = [...new Set([speaks, service].filter((x): x is NonNullable<typeof x> => !!x))];
   let line = service ? t("s.privacy.online", { service }) : t("s.privacy.local");
   if (notes) line = service ? t("s.privacy.onlineNotes", { service }) : t("s.privacy.notes");
   return (
     <Page title={t("privacy.title")} lead={t("privacy.lead")}>
       <p className="sk-privacy-line">
-        <Icon name="shield-check" />
-        {line}
+        <Icon name={speaks ? "world" : "shield-check"} />
+        {speaks ? [t("tidy.privacyTop", { service: speaks }), service && t("tidy.privacyText", { service }), notes && t("tidy.privacyNotes")].filter(Boolean).join(" ") : line}
       </p>
       <div className="lm-card sk-privacy-card">
         <IconRow
@@ -100,15 +103,16 @@ export function PrivacyPage({ s, onOpenMeetings }: { s: AppState; onOpenMeetings
             </div>
           }
         />
+        {speaks && <IconRow icon="message" tint="grey" label={t("tidy.privacyRow")} description={t("tidy.privacyRowHint", { service: speaks })} control={null} />}
         <IconRow
           {...rowAttr("privacy/tidying")}
           icon="sparkles"
           tint="grey"
           label={t("s.privacy.tidy")}
-          description={service ? t("s.privacy.tidyOnline", { service }) : t("s.privacy.tidyLocal")}
+          description={service ? t("s.privacy.tidyOnline", { service }) : t(speaks ? "tidy.privacyLocal" : "s.privacy.tidyLocal")}
           control={null}
         />
-        <NetworkRow summary={service ? t("s.privacy.netOnline", { service }) : t("s.privacy.netLocal")} />
+        <NetworkRow summary={online.length ? t("s.privacy.netOnline", { service: online.join(", ") }) : t("s.privacy.netLocal")} />
       </div>
       {blocked && (
         <Banner tone="warning" title={t("privacy.blockedTitle")}>

@@ -4,7 +4,7 @@ import type { DictationStatus } from "../../../shared/dictation/contract";
 import { useT, type Translator } from "../../i18n";
 import { AppStylesDialog } from "../app-styles";
 import { SpeechModelsSection } from "../engines";
-import { TidyingRow } from "../tidying";
+import { SpeechRow, TidyingRow } from "../tidying";
 import { Cleanup } from "../vocabulary";
 import { patchDictation, platformName } from "./api";
 import { FeedbackCard, Meter, MicrophoneCard, OutputCard } from "./AudioCards";
@@ -61,6 +61,7 @@ function TextRows({ s }: { s: DictationStatus }) {
   const [rules, setRules] = useState(false);
   return (
     <Group title="dp.group.text">
+      <SpeechRow className="lm-row--control" />
       <TidyingRow className="lm-row--control" />
       <SpeechQuality s={s} />
       <SettingRow

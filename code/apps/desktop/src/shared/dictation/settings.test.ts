@@ -30,6 +30,7 @@ const DEFAULTS = {
   modes: [],
   rewrite: { enabled: false },
   rewriteWriter: "local",
+  speechWriter: "local",
   rewriteDefault: "off",
   appTones: {},
   styles: [],

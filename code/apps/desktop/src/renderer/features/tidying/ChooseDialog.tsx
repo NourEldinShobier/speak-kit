@@ -4,7 +4,7 @@ import type { RewriteProviderList } from "../../../shared/dictation/contract";
 import { useT } from "../../i18n";
 import { dictation } from "../dictation-bridge";
 
-function Choice({ icon, title, hint, selected, onSelect }: { icon: IconName; title: string; hint: string; selected: boolean; onSelect(): void }) {
+export function Choice({ icon, title, hint, selected, onSelect }: { icon: IconName; title: string; hint: string; selected: boolean; onSelect(): void }) {
   return (
     <button type="button" role="radio" aria-checked={selected} className="tdy-choice" onClick={onSelect} {...(selected && { "data-autofocus": true })}>
       <span className="tdy-choice__icon">
@@ -51,7 +51,7 @@ export function ChooseDialog({ list, reload, onOnline, onClose }: { list: Rewrit
     >
       <p className="tdy-lead">{t("tidy.explain")}</p>
       <div className="tdy-choices" role="radiogroup" aria-label={t("tidy.row")}>
-        <Choice icon="device-desktop" title={t("tidy.thisComputer")} hint={t("tidy.nothingLeaves")} selected={local} onSelect={() => setLocal(true)} />
+        <Choice icon="device-desktop" title={t("tidy.thisComputer")} hint={t((list.speech ?? "local") === "local" ? "tidy.nothingLeaves" : "tidy.textLocal")} selected={local} onSelect={() => setLocal(true)} />
         <Choice icon="world" title={t("tidy.online")} hint={t("tidy.onlineHint")} selected={!local} onSelect={onOnline} />
       </div>
       {local && list.providers.some((p) => p.hasKey) && (

@@ -39,11 +39,7 @@ function HomeRoute({ s, dispatch }: PageProps) {
   return later(
     <HomePage
       s={s}
-      // Go first: changing page closes any open reading.
-      onContinue={(id) => {
-        go("library");
-        dispatch({ type: "open-doc", doc: { id, autoplay: true } });
-      }}
+      onContinue={(id) => dispatch({ type: "open-doc", doc: { id, autoplay: true } })}
       onAdd={() => go("library")}
       onConnect={() => go("browser")}
       onTry={() => go("dictation")}

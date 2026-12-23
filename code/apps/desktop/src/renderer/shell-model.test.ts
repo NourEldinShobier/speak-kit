@@ -71,14 +71,15 @@ describe("navigation", () => {
     expect(s.hist).toHaveLength(3);
   });
 
-  it("closes the open reading when the page changes, keeps it on the same page", () => {
+  it("keeps an open reading in history: the menu shows the list, Back closes the reader, returning does not replay", () => {
     const open = run([
       { type: "go", page: "library" },
       { type: "open-doc", doc: { id: "d1", autoplay: true } },
     ]);
-    expect(run([{ type: "go", page: "library" }], open).doc).toEqual({ id: "d1", autoplay: true });
-    expect(run([{ type: "go", page: "voices" }], open).doc).toBeNull();
-    expect(run([{ type: "go", page: "voices" }, { type: "back" }], open).doc).toBeNull();
+    expect(currentLoc(open).doc).toEqual({ id: "d1", autoplay: true });
+    expect(currentLoc(run([{ type: "go", page: "library" }], open)).doc).toBeUndefined();
+    expect(currentLoc(run([{ type: "back" }], open))).toEqual({ page: "library" });
+    expect(currentLoc(run([{ type: "go", page: "voices" }, { type: "back" }], open)).doc).toEqual({ id: "d1", autoplay: false });
   });
 });
 

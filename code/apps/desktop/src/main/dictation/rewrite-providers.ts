@@ -119,10 +119,12 @@ export function createRewriteProviders(d: Deps) {
     },
     hasKey: (id: RewriteProviderId) => d.stores[id].has(),
     /** What the dialog may know. A saved choice of a service with no key reads as this computer. */
-    async list(writer: RewriteWriter): Promise<RewriteProviderList> {
+    /** What online speech to text needs from a service: the same address and saved key as tidying. */
+    speechTarget: (id: RewriteProviderId) => ({ baseUrl: providerOf(id).baseUrl, hasKey: () => d.stores[id].has(), readKey: () => d.stores[id].read(), fetch: doFetch }),
+    async list(writer: RewriteWriter, speech: RewriteWriter = "local"): Promise<RewriteProviderList> {
       const providers = await Promise.all(REWRITE_PROVIDERS.map(async (id) => ({ id, name: PROVIDERS[id].name, keyUrl: PROVIDERS[id].keyUrl, hasKey: await d.stores[id].has() })));
-      const usable = canEncrypt() && providers.some((p) => p.id === writer && p.hasKey);
-      return { providers, writer: usable ? writer : "local", canEncrypt: canEncrypt() };
+      const usable = (w: RewriteWriter) => (canEncrypt() && providers.some((p) => p.id === w && p.hasKey) ? w : "local");
+      return { providers, writer: usable(writer), speech: usable(speech), canEncrypt: canEncrypt() };
     },
     /** Tries the given key, or the saved one. */
     async testKey(id: RewriteProviderId, raw?: string): Promise<RewriteKeyResult> {

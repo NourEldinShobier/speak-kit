@@ -1,4 +1,4 @@
-import type { ReactNode, SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { Button, Icon, Modal, type ModalProps, Toast } from "@speakkit/ui";
 import type { PerTrack } from "../../../shared/meetings/contract";
@@ -79,11 +79,31 @@ export const OverWindow = ({ children }: { children: ReactNode }) =>
 
 const TOAST_TONE ={ ok: "success", red: "error", orange: "warning" } as const;
 
-export function MeetingToast({ tone, icon, title, body, action, onClose }: { tone: "ok" | "red" | "orange"; icon: "circle-check" | "alert-circle" | "info-circle"; title: string; body: string; action?: { label: string; onClick(): void } | undefined; onClose(): void }) {
+export function MeetingToast({ tone, icon, title, body, action, onClose, timeoutMs }: { tone: "ok" | "red" | "orange"; icon: "circle-check" | "alert-circle" | "info-circle"; title: string; body: string; action?: { label: string; onClick(): void } | undefined; onClose(): void; timeoutMs?: number }) {
   const { t } = useT();
+  const [held, setHeld] = useState({ hover: false, focus: false });
+  const paused = held.hover || held.focus;
+  const left = useRef(timeoutMs);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (left.current === undefined || paused) return;
+    const from = Date.now();
+    const timer = setTimeout(() => close.current(), left.current);
+    return () => {
+      clearTimeout(timer);
+      left.current = Math.max(0, left.current! - (Date.now() - from));
+    };
+  }, [paused]);
   // In the app root: the title bar that owns the end toasts dims its content and must not hold them.
   return createPortal(
-    <div className="lm-toast-slot">
+    <div
+      className="lm-toast-slot"
+      onMouseEnter={() => setHeld((h) => ({ ...h, hover: true }))}
+      onMouseLeave={() => setHeld((h) => ({ ...h, hover: false }))}
+      onFocus={() => setHeld((h) => ({ ...h, focus: true }))}
+      onBlur={() => setHeld((h) => ({ ...h, focus: false }))}
+    >
       <Toast tone={TOAST_TONE[tone]} icon={icon} title={title} action={action} onClose={onClose} closeLabel={t("common.close")}>
         <span dir="auto">{body}</span>
       </Toast>

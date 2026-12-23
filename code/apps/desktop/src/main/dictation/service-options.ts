@@ -24,6 +24,8 @@ export interface DictationServiceOptions {
   /** The online writers of the rewrite pass and their keys. */
   providers?: RewriteProviders;
   /** An online writer did not tidy a dictation. */
+  /** Online speech to text failed and this computer did the work. */
+  onSpeechFailure?(provider: RewriteProviderId, reason: RewriteFailureReason): void;
   onRewriteFailure?(provider: RewriteProviderId, reason: RewriteFailureReason, again: () => Promise<string | undefined>): void;
   /** The feature that holds the microphone now (voice chat), or undefined. Dictation waits for it. */
   micOwner?: () => string | undefined;

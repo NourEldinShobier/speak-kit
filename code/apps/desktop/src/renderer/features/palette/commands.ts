@@ -12,10 +12,7 @@ type Runners = { [K in PaletteAction["type"]]: (a: Extract<PaletteAction, { type
 
 const RUNNERS: Runners = {
   nav: (a, _c, x) => navigate(x.dispatch, a),
-  "open-doc": (a, _c, x) => {
-    x.dispatch({ type: "go", page: "library" });
-    x.dispatch({ type: "open-doc", doc: { id: a.id, autoplay: false } });
-  },
+  "open-doc": (a, _c, x) => x.dispatch({ type: "open-doc", doc: { id: a.id, autoplay: false } }),
   "open-meeting": (a, _c, x) => x.dispatch({ type: "go", page: "meetings", view: a.id }),
   // The Meetings page opens the start dialog, or the recording page while one runs.
   "record-meeting": (_a, _c, x) => {

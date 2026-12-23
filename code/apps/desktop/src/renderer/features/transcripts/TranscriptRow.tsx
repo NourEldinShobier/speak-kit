@@ -1,7 +1,8 @@
 import type { Row } from "@speakkit/transcripts/pure";
 import { at } from "../../../shared/i18n";
 import "../../../shared/i18n/packs/dictpages";
-import { Button, Chip, Icon, IconButton, ProgressBar } from "@speakkit/ui";
+import { Button, Chip, DropdownMenuItem, Icon, IconButton, ProgressBar } from "@speakkit/ui";
+import { ContextMenuOnly, useRowMenu } from "../row-menu/RowMenu";
 import { Marked } from "./Marked";
 import { dateText, lengthText, progressOf, removedText } from "./model";
 
@@ -101,8 +102,9 @@ function Actions({ row, onOpen, onDelete }: Pick<RowProps, "row" | "onOpen" | "o
 /** One transcript in the list: title, kind, length, date and how long it stays; Open and Delete appear on hover or focus. A job that is not finished shows its progress, or why it stopped. */
 export function TranscriptRow({ row, now, query = "", onOpen, onDelete, onCancel, onResume }: RowProps) {
   const kind = kindOf(row);
+  const menu = useRowMenu();
   return (
-    <div className="tr-row" data-testid="transcript-row" data-row={row.id} data-status={row.status}>
+    <div {...menu.rowProps} className="tr-row"data-testid="transcript-row" data-row={row.id} data-status={row.status}>
       <button type="button" className="tr-row__main" onClick={onOpen} disabled={kind === "live"} aria-label={at("trs.named", { action: at("trs.open"), title: row.title })}>
         <span className="tr-row__icon">
           <Icon name="file-text" size={16} />
@@ -121,6 +123,28 @@ export function TranscriptRow({ row, now, query = "", onOpen, onDelete, onCancel
       {kind === "done" ? <Actions row={row} onOpen={onOpen} onDelete={onDelete} /> : null}
       {kind === "live" ? <Running row={row} onCancel={onCancel} /> : null}
       {kind === "stopped" ? <Stopped row={row} onResume={onResume} onDelete={onDelete} /> : null}
+      <ContextMenuOnly menu={menu} label={row.title}>
+        {kind === "done" ? (
+          <DropdownMenuItem icon="file-text" onSelect={onOpen}>
+            {at("trs.open")}
+          </DropdownMenuItem>
+        ) : null}
+        {kind === "live" ? (
+          <DropdownMenuItem icon="x" onSelect={onCancel}>
+            {at("vp.cancel")}
+          </DropdownMenuItem>
+        ) : null}
+        {kind === "stopped" && (row.audioBytes > 0 || row.chunksDone > 0) ? (
+          <DropdownMenuItem icon="refresh" onSelect={onResume}>
+            {at(row.status === "failed" ? "dp.tryAgain" : "trs.resume")}
+          </DropdownMenuItem>
+        ) : null}
+        {kind !== "live" ? (
+          <DropdownMenuItem icon="trash" destructive onSelect={onDelete}>
+            {at("hp.delete")}
+          </DropdownMenuItem>
+        ) : null}
+      </ContextMenuOnly>
     </div>
   );
 }

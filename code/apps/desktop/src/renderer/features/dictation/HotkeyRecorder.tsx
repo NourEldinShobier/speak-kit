@@ -218,8 +218,8 @@ function Resting({ label, value, restore, start, mouse, commit, mouseOnly }: Res
     return (
       <>
         <span className="dict-hotkey__unset">{at("x.notSet")}</span>
-        <Button aria-label={`${at("x.addShortcut")}: ${label}`} onClick={start}>
-          {at("x.addShortcut")}
+        <Button aria-label={`${t("shortcuts.set")}: ${label}`} onClick={start}>
+          {t("shortcuts.set")}
         </Button>
         {mouseButton}
       </>

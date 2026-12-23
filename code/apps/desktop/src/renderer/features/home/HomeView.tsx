@@ -1,4 +1,5 @@
-import { Button, Icon, IconButton } from "@speakkit/ui";
+import { Button, DropdownMenuItem, Icon, IconButton } from "@speakkit/ui";
+import { ContextMenuOnly, useRowMenu } from "../row-menu/RowMenu";
 import type { ReactNode } from "react";
 import type { HistoryItem } from "../../../shared/dictation/contract";
 import type { DocMeta } from "../../../shared/library/contract";
@@ -53,9 +54,10 @@ function dayAgo(at: number, now: number, locale: string): string {
 
 const KEPT = { off: "home.kept", "24h": "home.kept24h", "7d": "home.kept7d", "30d": "home.kept30d", forever: "home.kept" } as const;
 
-function Row({ icon, tone, title, sub, action }: { icon: "microphone" | "world"; tone?: "accent"; title: string; sub: string; action: ReactNode }) {
+function Row({ icon, tone, title, sub, action, copy }: { icon: "microphone" | "world"; tone?: "accent"; title: string; sub: string; action: ReactNode; copy?: { label: string; run(): void } }) {
+  const menu = useRowMenu();
   return (
-    <li className="home-row">
+    <li className="home-row" {...(copy && menu.rowProps)}>
       <span className="home-tile" data-tone={tone} aria-hidden>
         <Icon name={icon} size={16} />
       </span>
@@ -66,6 +68,13 @@ function Row({ icon, tone, title, sub, action }: { icon: "microphone" | "world";
         <p className="home-row__sub">{sub}</p>
       </div>
       {action}
+      {copy && (
+        <ContextMenuOnly menu={menu} label={copy.label}>
+          <DropdownMenuItem icon="copy" onSelect={copy.run}>
+            {copy.label}
+          </DropdownMenuItem>
+        </ContextMenuOnly>
+      )}
     </li>
   );
 }
@@ -135,6 +144,7 @@ export function HomeView(p: HomeViewProps) {
                   key={i.id}
                   icon="microphone"
                   title={i.text}
+                  copy={{ label: t("home.copyNamed", { text: entryLabel(i.text) }), run: () => p.onCopy(i.id) }}
                   sub={[rowApp(i) || "Speak Kit", ago(i.at, p.now, locale)].join(locale === "ar" ? "، " : ", ")}
                   action={<IconButton name={p.copied === i.id ? "check" : "copy"} size={32} label={p.copied === i.id ? t("home.copied") : t("home.copyNamed", { text: entryLabel(i.text) })} onClick={() => p.onCopy(i.id)} />}
                 />

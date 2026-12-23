@@ -9,7 +9,8 @@ export function useProviders(): { list: RewriteProviderList | null; reload(): Pr
   const keySaved = status?.rewriteKey;
   const [list, setList] = useState<RewriteProviderList | null>(null);
   const reload = useCallback(() => dictation.rewriteProviders().then(setList, () => undefined), []);
-  useEffect(() => void reload(), [reload, writer, keySaved]);
+  const speech = status?.settings.speechWriter;
+  useEffect(() => void reload(), [reload, writer, keySaved, speech]);
   return { list, reload };
 }
 

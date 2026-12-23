@@ -19,12 +19,13 @@ import { chooseRewriter, createLocalRewriter } from "./local-rewriter";
 import { historyFiles, scriptedRewriter, trashViaShell } from "./service-wiring";
 import type { Failure } from "./service-parts";
 import { createTranscriber } from "./stt";
+import { createOnlineTranscriber } from "./online-transcriber";
 import { supportsLanguage } from "./models";
 
 /** What the dictation core and its microphone window are wired to; the service lends these. */
 export interface CoreHost {
   ctx: Ctx;
-  o: Pick<DictationServiceOptions, "dataDir" | "micOwner" | "pageSite" | "parent" | "test" | "trash" | "rewriter" | "providers" | "onRewriteFailure">;
+  o: Pick<DictationServiceOptions, "dataDir" | "micOwner" | "pageSite" | "parent" | "test" | "trash" | "rewriter" | "providers" | "onRewriteFailure" | "onSpeechFailure">;
   /** The words were not sent because the model cannot read a prompt. */
   onPromptDropped(): void;
   /** The service's public parts: the speech engine, the models, the HUD, the microphone state, and the test switch that refuses the microphone. */
@@ -49,7 +50,7 @@ const realRewriter = ({ ctx, o, svc }: CoreHost) =>
   });
 
 /** The microphone window and the dictation core over it, with the speech engine, the inserter and the history file. */
-export function buildCore(h: CoreHost): { recorder: RecorderHost; core: Dictation; audio: AudioStore; spool: Spool; spooled: SpooledRecorder } {
+export function buildCore(h: CoreHost): { recorder: RecorderHost; core: Dictation; audio: AudioStore; spool: Spool; spooled: SpooledRecorder; resumeSpeech(): void } {
   const { ctx, o, svc } = h;
   const cfg = () => ctx.config.dictation;
   let spooled: SpooledRecorder | undefined;
@@ -71,21 +72,35 @@ export function buildCore(h: CoreHost): { recorder: RecorderHost; core: Dictatio
   h.failure.replay = new ReplayRecorder(fixture ? createFixtureRecorder(kept, fixture) : kept);
   let core: Dictation | undefined;
   const files = historyFiles(o.dataDir, o.trash ?? trashViaShell, { onEvicted: (gone) => void core?.history.dropAudio(gone), limitBytes: () => cfg().audioCapMb * 1024 * 1024 });
+  const local = createTranscriber({
+    stt: svc.stt,
+    model: () => cfg().model,
+    models: () => svc.speech.catalog(),
+    onUsed: (id) => svc.speech.used(id),
+    onFailedClip: (c) => (h.failure.clip = c),
+    onModelError: (d) => svc.models.report(d),
+    onPromptDropped: h.onPromptDropped,
+    log: (stage, why) => ctx.log.warn(`dictation stage ${stage}`, why),
+  });
+  const { providers } = o;
+  const speech =
+    providers &&
+    createOnlineTranscriber({
+      local,
+      choice: () => (providers.canEncrypt() ? cfg().speechWriter : "local"),
+      target: (id) => providers.speechTarget(id),
+      failed: (id, reason) => {
+        ctx.log.warn("dictation stage online-speech", reason);
+        o.onSpeechFailure?.(id, reason);
+      },
+    });
   core = createDictation({
     clock,
     recorder: h.failure.replay,
-    transcriber: createTranscriber({
-      stt: svc.stt,
-      model: () => cfg().model,
-      models: () => svc.speech.catalog(),
-      onUsed: (id) => svc.speech.used(id),
-      onFailedClip: (c) => (h.failure.clip = c),
-      onModelError: (d) => svc.models.report(d),
-      onPromptDropped: h.onPromptDropped,
-      log: (stage, why) => ctx.log.warn(`dictation stage ${stage}`, why),
-    }),
+    transcriber: speech ?? local,
     keepClip: (clip) => (h.failure.clip = clip),
     settled: (clip, done) => kept.settled(clip, done),
+    held: (clip, cancelled) => kept.held(clip, cancelled),
     // Only the stage name and a reason: spoken text never reaches a log.
     log: (stage, why) => ctx.log.warn(`dictation stage ${stage}`, why),
     inserter: createInserterPort(h.os, h.inserted, { pageSite: o.pageSite, wantsLayout: () => cfg().language === "keyboard" }),
@@ -102,5 +117,5 @@ export function buildCore(h: CoreHost): { recorder: RecorderHost; core: Dictatio
       return true;
     },
   });
-  return { recorder, core, audio: files.audio, spool, spooled: kept };
+  return { recorder, core, audio: files.audio, spool, spooled: kept, resumeSpeech: () => speech?.resume() };
 }

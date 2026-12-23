@@ -40,7 +40,7 @@ export function createRecovery(h: { spool: { spool: Spool; spooled: SpooledRecor
 
 /** Escape is taken from the program in front only when it cancels something: a toggled or locked recording, a rewrite that can be skipped, or typing that is going in (a paste cannot be stopped, so Escape stays with the app). */
 export const cancelGrab = (s: DictationState, typing: boolean): boolean =>
-  (s.status === "recording" && s.mode === "toggle") || s.status === "locked" || (s.status === "transcribing" && !!s.rewriting) || (s.status === "pasting" && typing);
+  (s.status === "recording" && s.mode === "toggle") || s.status === "locked" || (s.status === "transcribing" && (!!s.rewriting || !!s.online)) || (s.status === "pasting" && typing);
 
 /** What a change of the dictation state sets off outside the pill: a tone, the cancel key's grab, and the last failure the page keeps. */
 export function onStateChange(h: {

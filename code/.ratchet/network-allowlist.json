@@ -1,5 +1,8 @@
 {
   "files": {
+    "apps/desktop/src/main/dictation/openai-rewriter.ts": "tidying, only when the person chose OpenAI or Groq: sends the dictated text to that service with its key",
+    "apps/desktop/src/main/dictation/rewrite-providers.ts": "tests a typed or saved OpenAI or Groq key by listing that service's models",
+    "apps/desktop/src/main/dictation/online-transcriber.ts": "online speech to text, only after its own Turn on: sends a live dictation's audio and language to OpenAI or Groq",
     "apps/desktop/src/main/library/public-fetch.ts": "URL import: fetches the page the user typed, public addresses only (undici with a lookup that refuses private ranges)",
     "apps/desktop/src/main/server-api.ts": "desktop main talks to its own loopback server on 127.0.0.1",
     "apps/desktop/src/main/updates-service.ts": "electron-updater checks GitHub Releases for a new version",
@@ -18,9 +21,14 @@
     "packages/player/src/chunk.ts": "player requests speech chunks from 127.0.0.1"
   },
   "hosts": {
+    "api.groq.com": "tidying and online speech to text with Groq, only when the person chose it (the key goes nowhere else)",
+    "clients2.google.com": "Chrome Web Store update address written to the settings Chrome reads to install the extension; the app itself does not call it",
+    "edge.microsoft.com": "Edge Add-ons update address written to the settings Edge reads to install the extension; the app itself does not call it",
+    "console.groq.com": "link opened in the user's browser to make a Groq API key",
+    "developers.openai.com": "link opened in the user's browser to read how OpenAI handles data",
     "api.github.com": "update check reads the latest release (electron-updater feed and the manual check)",
     "aistudio.google.com": "link opened in the user's browser to make a Google API key",
-    "api.openai.com": "voice chat: the desktop app tests the OpenAI key, mints short-lived Realtime client secrets and opens GPT-Live sessions with it (the key goes nowhere else); the extension connects to the Realtime API with that secret only",
+    "api.openai.com": "voice chat: the desktop app tests the OpenAI key, mints short-lived Realtime client secrets and opens GPT-Live sessions with it (the key goes nowhere else); the extension connects to the Realtime API with that secret only. Dictation, only when the person chose OpenAI: the dictation audio (to turn it into text) and the dictated text (to tidy it) also go there",
     "chromewebstore.google.com": "link opened in the user's browser to install the extension",
     "generativelanguage.googleapis.com": "voice chat with Gemini Live, only when the person chose it: the desktop app tests the Google key and opens the session with it (the key goes nowhere else)",
     "github.com": "release page opened in the user's browser",

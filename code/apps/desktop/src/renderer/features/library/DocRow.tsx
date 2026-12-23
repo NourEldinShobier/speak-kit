@@ -1,5 +1,6 @@
 import { DropdownMenuItem, DropdownMenuSeparator, Icon, ProgressBar } from "@speakkit/ui";
 import type { DocMeta, SearchHit } from "../../../shared/library/contract";
+import "../../../shared/i18n/packs/home";
 import { useT } from "../../i18n";
 import { RowMenu, useRowMenu } from "../row-menu";
 import { listSep } from "../../../shared/i18n";
@@ -104,7 +105,11 @@ export function DocRow({ doc, speed, now, query, hit, actions }: { doc: DocMeta;
   const menu = useRowMenu();
   const status = rowStatus(doc, speed, t);
   const halfHeard = status.kind === "progress" && status.percent > 0;
-  const sub = doc.source === "url" ? t("lib.webPage", { origin: subtitle(doc, t) }) : subtitle(doc, t);
+  const line = doc.source === "url" ? t("lib.webPage", { origin: subtitle(doc, t) }) : subtitle(doc, t);
+  // A pasted text or file that would only repeat its title says what it is instead.
+  const sub = (doc.source === "paste" || doc.source === "file") && line.trim() === doc.title.trim() ? t(doc.source === "file" ? "home.kind.file" : "home.kind.paste") : line;
+  // Any text shows at least 0:01.
+  const length = doc.wordCount > 0 ? Math.max(1000, estimateMs(doc.wordCount, speed)) : 0;
   return (
     <li className="lib-row" data-testid="doc-row" {...menu.rowProps}>
       <button type="button" className="lib-row__main" onClick={actions.onOpen} aria-label={t("lib.open", { title: doc.title })}>
@@ -121,7 +126,7 @@ export function DocRow({ doc, speed, now, query, hit, actions }: { doc: DocMeta;
           </span>
         </span>
         <RowStatus status={status} scanned={!!doc.needsOcr} />
-        <span className="lib-row__len">{doc.needsOcr ? "" : clock(estimateMs(doc.wordCount, speed))}</span>
+        <span className="lib-row__len">{doc.needsOcr ? "" : clock(length)}</span>
         <span className="lib-row__day">{dayLabel(doc.openedAt ?? doc.addedAt, now, lang)}</span>
       </button>
       <RowMenu menu={menu} label={t("lib.more", { title: doc.title })}>

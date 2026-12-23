@@ -180,6 +180,8 @@ const CORE_KEYS = {
   modes: v.fallback(lenient(LenientMode, MAX_MODES, modeKeys), []),
   rewrite: RewriteSchema,
   rewriteWriter: v.fallback(v.picklist(REWRITE_WRITERS), "local"),
+  /** Who turns speech into text for a live dictation; only the speech dialog's "Turn on" sets an online one. */
+  speechWriter: v.fallback(v.picklist(REWRITE_WRITERS), "local"),
   /** The style for apps that are in no mode; "off" leaves their text as said, which is what a file from before this setting does. */
   rewriteDefault: v.fallback(v.union([v.literal("off"), styleId]), "off"),
   /** The rewrite styles the person wrote; a bad or repeated one is dropped alone. */
@@ -290,6 +292,7 @@ export const DictationPatchSchema = v.partial(
     modes: modeList,
     rewrite: v.strictObject({ enabled: v.boolean() }),
     rewriteWriter: v.picklist(REWRITE_WRITERS),
+    speechWriter: v.picklist(REWRITE_WRITERS),
     rewriteDefault: v.union([v.literal("off"), styleId]),
     appTones: AppTones,
     styles: v.pipe(

@@ -23,7 +23,7 @@ export const DE_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.store.used": "{size} belegt",
   "s.store.free": "Speicher freigeben",
   "s.about.upToDate": "Aktuell",
-  "s.about.upToDateBody": "Sie sind auf dem neuesten Stand. Alles läuft auf diesem Computer.",
+  "s.about.upToDateBody": "Sie sind auf dem neuesten Stand.",
   "s.about.lastChecked": "Zuletzt geprüft: {when}.",
   "s.about.checkNow": "Jetzt prüfen",
   "s.about.seeNew": "Neuerungen ansehen",

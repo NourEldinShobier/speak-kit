@@ -58,6 +58,8 @@ export interface TitleBarProps {
   onSearch(): void;
   /** The recording page is open: it shows what the chip would. */
   onRecordingPage: boolean;
+  /** General shows the update in its own card, so the pill steps aside there. */
+  onGeneralPage?: boolean;
   onOpenMeeting(id: string): void;
   onOpenRecording(): void;
 }
@@ -106,7 +108,7 @@ export function TitleBar(p: TitleBarProps) {
       </div>
       <SearchButton platform={p.s.platform} onClick={p.onSearch} />
       <div className="sk-title__r">
-        <UpdatePill s={p.s} />
+        {p.onGeneralPage ? null : <UpdatePill s={p.s} />}
         <span className="sk-title__rec">
           <RecordingSlot hidden={p.onRecordingPage} onOpenMeeting={p.onOpenMeeting} onOpenRecording={p.onOpenRecording} />
         </span>

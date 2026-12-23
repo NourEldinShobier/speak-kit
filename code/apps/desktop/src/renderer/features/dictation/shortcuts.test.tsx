@@ -62,7 +62,7 @@ describe("shortcuts page", () => {
 
   it("gives every control an accessible name", () => {
     const html = renderToStaticMarkup(<ShortcutsSections s={base} />);
-    for (const name of ["Change Dictation shortcut", "Change Paste last dictation", "Add shortcut: Learn correction"]) expect(html).toContain(`aria-label="${name}"`);
+    for (const name of ["Change Dictation shortcut", "Change Paste last dictation", "Set: Learn correction"]) expect(html).toContain(`aria-label="${name}"`);
   });
 
   it("offers the Learn correction shortcut as not set, with the one-read promise, and shows it once set", () => {

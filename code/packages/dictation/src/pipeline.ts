@@ -12,7 +12,7 @@ import { spaceBefore } from "./spacing";
 import { stripTailCredit } from "./tail-filter";
 import { activeFixes, buildPrompt, hintFixes, swapRules, usableTerms } from "./vocabulary";
 import type { Settings } from "./settings";
-import type { CaptureResult, Clip, DictationDeps, DictationErrorCode, Notice, TranscribeResult } from "./types";
+import type { CaptureResult, Clip, DictationDeps, DictationErrorCode, Notice, OnlineSpeech, TranscribeResult } from "./types";
 
 export interface Job {
   /** The recording once stopped; undefined when it never started. */
@@ -23,6 +23,8 @@ export interface Job {
   raw?: boolean;
   /** A take found on disk after the app stopped in the middle of it; there is no window to paste into. */
   restored?: boolean;
+  /** A cancelled take brought back with Undo: it is run like a new one. */
+  again?: boolean;
   /** The text goes here and not into a window; it is saved in the history as printed. */
   print?: (result: CaptureResult) => void;
 }
@@ -35,6 +37,8 @@ export interface Context {
   settings: Settings;
   /** Called when the text is ready and insertion starts. */
   inserting(): void;
+  /** For a live take: `to` hears which service the audio is going to; `signal` fires when the person cancels then. */
+  sending?(): { signal: AbortSignal; to(service: OnlineSpeech["service"] | undefined): void; end(): void };
   /** Called when the rewrite starts: the signal fires when the person skips it; `end` is called when it is over. */
   rewriting(): { signal: AbortSignal; end(): void };
   /** Takes work that must not hold the paste up (the history write, the kept recording); without it the job waits for it before it ends. */
@@ -88,7 +92,7 @@ const peakOf = (pcm: Float32Array): number => {
 };
 
 /** What goes to the speech model with the audio: the words to expect, and the keyboard layout of the window. */
-type Ask = { prompt: string; layout: string | undefined };
+type Ask = { prompt: string; layout: string | undefined; live?: boolean; signal?: AbortSignal; sending?(service: OnlineSpeech["service"] | undefined): void };
 
 /** Transcribes a take of any length: a long one goes to the model in pieces, pieces with no sound are skipped, and the texts are joined. */
 async function hear(ctx: Context, clip: Clip, ask: Ask): Promise<TranscribeResult & { droppedMs?: number }> {
@@ -103,13 +107,15 @@ async function hear(ctx: Context, clip: Clip, ask: Ask): Promise<TranscribeResul
   return hearAll(ctx, clip, ask);
 }
 
-async function hearAll(ctx: Context, clip: Clip, { prompt, layout }: Ask): Promise<TranscribeResult> {
-  const req = (c: Clip) => ctx.deps.transcriber.transcribe({ clip: c, language: ctx.settings.language, ...(layout && { layout }), ...(prompt && { prompt }) });
+async function hearAll(ctx: Context, clip: Clip, { prompt, layout, live, signal, sending }: Ask): Promise<TranscribeResult> {
+  const extra = { ...(layout && { layout }), ...(prompt && { prompt }), ...(live && { live }), ...(signal && { signal }), ...(sending && { sending }) };
+  const req = (c: Clip) => ctx.deps.transcriber.transcribe({ clip: c, language: ctx.settings.language, ...extra });
   const pieces = chunkPcm(clip.pcm, clip.sampleRate);
   if (pieces.length === 1) return req(clip);
   const texts: string[] = [];
   let language: string | undefined;
   let model: string | undefined;
+  let online: OnlineSpeech | undefined;
   // One piece at a time: each piece's deadline starts when it is sent, and a failure stops the rest.
   for (const pcm of pieces) {
     const peak = peakOf(pcm);
@@ -119,8 +125,10 @@ async function hearAll(ctx: Context, clip: Clip, { prompt, layout }: Ask): Promi
     if (r.text) texts.push(r.text);
     language ??= r.language;
     model ??= r.model;
+    // One piece done here marks the whole take.
+    if (r.online && !online?.failed) online = r.online;
   }
-  return { ok: true, text: texts.join(" "), ...(language !== undefined && { language }), ...(model !== undefined && { model }) };
+  return { ok: true, text: texts.join(" "), ...(language !== undefined && { language }), ...(model !== undefined && { model }), ...(online && { online }) };
 }
 
 /** The foreground window, or undefined when it cannot be read. */
@@ -135,15 +143,15 @@ export async function foreground(inserter: DictationDeps["inserter"], log?: Dict
 
 const windowNow = (ctx: Context) => within(ctx, { name: "window", ms: STAGE_MS, fallback: undefined }, () => foreground(ctx.deps.inserter, ctx.deps.log));
 
-/** The window the key was pressed in and the one in front now. A different window in front is replaced by the first; `lost` says that did not work. */
-async function windows(ctx: Context, job: Job): Promise<{ target: Target | undefined; current: Target | undefined; lost: boolean }> {
+/** The window the key was pressed in and the one in front now. A different window in front is replaced by the first; `returned` says that worked, `lost` that it did not. */
+async function windows(ctx: Context, job: Job): Promise<{ target: Target | undefined; current: Target | undefined; lost: boolean; returned: boolean }> {
   // Both reads start together, so one deadline covers them.
   const [target, current] = await Promise.all([within(ctx, { name: "window", ms: STAGE_MS, fallback: undefined }, () => job.target), windowNow(ctx)]);
   const focus = ctx.deps.inserter.focus;
   const moved = !!target && !!current && current.id !== target.id && !current.passwordField;
-  if (!moved || !focus) return { target, current, lost: false };
+  if (!moved || !focus) return { target, current, lost: false, returned: false };
   const back = await within(ctx, { name: "return-to-app", ms: STAGE_MS, fallback: false }, () => focus(target));
-  return { target, current: back ? await windowNow(ctx) : current, lost: !back };
+  return { target, current: back ? await windowNow(ctx) : current, lost: !back, returned: back };
 }
 
 function kindOf(clip: Clip, job: Job): "raw" | "interrupted" | "restored" | undefined {
@@ -156,7 +164,7 @@ type Said = { clip: Clip; heard: Heard; text: string; rewrite?: RewriteOutcome; 
 
 async function insert(ctx: Context, job: Job, said: Said & { settings: Settings; transcribeMs: number; droppedMs: number | undefined }): Promise<Outcome> {
   const { clip, heard, text, transcribeMs, droppedMs } = said;
-  const { target, current, lost } = await windows(ctx, job);
+  const { target, current, lost, returned } = await windows(ctx, job);
   const plan = planPaste({ target, current, settings: said.settings, interrupted: clip.interrupted === true });
   if (plan.method === "refuse") return { error: plan.reason };
   const app = (current ?? target)?.exe;
@@ -169,7 +177,7 @@ async function insert(ctx: Context, job: Job, said: Said & { settings: Settings;
     try {
       const spacedText = await spaced(ctx, text, plan);
       // A paste step that never answers must not freeze the HUD and the queue behind it: the take fails, the text is still saved below.
-      ok = (await within(ctx, { name: "insert", ms: INSERT_MS, fallback: { ok: false as const, code: "failed" as const } }, () => ctx.deps.inserter.insert({ text: spacedText, plan, ...(ctx.settings.pressEnter && !job.restored && !clip.replayed && plan.method !== "copy" && { enter: true }) }))).ok;
+      ok = (await within(ctx, { name: "insert", ms: INSERT_MS, fallback: { ok: false as const, code: "failed" as const } }, () => ctx.deps.inserter.insert({ text: spacedText, plan, ...(ctx.settings.pressEnter && !job.restored && !clip.replayed && !returned && plan.method !== "copy" && { enter: true }) }))).ok;
     } catch (e) {
       ctx.deps.log?.("insert", `failed: ${e instanceof Error ? e.name : "error"}`);
     }
@@ -186,6 +194,7 @@ async function insert(ctx: Context, job: Job, said: Said & { settings: Settings;
         ...(app !== undefined && { app }),
         ...(heard.language !== undefined && { language: heard.language }),
         ...(heard.model !== undefined && { model: heard.model }),
+        ...(heard.online && { online: heard.online }),
         ...(kind && { kind }),
         ...(name !== undefined && { displayName: name }),
         timings: { transcribeMs, ...(droppedMs && { pausesDroppedMs: droppedMs }) },
@@ -217,6 +226,7 @@ async function printed(ctx: Context, job: Job, said: Said): Promise<undefined> {
     durationMs: Math.round((clip.pcm.length / clip.sampleRate) * 1000),
     ...(heard.language !== undefined && { language: heard.language }),
     ...(heard.model !== undefined && { model: heard.model }),
+    ...(heard.online && { online: heard.online }),
     kind: "printed",
     ...(said.rewrite && { rewrite: said.rewrite }),
     ...(said.corrected?.length && { corrected: said.corrected }),
@@ -258,9 +268,17 @@ function cleanUp(heard: Heard, eff: Settings, from: { language: string; exe: str
 }
 
 /** The speech engine's text for the take, with a made-up credit at the end removed; or why there is none. The take is kept when the engine fails. */
-async function transcribe(ctx: Context, clip: Clip, ask: Ask): Promise<{ heard: Heard & { droppedMs?: number }; transcribeMs: number } | { error: DictationErrorCode }> {
+async function transcribe(ctx: Context, clip: Clip, ask: Ask): Promise<{ heard: Heard & { droppedMs?: number }; transcribeMs: number } | Outcome> {
   const from = ctx.deps.clock.now();
-  const said = await hear(ctx, clip, ask);
+  const send = ask.live ? ctx.sending?.() : undefined;
+  let said: Awaited<ReturnType<typeof hear>>;
+  try {
+    said = await hear(ctx, clip, { ...ask, ...(send && { signal: send.signal, sending: send.to }) });
+  } finally {
+    send?.end();
+  }
+  // Cancelled while sending: nothing is inserted and nothing more is transcribed.
+  if (send?.signal.aborted) return { notice: { kind: "cancelled", undoable: true } };
   const transcribeMs = ctx.deps.clock.now() - from;
   if (!said.ok) {
     ctx.deps.keepClip?.(clip, "failed");
@@ -329,8 +347,9 @@ export async function runJob(ctx: Context, job: Job): Promise<Outcome | undefine
   const mode = withAppTone(withDefaultStyle(resolveMode(ctx.settings.modes, target?.exe, target?.site), ctx.settings), ctx.settings.appTones, target?.exe, target?.site);
   const eff = applyMode(ctx.settings, mode);
   const prompt = ctx.settings.prompt ? buildPrompt(usableTerms(eff.terms, target?.exe)).text : "";
-  const got = await transcribe(ctx, clip, { prompt, layout: target?.layout });
-  if ("error" in got) return got;
+  const live = !job.restored && (!clip.replayed || job.again === true);
+  const got = await transcribe(ctx, clip, { prompt, layout: target?.layout, ...(live && { live }) });
+  if (!("heard" in got)) return got;
   const { transcribeMs } = got;
   // The engine names the language it was really told: not the take's own when the model changed to one that lacks it.
   const heard = got.heard;
@@ -346,6 +365,7 @@ export async function runJob(ctx: Context, job: Job): Promise<Outcome | undefine
 /** Why a job that was meant to print produced no text. */
 export function failureOf(outcome: Outcome | undefined): CaptureResult {
   if (outcome && "error" in outcome) return { ok: false, code: outcome.error };
+  if (outcome?.notice.kind === "cancelled") return { ok: false, code: "cancelled" };
   return { ok: false, code: outcome ? "no-speech" : "mic-failed" };
 }
 

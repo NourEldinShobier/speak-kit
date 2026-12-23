@@ -53,10 +53,11 @@ export function createUpdates(ctx: Ctx, toasts: ToastCenter, onChange: () => voi
         ctx.config.whatsNew = { version, notes };
         ctx.saveConfig();
       }
-      ctx.addActivity("update", at("toast.updateTitle"), at("toast.updateDownloaded", { version }));
+      // The toast writes the bell's line; there is one "Update ready" entry.
       toasts.notify({
         event: "update-ready",
         taskKey: version,
+        tag: "update-ready",
         title: at("toast.updateTitle"),
         body: at("toast.updateBody", { version }),
         onClick: () => {

@@ -7,6 +7,8 @@ export interface SpooledRecorder extends Recorder {
   chunk(pcm: Float32Array): void;
   /** A take has been dealt with: its copy on disk goes when it is done, and stays when it is not. */
   settled(clip: Clip, done: boolean): void;
+  /** Marks a sealed take as cancelled, which no restart brings back, or takes the mark off again. */
+  held(clip: Clip, cancelled: boolean): void;
   /** A take found on disk after a stop: settling this clip removes that take. */
   adopt(clip: Clip, id: string): void;
 }
@@ -57,6 +59,10 @@ export function createSpooledRecorder(
       if (take) void quietly(take.then((id) => spool.append(id, pcm)));
     },
     adopt: (clip, id) => void ids.set(clip, Promise.resolve(id)),
+    held(clip, cancelled) {
+      const take = ids.get(clip);
+      if (take) void quietly(take.then((id) => spool.seal(id, cancelled ? "cancelled" : "pending")));
+    },
     settled(clip, done) {
       const take = ids.get(clip);
       if (!take || !done) return;

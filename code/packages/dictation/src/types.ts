@@ -52,7 +52,12 @@ export interface Recorder {
 }
 
 export type TranscribeFailure = "model-missing" | "model-loading" | "model-failed" | "failed";
-export type TranscribeResult = { ok: true; text: string; language?: string; model?: string } | { ok: false; code: TranscribeFailure };
+/** The online speech service chosen for a take; `failed` when this computer did some or all of it instead. */
+export interface OnlineSpeech {
+  service: "openai" | "groq";
+  failed?: true;
+}
+export type TranscribeResult = { ok: true; text: string; language?: string; model?: string; online?: OnlineSpeech } | { ok: false; code: TranscribeFailure };
 
 export interface Transcriber {
   /** Empty text means no speech was found. */
@@ -62,6 +67,12 @@ export interface Transcriber {
     /** The keyboard language of the window the key was pressed in; the port uses it when `language` is "keyboard". */
     layout?: string;
     /** Words to bias the model towards; empty when there are none or the switch is off. The port drops it for a model that cannot read one. */ prompt?: string;
+    /** A take just spoken: only these may go to an online service. Absent for restored and retried ones. */
+    live?: boolean;
+    /** Aborted when the person cancels while the audio is being sent. */
+    signal?: AbortSignal;
+    /** Called with the service as audio is about to go out, and with undefined when this computer takes over. */
+    sending?(service: OnlineSpeech["service"] | undefined): void;
   }): Promise<TranscribeResult>;
 }
 
@@ -114,7 +125,8 @@ export type DictationState =
   | { status: "recording"; mode: "hold" | "toggle"; language?: string }
   | { status: "locked"; language?: string }
   /** `rewriting` while the writer works: the person can skip it, and the text is then pasted as said. */
-  | { status: "transcribing"; rewriting?: true }
+  /** `online` while the recording is being sent to that service: it can be cancelled. */
+  | { status: "transcribing"; rewriting?: true; online?: OnlineSpeech["service"] }
   | { status: "pasting" }
   | { status: "error"; code: DictationErrorCode; owner?: string };
 
@@ -129,6 +141,8 @@ export interface DictationDeps {
   keepClip?(clip: Clip, why: "silent" | "interrupted" | "failed"): void;
   /** Called once a take has been dealt with: `done` when its text is in the history (or there was no speech), false when it failed and the audio is still needed. Lets the app drop the copy of the take it kept on disk. */
   settled?(clip: Clip, done: boolean): void;
+  /** A take cancelled while it was being sent is held for Undo (`cancelled`), or Undo has taken it back. A held take must not be recovered at the next start. */
+  held?(clip: Clip, cancelled: boolean): void;
   /** One line per stage that failed or ran out of time and passed its input on. Never receives spoken text. */
   log?(stage: string, why: string): void;
   /** Where recordings are kept; without it nothing is recorded whatever the setting says. */
@@ -165,6 +179,8 @@ export interface Dictation {
   start(): void;
   stop(): void;
   cancel(): void;
+  /** Stops the take that is being sent to an online service; it can then be undone. False when none is being sent. */
+  cancelSend(): boolean;
   /** Runs the recording that was cancelled in the last minute through the pipeline. False when there is none. */
   undoCancel(): boolean;
   /** Runs a take found on disk after the app stopped mid-recording through the pipeline. There is no window to paste into, so the text is copied and kept in the history as recovered. */
