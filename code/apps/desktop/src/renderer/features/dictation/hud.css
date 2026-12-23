@@ -215,3 +215,14 @@
 .hud[data-reduce-motion="1"] .lm-spin {
   animation: none;
 }
+
+/* The second-language take names its language between the level bars and the words (N-SL4). */
+.hud__lang {
+  display: inline-flex;
+  align-items: center;
+  block-size: 22px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  background: #f4f4f4;
+  font-size: 12px;
+}

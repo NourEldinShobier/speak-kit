@@ -6,6 +6,7 @@ import type { EngineState } from "@speakkit/protocol";
 import { noticeFor } from "./notify-rules";
 import { PROVIDERS, type RewriteFailureReason } from "./dictation";
 import { at } from "../shared/i18n";
+import "../shared/i18n/packs/tidying";
 import type { RewriteProviderId } from "../shared/dictation/settings";
 import { ToastCenter, type NotifyEvent, type ToastAction } from "./toasts";
 
@@ -42,8 +43,9 @@ export function createDesktopToasts(ctx: Ctx, test: boolean) {
       if (action) n.on("action", () => action.run());
       n.show();
     },
-    bell: (event, title, body) => {
-      ctx.addActivity(BELL_KIND[event], title, body);
+    bell: (event, title, body, tag) => {
+      if (tag === undefined) ctx.addActivity(BELL_KIND[event], title, body);
+      else ctx.addActivity(BELL_KIND[event], title, body, tag);
       ctx.publish();
     },
     now: Date.now,
@@ -99,6 +101,16 @@ export const rewriteAnnouncer = (toasts: ToastCenter, ports: RewriteToastPorts) 
   };
 };
 
+/** Online speech to text failed and this computer did it instead: at most once in 5 minutes for each reason. */
+export const speechAnnouncer = (toasts: ToastCenter, fixKey: (provider: RewriteProviderId) => void) => (provider: RewriteProviderId, reason: RewriteFailureReason) => {
+  const service = PROVIDERS[provider].name;
+  const run = () => fixKey(provider);
+  const fix = reason === "refused" || reason === "no-key" ? { action: { label: at("rewrite.fixKey"), run }, onClick: run } : {};
+  // The "too long" reason names tidying, so a slow answer reads as unreachable.
+  const why = at(`rewrite.reason.${reason === "timeout" ? "unreachable" : reason}`, { service });
+  toasts.notify({ event: "rewrite-error", taskKey: `speech:${reason}`, throttleMs: 5 * 60_000, title: at("tidy.toastTitle", { service }), body: at("tidy.toastBody", { reason: why }), ...fix });
+};
+
 /** The three things a meeting says on its own: a silent track, a finished transcript, and that closing the window does not stop it. */
 export const meetingAnnouncer = (ctx: Ctx, toasts: ToastCenter) => {
   const open = (id: string, recording = false) => () => {
@@ -108,13 +120,13 @@ export const meetingAnnouncer = (ctx: Ctx, toasts: ToastCenter) => {
   const stillSaid = new Set<string>();
   return {
     silent: (track: "you" | "others", meetingId: string) =>
-      void toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:${track}`, title: at("meeting.silentTitle"), body: at(track === "you" ? "meeting.silentYou" : "meeting.silentOthers"), onClick: open(meetingId, true) }),
+      void toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:${track}`, tag: `meeting-live:${meetingId}:${track}`, title: at("meeting.silentTitle"), body: at(track === "you" ? "meeting.silentYou" : "meeting.silentOthers"), onClick: open(meetingId, true) }),
     ready: ({ id, title, durationSec }: { id: string; title: string; durationSec: number }) =>
       void toasts.notify({ event: "transcript-ready", taskKey: id, title: at("meeting.readyTitle"), body: at("meeting.readyBody", { title, minutes: Math.max(1, Math.round(durationSec / 60)) }), onClick: open(id) }),
     stillRecording: (meetingId: string) => {
       if (stillSaid.has(meetingId)) return;
       stillSaid.add(meetingId);
-      toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:still`, title: at("meeting.stillTitle"), body: at("meeting.stillBody"), onClick: open(meetingId, true) });
+      toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:still`, tag: `meeting-live:${meetingId}:still`, title: at("meeting.stillTitle"), body: at("meeting.stillBody"), onClick: open(meetingId, true) });
     },
   };
 };

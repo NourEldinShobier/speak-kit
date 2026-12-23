@@ -8,7 +8,7 @@ import { IDLE_READER } from "../shared/reader";
 import { UPDATE_UNSUPPORTED } from "../shared/updates";
 import type { Ctx } from "./context";
 import { desktopTestHook } from "./desktop-test-hook";
-import { createDesktopToasts, engineAnnouncer, meetingAnnouncer, rewriteAnnouncer } from "./desktop-toasts";
+import { createDesktopToasts, engineAnnouncer, meetingAnnouncer, rewriteAnnouncer, speechAnnouncer } from "./desktop-toasts";
 import { setupShortcuts } from "./desktop-shortcuts";
 import { desktopAutomation } from "./automation";
 import { desktopStreams } from "./automation/streams";
@@ -184,7 +184,7 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
   );
   let duckingBlocked = false;
   // The dictation service reaches the tray only through this callback, so the tray can be built after it.
-  const dictation = new DictationService(ctx, { ...o.dictation, distDir: o.distDir, parent: o.parent, test: o.test, onRewriteFailure: rewriteAnnouncer(toasts, { copy: (text) => clipboard.writeText(text), fixKey: (provider) => (ctx.showWindow(), ctx.sendUi({ type: "fix-key", provider })) }), duckingBlocked: () => duckingBlocked }, () => tray.refresh());
+  const dictation = new DictationService(ctx, { ...o.dictation, distDir: o.distDir, parent: o.parent, test: o.test, onRewriteFailure: rewriteAnnouncer(toasts, { copy: (text) => clipboard.writeText(text), fixKey: (provider) => (ctx.showWindow(), ctx.sendUi({ type: "fix-key", provider })) }), onSpeechFailure: speechAnnouncer(toasts, (provider) => (ctx.showWindow(), ctx.sendUi({ type: "fix-key", provider, speech: true }))), duckingBlocked: () => duckingBlocked }, () => tray.refresh());
   setHudReduceMotion(ctx.config.reduceMotion);
   const notes = transcriptNotes({ on: () => ctx.config.transcripts.notes, writer: "OpenAI", complete: (s, u, sig) => o.voiceChat.complete(s, u, sig) });
   let meetings: Meetings | undefined;
@@ -212,6 +212,11 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
           shownSecond = second;
           tray.refresh(); // the time in the tooltip
         }
+      }
+      // "The recording continues" is no longer true once it stops.
+      if (s.state !== "recording" && s.state !== "starting" && ctx.state.activity.some((a) => a.tag?.startsWith("meeting-live:"))) {
+        ctx.state.activity = ctx.state.activity.filter((a) => !a.tag?.startsWith("meeting-live:"));
+        ctx.publish();
       }
       if (active === !!ctx.state.meetingRecording) return;
       ctx.state.meetingRecording = active;

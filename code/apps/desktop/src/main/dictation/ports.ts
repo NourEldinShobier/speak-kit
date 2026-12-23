@@ -28,8 +28,8 @@ export function createInserterPort(os: DictationOs, onResult: (r: InsertResult) 
     focus: (t) => os.focus(t.id),
     cancel: () => os.cancelTyping(),
     ...(os.caret && { caret: () => os.caret!.read() }),
-    async insert({ text, plan }) {
-      const result = await os.insert(text, { mode: plan.method === "paste" && plan.keep ? "keep" : plan.method });
+    async insert({ text, plan, enter }) {
+      const result = await os.insert(text, { mode: plan.method === "paste" && plan.keep ? "keep" : plan.method, ...(enter && { submit: true }) });
       onResult(result);
       if (result.status === "failed") return { ok: false, code: "failed" };
       return result.status === "refused" ? { ok: false, code: "rejected" } : { ok: true };
@@ -60,7 +60,8 @@ export class ReplayRecorder implements Recorder {
   async stop(opts?: { cancelled?: boolean }): Promise<Clip> {
     const clip = this.#clip;
     this.#clip = undefined;
-    return clip ?? this.#mic.stop(opts);
+    // Marked in place: the pipeline must know this is a retry, not a new dictation.
+    return clip ? Object.assign(clip, { replayed: true }) : this.#mic.stop(opts);
   }
 
   speaking(): boolean {

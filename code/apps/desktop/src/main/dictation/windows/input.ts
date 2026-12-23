@@ -105,6 +105,8 @@ export function createInput(w: Win32, fg: Foreground): InputPort {
       const main = insert ? { vk: VK_INSERT, extended: true } : { vk: VK.v };
       return sendAll([...ctrl, ...shift, { ...main, up: false }, { ...main, up: true }, ...ups]);
     },
+    // A held Ctrl (it can be the dictation key) would make this Ctrl+Enter, which means something else in many programs.
+    pressEnter: () => !w.keyIsDown(0x11) && sendAll([{ vk: VK_RETURN, up: false }, { vk: VK_RETURN, up: true }]),
     focus: (hwnd) => focusWindow(w, hwnd),
     async type(text, stopped) {
       for (const piece of typePieces(text)) {

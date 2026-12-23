@@ -37,6 +37,7 @@ export type {
   Notice,
   Recorder,
   TranscribeResult,
+  OnlineSpeech,
   Transcriber,
   Unsubscribe,
 } from "./types";

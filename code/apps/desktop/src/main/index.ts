@@ -123,8 +123,9 @@ const trayNotices = createNoticeCenter(
   () => desktop?.refreshTray(),
   () => windowVisible(),
 );
-const addActivity = (kind: Activity["kind"], title: string, body: string) => {
-  state.activity = [{ id: nextActivityId++, atMs: Date.now(), kind, title, body }, ...state.activity].slice(0, 20);
+const addActivity = (kind: Activity["kind"], title: string, body: string, tag?: string) => {
+  const older = tag === undefined ? state.activity : state.activity.filter((a) => a.tag !== tag);
+  state.activity = [{ id: nextActivityId++, atMs: Date.now(), kind, title, body, ...(tag !== undefined && { tag }) }, ...older].slice(0, 20);
   trayNotices.report(kind, title);
 };
 
@@ -157,6 +158,17 @@ const mainWindow: MainWindow = new MainWindow(config, {
 windowVisible = () => mainWindow.isVisible();
 const micOwners = createMicOwners();
 const stores = keyStores(dataDir, safeStorage);
+// Removing a key from any dialog (voice chat's too) sets speech to text back to this computer, so a key saved later never turns it on by itself.
+for (const id of ["openai", "groq"] as const) {
+  const keys = stores[id];
+  const remove = keys.remove.bind(keys);
+  keys.remove = async () => {
+    await remove();
+    if (config.dictation.speechWriter !== id) return;
+    config.dictation.speechWriter = "local";
+    store.save();
+  };
+}
 const voiceChat = createVoiceChat({
   // Notes use the model the online rewriter would pick for OpenAI, with the voice chat's own key.
   writerModel: async (key, signal) => {

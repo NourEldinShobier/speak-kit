@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useDictation } from "../dictation-bridge";
 import { Radio } from "@speakkit/ui";
 import { VOICE_CHAT_COMPANIES, VOICE_CHAT_PROVIDERS, VOICE_CHAT_PROVIDER_INFO, type VoiceChatCompany, type VoiceChatProvider } from "@speakkit/protocol";
 import "../../../shared/i18n/packs/voices";
@@ -18,8 +19,11 @@ interface Props {
 
 /** Which model answers, grouped by the company that gets the voice and the page text. One radio group: the arrow keys cross both companies. */
 export function ModelCard({ value, hasKey, onPick }: Props) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const name = useId();
+  const spoken = useDictation()?.settings.language;
+  // Arabic support matters only to someone who uses Arabic.
+  const arabic = locale === "ar" || !!spoken?.startsWith("ar");
   return (
     <div className="sk-vc__tray">
       <section className="sk-vc__card sk-vc__models" role="radiogroup" aria-label={t("vc.models")}>
@@ -48,7 +52,7 @@ export function ModelCard({ value, hasKey, onPick }: Props) {
                       </span>
                       <span className="sk-vc__price">
                         <span>{t("vc.price", { cents: CENTS[p] })}</span>
-                        <small>{t(ARABIC[p] ? "vc.arabicYes" : "vc.arabicUnknown")}</small>
+                        {arabic && <small>{t(ARABIC[p] ? "vc.arabicYes" : "vc.arabicUnknown")}</small>}
                       </span>
                     </>
                   }

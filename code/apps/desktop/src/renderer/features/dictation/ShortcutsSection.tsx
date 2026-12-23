@@ -7,6 +7,8 @@ import type { DictationPatch } from "../../../shared/dictation/settings";
 import { patchDictation } from "./api";
 import { at } from "../../../shared/i18n";
 import { HotkeyRecorder } from "./HotkeyRecorder";
+import { SecondLanguageRow } from "./SecondLanguageRow";
+import "./dictation.css";
 import { MODE_OPTIONS, MOUSE_MODE_OPTIONS, resetNoticeText, shortcutLead } from "./shortcuts-model";
 
 const patch = (p: DictationPatch) => patchDictation(p);
@@ -32,6 +34,14 @@ function AdvancedKeysDialog({ ask, close }: { ask: { hotkey: string; resolve(ok:
       </p>
     </Modal>
   );
+}
+
+/** The warning a recorder shows before it saves a key that other programs or screen readers use. */
+export function useAdvancedConfirm() {
+  const [ask, setAsk] = useState<{ hotkey: string; resolve(ok: boolean): void } | null>(null);
+  const confirm = (hotkey: string) => new Promise<boolean>((resolve) => setAsk({ hotkey, resolve }));
+  const close = (ok: boolean) => (ask?.resolve(ok), setAsk(null));
+  return { confirm, dialog: <AdvancedKeysDialog ask={ask} close={close} /> };
 }
 
 const cancelHint = (key: string) => at(key === "Escape" ? "sct.cancelEsc" : "sct.cancelOther");
@@ -149,6 +159,7 @@ export function DictationKeyRows({ s }: { s: DictationStatus }) {
           />
         }
       />
+      <SecondLanguageRow s={s} confirm={confirm} />
       <SettingRow
         className="lm-row--control"
         label={at("x.cancelKey")}
@@ -162,9 +173,7 @@ export function DictationKeyRows({ s }: { s: DictationStatus }) {
 
 /** Dictation shortcut, mode, cancel key and the other shortcuts. */
 export function ShortcutsSections({ s }: { s: DictationStatus }) {
-  const [ask, setAsk] = useState<{ hotkey: string; resolve(ok: boolean): void } | null>(null);
-  const confirm = (hotkey: string) => new Promise<boolean>((resolve) => setAsk({ hotkey, resolve }));
-  const close = (ok: boolean) => (ask?.resolve(ok), setAsk(null));
+  const { confirm, dialog } = useAdvancedConfirm();
   const notice = s.settings.resetNotice;
   return (
     <>
@@ -179,7 +188,7 @@ export function ShortcutsSections({ s }: { s: DictationStatus }) {
         </Banner>
       )}
       <Primary s={s} confirm={confirm} />
-      <AdvancedKeysDialog ask={ask} close={close} />
+      {dialog}
       <Others s={s} confirm={confirm} />
       <Advanced page="dictation" subtitle={at("sct.learnElsewhere")} count={1}>
         <Learn s={s} confirm={confirm} />

@@ -6,14 +6,35 @@ import "./meetings-page.css";
 
 const seenKey = (page: string) => `meetings.movedSeen.${page}`;
 
-/** "Meetings have their own page now." in Library and in History, to people who have meetings. Either button ends it for good on that page. */
+const CHECKED = "meetings.movedChecked";
+let checking: Promise<void> | null = null;
+
+/** At the first start of this version: someone with no meetings yet never saw them elsewhere, so the line is marked seen. */
+export function checkMovedMeetings(): Promise<void> {
+  if (localStorage.getItem(CHECKED)) return Promise.resolve();
+  checking ??= (window.speakkitMeetings?.list() ?? Promise.reject(new Error("no bridge"))).then(
+    (rows) => {
+      if (!rows.length) for (const page of ["library", "history"]) localStorage.setItem(seenKey(page), "1");
+      localStorage.setItem(CHECKED, "1");
+    },
+    () => {
+      checking = null;
+    },
+  );
+  return checking;
+}
+
+/** "Meetings have their own page now." in Library and in History, to people who had meetings. Either button ends it for good on that page. */
 export function MovedNotice({ page, onOpen }: { page: "library" | "history"; onOpen(): void }) {
   const { t } = useT();
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (localStorage.getItem(seenKey(page))) return;
     let live = true;
-    void window.speakkitMeetings?.list().then((rows) => live && setShown(rows.length > 0), () => {});
+    void checkMovedMeetings().then(() => {
+      if (localStorage.getItem(seenKey(page))) return;
+      return window.speakkitMeetings?.list().then((rows) => live && setShown(rows.length > 0), () => {});
+    });
     return () => {
       live = false;
     };

@@ -44,13 +44,27 @@ const handlersOf = (d: DictationService): Handlers => ({
   vocabExport: (format, text) => d.records.vocabExport(format, text),
   learnButton: async () => (await d.ready, d.controls.learnButton()),
   cancelLearnButton: async () => d.controls.cancelLearnButton(),
-  rewriteProviders: async () => providersOf(d).list(d.rewriteWriter),
+  rewriteProviders: async () => providersOf(d).list(d.rewriteWriter, d.speechWriter),
   rewriteTestKey: (id, key) => providersOf(d).testKey(id, key),
-  rewriteSaveKey: (id, key) => providersOf(d).saveKey(id, key),
+  rewriteSaveKey: async (id, key) => {
+    const r = await providersOf(d).saveKey(id, key);
+    if (r.ok) d.resumeOnlineSpeech();
+    return r;
+  },
   rewriteRemoveKey: async (id) => {
     await providersOf(d).removeKey(id);
     if (d.rewriteWriter === id) await d.patchSettings({ rewriteWriter: "local" });
-    return providersOf(d).list(d.rewriteWriter);
+    if (d.speechWriter === id) await d.patchSettings({ speechWriter: "local" });
+    return providersOf(d).list(d.rewriteWriter, d.speechWriter);
+  },
+  speechSetWriter: async (writer) => {
+    if (writer !== "local") {
+      if (!providersOf(d).canEncrypt()) return { ok: false, code: "encryption-unavailable" };
+      if (!(await providersOf(d).hasKey(writer))) return { ok: false, code: "no-key" };
+      d.resumeOnlineSpeech();
+    }
+    await d.patchSettings({ speechWriter: writer });
+    return { ok: true };
   },
   rewriteTry: (id, key) => providersOf(d).tryIt(id, key),
   rewriteSetWriter: async (writer) => {

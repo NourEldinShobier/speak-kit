@@ -18,6 +18,18 @@ export interface FilePorts {
 /** A title as a file name. */
 export const fileName = (title: string, ext: string) => `${title.replaceAll(/[<>:"/\\|?*\x00-\x1f]+/g, " ").trim().slice(0, 80) || "meeting"}.${ext}`;
 
+/** Asks where to save, then writes; `file` is set only when it was written. */
+export async function saveAs(ports: Pick<FilePorts, "pickSave">, title: string, ext: string, data: () => Promise<string | Uint8Array>): Promise<{ saved: Saved; file?: string }> {
+  const file = await ports.pickSave(fileName(title, ext), ext);
+  if (!file) return { saved: { ok: false, canceled: true } };
+  try {
+    await writeFile(file, await data());
+  } catch {
+    return { saved: { ok: false, canceled: false } };
+  }
+  return { saved: { ok: true, name: path.basename(file), folder: path.basename(path.dirname(file)) }, file };
+}
+
 async function readPcm(file: string, from: number, count: number): Promise<Int16Array> {
   const f = await open(file, "r");
   try {
@@ -40,15 +52,9 @@ export function createMeetingFiles(library: Promise<Transcripts>, ports: FilePor
   let last: string | undefined;
 
   async function save(title: string, ext: string, data: () => Promise<string | Uint8Array>): Promise<Saved> {
-    const file = await ports.pickSave(fileName(title, ext), ext);
-    if (!file) return { ok: false, canceled: true };
-    try {
-      await writeFile(file, await data());
-    } catch {
-      return { ok: false, canceled: false };
-    }
-    last = file;
-    return { ok: true, name: path.basename(file), folder: path.basename(path.dirname(file)) };
+    const { saved, file } = await saveAs(ports, title, ext, data);
+    if (file) last = file;
+    return saved;
   }
 
   async function audioChunk(id: string, fromSec: number): Promise<Int16Array | null> {

@@ -106,6 +106,8 @@ export interface InsertOptions {
   target?: string;
   /** "paste" (default) puts the old clipboard back; "keep" leaves the text on the clipboard after pasting; "copy" only copies; "type" types it as key events. */
   mode?: "paste" | "keep" | "copy" | "type";
+  /** Press Enter once the text has been pasted or typed. */
+  submit?: boolean;
 }
 
 /** How typing ended: all of it, a key the system refused, or the person stopped it. */
@@ -141,6 +143,8 @@ export interface InputPort {
   heldModifiers(): string[];
   /** Presses the paste keys as scan codes. False when the system did not accept every key; keys already pressed are released again. */
   pressPaste(key: PasteKey): boolean;
+  /** Presses Enter; false when it was not sent. Only Windows has it. */
+  pressEnter?(): boolean;
   /** Brings a window to the front and says whether it is in front within half a second. */
   focus(hwnd: string): Promise<boolean>;
   /**

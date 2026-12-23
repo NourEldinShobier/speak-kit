@@ -63,13 +63,14 @@ export function createActions(h: Host) {
     "cancel-recording": () => h.core()?.cancel(),
     "finish-recording": () => h.core()?.stop(),
     "skip-rewrite": () => h.core()?.cancel(),
+    "cancel-send": () => h.core()?.cancelSend(),
     "copy-last": () => void h.copyLast(),
     "paste-again": () => void h.pasteAgain(),
     "learn-save": () => h.learnSave(),
     "learn-undo": () => h.learnUndo(),
   };
   const hudAction = (a: HudAction): void => {
-    if (a !== "cancel-recording" && a !== "finish-recording" && a !== "skip-rewrite") h.presenter.dismiss();
+    if (a !== "cancel-recording" && a !== "finish-recording" && a !== "skip-rewrite" && a !== "cancel-send") h.presenter.dismiss();
     if (a === "dismiss" && h.failure.last) {
       h.failure.last = undefined;
       h.changed?.();

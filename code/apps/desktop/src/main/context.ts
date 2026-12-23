@@ -23,7 +23,7 @@ export interface Ctx {
   showWindow(): void;
   /** Event for the main window only. */
   sendUi(e: UiEvent): void;
-  addActivity(kind: Activity["kind"], title: string, body: string): void;
+  addActivity(kind: Activity["kind"], title: string, body: string, tag?: string): void;
   server: ServerApi;
   log: Logger;
   /** True while the main window is visible and focused. */

@@ -23,7 +23,7 @@ export const FR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.store.used": "{size} utilisés",
   "s.store.free": "Libérer de l’espace",
   "s.about.upToDate": "À jour",
-  "s.about.upToDateBody": "Vous êtes à jour. Tout fonctionne sur cet ordinateur.",
+  "s.about.upToDateBody": "Vous êtes à jour.",
   "s.about.lastChecked": "Dernière vérification : {when}.",
   "s.about.checkNow": "Vérifier maintenant",
   "s.about.seeNew": "Voir les nouveautés",

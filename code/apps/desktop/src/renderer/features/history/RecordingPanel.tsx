@@ -134,18 +134,19 @@ function AgainFailure({ text, missing, openDictation }: { text: string; missing:
   );
 }
 
-/** The language for one Transcribe again run: starts as the dictation language, lists what the chosen model knows, and falls back to automatic detection when it does not know the pick. */
-function useRunLanguage(s: DictationStatus, model: DictationModelId) {
-  const [picked, setPicked] = useState<DictationConfig["language"]>(s.settings.language);
+/** The language for one Transcribe again run: starts as the entry's language when the model knows it, else the dictation language, lists what the chosen model knows, and falls back to automatic detection when it does not know the pick. */
+function useRunLanguage(s: DictationStatus, model: DictationModelId, heard: string | undefined) {
+  const [chosen, setPicked] = useState<DictationConfig["language"]>();
   const known = s.models.find((m) => m.id === model)?.languages ?? [];
   const options = LANGUAGE_OPTIONS.filter((l) => l.value === "auto" || known.includes(l.value));
+  const picked = chosen ?? options.find((l) => l.value === heard)?.value ?? s.settings.language;
   return [options.some((l) => l.value === picked) ? picked : "auto", setPicked, options] as const;
 }
 
 /** Transcribe again: pick a model, see it run, cancel it or read why it failed. The text in use never changes until a version is chosen. */
 function Again({ item, s, openDictation }: { item: HistoryItem; s: DictationStatus; openDictation(): void }) {
   const [model, setModel] = useState<DictationModelId>(s.settings.model);
-  const [language, setLanguage, spoken] = useRunLanguage(s, model);
+  const [language, setLanguage, spoken] = useRunLanguage(s, model, item.languageCode);
   const redo = s.redo?.id === item.id ? s.redo : undefined;
   const running = redo?.state === "running";
   const failure = redo?.state === "failed" ? failureText(s, redo.error, redo.model) : undefined;

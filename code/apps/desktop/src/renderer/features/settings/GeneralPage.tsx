@@ -13,7 +13,7 @@ import { Advanced } from "./Advanced";
 import { rowAttr } from "./focus";
 import "./pages.css";
 
-const UPDATE_STATE = { idle: "general.upToDate", available: "general.updateAvailable", manual: "general.updateAvailable", ready: "general.updateReady" } as const;
+const UPDATE_STATE = { idle: "general.upToDate", available: "general.updateAvailable", manual: "general.updateAvailable" } as const;
 
 export function GeneralPage({ s, children }: { s: AppState; children?: React.ReactNode }) {
   const { t } = useT();

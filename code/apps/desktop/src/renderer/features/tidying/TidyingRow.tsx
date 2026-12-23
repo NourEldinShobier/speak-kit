@@ -19,7 +19,7 @@ export function TidyingRow({ className }: { className?: string }) {
       <SettingRow
         {...(className && { className })}
         label={t("tidy.row")}
-        description={view.service ? t("tidy.textGoes", { service: view.service }) : t("tidy.nothingLeaves")}
+        description={view.service ? t((list.speech ?? "local") === "local" ? "tidy.textGoes" : "tidy.textSent", { service: view.service }) : t((list.speech ?? "local") === "local" ? "tidy.nothingLeaves" : "tidy.textLocal")}
         control={
           <div className="tdy-control">
             {view.offline && <Chip icon="wifi-off">{t("tidy.offline")}</Chip>}

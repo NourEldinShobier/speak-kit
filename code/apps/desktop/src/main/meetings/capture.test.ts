@@ -74,11 +74,14 @@ describe("meeting capture", () => {
     for (let i = 0; i < 40; i++) {
       await capture.start({ title: `T${i}` });
       s.h!.block(0, block(0.5), block(0.5));
-      ends.push((await capture.stop()).state);
+      const end = await capture.stop();
+      ends.push(end.state);
+      // Out of the list again: with every earlier meeting left in it, each stop waits behind more reads and a busy computer runs out of time.
+      if (end.state === "idle") await capture.discard(end.saved!.meeting.id);
     }
     await Promise.all(lists);
     expect(ends.filter((e) => e !== "idle")).toEqual([]);
-  }, 30_000);
+  });
 
   it("keeps one side when the file of the other is gone at Stop, and recovers with silence for it", async () => {
     const { s, capture } = setup();

@@ -8,7 +8,7 @@ export const DOUBLE_TAP_MS = 300;
 /** A recording ends by itself at this length: a lost key release or a forgotten toggle must not buffer audio and hold the microphone for hours. */
 export const MAX_RECORDING_MS = MAX_TAKE_MS;
 
-type Config = Pick<Settings, "hotkey" | "cancelKey" | "mode" | "duck"> & Partial<Pick<Settings, "keepReady" | "mouseMode">>;
+type Config = Pick<Settings, "hotkey" | "cancelKey" | "mode" | "duck"> & Partial<Pick<Settings, "keepReady" | "mouseMode" | "secondKey">>;
 /** A press of one of the shortcuts: which, and when. */
 type Press = { key: string; at: number };
 
@@ -102,13 +102,16 @@ function hotkey(session: Session, cfg: Config, press: Press & { down: boolean })
   return release(session, press.at);
 }
 
+/** Shift alone is how capitals are typed: another key while it is held discards the take at any length of hold. */
+const shiftHeld = (c: Capture): boolean => (c.kind === "hold" || (c.kind === "toggle" && c.down)) && /^Shift(Left|Right)$/.test(c.key);
+
 // Another key: a chord during a short hold discards, a long hold ignores it, Escape cancels a toggled or locked recording.
 function otherKey(session: Session, cfg: Config, event: KeyEvent): Step {
   const c = session.capture;
   // Escape cancels a recording that no key is holding: a toggled or locked one. A held one leaves it to the app in front; its HUD has a cancel button.
   if ((c.kind === "toggle" || c.kind === "locked") && event.key === cfg.cancelKey) return { ...to(session, idle, { type: "discard-recording", id: c.id, cancelled: true }), consumed: true };
   if (c.kind === "armed") return { ...to(session, idle), consumed: false };
-  if (c.kind === "hold" && event.at - c.pressedAt < HOLD_MS)
+  if ((c.kind === "hold" || c.kind === "toggle") && (shiftHeld(c) || (c.kind === "hold" && event.at - c.pressedAt < HOLD_MS)))
     return { ...to(session, { kind: "ignoring", key: c.key }, { type: "discard-recording", id: c.id, cancelled: false, why: "chord" }), consumed: false };
   return { ...same(session), consumed: false };
 }
@@ -124,13 +127,17 @@ function control(session: Session, cfg: Config, event: Extract<SessionEvent, { t
 /** Which shortcut an event is: a capture ends with the key that started it (even if the settings changed meanwhile), else the configured hotkey. */
 function shortcutOf(c: Capture, cfg: Config, key: string): { key: string } | undefined {
   if (c.kind !== "armed" && "key" in c) return key === c.key ? { key } : undefined;
-  return key && key === cfg.hotkey ? { key } : undefined;
+  return key && (key === cfg.hotkey || key === cfg.secondKey) ? { key } : undefined;
 }
 
 function key(session: Session, cfg: Config, event: KeyEvent): Step {
   const which = shortcutOf(session.capture, cfg, event.key);
   if (which) return { ...hotkey(session, cfg, { ...which, at: event.at, down: event.down }), consumed: true };
   if (!event.down) return { ...same(session), consumed: false };
+  // The other dictation shortcut, pressed while one records, is ignored: it is not a chord that throws the recording away.
+  const c = session.capture;
+  const both = [cfg.hotkey, cfg.secondKey];
+  if (cfg.secondKey && c.kind !== "idle" && c.kind !== "armed" && !shiftHeld(c) && both.includes(c.key) && both.includes(event.key)) return { ...same(session), consumed: true };
   return otherKey(session, cfg, event);
 }
 

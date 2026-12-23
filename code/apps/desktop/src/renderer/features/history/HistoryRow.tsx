@@ -1,6 +1,9 @@
 import { Button, Checkbox, DropdownMenu, DropdownMenuItem, Icon, IconButton } from "@speakkit/ui";
 import type { HistoryItem } from "../../../shared/dictation/contract";
 import "../../../shared/i18n/packs/dictpages";
+import "../../../shared/i18n/packs/tidying";
+import { useRowMenu } from "../row-menu";
+import { SERVICE_NAMES } from "../tidying/model";
 import { useT } from "../../i18n";
 import { clockText, entryLabel, rowApp, timeText } from "../dictation";
 
@@ -31,9 +34,10 @@ export function HistoryRow({
 }) {
   const { t } = useT();
   const label = entryLabel(item.text);
+  const menu = useRowMenu();
   const recovered = item.kind === "restored";
   return (
-    <div className="lm-row hist-row" data-testid="history-row" data-row={item.id} data-recovered={recovered || undefined}>
+    <div className="lm-row hist-row" data-testid="history-row" data-row={item.id} data-recovered={recovered || undefined} {...menu.rowProps}>
       {selection && <Checkbox aria-label={`${t("hp.select")}: ${label}`} checked={selection.checked} onChange={selection.toggle} />}
       <span className="hist-row__tile" aria-hidden>
         <Icon name={recovered ? "alert-circle" : "microphone"} size={16} />
@@ -57,6 +61,8 @@ export function HistoryRow({
             </button>
           ) : null}
         </p>
+        {/* The online service made the first version only; a later "Transcribe again" runs on this computer. */}
+        {item.online && (!item.version || item.version === item.versions?.[0]?.id) ? <p className="hist-row__meta">{t(item.online.failed ? "tidy.historyFailed" : "tidy.historyBy", { service: SERVICE_NAMES[item.online.service] })}</p> : null}
       </div>
       <div className="hist-row__acts">
         {onRetry && (
@@ -67,7 +73,7 @@ export function HistoryRow({
         <Button size="sm" iconLeft="copy" data-hist-copy aria-label={`${t("hp.copy")}: ${label}`} onClick={onCopy}>
           {copied ? t("hp.copied") : t("hp.copy")}
         </Button>
-        <DropdownMenu trigger={<IconButton name="dots" size={28} label={`${t("hp.moreActions")}: ${label}`} />}>
+        <DropdownMenu open={menu.open} onOpenChange={menu.setOpen} trigger={<IconButton name="dots" size={28} label={`${t("hp.moreActions")}: ${label}`} />}>
           <DropdownMenuItem icon="pencil" onSelect={onFix}>
             {t("hp.fixWord")}
           </DropdownMenuItem>

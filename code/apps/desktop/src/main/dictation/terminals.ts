@@ -24,6 +24,11 @@ export const TERMINALS: ReadonlySet<string> = new Set([
   "wsl",
   "wslhost",
   "putty",
+  "mobaxterm",
+  "termius",
+  "xshell",
+  "securecrt",
+  "ttermpro",
   "terminal",
   "iterm2",
   "com.apple.terminal",
@@ -38,4 +43,15 @@ export const TERMINALS: ReadonlySet<string> = new Set([
 ]);
 
 /** Whether the program named is a terminal (a missing name is not told, so it counts as one: the key is never sent into a program that cannot be named). */
-export const isTerminal = (exe: string | null | undefined): boolean => !exe || TERMINALS.has(exe.toLowerCase().replace(/\.exe$/, ""));
+export const isTerminal = (exe: string | null | undefined): boolean => {
+  if (!exe) return true;
+  const name = exe.toLowerCase().replace(/\.exe$/, "");
+  // The portable MobaXterm carries its version in the file name ("MobaXterm_Personal_24.2.exe").
+  return TERMINALS.has(name) || name.startsWith("mobaxterm_");
+};
+
+/** Code editors with a built-in terminal. Ctrl+C is still "copy" in them, so they are not in `TERMINALS`; only Enter is held back. */
+const EDITORS = /^(code( - insiders)?|cursor|windsurf|vscodium|codium|devenv|(idea|pycharm|webstorm|phpstorm|rider|clion|goland|rubymine|datagrip|dataspell|rustrover|aqua|writerside|studio)(64)?)$/;
+
+/** Whether Enter in the program named could run a command. */
+export const runsCommandOnEnter = (exe: string | null | undefined): boolean => isTerminal(exe) || EDITORS.test(exe!.toLowerCase().replace(/\.exe$/, ""));

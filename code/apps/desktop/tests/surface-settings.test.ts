@@ -67,9 +67,10 @@ describe("What is new", () => {
     await openSettings(l, "About");
     await l.page.getByRole("button", { name: "Check now" }).click();
     await l.page.getByTestId("update-ready").waitFor();
-    await expect.poll(() => l.page.getByTestId("update-notes").first().innerText()).toContain("feat(tray): a notice row for problems");
+    await expect.poll(() => l.page.getByTestId("update-notes").first().innerText()).toContain("A notice row for problems");
     expect(await l.page.getByTestId("update-notes").first().innerText()).not.toContain("@dev");
-    await expect.poll(() => configOf(l).whatsNew).toEqual({ version: "0.2.0", notes: ["feat(tray): a notice row for problems", "fix(update): keep the notes of the new version"] });
+    expect(await l.page.getByTestId("update-notes").first().innerText()).not.toMatch(/(feat|fix)\(/);
+    await expect.poll(() => configOf(l).whatsNew).toEqual({ version: "0.2.0", notes: ["A notice row for problems", "Keep the notes of the new version"] });
   }, 60_000);
 });
 

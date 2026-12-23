@@ -8,7 +8,7 @@ import { hotkeyText, keyLabel } from "../../shared/dictation/keys";
 import { errorView, hudViewFor, type ErrorContext } from "./hud-view";
 import type { Hud } from "./hud";
 import { drawn } from "./hud-place";
-import { at } from "../../shared/i18n";
+import { activeLocale, at } from "../../shared/i18n";
 import "../../shared/i18n/packs/main";
 
 const SETTLE_MS = 150;
@@ -20,6 +20,8 @@ const HOVER_GRACE_MS = 1000;
 interface Deps {
   hud(): Hud | undefined;
   hotkey(): string;
+  /** The second-language shortcut. */
+  secondHotkey?(): string;
   platform: NodeJS.Platform;
   canRetry(): boolean;
   /** Label of the key that cancels a toggled or locked recording. */
@@ -98,10 +100,22 @@ export class HudPresenter {
   }
 
   /** A short message that is not about a recording (Paste last). */
-  toast(text: string, tone: "ok" | "error" = "ok"): void {
+  toast(text: string, tone: "ok" | "error" = "ok", icon: "alert-triangle" | "alert-circle" = "alert-triangle"): void {
     clearTimeout(this.#ready);
-    this.#show(tone === "error" ? { kind: "error", text, icon: "alert-triangle" } : { kind: "notice", text });
+    this.#show(tone === "error" ? { kind: "error", text, icon } : { kind: "notice", text });
     this.#ready = setTimeout(() => this.#render(), READY_MS + 1000);
+  }
+
+  /** The second-language shortcut was pressed, but the speech model lacks that language: nothing is recorded. */
+  secondUnsupported(code: string): void {
+    const language = new Intl.DisplayNames([activeLocale()], { type: "language" }).of(code) ?? code;
+    this.toast(at("hud.secondUnsupported", { language }), "error", "alert-circle");
+  }
+
+  /** The key of the take that is recording: the second one while it records in the second language. */
+  #key(): string {
+    const s = this.#state;
+    return ((s.status === "recording" || s.status === "locked") && s.language && this.#d.secondHotkey?.()) || this.#d.hotkey();
   }
 
   /** A message with one button (Remember, Undo); it stays as long as a failure with a button does. */
@@ -113,7 +127,7 @@ export class HudPresenter {
 
   /** The keyboard listener was rebuilt (after the lock screen or sleep): say so when a recording is still running. */
   reconnected(): void {
-    if (this.#state.status === "locked") this.toast(at("hud.reconnected", { key: hotkeyText(this.#d.hotkey(), this.#d.platform) }));
+    if (this.#state.status === "locked") this.toast(at("hud.reconnected", { key: hotkeyText(this.#key(), this.#d.platform) }));
   }
 
   /** The pointer is over (or left) the pill: a Pasted or Copied pill stays while it is over, and goes a second after it leaves. */
@@ -138,7 +152,7 @@ export class HudPresenter {
     clearTimeout(this.#ready);
     const next = hudViewFor({
       state: this.#state,
-      hotkey: this.#d.hotkey(),
+      hotkey: this.#key(),
       platform: this.#d.platform,
       startedAt: this.#startedAt,
       level: this.#level,
@@ -190,6 +204,7 @@ export function createPresenter(h: { os(): DictationOs | undefined; cfg(): Dicta
   return new HudPresenter({
     hud: () => h.os()?.hud,
     hotkey: () => h.cfg().hotkey,
+    secondHotkey: () => h.cfg().secondLanguageHotkey,
     platform: process.platform,
     indicator: () => h.cfg().indicator,
     canRetry: () => !!h.failure.clip,

@@ -45,3 +45,18 @@ export async function turnOn(bridge: Bridge, id: RewriteProviderId, key?: string
     return "failed";
   }
 }
+
+/** Saves the typed key (when there is one) and has the service turn speech into text. Tidying is left as it is. */
+export async function turnOnSpeech(bridge: Pick<Bridge, "rewriteSaveKey"> & { speechSetWriter(id: RewriteProviderId): Promise<{ ok: true } | { ok: false; code: "no-key" | "encryption-unavailable" }> }, id: RewriteProviderId, key?: string): Promise<Check> {
+  try {
+    if (key !== undefined) {
+      const saved = await bridge.rewriteSaveKey(id, key);
+      if (!saved.ok) return saved.code === "no-key" ? "refused" : saved.code;
+    }
+    const set = await bridge.speechSetWriter(id);
+    if (set.ok) return "works";
+    return set.code === "no-key" ? "refused" : set.code;
+  } catch {
+    return "failed";
+  }
+}

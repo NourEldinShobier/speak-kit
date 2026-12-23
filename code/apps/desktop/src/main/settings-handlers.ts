@@ -23,6 +23,8 @@ export const SETTINGS_LINKS: Record<Exclude<ExternalLink, "webstore">, string> =
   "openai-key": PROVIDERS.openai.keyUrl,
   "groq-key": PROVIDERS.groq.keyUrl,
   "google-key": "https://aistudio.google.com/apikey",
+  "openai-data": "https://developers.openai.com/api/docs/guides/your-data",
+  "groq-data": "https://console.groq.com/docs/your-data",
 };
 
 /** The IPC methods of the Settings pages that need the operating system: the log tail and permissions. */

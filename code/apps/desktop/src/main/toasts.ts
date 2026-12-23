@@ -29,6 +29,8 @@ interface ToastRequest {
   throttleMs?: number;
   title: string;
   body: string;
+  /** Names the bell line: a new one with the same tag takes its place. */
+  tag?: string;
   onClick?: (() => void) | undefined;
   /** The one button of the toast. */
   action?: ToastAction | undefined;
@@ -41,7 +43,7 @@ interface ToastDeps {
   /** True while the main window is visible and focused; a toast would only repeat what is on screen. */
   looking(): boolean;
   show(t: { title: string; body: string; silent: boolean; onClick?: (() => void) | undefined; action?: ToastAction | undefined }): void;
-  bell(event: NotifyEvent, title: string, body: string): void;
+  bell(event: NotifyEvent, title: string, body: string, tag?: string): void;
   now(): number;
   /** Do not disturb: the bell keeps its line, nothing pops up or plays. */
   quiet?(): boolean;
@@ -63,7 +65,10 @@ export class ToastCenter {
     const key = `${r.event}:${r.taskKey ?? ""}`;
     if (this.#last.has(key)) return "throttled";
     this.#last.set(key, now + (r.throttleMs ?? THROTTLE_MS));
-    if (ch.bell) this.#d.bell(r.event, r.title, r.body);
+    if (ch.bell) {
+      if (r.tag === undefined) this.#d.bell(r.event, r.title, r.body);
+      else this.#d.bell(r.event, r.title, r.body, r.tag);
+    }
     if (!ch.toast || this.#d.looking() || this.#d.quiet?.()) return "bell-only";
     this.#d.show({ title: r.title, body: r.body, silent: !ch.sound, onClick: r.onClick, ...(r.action && { action: r.action }) });
     return "shown";

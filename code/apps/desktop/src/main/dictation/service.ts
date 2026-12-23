@@ -90,6 +90,7 @@ export class DictationService {
   /** Tests only: the files the pickers return (null is a cancelled dialog). */
   readonly scriptedFiles: { open: string | null; save: string | null } = { open: null, save: null };
   #lastInsert: InsertResult | undefined;
+  #resumeSpeech: (() => void) | undefined;
   #rejected: DictationStatus["rejected"];
   readonly #throttle = createThrottle(() => this.#send(), PUSH_MS);
   #stopPower: (() => void) | undefined;
@@ -145,6 +146,13 @@ export class DictationService {
   get providers(): RewriteProviders | undefined {
     return this.#o.providers;
   }
+  get speechWriter(): RewriteWriter {
+    return this.#cfg.speechWriter;
+  }
+  /** A new key or "Turn on" ends the pause after a failed online speech request. */
+  resumeOnlineSpeech(): void {
+    this.#resumeSpeech?.();
+  }
   get rewriteWriter(): RewriteWriter {
     return this.#cfg.rewriteWriter;
   }
@@ -169,6 +177,7 @@ export class DictationService {
     this.#stopSleep = pauseMicWhileAsleep(powerMonitor, { release: () => void this.#recorder?.release(), reopen: () => void this.mic.refresh() });
     this.#hotkeys = createHotkeys({ os: os.hotkey, now: clock.now, onFault: (e, recovered) => this.#hook.onFault(e, recovered), changed: () => this.#push(true) });
     this.controls.attach(this.#hotkeys);
+    // The pause after a failed online speech request lives in the core's transcriber.
     const built = buildCore({
       ctx: this.#ctx,
       o: this.#o,
@@ -182,6 +191,7 @@ export class DictationService {
       onPromptDropped: () => this.records.setPromptDropped(true),
     });
     ({ recorder: this.#recorder, core: this.core, audio: this.#audio } = built);
+    this.#resumeSpeech = built.resumeSpeech;
     this.#output.attach(built.spool);
     this.#recover = createRecovery({ spool: built, core: () => this.core, presenter: this.presenter, warn: (t, d) => this.#ctx.log.warn(t, d) });
     this.core.subscribe((s) => this.#onState(s));

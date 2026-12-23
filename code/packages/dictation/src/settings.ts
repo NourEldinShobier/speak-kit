@@ -22,6 +22,11 @@ export interface Settings {
   mouseMode: "toggle" | "hold";
   /** Types the last dictation again; "" is unset. Handled by the app, which owns the key hook. */
   pasteLastKey: string;
+  /** A second shortcut that dictates in `secondLanguage`; "" is unset. */
+  secondKey: string;
+  secondLanguage: string;
+  /** Press Enter after a new dictation was inserted. */
+  pressEnter: boolean;
   /** "auto", "keyboard" (the language of the keyboard layout in the window in front) or a language code such as "en", "de", "ar". */
   language: string;
   /** Other audio is being ducked, so the recorder must not capture the moments before the press. */
@@ -67,6 +72,9 @@ export const defaultSettings: Readonly<Settings> = {
   mode: "hold",
   mouseMode: "toggle",
   pasteLastKey: "",
+  secondKey: "",
+  secondLanguage: "",
+  pressEnter: false,
   language: "auto",
   duck: false,
   skipPauses: false,

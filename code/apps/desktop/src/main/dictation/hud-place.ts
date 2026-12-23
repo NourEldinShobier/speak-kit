@@ -19,7 +19,7 @@ export function hudPosition(area: { x: number; y: number; width: number; height:
  */
 export function drawn(indicator: Indicator, view: HudView): boolean {
   if (indicator !== "off") return true;
-  return !(view.kind === "recording" || (view.kind === "transcribing" && !view.skip) || view.kind === "ready" || view.kind === "pasted");
+  return !(view.kind === "recording" || (view.kind === "transcribing" && !view.skip && !view.sending) || view.kind === "ready" || view.kind === "pasted");
 }
 
 /**
@@ -27,6 +27,6 @@ export function drawn(indicator: Indicator, view: HudView): boolean {
  * cancel button, or a Pasted/Copied pill (hover holds it), takes it only while the pointer is over it (the page reports that), everything else falls through. "ignore": everything falls through.
  */
 export function mouseMode(view: HudView): "click" | "forward" | "ignore" {
-  if ((view.kind === "error" && !!view.action) || (view.kind === "transcribing" && !!view.skip)) return "click";
+  if ((view.kind === "error" && !!view.action) || (view.kind === "transcribing" && (!!view.skip || !!view.sending))) return "click";
   return view.kind === "recording" || view.kind === "pasted" || view.kind === "copied" ? "forward" : "ignore";
 }

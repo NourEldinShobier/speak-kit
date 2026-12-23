@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { clock, type Detail, type Match } from "@speakkit/transcripts/pure";
-import { Button, IconButton, TextInput } from "@speakkit/ui";
+import { Button, DropdownMenu, DropdownMenuItem, IconButton, TextInput } from "@speakkit/ui";
 import { transcripts } from "./api";
 import { at } from "../../../shared/i18n";
 import "../../../shared/i18n/packs/dictpages";
+import "../../../shared/i18n/packs/meetings";
 import { matchText, pieces } from "./model";
 
 export const PAGE = 400;
@@ -137,18 +138,16 @@ interface HeadProps {
   facts: string;
   onChanged(): void;
   onDelete(): void;
+  onCopy(): void;
+  onExport(kind: "txt" | "md"): void;
 }
 
 /** Title with Rename and the delete button, and the facts line with Delete audio. */
-export function Head({ detail: d, facts, onChanged, onDelete }: HeadProps) {
+export function Head({ detail: d, facts, onChanged, onDelete, onCopy, onExport }: HeadProps) {
+  const hasText = d.kind === "file" && d.status === "done" && d.segments.length > 0;
   return (
-    <>
-      <div className="tr-head">
+    <div className={d.title.length > 34 ? "tr-head tr-head--under" : "tr-head"}>
         <Title detail={d} onSaved={onChanged} />
-        <div className="tr-head__acts">
-          <IconButton name="trash" label={at("hp.delete")} size={36} variant="secondary" onClick={onDelete} />
-        </div>
-      </div>
       <p className="tr-facts">
         {facts}.{" "}
         {d.audioBytes > 0 ? (
@@ -157,6 +156,34 @@ export function Head({ detail: d, facts, onChanged, onDelete }: HeadProps) {
           </button>
         ) : null}
       </p>
-    </>
+      <div className="tr-head__acts">
+        {hasText ? (
+          <>
+            <Button iconLeft="copy" onClick={onCopy}>
+              {at("meet.copyText")}
+            </Button>
+            <DropdownMenu
+              className="tr-export-menu"
+              trigger={
+                <Button iconLeft="file-text" data-export="">
+                  {at("meet.export")}
+                </Button>
+              }
+            >
+              <DropdownMenuItem icon="copy" onSelect={onCopy}>
+                {at("meet.copyText")}
+              </DropdownMenuItem>
+              <DropdownMenuItem icon="file-text" onSelect={() => onExport("txt")}>
+                {at("meet.asTxt")}
+              </DropdownMenuItem>
+              <DropdownMenuItem icon="file-text" onSelect={() => onExport("md")}>
+                {at("meet.asMd")}
+              </DropdownMenuItem>
+            </DropdownMenu>
+          </>
+        ) : null}
+        <IconButton name="trash" label={at("hp.delete")} size={36} variant="secondary" onClick={onDelete} />
+      </div>
+    </div>
   );
 }

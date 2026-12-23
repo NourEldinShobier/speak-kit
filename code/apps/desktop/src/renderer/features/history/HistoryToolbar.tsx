@@ -74,6 +74,8 @@ function Tools(p: ToolbarProps) {
 /** Search, Select, Export; Clear all and Keep recordings sit in the menu. */
 export function Toolbar(p: ToolbarProps) {
   const { t } = useT();
+  // Nothing was dictated yet: no toolbar over the empty card.
+  if (p.none) return null;
   return (
     <div className="dict-hist__bar" data-selecting={p.picked ? "" : undefined}>
       {p.none ? null : <TextInput icon="search" aria-label={t("hp.search")} placeholder={t("hp.search")} value={p.search} disabled={p.empty} onChange={(e) => p.setSearch(e.target.value)} frameClassName="dict-hist__search" />}

@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import type { Detail, Failure, Outcome, Row } from "@speakkit/transcripts/pure";
+import type { ExportKind, Saved } from "../meetings/contract";
 import type { TranscriptsMethod } from "./channels";
 import { TranscriptsPatchSchema, TRANSCRIPT_LANGUAGES, type TranscriptsConfig, type TranscriptsPatch } from "./settings";
 
@@ -46,6 +47,10 @@ export interface TranscriptsBridge {
   removeAll(): Promise<number>;
   /** Copies the words said from `from` up to `to` seconds (a chapter). */
   copyText(id: string, range: { from: number; to: number }): Promise<boolean>;
+  /** Asks where to save a finished imported transcript. */
+  saveTranscript(id: string, kind: ExportKind): Promise<Saved>;
+  /** Shows the file saved last in its folder. */
+  showSaved(): Promise<void>;
   deleteAudio(id: string): Promise<void>;
   /** The answer to "keep the audio?" after a meeting: false deletes it. */
   keepAudio(id: string, keep: boolean): Promise<void>;
@@ -83,6 +88,8 @@ export const TRANSCRIPTS_ARGS = {
   remove: v.tuple([id]),
   removeAll: v.tuple([]),
   copyText: v.tuple([id, v.object({ from: v.pipe(v.number(), v.minValue(0)), to: v.pipe(v.number(), v.minValue(0)) })]),
+  saveTranscript: v.tuple([id, v.picklist(["txt", "md"])]),
+  showSaved: v.tuple([]),
   deleteAudio: v.tuple([id]),
   keepAudio: v.tuple([id, v.boolean()]),
   deleteAllAudio: v.tuple([]),

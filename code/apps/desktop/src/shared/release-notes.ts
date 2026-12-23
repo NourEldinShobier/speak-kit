@@ -27,6 +27,9 @@ const fromHtml = (s: string) =>
 /** The merged-PR style of a generated release: "title by @someone in https://github.com/.../pull/12" keeps only the title. */
 const withoutAuthor = (s: string) => s.replace(/\s+by\s+@[\w-]+(?:\[bot\])?\s+in\s+(?:https?:\/\/\S+|#\d+)\s*$/i, "");
 
+/** "feat(tray): a notice row" reads "A notice row": the commit type is for developers. */
+const plainly = (s: string) => s.replace(/^(?:feat|fix)(?:\([^)]*\))?!?:\s*(\p{L})?/iu, (_, first: string | undefined) => first?.toUpperCase() ?? "");
+
 const cut = (s: string) => (s.length > MAX_NOTE_CHARS ? `${s.slice(0, MAX_NOTE_CHARS - 1).trimEnd()}…` : s);
 
 /**
@@ -46,7 +49,7 @@ export function releaseNoteLines(raw: unknown): string[] {
     }
     if (skipping || /^\*{0,2}full changelog\*{0,2}\s*:/i.test(line)) continue;
     const bullet = /^[*\-•]\s+(.*)$/.exec(line);
-    const body = withoutAuthor((bullet?.[1] ?? line).replaceAll(/\*\*|`/g, "").trim());
+    const body = plainly(withoutAuthor((bullet?.[1] ?? line).replaceAll(/\*\*|`/g, "").trim()));
     if (!body) continue;
     (bullet ? bullets : plain).push(cut(body));
   }

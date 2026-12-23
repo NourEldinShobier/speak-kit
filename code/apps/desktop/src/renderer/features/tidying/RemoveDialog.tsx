@@ -7,7 +7,7 @@ import { dictation } from "../dictation-bridge";
 import { SERVICE_NAMES } from "./model";
 
 /** Asked once before a key is removed. The OpenAI key is also the one voice chat and transcript notes use. */
-export function RemoveDialog({ id, onCancel, onRemoved }: { id: RewriteProviderId; onCancel(): void; onRemoved(): Promise<void> }) {
+export function RemoveDialog({ id, speech, tidies, onCancel, onRemoved }: { id: RewriteProviderId; speech?: boolean; tidies?: boolean; onCancel(): void; onRemoved(): Promise<void> }) {
   const { t } = useT();
   const app = useAppState();
   const [failed, setFailed] = useState(false);
@@ -36,7 +36,8 @@ export function RemoveDialog({ id, onCancel, onRemoved }: { id: RewriteProviderI
         </>
       }
     >
-      <p className="tdy-text">{t("tidy.removeBody")}</p>
+      {speech && <p className="tdy-text">{t("tidy.removeSpeech")}</p>}
+      {(tidies || !speech) && <p className="tdy-text">{t("tidy.removeBody")}</p>}
       {id === "openai" && <p className="tdy-text">{t(app?.config.transcripts.notes ? "tidy.sharedNotes" : "tidy.sharedVoice")}</p>}
       {failed && (
         <p className="tdy-error" role="alert">

@@ -76,6 +76,7 @@ export const MAIN = definePack({
   "hud.copied": "Copied",
   "hud.pressPaste": "Press {key} V to paste",
   "hud.release": "Let go to finish",
+  "hud.secondUnsupported": "The speech model does not understand {language}.",
   "hud.tapToFinish": "Tap {key} to finish",
   "hud.done": "Done",
   "hud.soundSettings": "Sound settings",

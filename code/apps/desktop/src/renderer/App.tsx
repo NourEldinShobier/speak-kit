@@ -6,7 +6,7 @@ import { Palette, runCommand } from "./features/palette";
 
 import { SystemDialogHost } from "./features/system-dialogs";
 import { FixKeyHost } from "./features/tidying";
-import { RECORDING_VIEW, requestRecord, useSaveNotesOnQuit } from "./features/meetings";
+import { checkMovedMeetings, RECORDING_VIEW, requestRecord, setViewing, useSaveNotesOnQuit } from "./features/meetings";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { UpdatingCard } from "./UpdateCard";
@@ -77,6 +77,25 @@ function useShellEvents(dispatch: Dispatch<ShellAction>, halt: () => void) {
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
   }, [dispatch]);
+  // Back and Forward from the keyboard and the mouse's side buttons; not while a dialog is up.
+  useEffect(() => {
+    const step = (e: Event, type: "back" | "forward") => {
+      e.preventDefault();
+      if (!document.querySelector("[aria-modal=true]")) dispatch({ type });
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) step(e, e.key === "ArrowLeft" ? "back" : "forward");
+    };
+    const button = (e: MouseEvent) => {
+      if (e.button === 3 || e.button === 4) step(e, e.button === 3 ? "back" : "forward");
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("mouseup", button);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("mouseup", button);
+    };
+  }, [dispatch]);
 }
 
 function Overlays({ s, st, dispatch, player }: { s: AppState; st: ShellState; dispatch: Dispatch<ShellAction>; player: ReturnType<typeof usePreview> }) {
@@ -107,10 +126,13 @@ function DocumentLanguage() {
 function Shell({ s }: { s: AppState }) {
   const player = usePreview(s.config.speed);
   const [st, dispatch] = useReducer(shellReducer, undefined, initDevShell);
-  const { page, view } = currentLoc(st);
+  const { page, view, doc = null } = currentLoc(st);
   useSaveLoc({ page });
   useShellEvents(dispatch, player.halt);
   const menu = useMenu(st.side, st.sheet, dispatch);
+  const sheet = menu.mode === "sheet";
+  useEffect(() => setViewing(sheet ? "sheet" : page === "meetings" ? (view ?? "list") : null), [sheet, page, view]);
+  useEffect(() => void checkMovedMeetings(), []);
 
   return (
     <LocaleProvider choice={s.config.language}>
@@ -127,6 +149,7 @@ function Shell({ s }: { s: AppState }) {
             onToggleSide={menu.toggle}
             onSearch={() => dispatch({ type: "palette", open: true })}
             onRecordingPage={page === "meetings" && view === RECORDING_VIEW}
+            onGeneralPage={page === "general"}
             onOpenMeeting={(id) => dispatch({ type: "go", page: "meetings", view: id })}
             onOpenRecording={() => dispatch({ type: "go", page: "meetings", view: RECORDING_VIEW })}
           />
@@ -143,7 +166,7 @@ function Shell({ s }: { s: AppState }) {
             />
             {menu.mode === "sheet" && <div className="sk-side__backdrop" onClick={menu.close} />}
             <main className="sk-main" inert={menu.mode === "sheet"}>
-              <PageView s={s} page={page} view={view} doc={st.doc} dispatch={dispatch} />
+              <PageView s={s} page={page} view={view} doc={doc} dispatch={dispatch} />
             </main>
           </div>
           <Overlays s={s} st={st} dispatch={dispatch} player={player} />

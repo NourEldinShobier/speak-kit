@@ -23,7 +23,7 @@ export const AR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.store.used": "المساحة المستخدمة {size}",
   "s.store.free": "تحرير مساحة",
   "s.about.upToDate": "محدّث",
-  "s.about.upToDateBody": "لديك أحدث إصدار. كل شيء يعمل على هذا الكمبيوتر.",
+  "s.about.upToDateBody": "لديك أحدث إصدار.",
   "s.about.lastChecked": "آخر تحقق: {when}.",
   "s.about.checkNow": "تحقق الآن",
   "s.about.seeNew": "عرض الجديد",

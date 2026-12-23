@@ -59,6 +59,14 @@ describe("inserter port", () => {
     expect(inserted).toEqual([{ text: "hi", options: { mode: method } }]);
   });
 
+  it("asks the system to submit only when Enter was asked for", async () => {
+    const { os, inserted } = fakeOs();
+    const port = createInserterPort(os, () => undefined);
+    await port.insert({ text: "a", plan: { method: "type" }, enter: true });
+    await port.insert({ text: "b", plan: { method: "type" } });
+    expect(inserted.map((i) => i.options)).toEqual([{ mode: "type", submit: true }, { mode: "type" }]);
+  });
+
   it("reports how the insert really ended, also when the system fell back to copying", async () => {
     const seen: InsertResult[] = [];
     const { os } = fakeOs({ result: { status: "copied", reason: "modifiers-held" } });

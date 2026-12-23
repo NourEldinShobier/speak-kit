@@ -132,7 +132,7 @@ const ExportOptionsSchema = v.object({
   conflict: v.optional(v.picklist(["replace", "keep-both"])),
 });
 
-const EXTERNAL_LINKS = ["webstore", "release-notes", "issues", "security", "openai-key", "groq-key", "google-key"] as const;
+const EXTERNAL_LINKS = ["webstore", "release-notes", "issues", "security", "openai-key", "groq-key", "google-key", "openai-data", "groq-data"] as const;
 const OPEN_PATHS = ["models", "logs", "data"] as const;
 /** Whose key a voice chat call is about; left out it is OpenAI's. */
 const company = v.optional(v.picklist(VOICE_CHAT_COMPANIES), "openai");

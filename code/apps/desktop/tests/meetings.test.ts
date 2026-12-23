@@ -118,8 +118,19 @@ describe("meetings, with made-up sound", () => {
     await p.getByRole("option", { name: /Supplier call/ }).waitFor();
     await p.keyboard.press("Escape");
 
+    // Someone who had no meetings before this version never saw them elsewhere, so is told nothing.
+    const moved = p.getByText("Meetings have their own page now.");
     await nav("Library");
-    await p.getByText("Meetings have their own page now.").waitFor();
+    await p.getByRole("heading", { name: "Library", exact: true }).waitFor();
+    expect(await p.evaluate(() => localStorage.getItem("meetings.movedSeen.library"))).toBe("1");
+    expect(await moved.count()).toBe(0);
+    // Someone who had this meeting before this version: none of the line's keys exist yet at the first start.
+    await p.evaluate(() => {
+      for (const key of ["meetings.movedChecked", "meetings.movedSeen.library", "meetings.movedSeen.history"]) localStorage.removeItem(key);
+    });
+    await p.reload();
+    await nav("Library");
+    await moved.waitFor();
     // The "text is ready" notice may name it; the Library itself does not.
     expect(await p.getByTestId("library").getByText("Supplier call").count()).toBe(0);
     await p.getByRole("note").getByRole("button", { name: "Open" }).click();

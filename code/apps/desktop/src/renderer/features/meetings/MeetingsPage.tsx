@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { RECORDING_VIEW } from "./list-model";
 import { FeedbackToast, type Feedback } from "./MeetingFeedback";
 import { MeetingPage } from "./MeetingPage";
@@ -49,16 +49,6 @@ export function MeetingsPage({ view, go, swap, onDownloadModel }: MeetingsPagePr
   const [note, setNote] = useState<Feedback | null>(null);
   const leave = useListPlace(view);
   const meeting = view && view !== RECORDING_VIEW ? view : null;
-  useEffect(() => {
-    if (!meeting) return;
-    const onPress = (e: KeyboardEvent) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.key !== "ArrowLeft") return;
-      e.preventDefault();
-      go();
-    };
-    window.addEventListener("keydown", onPress);
-    return () => window.removeEventListener("keydown", onPress);
-  }, [meeting, go]);
   const open = (id: string) => (leave(id), go(id));
   return (
     <>

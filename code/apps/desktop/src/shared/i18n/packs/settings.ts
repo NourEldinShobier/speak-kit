@@ -23,7 +23,7 @@ export const SETTINGS = definePack({
   "s.store.used": "{size} used",
   "s.store.free": "Free up space",
   "s.about.upToDate": "Up to date",
-  "s.about.upToDateBody": "You are up to date. Everything runs on this computer.",
+  "s.about.upToDateBody": "You are up to date.",
   "s.about.lastChecked": "Last checked {when}.",
   "s.about.checkNow": "Check now",
   "s.about.seeNew": "What's new",
