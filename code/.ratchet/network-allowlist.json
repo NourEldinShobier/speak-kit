@@ -5,6 +5,7 @@
     "apps/desktop/src/main/updates-service.ts": "electron-updater checks GitHub Releases for a new version",
     "apps/desktop/src/main/voice-chat/openai.ts": "voice chat: the requests to the chosen provider. The OpenAI key goes to api.openai.com only (key test, Realtime client secrets, GPT-Live sessions), the Google key to generativelanguage.googleapis.com only (gemini.ts)",
     "apps/extension/src/app/background/connection.ts": "extension talks to the desktop app on 127.0.0.1",
+    "apps/extension/src/app/background/router.ts": "asks the app on 127.0.0.1 which voice chat provider is chosen (GET /v1/voice-chat/status), so the page can say where the voice goes",
     "apps/extension/src/app/offscreen/main.ts": "offscreen document streams speech from 127.0.0.1",
     "apps/extension/src/app/offscreen/voice.ts": "voice chat: the offscreen session posts the WebRTC offer to OpenAI (api.openai.com, or the test server in test builds) and asks the app on 127.0.0.1 for a client secret",
     "apps/extension/src/features/connection/auto-pair.ts": "reads pairing.json from the extension's own package (no network): the desktop app writes the pairing token and port there",

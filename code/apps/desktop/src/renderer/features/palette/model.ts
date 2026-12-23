@@ -3,7 +3,7 @@ import type { IconName } from "@speakkit/ui";
 import type { DictationTab, Page } from "../../../shared/ipc";
 import type { DocMeta } from "../../../shared/library/contract";
 import type { MeetingRow } from "../../../shared/meetings/contract";
-import { whenLabel } from "../meetings/list-model";
+import { whenLabel } from "../meetings";
 import { allItems } from "../../routes";
 import { ENGLISH, type Translator } from "../../i18n";
 
@@ -114,7 +114,7 @@ const recordCommand = ({ t }: Translator): Command => ({
 });
 
 /** Every command in the given language (English by default); the group ids stay English, the screen translates them. */
-export function buildCommands(voices: Voice[] = [], docs: DocMeta[] = [], tr: Translator = ENGLISH, meetings: MeetingRow[] = []): Command[] {
+export function buildCommands(voices: Voice[] = [], docs: DocMeta[] = [], { tr = ENGLISH, meetings = [] }: { tr?: Translator; meetings?: MeetingRow[] } = {}): Command[] {
   return [...pageCommands(tr), ...readingCommands(docs, tr), ...meetingCommands(meetings, tr), recordCommand(tr), ...voiceCommands(voices, tr)];
 }
 

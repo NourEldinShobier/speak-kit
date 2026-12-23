@@ -127,13 +127,39 @@ function ConsentCard() {
   );
 }
 
+function MicCard() {
+  const [mic, allow] = useMic();
+  return (
+    <Card title="Microphone" id="vc-mic-h">
+      <SettingRow
+        label="Microphone access"
+        description={MIC_TEXT[mic]}
+        control={
+          <>
+            <StatusPill tone={MIC_PILL[mic].tone} data-sk="voicechat-mic">
+              {MIC_PILL[mic].text}
+            </StatusPill>
+            {mic === "prompt" && (
+              <Button variant="secondary" onClick={() => void allow()}>
+                Allow microphone
+              </Button>
+            )}
+            <Button variant="secondary" onClick={() => void openUrl(siteSettingsUrl())}>
+              Manage in Chrome
+            </Button>
+          </>
+        }
+      />
+    </Card>
+  );
+}
+
 export function VoiceChatSection({ saved }: SectionProps) {
   const { token } = useToken();
   const port = usePort();
   const { key, provider } = useKeyState(port, token);
   const model = provider && VOICE_CHAT_PROVIDER_INFO[provider];
   const company = model?.companyName ?? "voice provider";
-  const [mic, allow] = useMic();
   return (
     <>
       <PageHead
@@ -158,27 +184,7 @@ export function VoiceChatSection({ saved }: SectionProps) {
         />
       </Card>
       <ConsentCard />
-      <Card title="Microphone" id="vc-mic-h">
-        <SettingRow
-          label="Microphone access"
-          description={MIC_TEXT[mic]}
-          control={
-            <>
-              <StatusPill tone={MIC_PILL[mic].tone} data-sk="voicechat-mic">
-                {MIC_PILL[mic].text}
-              </StatusPill>
-              {mic === "prompt" && (
-                <Button variant="secondary" onClick={() => void allow()}>
-                  Allow microphone
-                </Button>
-              )}
-              <Button variant="secondary" onClick={() => void openUrl(siteSettingsUrl())}>
-                Manage in Chrome
-              </Button>
-            </>
-          }
-        />
-      </Card>
+      <MicCard />
     </>
   );
 }

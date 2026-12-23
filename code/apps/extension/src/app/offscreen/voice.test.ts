@@ -162,17 +162,20 @@ const app: {
 };
 const to = (path: string) => app.calls.filter((c) => c.url.endsWith(path));
 
+const json = (a: Answer) => new Response(JSON.stringify(a.body), { status: a.status });
+
+function sessionAnswer() {
+  if (app.provider === "openai-live" || app.provider === "gemini-live") return json(app.session ?? { status: 502, body: { code: "unavailable" } }); // as the app does
+  const name = app.provider === "openai-realtime-mini" ? "gpt-realtime-2.1-mini" : "gpt-realtime-2.1";
+  return json(app.session ?? { status: 200, body: { clientSecret: "ek_test", expiresAt: Date.now() / 1000 + 600, model: name, voice: "marin" } });
+}
+
 async function fakeFetch(url: string, init: RequestInit = {}) {
   app.calls.push({ url, body: String(init.body ?? "") });
   if (app.down) throw new TypeError("down");
-  const json = (a: Answer) => new Response(JSON.stringify(a.body), { status: a.status });
   if (url.endsWith("/status")) return json({ status: 200, body: { hasKey: app.hasKey, ...(app.provider ? { provider: app.provider } : {}) } });
   if (url.endsWith("/mic")) return new Response(null, { status: 204 });
-  if (url.endsWith("/session")) {
-    if (app.provider === "openai-live" || app.provider === "gemini-live") return json(app.session ?? { status: 502, body: { code: "unavailable" } }); // as the app does
-    const name = app.provider === "openai-realtime-mini" ? "gpt-realtime-2.1-mini" : "gpt-realtime-2.1";
-    return json(app.session ?? { status: 200, body: { clientSecret: "ek_test", expiresAt: Date.now() / 1000 + 600, model: name, voice: "marin" } });
-  }
+  if (url.endsWith("/session")) return sessionAnswer();
   if (url.endsWith("/connect") && app.hang) return new Promise<Response>((_, no) => init.signal!.addEventListener("abort", () => no(new Error("aborted"))));
   if (url.endsWith("/connect")) return json(app.connect ?? { status: 200, body: { provider: app.provider, sdp: "ANSWER" } });
   if (url === "https://api.openai.com/v1/realtime/calls") return new Response("ANSWER", { status: 201 });

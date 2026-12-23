@@ -71,6 +71,15 @@ function afterRemove(s: CardState, status: VoiceChatKeyStatus): CardState {
   return { ...s, busy: null, status, draft: "", reveal: false, notice: { tone: "info", text: at("vc.keyRemoved") } };
 }
 
+function afterInvalid(s: CardState): CardState {
+  return { ...s, badKey: true, notice: { tone: "error", text: at(s.company === "google" ? "vc.invalidGoogle" : "vc.invalid") } };
+}
+
+/** Only a test says what it is doing; the other actions show it on their button. */
+function whileBusy(s: CardState, what: CardState["busy"]): CardState {
+  return { ...s, busy: what, badKey: false, notice: what === "test" ? { tone: "info", text: at("vc.checking", { company: COMPANY_NAMES[s.company] }) } : null };
+}
+
 export function cardReducer(s: CardState, a: CardAction): CardState {
   switch (a.type) {
     case "loaded":
@@ -80,9 +89,9 @@ export function cardReducer(s: CardState, a: CardAction): CardState {
     case "reveal":
       return { ...s, reveal: !s.reveal };
     case "invalid":
-      return { ...s, badKey: true, notice: { tone: "error", text: at(s.company === "google" ? "vc.invalidGoogle" : "vc.invalid") } };
+      return afterInvalid(s);
     case "busy":
-      return { ...s, busy: a.what, badKey: false, notice: a.what === "test" ? { tone: "info", text: at("vc.checking", { company: COMPANY_NAMES[s.company] }) } : null };
+      return whileBusy(s, a.what);
     case "saved":
       return s.busy === "save" ? afterSave(s, a.result) : s;
     case "tested":

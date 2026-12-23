@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Effect, Layer } from "effect";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppError } from "../../shared/errors";
 import { StorageError, toAppError } from "./errors";
 import { makeRootRuntime, runApp } from "./runtime";
@@ -79,8 +79,8 @@ describe("ExportService", () => {
     await runApp(rt, ExportService.use((s) => s.start(o)));
     await new Promise((r) => setTimeout(r, 30));
     await rt.dispose();
-    await new Promise((r) => setTimeout(r, 30));
-    expect(cancelled).toContain("s1");
+    // Dispose aborts the job; the job notices at its next poll and removes its part file before it frees the server's copy, so wait for that, not for a fixed time.
+    await vi.waitFor(() => expect(cancelled).toContain("s1"), { timeout: 5000 });
   });
 
   it("maps a rejecting cancel and a sync throw in start to AppError", async () => {

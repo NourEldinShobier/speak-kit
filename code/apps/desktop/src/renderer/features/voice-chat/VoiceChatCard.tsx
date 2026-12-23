@@ -85,12 +85,33 @@ function KeyField({ st, dispatch, save }: { st: CardState; dispatch: Dispatch; s
 
 const NOTICE_ICON = { ok: "circle-check", error: "alert-circle", info: "info-circle" } as const;
 
+/** Save while there is a new key or none, else Test and Remove. */
+function KeyButtons({ st, canEncrypt, save, test, remove }: { st: CardState; canEncrypt: boolean } & ReturnType<typeof useKeyActions>) {
+  const { t } = useT();
+  const idle = st.busy === null;
+  if (st.draft || !st.status?.hasKey)
+    return (
+      // Google's key is tested before it is saved, so its save says that it checks.
+      <Button variant="primary" loading={st.busy === "save"} disabled={!canEncrypt || !idle || !st.draft.trim()} onClick={() => void save()}>
+        {t(st.busy === "save" && st.company === "google" ? "vc.saving" : "vc.save")}
+      </Button>
+    );
+  return (
+    <>
+      <Button loading={st.busy === "test"} disabled={!idle} onClick={() => void test()}>
+        {t("vc.test")}
+      </Button>
+      <Button loading={st.busy === "remove"} disabled={!idle} onClick={() => void remove()}>
+        {t("vc.remove")}
+      </Button>
+    </>
+  );
+}
+
 /** The key card of a company: key field, buttons and what happened; the tests render it with a given state. */
 export function VoiceChatKeyRows({ st, dispatch }: { st: CardState; dispatch: Dispatch }) {
   const { t } = useT();
-  const { save, test, remove } = useKeyActions(st, dispatch);
-  const hasKey = !!st.status?.hasKey;
-  const idle = st.busy === null;
+  const actions = useKeyActions(st, dispatch);
   const canEncrypt = st.status?.canEncrypt !== false;
   return (
     <div className="sk-vc__tray">
@@ -108,22 +129,8 @@ export function VoiceChatKeyRows({ st, dispatch }: { st: CardState; dispatch: Di
           </button>
         </div>
         <div className="sk-vc__row">
-          <KeyField st={st} dispatch={dispatch} save={save} />
-          {st.draft || !hasKey ? (
-            // Google's key is tested before it is saved, so its save says that it checks.
-            <Button variant="primary" loading={st.busy === "save"} disabled={!canEncrypt || !idle || !st.draft.trim()} onClick={() => void save()}>
-              {t(st.busy === "save" && st.company === "google" ? "vc.saving" : "vc.save")}
-            </Button>
-          ) : (
-            <>
-              <Button loading={st.busy === "test"} disabled={!idle} onClick={() => void test()}>
-                {t("vc.test")}
-              </Button>
-              <Button loading={st.busy === "remove"} disabled={!idle} onClick={() => void remove()}>
-                {t("vc.remove")}
-              </Button>
-            </>
-          )}
+          <KeyField st={st} dispatch={dispatch} save={actions.save} />
+          <KeyButtons st={st} canEncrypt={canEncrypt} {...actions} />
         </div>
         {/* The live region is always there, so a screen reader announces the text when it appears. */}
         <span id="voice-chat-notice" role="status" className="sk-vckey__notice" data-tone={st.notice?.tone} data-testid="voice-chat-notice">

@@ -19,12 +19,48 @@ interface LineProps {
   onSaved(): void;
 }
 
+const speakerName = (speaker: Segment["speaker"], you: string, others: string): string => {
+  if (speaker === "you") return you;
+  return speaker ? others : "";
+};
+
+/** A line being edited: leaving the field or Enter saves, Esc restores, and the keys give the focus back to the pencil. */
+function LineField({ draft, onDraft, onEnd, row }: { draft: string; onDraft(text: string): void; onEnd(save: boolean): void; row: RefObject<HTMLDivElement | null> }) {
+  const { t } = useT();
+  return (
+    <textarea
+      className="mline__edit"
+      dir="auto"
+      autoFocus
+      aria-label={t("meet.editLine")}
+      value={draft}
+      maxLength={5000}
+      onChange={(e) => onDraft(e.target.value)}
+      onBlur={() => onEnd(true)}
+      onKeyDown={(e) => {
+        // Enter also ends a word in Japanese or Chinese input.
+        if (e.nativeEvent.isComposing || (e.key !== "Escape" && (e.key !== "Enter" || e.shiftKey))) return;
+        e.preventDefault();
+        onEnd(e.key === "Enter");
+        focusLater(() => row.current?.querySelector<HTMLElement>(".mline__pencil"));
+      }}
+    />
+  );
+}
+
+/** The arrows go to the same control of the line above or below. */
+function focusNeighbour(e: KeyboardEvent<HTMLDivElement>, index: number, isTime: boolean) {
+  e.preventDefault();
+  const next = lineElement(e.currentTarget, index + (e.key === "ArrowUp" ? -1 : 1));
+  next?.querySelector<HTMLElement>(isTime ? "button.mline__time" : ".mline__pencil")?.focus();
+}
+
 const Line = memo(function Line({ id, index, segment, others, on, onPlay, onSaved }: LineProps) {
   const { t } = useT();
   const [draft, setDraft] = useState<string | null>(null);
   const row = useRef<HTMLDivElement>(null);
   const closed = useRef(false);
-  const who = segment.speaker === "you" ? t("meet.you") : segment.speaker ? others : "";
+  const who = speakerName(segment.speaker, t("meet.you"), others);
   const time = timeLabel(segment.start * 1000);
   const edit = () => {
     closed.current = false;
@@ -59,23 +95,7 @@ const Line = memo(function Line({ id, index, segment, others, on, onPlay, onSave
           {segment.text}
         </span>
       ) : (
-        <textarea
-          className="mline__edit"
-          dir="auto"
-          autoFocus
-          aria-label={t("meet.editLine")}
-          value={draft}
-          maxLength={5000}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => end(true)}
-          onKeyDown={(e) => {
-            // Enter also ends a word in Japanese or Chinese input.
-            if (e.nativeEvent.isComposing || (e.key !== "Escape" && (e.key !== "Enter" || e.shiftKey))) return;
-            e.preventDefault();
-            end(e.key === "Enter");
-            focusLater(() => row.current?.querySelector<HTMLElement>(".mline__pencil"));
-          }}
-        />
+        <LineField draft={draft} onDraft={setDraft} onEnd={end} row={row} />
       )}
       <IconButton name="pencil" variant="ghost" size={24} className="mline__pencil" label={t("meet.editLine")} onClick={edit} />
     </div>
@@ -133,11 +153,8 @@ export const MeetingLines = memo(function MeetingLines({ ref, id, segments, othe
     if (!row || from.matches("textarea")) return;
     const isTime = from.matches("button.mline__time");
     const index = Number(row.dataset["line"]);
-    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-      e.preventDefault();
-      const next = lineElement(e.currentTarget, index + (e.key === "ArrowUp" ? -1 : 1));
-      next?.querySelector<HTMLElement>(isTime ? "button.mline__time" : ".mline__pencil")?.focus();
-    } else if (e.key === " " && isTime) {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") focusNeighbour(e, index, isTime);
+    else if (e.key === " " && isTime) {
       e.preventDefault();
       if (e.repeat) return;
       if (playing) onPause();

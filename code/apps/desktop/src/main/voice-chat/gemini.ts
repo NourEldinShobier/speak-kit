@@ -32,7 +32,7 @@ const answerSchema = v.object({ answer_sdp: text });
 export async function connect(key: string, req: Omit<VoiceChatConnect, "provider">, o: OpenAiOptions): Promise<OpenAiResult<string>> {
   const deadline = AbortSignal.timeout(o.timeoutMs ?? CONNECT_MS);
   const signal = o.signal ? AbortSignal.any([o.signal, deadline]) : deadline;
-  const post = async <T>(path: string, body: unknown, schema: v.GenericSchema<unknown, T>, headers: Record<string, string> = {}): Promise<OpenAiResult<T>> => {
+  const post = async <T>(path: string, { body, headers }: { body: unknown; headers?: Record<string, string> }, schema: v.GenericSchema<unknown, T>): Promise<OpenAiResult<T>> => {
     const init = { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) };
     const r = await requestJson({ ...o, signal, path: `/v1beta/interactions${path}`, init, defaultTimeoutMs: CONNECT_MS });
     if ("offline" in r) return { ok: false, code: "offline" };
@@ -42,17 +42,13 @@ export async function connect(key: string, req: Omit<VoiceChatConnect, "provider
   };
   const auth = { "x-goog-api-key": key };
 
-  const created = await post(
-    "",
-    {
-      model: MODEL,
-      store: false, // required for live sessions
-      system_instruction: req.instructions,
-      ...(req.search && { tools: [VOICE_SEARCH_TOOL], generation_config: { thinking_level: "low" } }),
-    },
-    createdSchema,
-    auth,
-  );
+  const session = {
+    model: MODEL,
+    store: false, // required for live sessions
+    system_instruction: req.instructions,
+    ...(req.search && { tools: [VOICE_SEARCH_TOOL], generation_config: { thinking_level: "low" } }),
+  };
+  const created = await post("", { body: session, headers: auth }, createdSchema);
   if (!created.ok) return created;
   const at = `/${encodeURIComponent(created.value.id)}`;
   const discard = <T>(failed: T): T => {
@@ -61,9 +57,9 @@ export async function connect(key: string, req: Omit<VoiceChatConnect, "provider
     void requestJson({ baseUrl: o.baseUrl, fetch: o.fetch, path: `/v1beta/interactions${at}`, init: { method: "DELETE", headers: auth }, defaultTimeoutMs: DISCARD_MS });
     return failed;
   };
-  const minted = await post(`${at}/auth_tokens`, {}, tokenSchema, auth);
+  const minted = await post(`${at}/auth_tokens`, { body: {}, headers: auth }, tokenSchema);
   if (!minted.ok) return discard(minted);
-  const answer = await post(`${at}:webrtc?auth_token=${encodeURIComponent(minted.value.auth_token)}`, { offer_sdp: req.sdp }, answerSchema);
+  const answer = await post(`${at}:webrtc?auth_token=${encodeURIComponent(minted.value.auth_token)}`, { body: { offer_sdp: req.sdp } }, answerSchema);
   if (answer.ok) return { ok: true, value: answer.value.answer_sdp };
   // The key worked for the two calls before, so a refusal here is about the token, not about the key.
   return discard(answer.code === "key-rejected" ? { ok: false, code: "unavailable" } : answer);

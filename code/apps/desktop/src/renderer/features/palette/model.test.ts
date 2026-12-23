@@ -79,7 +79,7 @@ describe("filter", () => {
   });
   it("finds a meeting by its title, with its day and time, and opens it", () => {
     const row = { id: "meeting-1", title: "Supplier call", startedAt: Date.now(), preview: { from: "notes", text: "new price" } } as MeetingRow;
-    const list = buildCommands([], [], undefined, [row]);
+    const list = buildCommands([], [], { meetings: [row] });
     const [hit] = filterCommands(list, "supplier");
     expect(hit).toMatchObject({ group: "Meetings", title: "Supplier call", icon: "users", action: { type: "open-meeting", id: "meeting-1" } });
     expect(hit!.hint).toMatch(/^Today, /);

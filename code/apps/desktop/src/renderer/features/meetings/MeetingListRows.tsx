@@ -1,4 +1,4 @@
-import { Button, DropdownMenuItem, DropdownMenuSeparator, Icon, ProgressBar } from "@speakkit/ui";
+import { Button, DropdownMenuItem, DropdownMenuSeparator, Icon } from "@speakkit/ui";
 import { useRef, useState, type ReactNode } from "react";
 import type { Meeting,MeetingHit, MeetingLine, MeetingRow, MeetingState, Saved } from "../../../shared/meetings/contract";
 import { directionOf } from "../../../shared/i18n";
@@ -11,6 +11,7 @@ import { lengthLabel, libraryId, minutesOf, RECORDING_VIEW, whenLabel } from "./
 import { ExportKindDialog, type Feedback } from "./MeetingFeedback";
 import { ViewDialogs, type Asking } from "./MeetingViewDialogs";
 import { Marks } from "./Marks";
+import { Progress, Retry, useStateText } from "./MeetingRowState";
 import { Confirm, OverWindow } from "./parts";
 
 /** The row that takes the focus when this one goes away: the next, else the one before, else "Record a meeting". */
@@ -156,6 +157,24 @@ interface RowProps<T> {
   say(note: Feedback): void;
 }
 
+/** What the menu can do with the recording of a meeting that has one. */
+function AudioItems({ row, onSave, onDelete }: { row: MeetingRow; onSave(): void; onDelete(): void }) {
+  const { t } = useT();
+  if (!row.hasAudio || row.state === "making" || row.state === "waiting") return null;
+  return (
+    <>
+      <DropdownMenuItem icon="download" onSelect={onSave}>
+        {t("meet.saveAudio")}
+      </DropdownMenuItem>
+      {row.state === "ready" ? (
+        <DropdownMenuItem icon="volume" onSelect={onDelete}>
+          {t("meet.deleteAudio")}
+        </DropdownMenuItem>
+      ) : null}
+    </>
+  );
+}
+
 /** The "..." of a past meeting, with the questions and dialogs its items open. */
 function useMeetingMenu({ row, onOpen, say }: Omit<RowProps<MeetingRow>, "now">) {
   const { t } = useT();
@@ -189,16 +208,7 @@ function useMeetingMenu({ row, onOpen, say }: Omit<RowProps<MeetingRow>, "now">)
           </DropdownMenuItem>
         </>
       ) : null}
-      {row.hasAudio && !making ? (
-        <DropdownMenuItem icon="download" onSelect={() => void meetings().saveAudio(id).then(report)}>
-          {t("meet.saveAudio")}
-        </DropdownMenuItem>
-      ) : null}
-      {row.hasAudio && ready ? (
-        <DropdownMenuItem icon="volume" onSelect={() => setAsking("audio")}>
-          {t("meet.deleteAudio")}
-        </DropdownMenuItem>
-      ) : null}
+      <AudioItems row={row} onSave={() => void meetings().saveAudio(id).then(report)} onDelete={() => setAsking("audio")} />
       <DropdownMenuSeparator />
       <DropdownMenuItem icon="trash" destructive onSelect={askDelete}>
         {t(making ? "meet.cancelDelete" : "meet.delete")}
@@ -214,36 +224,6 @@ function useMeetingMenu({ row, onOpen, say }: Omit<RowProps<MeetingRow>, "now">)
     );
   return { menu, items, dialogs: asking && <OverWindow>{dialogs}</OverWindow> };
 }
-
-function useStateText(row: MeetingRow): { long: string; short: string } {
-  const { t } = useT();
-  const one = (s: string) => ({ long: s, short: s });
-  if (row.state === "waiting") return one(t("meet.waiting"));
-  if (row.state === "making") return one(t("meet.making"));
-  if (row.state === "failed") return { long: t("meet.failed"), short: t("meet.failedShort") };
-  if (!row.preview) return one(t("meet.noWords"));
-  return one(row.preview.from === "notes" ? row.preview.text : t("meet.quote", { text: row.preview.text }));
-}
-
-function Progress({ row }: { row: MeetingRow }) {
-  const { t } = useT();
-  const percent = Math.floor(100 * row.progress);
-  return (
-    <span className="mtg-row__progress">
-      <ProgressBar value={percent} label={t("meet.making")} />
-      <span dir="ltr">{percent}%</span>
-    </span>
-  );
-}
-
-const Retry = ({ id }: { id: string }) => {
-  const { t } = useT();
-  return (
-    <Button size="sm" iconLeft="refresh" onClick={() => void window.speakkitTranscripts.resume(id)}>
-      {t("meet.retry")}
-    </Button>
-  );
-};
 
 /** A past meeting: ready, waiting, its text being made, or failed. */
 export function PastRow({ row, onOpen, say }: Omit<RowProps<MeetingRow>, "now">) {
@@ -273,8 +253,9 @@ export function PastRow({ row, onOpen, say }: Omit<RowProps<MeetingRow>, "now">)
 function useSource(row: MeetingHit): (line: MeetingLine) => { name: string; who: string; at: string } {
   const { t, locale } = useT();
   const rtl = directionOf(locale) === "rtl";
+  const speaker = (source: MeetingLine["source"]) => (source === "you" ? t("meet.you") : (row.othersName ?? t("meet.others")));
   return (line) => {
-    const name = line.source === "notes" ? t("meet.yourNotes") : line.source === "you" ? t("meet.you") : (row.othersName ?? t("meet.others"));
+    const name = line.source === "notes" ? t("meet.yourNotes") : speaker(line.source);
     if (line.source === "notes" || line.at === undefined) return { name, who: name, at: "" };
     const time = timeLabel(line.at * 1000);
     return rtl ? { name, who: name, at: `, ${time}` } : { name, who: `${name},`, at: ` ${time}` };

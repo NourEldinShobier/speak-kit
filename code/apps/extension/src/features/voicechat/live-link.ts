@@ -14,6 +14,25 @@ interface LiveEvent {
   event?: { type?: string; item?: { type?: string; name?: string; call_id?: string; arguments?: string }; response?: { usage?: ResponsesUsage } };
 }
 
+/** The calls of the backend model: searches are answered here, and each finished response is added to the bill. */
+function backendEvents(c: DialectContext, bill: (usd: number) => void) {
+  let seq = 0;
+  /** delegations with search answers the backend has not been told to go on from */
+  const answered = new Set<string>();
+  return (e: LiveEvent) => {
+    const { type, item, response } = e.event ?? {};
+    const delegation = e.delegation_id ?? "";
+    if (type === "response.output_item.done" && item?.type === "function_call" && item.call_id) {
+      const { text } = searchPage(c.index, item.name, parseQuery(item.arguments));
+      c.send({ type: "response.item.create", event_id: `sk_${++seq}`, item: { type: "function_call_output", call_id: item.call_id, output: text } });
+      answered.add(delegation);
+    } else if (type === "response.completed") {
+      bill(response?.usage ? liveBackendCost(response.usage) : LIVE_BACKEND_UNKNOWN_USD);
+      if (answered.delete(delegation)) c.send({ type: "response.create", event_id: `sk_${++seq}` }); // every call of the response has its answer now
+    }
+  };
+}
+
 /**
  * The events of GPT-Live on the data channel. It hands searches to a backend model; the calls of that model arrive nested in response.event.
  * developers.openai.com/api/docs/guides/live-conversations.md and live-delegation.md, read in December 2026.
@@ -22,30 +41,17 @@ export function liveDialect(c: DialectContext): Dialect {
   let startedAt: number | undefined;
   let reported = 0;
   let backend = 0;
-  let seq = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
-  /** delegations with search answers the backend has not been told to go on from */
-  const answered = new Set<string>();
 
   const report = () => c.cost(liveCost(Math.max(reported, startedAt === undefined ? 0 : (Date.now() - startedAt) / 1000)) + backend);
   const seconds = (e: LiveEvent) => {
     reported = Math.max(reported, Number(e.usage?.seconds) || 0);
     report();
   };
-
-  const nested = (e: LiveEvent) => {
-    const { type, item, response } = e.event ?? {};
-    const delegation = e.delegation_id ?? "";
-    if (type === "response.output_item.done" && item?.type === "function_call" && item.call_id) {
-      const { text } = searchPage(c.index, item.name, parseQuery(item.arguments));
-      c.send({ type: "response.item.create", event_id: `sk_${++seq}`, item: { type: "function_call_output", call_id: item.call_id, output: text } });
-      answered.add(delegation);
-    } else if (type === "response.completed") {
-      backend += response?.usage ? liveBackendCost(response.usage) : LIVE_BACKEND_UNKNOWN_USD;
-      report();
-      if (answered.delete(delegation)) c.send({ type: "response.create", event_id: `sk_${++seq}` }); // every call of the response has its answer now
-    }
-  };
+  const nested = backendEvents(c, (usd) => {
+    backend += usd;
+    report();
+  });
 
   const on: Record<string, (e: LiveEvent) => void> = {
     "session.started": () => {

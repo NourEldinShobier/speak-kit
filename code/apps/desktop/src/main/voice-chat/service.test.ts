@@ -150,7 +150,7 @@ describe("other providers", () => {
   interface Seen {
     url: string;
     init: RequestInit;
-    body: any;
+    body: { model?: string; system_instruction?: string; offer_sdp?: string; transport?: unknown; session: { model: string; instructions: string; delegation: { responses: { tools: unknown[] } } } };
   }
   /** Answers each call with the next reply; a call after the last one is a failure of the test. */
   function fake(...replies: [number, unknown][]) {

@@ -1,6 +1,7 @@
 import { Button, Icon, IconButton, onArrowKeys, TextInput } from "@speakkit/ui";
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import type { Meeting, MeetingRow } from "../../../shared/meetings/contract";
+import type { TFn } from "../../../shared/i18n";
 import { useT } from "../../i18n";
 import { focusLater, recordButton } from "./focus";
 import { byDay, dayName } from "./list-model";
@@ -178,25 +179,38 @@ export function MeetingsList({ rows, unfinished, query, setQuery, found, onOpen,
     setQuery("");
     field.current?.querySelector("input")?.focus();
   };
-  const announce = !found ? "" : found.hits.length ? t("meet.results", { n: found.hits.length }) : t("meet.none", { query: found.query });
   return (
     <div className="mtg" data-testid="meetings">
-      <header className="mtg-head">
-        <div>
-          <h1>{t("meet.page")}</h1>
-          <p>
-            <span className={empty ? undefined : "mtg-wide"}>{t("meet.pageLead")}</span>
-            {empty ? null : <span className="mtg-narrow">{t("meet.pageLeadShort")}</span>}
-          </p>
-        </div>
-        {empty || loading || recording ? null : <RecordMeetingButton />}
-      </header>
+      <Head empty={empty} loading={loading} recording={recording} />
       {!loading && (rows.length >= SEARCH_FROM || query) ? <Search query={query} setQuery={setQuery} field={field} /> : null}
       <span className="mtg-sr" role="status">
-        {announce}
+        {announcement(found, t)}
       </span>
       {empty && !query ? <FirstMeeting /> : null}
-      {found ? <Results found={found} clear={clear} onOpen={onOpen} say={say} /> : loading ? null : <Days rows={rows} unfinished={unfinished} onOpen={onOpen} say={say} />}
+      {found ? <Results found={found} clear={clear} onOpen={onOpen} say={say} /> : null}
+      {!found && !loading ? <Days rows={rows} unfinished={unfinished} onOpen={onOpen} say={say} /> : null}
     </div>
+  );
+}
+
+/** What a screen reader hears about a search. */
+function announcement(found: Found | null, t: TFn): string {
+  if (!found) return "";
+  return found.hits.length ? t("meet.results", { n: found.hits.length }) : t("meet.none", { query: found.query });
+}
+
+function Head({ empty, loading, recording }: { empty: boolean; loading: boolean; recording: boolean }) {
+  const { t } = useT();
+  return (
+    <header className="mtg-head">
+      <div>
+        <h1>{t("meet.page")}</h1>
+        <p>
+          <span className={empty ? undefined : "mtg-wide"}>{t("meet.pageLead")}</span>
+          {empty ? null : <span className="mtg-narrow">{t("meet.pageLeadShort")}</span>}
+        </p>
+      </div>
+      {empty || loading || recording ? null : <RecordMeetingButton />}
+    </header>
   );
 }

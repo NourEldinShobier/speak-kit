@@ -12,8 +12,8 @@ export function openLink(provider: VoiceChatProvider, hooks: LinkHooks, deps: Li
     case "openai-realtime-mini":
       return new RealtimeLink(provider, hooks, deps);
     case "openai-live":
-      return new AppLink(provider, liveDialect, hooks, deps);
+      return new AppLink({ provider, speak: liveDialect }, hooks, deps);
     case "gemini-live":
-      return new AppLink(provider, geminiDialect, hooks, deps);
+      return new AppLink({ provider, speak: geminiDialect }, hooks, deps);
   }
 }

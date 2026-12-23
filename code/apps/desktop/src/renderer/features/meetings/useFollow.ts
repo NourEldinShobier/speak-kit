@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
 interface Span {
   top: number;
@@ -53,19 +53,20 @@ const BAR_PX = 48;
 
 export const lineElement = (list: Element | null, line: number) => list?.querySelector<HTMLElement>(`[data-line="${line}"]`) ?? null;
 
+const panelOf = (list: Element | null) => list?.closest<HTMLElement>(".sk-main") ?? null;
+
 /** Follows line number `line` of `list` inside the scrolling panel while `playing`. */
 export function useFollow(list: RefObject<HTMLDivElement | null>, line: number, playing: boolean): () => void {
-  const panel = useCallback(() => list.current?.closest<HTMLElement>(".sk-main") ?? null, [list]);
   const [at] = useState(() => ({ line }));
   const [follow] = useState(() =>
     createFollow({
       view: () => {
-        const box = panel()?.getBoundingClientRect();
+        const box = panelOf(list.current)?.getBoundingClientRect();
         return box ? { top: box.top + BAR_PX, bottom: box.bottom } : null;
       },
       line: () => lineElement(list.current, at.line)?.getBoundingClientRect() ?? null,
       typing: () => isField(document.activeElement),
-      scroll: (by, smooth) => panel()?.scrollBy({ top: by, behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" }),
+      scroll: (by, smooth) => panelOf(list.current)?.scrollBy({ top: by, behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" }),
     }),
   );
   useEffect(() => {
@@ -73,7 +74,7 @@ export function useFollow(list: RefObject<HTMLDivElement | null>, line: number, 
     if (playing) follow.keep();
   }, [at, follow, line, playing]);
   useEffect(() => {
-    const el = panel();
+    const el = panelOf(list.current);
     if (!playing || !el) return;
     // What a person does to scroll. The scroll event itself also comes from us, and from lines that get their real height.
     const wheel = (e: WheelEvent) => !e.ctrlKey && follow.stop();
@@ -91,6 +92,6 @@ export function useFollow(list: RefObject<HTMLDivElement | null>, line: number, 
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("keydown", press);
     };
-  }, [follow, panel, playing]);
+  }, [follow, list, playing]);
   return follow.start;
 }

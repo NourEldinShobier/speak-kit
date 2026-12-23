@@ -64,7 +64,9 @@ export function createMeetingFiles(library: Promise<Transcripts>, ports: FilePor
       const lib = await library;
       const d = await lib.get(id);
       // Notes that cannot be read stop the export: a file without them would look complete.
-      const typed = await lib.typedNotes(id).catch(() => undefined);
+      const typed = await lib.typedNotes(id).catch(() => {
+        // The result says it: the export answers that it failed.
+      });
       if (!d || typed === undefined) return { ok: false, canceled: false };
       const own = typed ? { text: typed, heading: at("meeting.yourNotes"), transcriptHeading: at("meeting.transcript") } : undefined;
       return save(d.title, kind, async () => (kind === "md" ? exportMarkdown : exportText)(d, { ...names, others: d.othersName ?? names.others }, own));

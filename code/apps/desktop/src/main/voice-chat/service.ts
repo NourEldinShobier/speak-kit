@@ -29,12 +29,12 @@ interface Deps {
 type Net = (company?: VoiceChatCompany) => { baseUrl: string; fetch: typeof fetch };
 
 /** Opens the session at the one provider the request names, with that company's key. */
-function openSession(d: Deps, net: Net, key: string, { provider, ...req }: VoiceChatConnect, signal: AbortSignal): Promise<OpenAiResult<string>> {
+function openSession(d: Deps, { provider, ...req }: VoiceChatConnect, o: { net: Net; key: string; signal: AbortSignal }): Promise<OpenAiResult<string>> {
   switch (provider) {
     case "gemini-live":
-      return gemini.connect(key, req, { ...net("google"), signal });
+      return gemini.connect(o.key, req, { ...o.net("google"), signal: o.signal });
     case "openai-live":
-      return live.connect(key, req, { ...net(), signal, voice: d.config.voiceChatVoice });
+      return live.connect(o.key, req, { ...o.net(), signal: o.signal, voice: d.config.voiceChatVoice });
   }
 }
 
@@ -64,7 +64,7 @@ function serverOf(d: Deps, net: Net): VoiceChatService {
       const key = await stores[companyOf(req.provider)].read();
       if (provider() !== req.provider) return { ok: false, code: "provider-changed" };
       if (!key) return { ok: false, code: "no-key" };
-      const r = await openSession(d, net, key, req, signal);
+      const r = await openSession(d, req, { net, key, signal });
       if (!r.ok) {
         log.warn("voice chat: session refused", r.code);
         return r;
@@ -75,14 +75,19 @@ function serverOf(d: Deps, net: Net): VoiceChatService {
   };
 }
 
+const netOf =
+  (d: Deps): Net =>
+  (company = "openai") => ({ baseUrl: company === "google" ? (d.googleBaseUrl ?? gemini.GOOGLE_BASE_URL) : (d.baseUrl ?? OPENAI_BASE_URL), fetch: d.fetch ?? fetch });
+
+/** Each company tests its own keys. */
+const checkKey = (net: Net, company: VoiceChatCompany, key: string) => (company === "google" ? gemini.testKey : testKey)(key, net(company));
+
 /** The voice chat of the app: the saved keys, their test, the voice and provider, and what the local server calls. A key goes only to its own company. */
 export function createVoiceChat(d: Deps) {
   const { stores, config, log } = d;
-  const net: Net = (company = "openai") => ({ baseUrl: company === "google" ? (d.googleBaseUrl ?? gemini.GOOGLE_BASE_URL) : (d.baseUrl ?? OPENAI_BASE_URL), fetch: d.fetch ?? fetch });
+  const net = netOf(d);
 
   const status = async (company: VoiceChatCompany = "openai"): Promise<VoiceChatKeyStatus> => ({ hasKey: await stores[company].has(), canEncrypt: stores[company].canEncrypt() });
-  const check = (company: VoiceChatCompany, key: string) => (company === "google" ? gemini.testKey : testKey)(key, net(company));
-
   const server = serverOf(d, net);
 
   return {
@@ -94,7 +99,7 @@ export function createVoiceChat(d: Deps) {
       if (!key) return { ok: false, code: "save-failed" };
       if (company === "google") {
         if (!stores.google.canEncrypt()) return { ok: false, code: "encryption-unavailable" };
-        const r = await check(company, key);
+        const r = await checkKey(net, company, key);
         if (!r.ok) return r;
       }
       try {
@@ -111,7 +116,7 @@ export function createVoiceChat(d: Deps) {
     async testKey(company: VoiceChatCompany = "openai"): Promise<VoiceChatTestResult> {
       const key = await stores[company].read();
       if (!key) return { ok: false, code: "no-key" };
-      const r = await check(company, key);
+      const r = await checkKey(net, company, key);
       return r.ok ? { ok: true } : r;
     },
     /** One JSON answer from the writer model, for the transcript notes. No saved key is "no-key"; the key goes only to OpenAI. */

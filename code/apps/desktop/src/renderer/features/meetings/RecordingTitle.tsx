@@ -4,13 +4,14 @@ import { useT } from "../../i18n";
 import { meetings } from "./api";
 import { focusLater } from "./focus";
 
+/** Only when nothing else has the focus by then: somebody may already be typing in the notes. */
+const pencil = () => (document.activeElement === document.body ? document.querySelector<HTMLElement>(".meet-rec__title .lm-btn") : null);
+
 /** The title of the running recording, or of a meeting on its page. The pencil turns it into a field in place: Enter or leaving it saves, Esc restores. */
 export function RecordingTitle({ id, title, onRenamed }: { id: string; title: string; onRenamed?(): void }) {
   const { t } = useT();
   const [editing, setEditing] = useState(false);
   const closed = useRef(false);
-  /** Only when nothing else has the focus by then: somebody may already be typing in the notes. */
-  const pencil = () => (document.activeElement === document.body ? document.querySelector<HTMLElement>(".meet-rec__title .lm-btn") : null);
 
   const end = (text?: string) => {
     // Enter and Esc take the field away, which also blurs it.

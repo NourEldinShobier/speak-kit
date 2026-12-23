@@ -39,7 +39,9 @@ export function startPlayback(fromSec: number, { chunk, onTime, onEnd }: Playbac
 
   async function load() {
     loading = true;
-    const pcm = await chunk(next).catch(() => null);
+    const pcm = await chunk(next).catch(() => {
+      // A part that cannot be read ends the playback here, like the end of the recording.
+    });
     loading = false;
     if (over) return;
     if (pcm?.length) {

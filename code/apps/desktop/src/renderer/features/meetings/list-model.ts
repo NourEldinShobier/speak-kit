@@ -24,16 +24,21 @@ export function lengthLabel(durationSec: number, t: TFn): string {
 const midnight = (ts: number) => new Date(ts).setHours(0, 0, 0, 0);
 
 /** Today, Yesterday, 15 December; with the year when it is not this one. */
-export function dayName(ts: number, now: number, { t, locale }: Lang, month: "long" | "short" = "long"): string {
-  const diff = Math.round((midnight(now) - midnight(ts)) / 86_400_000);
-  if (diff <= 0) return t("lib.today");
-  if (diff === 1) return t("lib.yesterday");
-  const sameYear = new Date(ts).getFullYear() === new Date(now).getFullYear();
-  return new Intl.DateTimeFormat(region(locale), { day: "numeric", month, ...(sameYear ? {} : { year: "numeric" }) }).format(ts);
-}
+const dayNamer =
+  (month: "long" | "short") =>
+  (ts: number, now: number, { t, locale }: Lang): string => {
+    const diff = Math.round((midnight(now) - midnight(ts)) / 86_400_000);
+    if (diff <= 0) return t("lib.today");
+    if (diff === 1) return t("lib.yesterday");
+    const sameYear = new Date(ts).getFullYear() === new Date(now).getFullYear();
+    return new Intl.DateTimeFormat(region(locale), { day: "numeric", month, ...(sameYear ? {} : { year: "numeric" }) }).format(ts);
+  };
+
+export const dayName = dayNamer("long");
+const shortDayName = dayNamer("short");
 
 /** "Today, 15:10" or "8 Dec, 11:30" */
-export const whenLabel = (ts: number, now: number, lang: Lang): string => `${dayName(ts, now, lang, "short")}, ${meetingTime(lang.locale, ts)}`;
+export const whenLabel = (ts: number, now: number, lang: Lang): string => `${shortDayName(ts, now, lang)}, ${meetingTime(lang.locale, ts)}`;
 
 /** The rows, newest first as they come, cut into days. */
 export function byDay(rows: readonly MeetingRow[]): { day: number; rows: MeetingRow[] }[] {

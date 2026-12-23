@@ -6,6 +6,7 @@ import { requestDictationTab } from "./dictation-tab";
 import { lazy, Suspense, useCallback, type ComponentType, type Dispatch } from "react";
 import type { AppState, Page as PageId } from "../shared/ipc";
 import { LibraryPage } from "./features/library";
+import { loadMeetingsPage } from "./features/meetings";
 import { Reader } from "./features/reader";
 import { AboutContent, BrowserPage, GeneralPage, PrivacyPage, SettingsFrame, ShortcutsPage } from "./features/settings";
 import "./settings.css";
@@ -30,7 +31,7 @@ const VoiceChatPage = lazy(() => import("./features/voice-chat").then((m) => ({ 
 const HistoryPage = lazy(() => import("./features/transcripts").then((m) => ({ default: m.HistoryRoute })));
 const VocabularyPage = lazy(() => import("./features/vocabulary").then((m) => ({ default: m.VocabularyPage })));
 const HomePage = lazy(() => import("./features/home").then((m) => ({ default: m.HomePage })));
-const MeetingsPage = lazy(() => import("./features/meetings/MeetingsPage").then((m) => ({ default: m.MeetingsPage })));
+const MeetingsPage = lazy(() => loadMeetingsPage().then((m) => ({ default: m.MeetingsPage })));
 const later = (node: React.ReactNode) => <Suspense fallback={null}>{node}</Suspense>;
 
 function HomeRoute({ s, dispatch }: PageProps) {

@@ -53,9 +53,9 @@ export class AppLink implements VoiceLink {
   private readonly hooks: LinkHooks;
   private readonly deps: LinkDeps;
 
-  constructor(provider: VoiceChatConnect["provider"], speak: (c: DialectContext) => Dialect, hooks: LinkHooks, deps: LinkDeps) {
-    this.provider = provider;
-    this.speak = speak;
+  constructor(model: { provider: VoiceChatConnect["provider"]; speak: (c: DialectContext) => Dialect }, hooks: LinkHooks, deps: LinkDeps) {
+    this.provider = model.provider;
+    this.speak = model.speak;
     this.hooks = hooks;
     this.deps = deps;
   }
@@ -74,7 +74,9 @@ export class AppLink implements VoiceLink {
       ready = res;
       refuse = (p) => rej(new LinkFailure(p));
     });
-    started.catch(() => {}); // reported where it is awaited
+    started.catch(() => {
+      // reported where it is awaited
+    });
     // Until the model is ready every failure belongs to this call; after that it goes to the session.
     const problem = (p: VoiceProblem) => (this.connected ? this.hooks.problem(p) : refuse(p));
     const lost = () => {

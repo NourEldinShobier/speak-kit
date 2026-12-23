@@ -56,7 +56,7 @@ export function createMeetingService({ capture, library, language, onState, onSi
 
   /** Runs a change where the meeting is now: in the library, or still in its recording folder. During the hand-over it waits, so nothing is saved to the side that goes away. */
   async function whereItIs<T>(id: string, there: (lib: MeetingLibrary, id: string) => Promise<T>, inFolder: (id: string) => Promise<T>): Promise<T> {
-    const lib = await library.catch(() => undefined);
+    const lib = await library.catch((e: unknown) => void warn("the library cannot be read", e instanceof Error ? e.message : String(e)));
     const key = recordingId(id);
     for (let p = adopting.get(key); p; p = adopting.get(key)) await p;
     const row = lib?.list().find((r) => r.id === id || r.id === libraryId(id));
@@ -159,7 +159,8 @@ export function createMeetingService({ capture, library, language, onState, onSi
       dropping = true;
       try {
         const s = await capture.stop();
-        const id = s.state === "idle" ? s.saved?.meeting.id : s.state === "failed" ? s.meetingId : undefined;
+        let id = s.state === "idle" ? s.saved?.meeting.id : undefined;
+        if (s.state === "failed") id = s.meetingId;
         const erased = id ? await discard(id) : "yes";
         await settle();
         return erased;
@@ -172,7 +173,7 @@ export function createMeetingService({ capture, library, language, onState, onSi
       const saved = (await capture.listSaved()).filter((m) => !adopting.has(m.id));
       const all = [...(await capture.listUnfinished()), ...saved].sort((a, b) => a.startedAt - b.startedAt);
       // A folder the library has taken over and that is still there is not a second meeting.
-      const lib = await library.catch(() => undefined);
+      const lib = await library.catch((e: unknown) => void warn("the library cannot be read", e instanceof Error ? e.message : String(e)));
       return lib ? all.filter((m) => !inLibrary(lib, m.id)) : all;
     },
     async recover(id: string): Promise<Recovered> {

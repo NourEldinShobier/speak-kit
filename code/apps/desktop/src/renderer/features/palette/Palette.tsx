@@ -120,7 +120,7 @@ function usePalette(onRun: (c: Command) => void, onClose: () => void) {
   const [recent, setRecent] = useState(loadRecent);
   const { voices, docs, meetings } = useSources();
   const tr = useT();
-  const all = useMemo(() => buildCommands(voices, docs, tr, meetings), [voices, docs, tr, meetings]);
+  const all = useMemo(() => buildCommands(voices, docs, { tr, meetings }), [voices, docs, tr, meetings]);
   const view = useMemo(() => paletteView(all, q, recent), [all, q, recent]);
   const suggestions = useMemo(() => all.filter((c) => c.id === "page-dictation" || c.id === "page-library" || (voices[0] && c.id === `v-${voices[0].id}`)), [all, voices]);
   const flat = view.flat;

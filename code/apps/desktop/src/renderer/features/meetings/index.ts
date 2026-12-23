@@ -1,4 +1,6 @@
 /** What the shell and other pages mount. The page itself (MeetingsPage) loads as its own chunk, see page-registry.tsx. */
+export const loadMeetingsPage = () => import("./MeetingsPage");
+export { whenLabel } from "./list-model";
 export { RecordingChip } from "./RecordingChip";
 export { MovedNotice } from "./MovedNotice";
 export { RECORDING_VIEW } from "./list-model";
