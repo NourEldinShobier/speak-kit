@@ -7,12 +7,20 @@ import { DesktopFault } from "../../shared/errors";
 import { exportRunning } from "../../shared/export";
 import type { ToastCenter } from "../toasts";
 import { ExportJobs, targetFor } from "./jobs";
+import { Effect } from "effect";
 import { ExportService, runApp, type ExportSlot, type RootRuntime } from "../effect";
 import { mp3InWorker } from "./mp3-runner";
 import { at } from "../../shared/i18n";
 import "../../shared/i18n/packs/main";
 
 type ExportHandlers = Pick<Api, "exportCheck" | "exportStart" | "exportCancel" | "exportReveal" | "pickFolder">;
+
+/** The system's folder dialog, on the app window when there is one. Null when it was closed. */
+async function chooseFolder(w: BrowserWindow | null, defaultPath: string): Promise<string | null> {
+  const opts = { defaultPath, properties: ["openDirectory", "createDirectory"] as ("openDirectory" | "createDirectory")[] };
+  const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts);
+  return r.canceled ? null : (r.filePaths[0] ?? null);
+}
 
 /** What the automation host needs of the exports: a job from an explicit path, which replaces a file that is already there, and a look at a job. */
 function automationJobs(ctx: Ctx, jobs: ExportJobs) {
@@ -24,6 +32,12 @@ function automationJobs(ctx: Ctx, jobs: ExportJobs) {
     view: (id: string) => jobs.views.find((v) => v.id === id),
   };
 }
+
+/** Runs `f` on the export jobs service. */
+const withExports = <A, E, R>(f: (s: typeof ExportService.Service) => Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    return yield* f(yield* ExportService);
+  });
 
 /** Exports for the app: the job runner wired to the server, the state stream, toasts and the folder picker. */
 export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => BrowserWindow | null; workerFile: URL; onChange: () => void; runtime: RootRuntime; slot: ExportSlot }) {
@@ -57,21 +71,16 @@ export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => 
       const dir = o.dir || ctx.state.exportDir;
       await mkdir(dir, { recursive: true });
       ctx.patchConfig({ exportPrefs: { format: o.format, mp3Kbps: o.mp3Kbps, folder: dir === ctx.state.exportDir ? "" : dir } });
-      return runApp(rt, ExportService.use((s) => s.start({ ...o, dir })));
+      return runApp(rt, withExports((s) => s.start({ ...o, dir })));
     },
-    exportCancel: (id) => runApp(rt, ExportService.use((s) => s.cancel(id))),
+    exportCancel: (id) => runApp(rt, withExports((s) => s.cancel(id))),
     exportReveal: async (path, open) => {
       // Only files this session exported: the renderer cannot make the main process open arbitrary paths.
       if (!ctx.state.exports.some((e) => e.path === path)) throw new DesktopFault({ code: "not-exported" });
       if (open) await shell.openPath(path);
       else shell.showItemInFolder(path);
     },
-    pickFolder: async (current) => {
-      const w = o.parent();
-      const opts = { defaultPath: current || ctx.state.exportDir, properties: ["openDirectory", "createDirectory"] as ("openDirectory" | "createDirectory")[] };
-      const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts);
-      return r.canceled ? null : (r.filePaths[0] ?? null);
-    },
+    pickFolder: async (current) => chooseFolder(o.parent(), current || ctx.state.exportDir),
   };
 
   return {

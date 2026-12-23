@@ -37,7 +37,8 @@ const languageOf = ({ language, layout }: Request): string | undefined => {
   return language === "auto" ? undefined : language;
 };
 
-async function send(id: RewriteProviderId, t: SpeechTarget, req: Request, o: { key: string; signal: AbortSignal }): Promise<TranscribeResult> {
+async function send(id: RewriteProviderId, req: Request, o: { target: SpeechTarget; key: string; signal: AbortSignal }): Promise<TranscribeResult> {
+  const t = o.target;
   if (!isSafeBaseUrl(t.baseUrl)) throw new RewriteFailure("unreachable");
   const form = new FormData();
   form.append("file", new Blob([new Uint8Array(encodeWav(req.clip as Clip))], { type: "audio/wav" }), "audio.wav");
@@ -67,6 +68,21 @@ export function createOnlineTranscriber(d: Deps): Transcriber & { resume(): void
     return r.ok ? { ...r, online: { service, failed: true } } : r;
   };
 
+  /** One try at the service with its saved key and time limit. Throws a RewriteFailure for what it can name. */
+  const askService = async (id: RewriteProviderId, target: SpeechTarget, req: Request): Promise<TranscribeResult> => {
+    const key = await target.readKey();
+    if (!key) throw new RewriteFailure("no-key");
+    const limit = AbortSignal.timeout(d.timeoutMs ?? SPEECH_TIMEOUT_MS);
+    const signal = req.signal ? AbortSignal.any([req.signal, limit]) : limit;
+    req.sending?.(id);
+    try {
+      return await send(id, req, { target, key, signal });
+    } catch (e) {
+      if (limit.aborted) throw new RewriteFailure("timeout");
+      throw e;
+    }
+  };
+
   return {
     resume: () => void (pausedUntil = 0),
     async transcribe(req) {
@@ -80,17 +96,7 @@ export function createOnlineTranscriber(d: Deps): Transcriber & { resume(): void
       // Nothing is asked during the pause, so the take is not marked as the service's failure.
       if (now() < pausedUntil) return d.local.transcribe(req);
       try {
-        const key = await t.readKey();
-        if (!key) throw new RewriteFailure("no-key");
-        const limit = AbortSignal.timeout(d.timeoutMs ?? SPEECH_TIMEOUT_MS);
-        const signal = req.signal ? AbortSignal.any([req.signal, limit]) : limit;
-        req.sending?.(id);
-        try {
-          return await send(id, t, req, { key, signal });
-        } catch (e) {
-          if (limit.aborted) throw new RewriteFailure("timeout");
-          throw e;
-        }
+        return await askService(id, t, req);
       } catch (e) {
         if (req.signal?.aborted) return cancelled;
         pausedUntil = now() + SPEECH_PAUSE_MS;

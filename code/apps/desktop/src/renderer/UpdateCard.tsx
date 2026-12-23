@@ -24,10 +24,166 @@ function UpdateNotes({ notes }: { notes?: string[] | undefined }) {
 
 const act = (a: UpdateAction) => () => void api.updateAction(a);
 
+// The pieces below are plain functions, not components: the element tree stays one, so focus survives a change of step.
+type Text = ReturnType<typeof useT>["t"];
+type Updates = { [U in AppState["update"] as U["kind"]]: U };
+
+function availableBanner(u: Updates["available"], t: Text) {
+  return (
+    <Banner
+      tone="info"
+      title={t("update.available", { version: u.version })}
+      action={
+        <Button size="sm" variant="primary" onClick={act("download")}>
+          {t("update.download")}
+        </Button>
+      }
+    >
+      {t("update.availableBody")}
+      <UpdateNotes notes={u.notes} />
+    </Banner>
+  );
+}
+
+function dictatingModal(onKeep: () => void, t: Text) {
+  return (
+    <Modal
+      open
+      onClose={onKeep}
+      title={t("update.dictatingTitle")}
+      icon={<Icon name="alert-circle" size={20} />}
+      iconTone="orange"
+      width={440}
+      footer={
+        <>
+          <Button data-autofocus onClick={onKeep}>
+            {t("update.keepDictating")}
+          </Button>
+          <Button variant="danger" onClick={act("install-now-anyway")}>
+            {t("update.restartAnyway")}
+          </Button>
+        </>
+      }
+    >
+      <p className="sk-modal-text" data-testid="update-confirm-dictating" style={{ margin: 0 }}>
+        {t("update.dictatingBody")}
+      </p>
+    </Modal>
+  );
+}
+
+/** Names the reading and exports that a restart would stop. */
+function busyConfirm({ u, b, onKeep }: { u: Updates["ready"]; b: ReturnType<typeof updateBlockers>; onKeep: () => void }, { t, locale }: ReturnType<typeof useT>) {
+  return (
+    <div data-testid="update-confirm">
+      <Banner
+        tone="warning"
+        title={t("update.restartTitle", { version: u.version })}
+        action={
+          <div className="sk-row-actions">
+            <Button size="sm" onClick={onKeep}>
+              {t("update.keepWorking")}
+            </Button>
+            <Button size="sm" variant="danger" onClick={act("install-now-anyway")}>
+              {t("update.restartAnyway")}
+            </Button>
+          </div>
+        }
+      >
+        {listOf(
+          locale,
+          [b.reading && t("update.stopsReading"), b.exports > 0 && t("update.stopsExports", { n: b.exports })].filter((x): x is string => !!x),
+        )}
+        . {t("update.chooseOnQuit")}
+      </Banner>
+    </div>
+  );
+}
+
+/** `onRestart` either installs or, while something is running, asks first. */
+function readyBanner(u: Updates["ready"], onRestart: () => void, t: Text) {
+  return (
+    <div data-testid="update-ready">
+      <Banner
+        tone="info"
+        icon="circle-check"
+        title={t("update.ready", { version: u.version })}
+        action={
+          <div className="sk-row-actions">
+            {!u.onQuit && (
+              <Button size="sm" onClick={act("install-on-quit")}>
+                {t("update.installOnQuit")}
+              </Button>
+            )}
+            <Button size="sm" variant="primary" onClick={onRestart}>
+              {t("update.restartNow")}
+            </Button>
+          </div>
+        }
+      >
+        {u.onQuit ? t("update.onQuitBody") : t("update.restartBody")}
+        <UpdateNotes notes={u.notes} />
+      </Banner>
+    </div>
+  );
+}
+
+/** A downloaded update: the banner, or the question that comes first when a restart would cut work off. */
+function readyStep(u: Updates["ready"], at: { s: AppState; dictating: boolean; confirm: boolean; setConfirm: (open: boolean) => void }, i18n: ReturnType<typeof useT>) {
+  const b = updateBlockers(at.s);
+  const busy = b.reading || b.exports > 0 || at.dictating;
+  const keep = () => at.setConfirm(false);
+  if (at.confirm && at.dictating && !u.onQuit) return dictatingModal(keep, i18n.t);
+  if (at.confirm && busy && !u.onQuit) return busyConfirm({ u, b, onKeep: keep }, i18n);
+  return readyBanner(u, busy ? () => at.setConfirm(true) : act("install-now"), i18n.t);
+}
+
+function manualBanner(u: Updates["manual"], t: Text) {
+  return (
+    <div data-testid="update-manual">
+      <Banner
+        tone="info"
+        title={t("update.available", { version: u.version })}
+        action={
+          <div className="sk-row-actions">
+            <Button size="sm" onClick={act("open-release")}>
+              {t("nav.releaseNotes")}
+            </Button>
+            <Button size="sm" variant="primary" onClick={act("open-release")}>
+              {t("update.download")}
+            </Button>
+          </div>
+        }
+      >
+        {t("update.manualBody")}
+        <UpdateNotes notes={u.notes} />
+      </Banner>
+    </div>
+  );
+}
+
+function errorBanner(u: Updates["error"], t: Text) {
+  const err = updateErrorText(u.error, u.phase);
+  return (
+    <Banner
+      tone="error"
+      title={err.title}
+      action={
+        <Button size="sm" onClick={act("check")}>
+          {t("common.tryAgain")}
+        </Button>
+      }
+    >
+      {err.body}
+    </Banner>
+  );
+}
+
 /** The update flow in one place (Settings > About and the title bar popover). Nothing here installs without a click. */
 export function UpdateCard({ s }: { s: AppState }) {
   const u = s.update;
-  const { t, locale } = useT();
+  const i18n = useT();
+  const { t } = i18n;
   const [confirm, setConfirm] = useState(false);
   const phase = useDictation()?.phase;
   const dictating = phase === "recording" || phase === "locked";
@@ -46,20 +202,7 @@ export function UpdateCard({ s }: { s: AppState }) {
     case "checking":
       return <LoadingLabel>{t("update.checking")}</LoadingLabel>;
     case "available":
-      return (
-        <Banner
-          tone="info"
-          title={t("update.available", { version: u.version })}
-          action={
-            <Button size="sm" variant="primary" onClick={act("download")}>
-              {t("update.download")}
-            </Button>
-          }
-        >
-          {t("update.availableBody")}
-          <UpdateNotes notes={u.notes} />
-        </Banner>
-      );
+      return availableBanner(u, t);
     case "downloading":
       return (
         <div data-testid="update-downloading">
@@ -67,124 +210,14 @@ export function UpdateCard({ s }: { s: AppState }) {
           <ProgressBar value={u.percent} label={t("update.downloadLabel")} />
         </div>
       );
-    case "ready": {
-      const b = updateBlockers(s);
-      const busy = b.reading || b.exports > 0 || dictating;
-      if (confirm && dictating && !u.onQuit)
-        return (
-          <Modal
-            open
-            onClose={() => setConfirm(false)}
-            title={t("update.dictatingTitle")}
-            icon={<Icon name="alert-circle" size={20} />}
-            iconTone="orange"
-            width={440}
-            footer={
-              <>
-                <Button data-autofocus onClick={() => setConfirm(false)}>
-                  {t("update.keepDictating")}
-                </Button>
-                <Button variant="danger" onClick={act("install-now-anyway")}>
-                  {t("update.restartAnyway")}
-                </Button>
-              </>
-            }
-          >
-            <p className="sk-modal-text" data-testid="update-confirm-dictating" style={{ margin: 0 }}>
-              {t("update.dictatingBody")}
-            </p>
-          </Modal>
-        );
-      if (confirm && busy && !u.onQuit)
-        return (
-          <div data-testid="update-confirm">
-            <Banner
-              tone="warning"
-              title={t("update.restartTitle", { version: u.version })}
-              action={
-                <div className="sk-row-actions">
-                  <Button size="sm" onClick={() => setConfirm(false)}>
-                    {t("update.keepWorking")}
-                  </Button>
-                  <Button size="sm" variant="danger" onClick={act("install-now-anyway")}>
-                    {t("update.restartAnyway")}
-                  </Button>
-                </div>
-              }
-            >
-              {listOf(
-                locale,
-                [b.reading && t("update.stopsReading"), b.exports > 0 && t("update.stopsExports", { n: b.exports })].filter((x): x is string => !!x),
-              )}
-              . {t("update.chooseOnQuit")}
-            </Banner>
-          </div>
-        );
-      return (
-        <div data-testid="update-ready">
-          <Banner
-            tone="info"
-            icon="circle-check"
-            title={t("update.ready", { version: u.version })}
-            action={
-              <div className="sk-row-actions">
-                {!u.onQuit && (
-                  <Button size="sm" onClick={act("install-on-quit")}>
-                    {t("update.installOnQuit")}
-                  </Button>
-                )}
-                <Button size="sm" variant="primary" onClick={busy ? () => setConfirm(true) : act("install-now")}>
-                  {t("update.restartNow")}
-                </Button>
-              </div>
-            }
-          >
-            {u.onQuit ? t("update.onQuitBody") : t("update.restartBody")}
-            <UpdateNotes notes={u.notes} />
-          </Banner>
-        </div>
-      );
-    }
+    case "ready":
+      return readyStep(u, { s, dictating, confirm, setConfirm }, i18n);
     case "manual":
-      return (
-        <div data-testid="update-manual">
-          <Banner
-            tone="info"
-            title={t("update.available", { version: u.version })}
-            action={
-              <div className="sk-row-actions">
-                <Button size="sm" onClick={act("open-release")}>
-                  {t("nav.releaseNotes")}
-                </Button>
-                <Button size="sm" variant="primary" onClick={act("open-release")}>
-                  {t("update.download")}
-                </Button>
-              </div>
-            }
-          >
-            {t("update.manualBody")}
-            <UpdateNotes notes={u.notes} />
-          </Banner>
-        </div>
-      );
+      return manualBanner(u, t);
     case "restarting":
       return <LoadingLabel>{t("update.restarting", { version: u.version })}</LoadingLabel>;
-    case "error": {
-      const err = updateErrorText(u.error, u.phase);
-      return (
-        <Banner
-          tone="error"
-          title={err.title}
-          action={
-            <Button size="sm" onClick={act("check")}>
-              {t("common.tryAgain")}
-            </Button>
-          }
-        >
-          {err.body}
-        </Banner>
-      );
-    }
+    case "error":
+      return errorBanner(u, t);
   }
 }
 

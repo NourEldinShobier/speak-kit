@@ -68,20 +68,11 @@ interface Deps {
 
 const testFailure = (code: RewriteFailureReason): RewriteKeyFailure => (code === "refused" || code === "no-model" ? code : "unreachable");
 
-/** The online writers: their keys (never handed back to a caller), the key test, and the model each one is asked with. */
-export function createRewriteProviders(d: Deps) {
+/** The connection to each service, and the model it is asked with (remembered until the service says there is no such model). */
+function remoteWriters(d: Deps) {
   const doFetch = d.fetch ?? fetch;
   const models = new Map<RewriteProviderId, string>();
   const providerOf = (id: RewriteProviderId): RewriteProvider => ({ ...PROVIDERS[id], baseUrl: d.baseUrls?.[id] ?? PROVIDERS[id].baseUrl });
-  const canEncrypt = () => d.stores.openai.canEncrypt();
-
-  const test = async (id: RewriteProviderId, key: string): Promise<RewriteKeyResult> => {
-    const provider = providerOf(id);
-    if (!provider.keyShape.test(key)) return { ok: false, code: "refused" };
-    const r = await pickModel({ provider, key, signal: AbortSignal.timeout(TEST_MS), fetch: doFetch });
-    return r.ok ? r : { ok: false, code: testFailure(r.code) };
-  };
-
   /** The model this service writes with, asked for once and then remembered. */
   const modelOf = async (id: RewriteProviderId, key: string, signal: AbortSignal): ReturnType<typeof pickModel> => {
     const known = models.get(id);
@@ -106,28 +97,26 @@ export function createRewriteProviders(d: Deps) {
         failed(reason, req);
       },
     });
-  /** One pass outside a dictation, under the same deadline and the same checks on the answer. */
-  const tidy = async (rewriter: Rewriter, spoken: Omit<Parameters<typeof rewritePass>[0], "rewriter" | "skip">): Promise<string | undefined> => {
-    const skip = AbortSignal.timeout(REWRITE_MS);
-    const r = await rewritePass({ ...spoken, rewriter, skip });
-    return r.outcome === "rewritten" ? r.text.trimEnd() : undefined;
+  return { doFetch, models, providerOf, modelOf, remote };
+}
+
+/** One pass outside a dictation, under the same deadline and the same checks on the answer. */
+async function tidy(rewriter: Rewriter, spoken: Omit<Parameters<typeof rewritePass>[0], "rewriter" | "skip">): Promise<string | undefined> {
+  const skip = AbortSignal.timeout(REWRITE_MS);
+  const r = await rewritePass({ ...spoken, rewriter, skip });
+  return r.outcome === "rewritten" ? r.text.trimEnd() : undefined;
+}
+
+/** Testing, saving and removing a service's key. A saved or removed key also settles the remembered model. */
+function keyActions(d: Deps, { doFetch, models, providerOf }: ReturnType<typeof remoteWriters>) {
+  const test = async (id: RewriteProviderId, key: string): Promise<RewriteKeyResult> => {
+    const provider = providerOf(id);
+    if (!provider.keyShape.test(key)) return { ok: false, code: "refused" };
+    const r = await pickModel({ provider, key, signal: AbortSignal.timeout(TEST_MS), fetch: doFetch });
+    return r.ok ? r : { ok: false, code: testFailure(r.code) };
   };
+
   return {
-    canEncrypt,
-    /** The model and its request fields, for another writer that uses this service with a key of its own. */
-    async writerModel(id: RewriteProviderId, key: string, signal: AbortSignal): Promise<{ ok: true; model: string; params: Record<string, unknown> } | { ok: false; code: RewriteFailureReason }> {
-      const r = await modelOf(id, key, signal);
-      return r.ok ? { ...r, params: PROVIDERS[id].params(r.model) } : r;
-    },
-    hasKey: (id: RewriteProviderId) => d.stores[id].has(),
-    /** What the dialog may know. A saved choice of a service with no key reads as this computer. */
-    /** What online speech to text needs from a service: the same address and saved key as tidying. */
-    speechTarget: (id: RewriteProviderId) => ({ baseUrl: providerOf(id).baseUrl, hasKey: () => d.stores[id].has(), readKey: () => d.stores[id].read(), fetch: doFetch }),
-    async list(writer: RewriteWriter, speech: RewriteWriter = "local"): Promise<RewriteProviderList> {
-      const providers = await Promise.all(REWRITE_PROVIDERS.map(async (id) => ({ id, name: PROVIDERS[id].name, keyUrl: PROVIDERS[id].keyUrl, hasKey: await d.stores[id].has() })));
-      const usable = (w: RewriteWriter) => (canEncrypt() && providers.some((p) => p.id === w && p.hasKey) ? w : "local");
-      return { providers, writer: usable(writer), speech: usable(speech), canEncrypt: canEncrypt() };
-    },
     /** Tries the given key, or the saved one. */
     async testKey(id: RewriteProviderId, raw?: string): Promise<RewriteKeyResult> {
       const key = raw === undefined ? await d.stores[id].read() : raw.trim();
@@ -135,7 +124,7 @@ export function createRewriteProviders(d: Deps) {
     },
     /** Saves a key that works; anything else saves nothing. */
     async saveKey(id: RewriteProviderId, raw: string): Promise<RewriteSaveResult> {
-      if (!canEncrypt()) return { ok: false, code: "encryption-unavailable" };
+      if (!d.stores.openai.canEncrypt()) return { ok: false, code: "encryption-unavailable" };
       const key = raw.trim();
       const r = await test(id, key);
       if (!r.ok) return r;
@@ -152,6 +141,32 @@ export function createRewriteProviders(d: Deps) {
       models.delete(id);
       await d.stores[id].remove();
     },
+  };
+}
+
+/** The online writers: their keys (never handed back to a caller), the key test, and the model each one is asked with. */
+export function createRewriteProviders(d: Deps) {
+  const writers = remoteWriters(d);
+  const { doFetch, providerOf, modelOf, remote } = writers;
+  const canEncrypt = () => d.stores.openai.canEncrypt();
+
+  return {
+    canEncrypt,
+    /** The model and its request fields, for another writer that uses this service with a key of its own. */
+    async writerModel(id: RewriteProviderId, key: string, signal: AbortSignal): Promise<{ ok: true; model: string; params: Record<string, unknown> } | { ok: false; code: RewriteFailureReason }> {
+      const r = await modelOf(id, key, signal);
+      return r.ok ? { ...r, params: PROVIDERS[id].params(r.model) } : r;
+    },
+    hasKey: (id: RewriteProviderId) => d.stores[id].has(),
+    /** What the dialog may know. A saved choice of a service with no key reads as this computer. */
+    /** What online speech to text needs from a service: the same address and saved key as tidying. */
+    speechTarget: (id: RewriteProviderId) => ({ baseUrl: providerOf(id).baseUrl, hasKey: () => d.stores[id].has(), readKey: () => d.stores[id].read(), fetch: doFetch }),
+    async list(writer: RewriteWriter, speech: RewriteWriter = "local"): Promise<RewriteProviderList> {
+      const providers = await Promise.all(REWRITE_PROVIDERS.map(async (id) => ({ id, name: PROVIDERS[id].name, keyUrl: PROVIDERS[id].keyUrl, hasKey: await d.stores[id].has() })));
+      const usable = (w: RewriteWriter) => (canEncrypt() && providers.some((p) => p.id === w && p.hasKey) ? w : "local");
+      return { providers, writer: usable(writer), speech: usable(speech), canEncrypt: canEncrypt() };
+    },
+    ...keyActions(d, writers),
     /** Tidies the made-up sample sentence with the given key, or the saved one. */
     async tryIt(id: RewriteProviderId, raw?: string): Promise<RewriteTryResult> {
       const readKey = async () => (raw === undefined ? d.stores[id].read() : raw.trim());

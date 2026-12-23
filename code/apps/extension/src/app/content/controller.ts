@@ -1,5 +1,5 @@
 /// <reference types="chrome" />
-import { SETTINGS_KEY, type BgToContent, type ContentToBg, type PlayerCommand, type PlayerState, type ReadDoc, type SiteRule } from "@speakkit/protocol";
+import { SETTINGS_KEY, type BgToContent, type ContentToBg, type PlayerCommand, type PlayerState, type ReadDoc } from "@speakkit/protocol";
 import type { ReaderView } from "../../features/reader";
 import { defaultSettings, siteRule, type Settings } from "../../features/settings";
 import type { ConnectingMessage, ExtraToBg, VoiceInfo } from "../../shared/internal";
@@ -15,6 +15,8 @@ import { defer, loadUi, type Deferred } from "./lazy";
 import { ACTIVE, asHello } from "./player-state";
 import { PlayerView } from "./player-view";
 import { ReaderSession } from "./reader-session";
+import { allowedSurfaces, wantsUi } from "./surfaces";
+import { showToast } from "./toast";
 import type { Ui } from "./ui";
 import { VoiceLink } from "./voice-link";
 
@@ -192,24 +194,10 @@ class Controller implements Ctx {
     return siteRule(this.settings, location.href);
   }
 
-  /** Which surfaces the settings and the site rule allow. */
-  private surfaces(rule: SiteRule | undefined) {
-    const s = this.settings;
-    const off = rule === "hide-controls" || rule === "never-read" || this.dismissed;
-    if (this.frame) return { showDock: false, alwaysDock: false, launcher: null, showBubble: s.show.bubble && !off, showGutter: false };
-    return {
-      showDock: s.show.dock && !off,
-      alwaysDock: rule === "always-dock" && !this.dismissed,
-      launcher: s.launcher.enabled && !off ? s.launcher : null,
-      showBubble: s.show.bubble && !off,
-      showGutter: s.show.gutter && !off && this.engaged,
-    };
-  }
-
   model(): UiModel {
     const rule = this.rule();
     const st = rule === "never-read" || this.dismissed || this.frame ? null : this.state;
-    const surfaces = this.surfaces(rule);
+    const surfaces = allowedSurfaces(this.settings, rule, { frame: this.frame, dismissed: this.dismissed, engaged: this.engaged });
     return {
       ...this.view.of(st),
       ...surfaces,
@@ -223,10 +211,6 @@ class Controller implements Ctx {
     };
   }
 
-  private wantsUi(m: UiModel) {
-    return !!m.launcher || m.alwaysDock || m.showBubble || m.showGutter || (m.showDock && m.status !== "idle") || m.status === "error";
-  }
-
   /** Create the UI on demand and push the current model. */
   refresh() {
     if (this.gone) return;
@@ -236,7 +220,7 @@ class Controller implements Ctx {
       return;
     }
     if (!this.ui) {
-      if (!this.wantsUi(m)) return;
+      if (!wantsUi(m)) return;
       this.ui = this.makeUi(m);
     } else this.ui.render(m);
     this.follow.sync();
@@ -301,7 +285,7 @@ class Controller implements Ctx {
         });
         break;
       case "toast":
-        this.toast(msg);
+        if (!this.dismissed) showToast(this.ensureUi(), msg, (m) => this.post(m));
         break;
       case "dismissed":
         if (msg.on) this.closeLocal();
@@ -317,16 +301,6 @@ class Controller implements Ctx {
         } else this.session.close();
         break;
     }
-  }
-
-  private toast(msg: Extract<BgToContent, { t: "toast" }>) {
-    if (this.dismissed) return;
-    const act = msg.action;
-    this.ensureUi().toast(
-      msg.message,
-      msg.kind ?? "ok",
-      act ? { label: msg.actionLabel ?? "View queue", run: () => this.post({ t: act === "open-sidepanel" ? "open-sidepanel" : "open-options" }) } : undefined,
-    );
   }
 
   /** Reply to a background 'extract' request. */

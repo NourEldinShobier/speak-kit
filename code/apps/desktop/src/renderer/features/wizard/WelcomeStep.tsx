@@ -33,33 +33,12 @@ function Meter({ levels, flat }: { levels: number[]; flat: boolean }) {
   );
 }
 
-/** Welcome: the hero, the two things setup depends on (language and microphone, with a live level), and Continue. */
-export function WelcomeStep({ onNext }: { onNext(): void }) {
+/** Says what is wrong with the microphone, with the action that can put it right. */
+function MicBanner({ mic, copy, onCheckAgain }: { mic: Mic; copy: ReturnType<typeof micCopy>; onCheckAgain(): void }) {
   const { t } = useT();
-  const micState = useMic();
-  const level = useMicLevel(micState === "granted");
-  const copy = micCopy(usePermissions()?.platform);
-  const mic: Mic = micState === "granted" && level.silent ? "silent" : micState;
-  const d = useDictation();
-  const language = d?.settings.language;
-  const checkAgain = () => {
-    level.recheck();
-    window.dispatchEvent(new Event("focus")); // useMic reads again on focus
-  };
-  const again = <Button onClick={checkAgain}>{t("setup.checkAgain")}</Button>;
+  const again = <Button onClick={onCheckAgain}>{t("setup.checkAgain")}</Button>;
   return (
-    <Frame
-      at={0}
-      title={t("setup.welcomeTitle")}
-      sub={t("setup.welcomeSub")}
-      foot={
-        <Foot>
-          <Button variant="primary" size="lg" onClick={onNext}>
-            {t("setup.continue")}
-          </Button>
-        </Foot>
-      }
-    >
+    <>
       {mic === "denied" && (
         <Banner tone="error" title={t("setup.micBlockedTitle")} action={<Button onClick={() => void dictation.openMicrophoneSettings()}>{t("setup.openSettings")}</Button>}>
           {t(copy.blockedBody)}
@@ -85,6 +64,52 @@ export function WelcomeStep({ onNext }: { onNext(): void }) {
           {t("setup.micSilentBody")}
         </Banner>
       )}
+    </>
+  );
+}
+
+function MicRow({ mic, copy, levels }: { mic: Mic; copy: ReturnType<typeof micCopy>; levels: number[] }) {
+  const { t } = useT();
+  return (
+    <div className="sk-row">
+      <span className={`sk-tile ${micTile(mic)}`}><TileIcon d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3" /></span>
+      <div className="sk-row__text">
+        <strong>{t("setup.microphone")}</strong>
+        <span>{t(mic === "denied" ? copy.denied : MIC_KEY[mic])}</span>
+      </div>
+      {(mic === "granted" || mic === "silent") && <Meter levels={levels} flat={mic === "silent"} />}
+      {mic === "checking" && <span className="sk-chip-tag sk-chip-tag--blue">{t("setup.checking")}</span>}
+    </div>
+  );
+}
+
+/** Welcome: the hero, the two things setup depends on (language and microphone, with a live level), and Continue. */
+export function WelcomeStep({ onNext }: { onNext(): void }) {
+  const { t } = useT();
+  const micState = useMic();
+  const level = useMicLevel(micState === "granted");
+  const copy = micCopy(usePermissions()?.platform);
+  const mic: Mic = micState === "granted" && level.silent ? "silent" : micState;
+  const d = useDictation();
+  const language = d?.settings.language;
+  const checkAgain = () => {
+    level.recheck();
+    window.dispatchEvent(new Event("focus")); // useMic reads again on focus
+  };
+  return (
+    <Frame
+      at={0}
+      title={t("setup.welcomeTitle")}
+      sub={t("setup.welcomeSub")}
+      foot={
+        <Foot>
+          <Button variant="primary" size="lg" onClick={onNext}>
+            {t("setup.continue")}
+          </Button>
+        </Foot>
+      }
+    >
+      <MicBanner mic={mic} copy={copy} onCheckAgain={checkAgain} />
       <MoveToApplications />
       <SecureInputNote />
       <MacPermissions hotkeyFailed={d?.hotkeyFailed === true} />
@@ -97,15 +122,7 @@ export function WelcomeStep({ onNext }: { onNext(): void }) {
           </div>
           {language && <LanguageSelect value={language} onChange={(l) => void patchDictation({ language: l as typeof language })} />}
         </div>
-        <div className="sk-row">
-          <span className={`sk-tile ${micTile(mic)}`}><TileIcon d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3" /></span>
-          <div className="sk-row__text">
-            <strong>{t("setup.microphone")}</strong>
-            <span>{t(mic === "denied" ? copy.denied : MIC_KEY[mic])}</span>
-          </div>
-          {(mic === "granted" || mic === "silent") && <Meter levels={level.levels} flat={mic === "silent"} />}
-          {mic === "checking" && <span className="sk-chip-tag sk-chip-tag--blue">{t("setup.checking")}</span>}
-        </div>
+        <MicRow mic={mic} copy={copy} levels={level.levels} />
       </div>
     </Frame>
   );

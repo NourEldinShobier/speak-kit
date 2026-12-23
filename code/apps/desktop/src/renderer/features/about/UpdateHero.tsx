@@ -49,67 +49,53 @@ export function WhatsNew({ s }: { s: AppState }) {
   );
 }
 
+interface Hero {
+  tone?: Tone;
+  pillTone?: Tone | undefined;
+  pill?: string | undefined;
+  line?: string;
+  progress?: number | "busy";
+  barLabel?: string;
+}
+
+function idleHero(s: AppState, checkedAtMs: number | null, t: ReturnType<typeof useT>["t"]): Hero {
+  const found: Hero = { tone: "blue", pillTone: checkedAtMs ? "green" : undefined, pill: checkedAtMs ? t("s.about.upToDate") : undefined };
+  if (s.config.whatsNew.version === s.version) return { ...found, line: t("update.installedNote", { version: s.version }) };
+  return { ...found, line: checkedAtMs ? t("s.about.upToDateBody") : t("update.background") };
+}
+
+/** What the pill, the line under the version and the bar say for each stage of the update. */
+function heroFor(s: AppState, t: ReturnType<typeof useT>["t"]): Hero {
+  const u = s.update;
+  switch (u.kind) {
+    case "checking":
+      return { tone: "blue", pill: t("update.checking"), line: `${t("update.checking")}.`, progress: "busy" };
+    case "available":
+    case "manual":
+      // The banner below carries the sentence ("Speak Kit x is available"): the hero says it once, with the pill.
+      return { tone: "blue", pill: t("update.pillAvailable") };
+    case "downloading":
+      return { tone: "blue", pill: t("update.downloadLabel"), line: t("update.downloading", { version: u.version, percent: u.percent }), progress: u.percent };
+    case "ready":
+      return { tone: "green", pill: t("update.pillReady") };
+    case "restarting":
+      return { tone: "blue", pill: t("update.installing"), line: t("update.restarting", { version: u.version }), progress: "busy", barLabel: t("update.installing") };
+    case "error": {
+      const err = updateErrorText(u.error, u.phase);
+      return { tone: "red", pill: t("update.pillFailed"), line: `${err.title} ${err.body}` };
+    }
+    case "idle":
+      return idleHero(s, u.checkedAtMs, t);
+    case "unsupported":
+      return { line: t("update.portable", { version: s.version }) };
+  }
+}
+
 /** The pill beside the version and the plain line under it, for each stage of the update. Checking is a quiet label, never a banner. */
 export function UpdateHero({ s, embedded = false }: { s: AppState; embedded?: boolean }) {
   const { t } = useT();
   const u = s.update;
-  let tone: Tone | undefined;
-  let pillTone: Tone | undefined;
-  let pill: string | undefined;
-  let line: string | undefined;
-  let progress: number | "busy" | undefined;
-  let barLabel = t("update.checking");
-  const installed = u.kind === "idle" && s.config.whatsNew.version === s.version;
-  switch (u.kind) {
-    case "checking":
-      tone = "blue";
-      pill = t("update.checking");
-      line = `${t("update.checking")}.`;
-      progress = "busy";
-      break;
-    case "available":
-    case "manual":
-      tone = "blue";
-      // The banner below carries the sentence ("Speak Kit x is available"): the hero says it once, with the pill.
-      pill = t("update.pillAvailable");
-      break;
-    case "downloading":
-      tone = "blue";
-      pill = t("update.downloadLabel");
-      line = t("update.downloading", { version: u.version, percent: u.percent });
-      progress = u.percent;
-      break;
-    case "ready":
-      tone = "green";
-      pill = t("update.pillReady");
-      break;
-    case "restarting":
-      tone = "blue";
-      pill = t("update.installing");
-      line = t("update.restarting", { version: u.version });
-      progress = "busy";
-      barLabel = t("update.installing");
-      break;
-    case "error": {
-      const err = updateErrorText(u.error, u.phase);
-      tone = "red";
-      pill = t("update.pillFailed");
-      line = `${err.title} ${err.body}`;
-      break;
-    }
-    case "idle":
-      tone = "blue";
-      if (u.checkedAtMs) {
-        pillTone = "green";
-        pill = t("s.about.upToDate");
-      }
-      if (installed) line = t("update.installedNote", { version: s.version });
-      else line = u.checkedAtMs ? t("s.about.upToDateBody") : t("update.background");
-      break;
-    case "unsupported":
-      line = t("update.portable", { version: s.version });
-      break;
-  }
+  const { tone, pillTone, pill, line, progress, barLabel = t("update.checking") } = heroFor(s, t);
   return (
     <>
     <div className={`sk-about-hero${tone ? ` sk-about-hero--${tone}` : ""}`} data-testid="about-hero" data-update={u.kind}>

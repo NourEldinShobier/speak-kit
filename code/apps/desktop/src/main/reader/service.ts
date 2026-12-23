@@ -53,6 +53,16 @@ function selectionReader(ctx: Ctx, controller: ReaderController, readText: (text
   };
 }
 
+/** Starts reading a text, unless reading is blocked; a text with nothing in it to read is reported. */
+function textReader(controller: ReaderController) {
+  return (text: string, source: ReaderSource) => {
+    if (controller.blocked) return false;
+    const ok = controller.start(text, source);
+    if (!ok) controller.fail({ code: "nothing-to-read" });
+    return ok;
+  };
+}
+
 /** One Windows notice per failure (the same error object), however often the error state is published. Never throttled: a second "nothing selected" must show too. */
 function errorNotifier(ctx: Ctx, toasts: ToastCenter) {
   let last: ReaderState["error"];
@@ -102,12 +112,7 @@ export function createReading(ctx: Ctx, toasts: ToastCenter, onChange: (r: Reade
     player: audioPlayer(audio),
   });
 
-  const readText = (text: string, source: ReaderSource) => {
-    if (controller.blocked) return false;
-    const ok = controller.start(text, source);
-    if (!ok) controller.fail({ code: "nothing-to-read" });
-    return ok;
-  };
+  const readText = textReader(controller);
   const readSelection = selectionReader(ctx, controller, readText);
 
   return {

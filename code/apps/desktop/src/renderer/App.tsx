@@ -10,19 +10,18 @@ import { checkMovedMeetings, RECORDING_VIEW, requestRecord, setViewing, useSaveN
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { UpdatingCard } from "./UpdateCard";
-import { StartupState } from "./features/wizard/StartupState";
+import { StartupState, Wizard } from "./features/wizard";
 import { initDevShell, useSaveLoc } from "./dev-loc";
 import { LocaleProvider, useT } from "./i18n";
 import { useMenu } from "./menu";
 import { PAGE_REGISTRY } from "./page-registry";
 import { PreviewCtx } from "./pages";
 import { currentLoc, navigate, shellReducer, type OpenDoc, type ShellAction, type ShellState } from "./shell-model";
+import { ExportDialog } from "./features/export";
 import { api, useAppState, usePreview, useVisible } from "./ui";
 import { setPlatform } from "../shared/platform";
 
 const QuitDialog = lazy(() => import("./QuitDialog").then((m) => ({ default: m.QuitDialog })));
-const Wizard = lazy(() => import("./features/wizard/Wizard").then((m) => ({ default: m.Wizard })));
-const ExportDialog = lazy(() => import("./features/export/ExportDialog").then((m) => ({ default: m.ExportDialog })));
 
 export function App() {
   const s = useAppState();

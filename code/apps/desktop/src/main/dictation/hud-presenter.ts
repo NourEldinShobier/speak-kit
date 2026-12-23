@@ -164,7 +164,10 @@ export class HudPresenter {
       ...this.#d.why?.(),
       ...(this.#d.cancelLabel && { cancelLabel: this.#d.cancelLabel() }),
     });
-    if (busy(this.#state)) (this.#clearSticky(), (this.#held = null));
+    if (busy(this.#state)) {
+      this.#clearSticky();
+      this.#held = null;
+    }
     if (next?.kind === "error" && next.action) this.#stick(next);
     const view = this.#held ?? this.#sticky ?? next;
     clearTimeout(this.#settle);

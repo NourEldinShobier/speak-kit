@@ -15,6 +15,15 @@ function oneSide({ system, mic }: MeetingPreview): "you" | "others" | undefined 
   return mic === "ok" ? undefined : "others";
 }
 
+type Refusal = Extract<Awaited<ReturnType<CaptureSource["open"]>>, { ok: false }>["reason"];
+
+/** Notes on the view which side was refused. */
+function markRefused(view: MeetingPreview, reason: Refusal): void {
+  if (reason === "mic-denied") view.mic = "denied";
+  else if (reason === "mic-missing") view.mic = "missing";
+  else view.system = false;
+}
+
 /** The start dialog's level check: the same source as a recording, but the samples are only measured, never written. */
 export function createPreview({ source, send, freeBytes }: PreviewOptions) {
   let current: CaptureSource | undefined;
@@ -57,9 +66,7 @@ export function createPreview({ source, send, freeBytes }: PreviewOptions) {
         break;
       }
       await release();
-      if (r.reason === "mic-denied") view.mic = "denied";
-      else if (r.reason === "mic-missing") view.mic = "missing";
-      else view.system = false;
+      markRefused(view, r.reason);
     }
     if (wanted) send({ ...view, levels: { ...levels } });
   }

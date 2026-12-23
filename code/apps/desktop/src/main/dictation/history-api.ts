@@ -79,6 +79,23 @@ interface Deps {
   key: { hasKey?: (() => Promise<boolean>) | undefined; test: boolean };
 }
 
+/** The fields an entry only sometimes has; a missing one is left out of the item. */
+function optionalFields(e: HistoryHit) {
+  return {
+    ...(e.kind && { kind: e.kind }),
+    ...(e.timings && { timings: e.timings }),
+    ...(e.outcome && { outcome: e.outcome }),
+    ...(e.rewrite && { rewrite: e.rewrite }),
+    ...(e.corrected && { corrected: e.corrected }),
+    ...(e.audio && { recording: true }),
+    ...(e.audioRemoved && { recordingRemoved: true }),
+    ...(e.versions && { versions: e.versions }),
+    ...(e.version && { version: e.version }),
+    ...(e.via && { via: e.via }),
+    ...(e.online && { online: e.online }),
+  };
+}
+
 /** What the History page and the vocabulary files need from the main process: entries, versions, recordings, notices and the two file dialogs. */
 export class HistoryApi {
   readonly d: Deps;
@@ -132,17 +149,7 @@ export class HistoryApi {
       durationMs: e.durationMs,
       expiresInMs: Number.isFinite(left) ? left : null,
       ...(e.app && { app: e.app, appName: e.displayName ?? friendlyAppName(e.app) ?? e.app }),
-      ...(e.kind && { kind: e.kind }),
-      ...(e.timings && { timings: e.timings }),
-      ...(e.outcome && { outcome: e.outcome }),
-      ...(e.rewrite && { rewrite: e.rewrite }),
-      ...(e.corrected && { corrected: e.corrected }),
-      ...(e.audio && { recording: true }),
-      ...(e.audioRemoved && { recordingRemoved: true }),
-      ...(e.versions && { versions: e.versions }),
-      ...(e.version && { version: e.version }),
-      ...(e.via && { via: e.via }),
-      ...(e.online && { online: e.online }),
+      ...optionalFields(e),
     };
   }
 

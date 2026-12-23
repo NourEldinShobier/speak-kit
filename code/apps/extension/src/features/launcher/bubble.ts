@@ -5,6 +5,12 @@ import type { Surface } from "./types";
 import { speedLabel } from "../../shared/format";
 import { shortcutLabel } from "../../shared/links";
 
+/** A popover sits above its button, its right edges in line, kept inside the window. */
+const placeAbove = (el: HTMLElement, a: DOMRect, sh: { width: number }) => {
+  el.style.left = `${Math.min(Math.max(8, a.right - el.offsetWidth), sh.width - el.offsetWidth - 8)}px`;
+  el.style.top = `${Math.max(8, a.top - el.offsetHeight - 10)}px`;
+};
+
 /** The selection bubble: Listen, voice and speed, copy. */
 export class SelectionBubble {
   private el: HTMLElement | null = null;
@@ -26,8 +32,8 @@ export class SelectionBubble {
     this.place(this.el!, r);
   }
 
-  private build() {
-    const { shell, hd } = this.s;
+  private listenButton() {
+    const { hd } = this.s;
     const listen = button({
       variant: "primary",
       size: "sm",
@@ -42,6 +48,11 @@ export class SelectionBubble {
     listen.dataset.sk = "bubble-listen";
     listen.classList.add("sk-listen");
     listen.addEventListener("pointerenter", () => hd.warm("selection"));
+    return listen;
+  }
+
+  private speedButton() {
+    const { shell, hd } = this.s;
     const chip = () => speedLabel(this.s.model().speed);
     const set = button({
       variant: "ghost",
@@ -64,14 +75,16 @@ export class SelectionBubble {
                 set.setAttribute("aria-label", `Speed ${speedLabel(v)}`);
               },
             }),
-          place: (el, a, sh) => {
-            el.style.left = `${Math.min(Math.max(8, a.right - el.offsetWidth), sh.width - el.offsetWidth - 8)}px`;
-            el.style.top = `${Math.max(8, a.top - el.offsetHeight - 10)}px`;
-          },
+          place: placeAbove,
         });
       },
     });
     set.dataset.sk = "bubble-settings";
+    return set;
+  }
+
+  private voiceButton() {
+    const { shell, hd } = this.s;
     const voice = button({
       variant: "ghost",
       size: "sm",
@@ -95,13 +108,18 @@ export class SelectionBubble {
               onPreview: (id) => hd.previewVoice(id),
               alive: (el) => el.isConnected,
             }),
-          place: (el, a, sh) => {
-            el.style.left = `${Math.min(Math.max(8, a.right - el.offsetWidth), sh.width - el.offsetWidth - 8)}px`;
-            el.style.top = `${Math.max(8, a.top - el.offsetHeight - 10)}px`;
-          },
+          place: placeAbove,
         }),
     });
     voice.dataset.sk = "bubble-voice";
+    return voice;
+  }
+
+  private build() {
+    const { shell, hd } = this.s;
+    const listen = this.listenButton();
+    const set = this.speedButton();
+    const voice = this.voiceButton();
     const copy = iconButton({
       name: "copy",
       label: "Copy selection",

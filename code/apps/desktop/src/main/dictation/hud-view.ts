@@ -104,23 +104,27 @@ function transcribingView(i: HudInput, s: Extract<DictationState, { status: "tra
   return i.speechLoading ? { kind: "transcribing", loading: true } : { kind: "transcribing" };
 }
 
+function recordingView(i: HudInput, s: Extract<DictationState, { status: "recording" | "locked" }>): HudView {
+  const locked = s.status === "locked" || s.mode === "toggle";
+  return {
+    kind: "recording",
+    locked,
+    startedAt: i.startedAt,
+    level: i.level,
+    hotkey: hotkeyText(i.hotkey, i.platform),
+    ...(locked && i.cancelLabel && { cancel: i.cancelLabel }),
+    ...(i.online && { online: true as const }),
+    ...(s.language && { language: s.language }),
+  };
+}
+
 /** What the HUD shows for a dictation state, or null when it should be hidden. Idle with nothing to say hides. */
 export function hudViewFor(i: HudInput): HudView | null {
   const s = i.state;
   switch (s.status) {
     case "recording":
-      return {
-        kind: "recording",
-        locked: s.mode === "toggle",
-        startedAt: i.startedAt,
-        level: i.level,
-        hotkey: hotkeyText(i.hotkey, i.platform),
-        ...(s.mode === "toggle" && i.cancelLabel && { cancel: i.cancelLabel }),
-        ...(i.online && { online: true as const }),
-        ...(s.language && { language: s.language }),
-      };
     case "locked":
-      return { kind: "recording", locked: true, startedAt: i.startedAt, level: i.level, hotkey: hotkeyText(i.hotkey, i.platform), ...(s.language && { language: s.language }),...(i.cancelLabel && { cancel: i.cancelLabel }), ...(i.online && { online: true as const }) };
+      return recordingView(i, s);
     case "transcribing":
       return transcribingView(i, s);
     case "pasting":

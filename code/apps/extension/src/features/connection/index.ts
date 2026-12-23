@@ -5,6 +5,7 @@ export { ERROR_TEXT, errorText } from "./errors";
 export { launchApp } from "./launch";
 export { deriveView, headerBadge, classifyProbeError, type PopupView } from "./popup-view";
 export { useHealth, useUpdateGaveUp } from "./hooks";
+export { RELOAD_KEY, selfUpdate } from "./self-update";
 export { recheckConnection, pairThenCheck } from "./auto-pair";
 export { ConnectionCard } from "./ConnectionCard";
 export { PinkBanner } from "./PinkBanner";

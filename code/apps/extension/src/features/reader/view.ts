@@ -240,15 +240,16 @@ export class ReaderView {
       onChange: (id) => this.change({ theme: id as ReaderSettings["theme"] }),
     });
     const hl = toggle({ checked: r.highlight, label: "Highlight sentence", onChange: (on) => this.change({ highlight: on }) });
-    const size = this.stepRow("size", "Text size", SIZES, r.size);
-    const width = this.stepRow("width", "Page width", WIDTHS, r.width);
+    const size = this.stepRow("size", "Text size", SIZES);
+    const width = this.stepRow("width", "Page width", WIDTHS);
     const pop = popoverSurface("Reading settings", panelRow("Font", font.el), size, width, panelRow("Theme", theme.el), panelRow("Highlight sentence", hl));
     pop.classList.add("sk-pop-reading");
     return pop;
   }
 
   /** A few named sizes (B24); a value saved by an earlier version shows as the nearest one. */
-  private stepRow(key: "size" | "width", label: string, steps: [number, string][], value: number) {
+  private stepRow(key: "size" | "width", label: string, steps: [number, string][]) {
+    const value = this.d.settings()[key];
     const near = steps.reduce((a, b) => (Math.abs(b[0] - value) < Math.abs(a[0] - value) ? b : a))[0];
     const seg = segmented({ label, value: String(near), items: steps.map(([v, text]) => ({ id: String(v), label: text })), onChange: (id) => this.change({ [key]: Number(id) }) });
     return panelRow(label, seg.el);

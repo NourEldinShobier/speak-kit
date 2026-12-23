@@ -1,5 +1,5 @@
-import { chunkPcm, QUIET_PEAK } from "./capture/policy";
-import { skipPauses } from "./capture/outage";
+import { QUIET_PEAK } from "./capture/policy";
+import { hear, type Ask } from "./hear";
 import { applyCorrections, type Applied } from "./corrections/apply";
 import { findHints, type Hint } from "./corrections/hints";
 import type { History } from "./history";
@@ -85,52 +85,6 @@ export function within<T>(ctx: Pick<Context, "deps">, stage: { name: string; ms:
   });
 }
 
-const peakOf = (pcm: Float32Array): number => {
-  let peak = 0;
-  for (const x of pcm) peak = Math.max(peak, Math.abs(x));
-  return peak;
-};
-
-/** What goes to the speech model with the audio: the words to expect, and the keyboard layout of the window. */
-type Ask = { prompt: string; layout: string | undefined; live?: boolean; signal?: AbortSignal; sending?(service: OnlineSpeech["service"] | undefined): void };
-
-/** Transcribes a take of any length: a long one goes to the model in pieces, pieces with no sound are skipped, and the texts are joined. */
-async function hear(ctx: Context, clip: Clip, ask: Ask): Promise<TranscribeResult & { droppedMs?: number }> {
-  if (ctx.settings.skipPauses) {
-    const cut = skipPauses(clip.pcm, clip.sampleRate);
-    if (cut.droppedMs > 0) {
-      const r = await hearAll(ctx, { ...clip, pcm: cut.pcm }, ask);
-      // Trimming only helps when it kept the speech: an empty answer or a failure is tried again on the whole recording.
-      if (r.ok && r.text) return { ...r, droppedMs: cut.droppedMs };
-    }
-  }
-  return hearAll(ctx, clip, ask);
-}
-
-async function hearAll(ctx: Context, clip: Clip, { prompt, layout, live, signal, sending }: Ask): Promise<TranscribeResult> {
-  const extra = { ...(layout && { layout }), ...(prompt && { prompt }), ...(live && { live }), ...(signal && { signal }), ...(sending && { sending }) };
-  const req = (c: Clip) => ctx.deps.transcriber.transcribe({ clip: c, language: ctx.settings.language, ...extra });
-  const pieces = chunkPcm(clip.pcm, clip.sampleRate);
-  if (pieces.length === 1) return req(clip);
-  const texts: string[] = [];
-  let language: string | undefined;
-  let model: string | undefined;
-  let online: OnlineSpeech | undefined;
-  // One piece at a time: each piece's deadline starts when it is sent, and a failure stops the rest.
-  for (const pcm of pieces) {
-    const peak = peakOf(pcm);
-    if (peak < QUIET_PEAK) continue;
-    const r = await req({ ...clip, pcm, peak });
-    if (!r.ok) return r;
-    if (r.text) texts.push(r.text);
-    language ??= r.language;
-    model ??= r.model;
-    // One piece done here marks the whole take.
-    if (r.online && !online?.failed) online = r.online;
-  }
-  return { ok: true, text: texts.join(" "), ...(language !== undefined && { language }), ...(model !== undefined && { model }), ...(online && { online }) };
-}
-
 /** The foreground window, or undefined when it cannot be read. */
 export async function foreground(inserter: DictationDeps["inserter"], log?: DictationDeps["log"]): Promise<Target | undefined> {
   try {
@@ -162,6 +116,12 @@ function kindOf(clip: Clip, job: Job): "raw" | "interrupted" | "restored" | unde
 
 type Said = { clip: Clip; heard: Heard; text: string; rewrite?: RewriteOutcome; corrected?: Applied[] };
 
+/** How the history records what became of the text. */
+function savedAs(outcome: Outcome, method: ReturnType<typeof planPaste>["method"]) {
+  if ("error" in outcome) return "failed" as const;
+  return method === "copy" ? ("copied" as const) : ("sent" as const);
+}
+
 async function insert(ctx: Context, job: Job, said: Said & { settings: Settings; transcribeMs: number; droppedMs: number | undefined }): Promise<Outcome> {
   const { clip, heard, text, transcribeMs, droppedMs } = said;
   const { target, current, lost, returned } = await windows(ctx, job);
@@ -177,7 +137,11 @@ async function insert(ctx: Context, job: Job, said: Said & { settings: Settings;
     try {
       const spacedText = await spaced(ctx, text, plan);
       // A paste step that never answers must not freeze the HUD and the queue behind it: the take fails, the text is still saved below.
-      ok = (await within(ctx, { name: "insert", ms: INSERT_MS, fallback: { ok: false as const, code: "failed" as const } }, () => ctx.deps.inserter.insert({ text: spacedText, plan, ...(ctx.settings.pressEnter && !job.restored && !clip.replayed && !returned && plan.method !== "copy" && { enter: true }) }))).ok;
+      ok = (
+        await within(ctx, { name: "insert", ms: INSERT_MS, fallback: { ok: false as const, code: "failed" as const } }, () =>
+          ctx.deps.inserter.insert({ text: spacedText, plan, ...(ctx.settings.pressEnter && !job.restored && !clip.replayed && !returned && plan.method !== "copy" && { enter: true }) }),
+        )
+      ).ok;
     } catch (e) {
       ctx.deps.log?.("insert", `failed: ${e instanceof Error ? e.name : "error"}`);
     }
@@ -198,7 +162,7 @@ async function insert(ctx: Context, job: Job, said: Said & { settings: Settings;
         ...(kind && { kind }),
         ...(name !== undefined && { displayName: name }),
         timings: { transcribeMs, ...(droppedMs && { pausesDroppedMs: droppedMs }) },
-        outcome: "error" in outcome ? ("failed" as const) : plan.method === "copy" ? ("copied" as const) : ("sent" as const),
+        outcome: savedAs(outcome, plan.method),
         ...(said.rewrite && { rewrite: said.rewrite }),
         ...(said.corrected?.length && { corrected: said.corrected }),
       }),
@@ -336,6 +300,20 @@ function logTake(ctx: Context, { clip, heard, transcribeMs }: { clip: Clip; hear
   }
 }
 
+/** The settings for this take: those of the mode for the window it was dictated in, with the tone chosen for that program. */
+function modeSettings(settings: Settings, target: Target | undefined) {
+  const mode = withAppTone(withDefaultStyle(resolveMode(settings.modes, target?.exe, target?.site), settings), settings.appTones, target?.exe, target?.site);
+  return applyMode(settings, mode);
+}
+
+/** What goes with the audio. A restored or replayed take is not live, unless it was brought back with Undo. */
+function askFor(job: Job, clip: Clip, from: { settings: Settings; eff: Settings; target: Target | undefined }): Ask {
+  const { settings, eff, target } = from;
+  const prompt = settings.prompt ? buildPrompt(usableTerms(eff.terms, target?.exe)).text : "";
+  const live = !job.restored && (!clip.replayed || job.again === true);
+  return { prompt, layout: target?.layout, ...(live && { live }) };
+}
+
 /** Recording to inserted text: silence check, transcription, text rules, rewrite, insertion plan, history. */
 export async function runJob(ctx: Context, job: Job): Promise<Outcome | undefined> {
   const clip = await job.clip;
@@ -344,11 +322,8 @@ export async function runJob(ctx: Context, job: Job): Promise<Outcome | undefine
   const silent = checkClip(ctx, clip);
   if (silent) return silent;
   const target = await within(ctx, { name: "window", ms: STAGE_MS, fallback: undefined }, () => job.target);
-  const mode = withAppTone(withDefaultStyle(resolveMode(ctx.settings.modes, target?.exe, target?.site), ctx.settings), ctx.settings.appTones, target?.exe, target?.site);
-  const eff = applyMode(ctx.settings, mode);
-  const prompt = ctx.settings.prompt ? buildPrompt(usableTerms(eff.terms, target?.exe)).text : "";
-  const live = !job.restored && (!clip.replayed || job.again === true);
-  const got = await transcribe(ctx, clip, { prompt, layout: target?.layout, ...(live && { live }) });
+  const eff = modeSettings(ctx.settings, target);
+  const got = await transcribe(ctx, clip, askFor(job, clip, { settings: ctx.settings, eff, target }));
   if (!("heard" in got)) return got;
   const { transcribeMs } = got;
   // The engine names the language it was really told: not the take's own when the model changed to one that lacks it.

@@ -65,9 +65,16 @@ export async function readPairing(opts: { staleToken?: string | undefined; force
   return undefined;
 }
 
+/** Where a pairing is read from and kept (the defaults when left out), and who hears why the loopback attempt failed. */
+interface PairIo {
+  file?: (staleToken?: string) => Promise<unknown>;
+  store?: PairStore;
+  onFail?: (f: PairFailure) => void;
+}
+
 /** Pairs from the file, then runs the connection check once more when something new was stored. */
-export async function pairThenCheck(rejected: boolean, check: () => Promise<unknown>, io?: { file: (staleToken?: string) => Promise<unknown>; store: PairStore }, onFail?: (f: PairFailure) => void): Promise<boolean> {
-  const paired = await autoPair(rejected, io?.file ?? ((t) => readPairing({ staleToken: t, onFail })), io?.store);
+export async function pairThenCheck(rejected: boolean, check: () => Promise<unknown>, io: PairIo = {}): Promise<boolean> {
+  const paired = await autoPair(rejected, io.file ?? ((t) => readPairing({ staleToken: t, onFail: io.onFail })), io.store);
   if (paired) await check();
   return paired;
 }
@@ -87,7 +94,7 @@ export function usePairing(health: HealthResult | null, check: () => Promise<unk
     const state = connState(health) === "token" ? "rejected" : "other";
     if (tried.current === state) return;
     tried.current = state;
-    void pairThenCheck(state === "rejected", check, undefined, setFail);
+    void pairThenCheck(state === "rejected", check, { onFail: setFail });
   }, [health, check]);
   return fail;
 }

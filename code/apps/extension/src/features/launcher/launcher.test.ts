@@ -91,6 +91,18 @@ describe("resting tab", () => {
 describe("selection bubble", () => {
   const rect = { left: 400, top: 300, right: 500, bottom: 320, width: 100, height: 20 } as DOMRect;
 
+  test("holds Listen, voice, speed and copy in that order, with their names", () => {
+    setup();
+    launcher.showBubble(rect);
+    const parts = [...$("[data-sk=bubble]")!.querySelectorAll<HTMLElement>("button")].map((b) => [b.dataset.sk, b.getAttribute("aria-label"), b.textContent]);
+    expect(parts).toEqual([
+      ["bubble-listen", "Listen to selection", "Listen"],
+      ["bubble-voice", "Voice Heart", "Heart"],
+      ["bubble-settings", "Speed 1.2x", "1.2x"],
+      ["bubble-copy", "Copy selection", ""],
+    ]);
+  });
+
   test("Listen reads the selection and closes the bubble; copy reports Copied", () => {
     setup();
     launcher.showBubble(rect);

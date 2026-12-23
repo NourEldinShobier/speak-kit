@@ -5,6 +5,7 @@ import { isModelsReadOnly } from "@speakkit/engine";
 import { checkModelsFolder, createSystemDialogHandlers } from "./system-dialogs";
 import { mkdir } from "node:fs/promises";
 import { dirSize } from "./downloads";
+import { Effect } from "effect";
 import { DownloadsService, runApp, type DownloadsRuntime } from "./effect";
 import { setLaunchAtLogin } from "./login-item";
 import { rendererLog } from "./renderer-log";
@@ -90,8 +91,14 @@ export function applyExternalConfig(d: HandlerDeps, patch: Partial<Config>) {
   return applyConfigChange(d, setupWas);
 }
 
+const measureModels = (d: HandlerDeps) =>
+  Effect.gen(function* () {
+    const downloads = yield* DownloadsService;
+    return yield* downloads.measure(d.dataDir, d.modelsDir);
+  });
+
 async function storageInfo(d: HandlerDeps): Promise<StorageInfo> {
-  const [sizes, logsBytes, all] = await Promise.all([runApp(d.downloads, DownloadsService.use((s) => s.measure(d.dataDir, d.modelsDir))), dirSize(d.logsDir), dirSize(d.dataDir)]);
+  const [sizes, logsBytes, all] = await Promise.all([runApp(d.downloads, measureModels(d)), dirSize(d.logsDir), dirSize(d.dataDir)]);
   const diskBytes = await statfs(d.dataDir).then((f) => f.blocks * f.bsize, () => 0);
   const { modelsBytes, cacheBytes } = sizes;
   // A models folder set by SPEAKKIT_MODELS_DIR lies outside the data folder and is not part of its total.

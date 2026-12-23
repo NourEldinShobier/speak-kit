@@ -1,4 +1,4 @@
-import { RELOAD_KEY, selfUpdate } from "../../features/connection/self-update";
+import { RELOAD_KEY, selfUpdate } from "../../features/connection";
 import { ignore } from "../../shared/ignore";
 import { getState } from "./state";
 import { getTab } from "./tabs";

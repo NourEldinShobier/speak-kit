@@ -93,6 +93,19 @@ export async function recoverExtensionDir(dest: string): Promise<void> {
   await rm(old, { recursive: true, force: true });
 }
 
+/** Copies the bundle and the current pairing.json into `staging` and checks the version; a failed copy is removed. */
+async function stageCopy({ src, dest, staging }: { src: string; dest: string; staging: string }, want: string): Promise<void> {
+  try {
+    await cp(src, staging, { recursive: true, force: true });
+    if (await exists(path.join(dest, PAIRING_FILE))) await cp(path.join(dest, PAIRING_FILE), path.join(staging, PAIRING_FILE));
+    if ((await versionOf(staging)) !== want) throw new ExtensionSwapError("verify");
+  } catch (e: unknown) {
+    await rm(staging, { recursive: true, force: true });
+    if (e instanceof ExtensionSwapError) throw e;
+    throw new ExtensionSwapError("swap", codeOf(e));
+  }
+}
+
 /**
  * Brings the bundled extension into `dest` when its version differs (always when `always`, for a source run whose build changes
  * under the same version). The new copy is written beside, read back and checked, then swapped in by rename; a failed swap puts the
@@ -107,15 +120,7 @@ export async function syncExtension(src: string, dest: string, always = false, w
   const staging = sibling(dest, "new");
   const old = sibling(dest, "old");
   await mkdir(path.dirname(dest), { recursive: true });
-  try {
-    await cp(src, staging, { recursive: true, force: true });
-    if (await exists(path.join(dest, PAIRING_FILE))) await cp(path.join(dest, PAIRING_FILE), path.join(staging, PAIRING_FILE));
-    if ((await versionOf(staging)) !== want) throw new ExtensionSwapError("verify");
-  } catch (e: unknown) {
-    await rm(staging, { recursive: true, force: true });
-    if (e instanceof ExtensionSwapError) throw e;
-    throw new ExtensionSwapError("swap", codeOf(e));
-  }
+  await stageCopy({ src, dest, staging }, want);
   if (have === null) await rm(dest, { recursive: true, force: true }); // a folder without a readable manifest is no loadable copy
   else {
     try {
@@ -197,7 +202,10 @@ export async function startExtensionFolder(o: { onState(cb: (s: { port: number; 
   let stale: string | undefined;
   let updatedMs: number | undefined;
   try {
-    if (await syncExtension(src, dest, !app.isPackaged, (c) => o.log("extension leftovers not removed", c))) (updatedMs = Date.now()), o.log("extension folder updated");
+    if (await syncExtension(src, dest, !app.isPackaged, (c) => o.log("extension leftovers not removed", c))) {
+      updatedMs = Date.now();
+      o.log("extension folder updated");
+    }
   } catch (e: unknown) {
     const code = e instanceof ExtensionSwapError ? e.code : codeOf(e);
     o.log("extension folder not updated", code);

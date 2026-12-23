@@ -15,14 +15,17 @@ import "./pages.css";
 
 const UPDATE_STATE = { idle: "general.upToDate", available: "general.updateAvailable", manual: "general.updateAvailable" } as const;
 
+type ToggleRowProps = { row: ReturnType<typeof rowAttr>; label: string; hint: string; checked: boolean; onChange: (v: boolean) => void };
+
+function ToggleRow({ row, label, hint, checked, onChange }: ToggleRowProps) {
+  return <SettingRow {...row} label={label} description={hint} control={<Toggle aria-label={label} checked={checked} onChange={onChange} />} />;
+}
+
 export function GeneralPage({ s, children }: { s: AppState; children?: React.ReactNode }) {
   const { t } = useT();
   const c = s.config;
   const win = s.platform === "win32";
   const u = s.update.kind;
-  const toggle = (row: ReturnType<typeof rowAttr>, label: string, hint: string, checked: boolean, onChange: (v: boolean) => void) => (
-    <SettingRow {...row} label={label} description={hint} control={<Toggle aria-label={label} checked={checked} onChange={onChange} />} />
-  );
   return (
     <Page title={t("general.title")} lead={t("general.lead")}>
       {(u === "ready" || u === "available" || u === "manual" || u === "error") && (
@@ -32,14 +35,14 @@ export function GeneralPage({ s, children }: { s: AppState; children?: React.Rea
       )}
       <MoveToApplications />
       <SettingsSection title={t("general.startup")} className="sk-general-first">
-        {toggle(rowAttr("general/launch"), t(win ? "general.launchWin" : "general.launch"), t("general.launchHint"), s.launchAtLogin, (v) => changeSystem({ launchAtLogin: v }))}
+        <ToggleRow row={rowAttr("general/launch")} label={t(win ? "general.launchWin" : "general.launch")} hint={t("general.launchHint")} checked={s.launchAtLogin} onChange={(v) => changeSystem({ launchAtLogin: v })} />
         {s.launchNeedsApproval && (
           <Banner tone="warning" role="status">
             {t("general.needsApproval")}{" "}
             <Button onClick={() => void api.openSystemSettings("login-items")}>{t("general.openLoginItems")}</Button>
           </Banner>
         )}
-        {toggle(rowAttr("general/tray"), t("general.startTray"), t("general.startTrayHint"), c.startInTray, (v) => change({ startInTray: v }))}
+        <ToggleRow row={rowAttr("general/tray")} label={t("general.startTray")} hint={t("general.startTrayHint")} checked={c.startInTray} onChange={(v) => change({ startInTray: v })} />
       </SettingsSection>
       <SettingsSection title={t("general.comfort")}>
         <SettingRow
@@ -49,8 +52,8 @@ export function GeneralPage({ s, children }: { s: AppState; children?: React.Rea
           description={t("general.languageHint")}
           control={<Select label={t("general.language")} value={c.language} onChange={(v) => change({ language: v as typeof c.language })} options={languageOptions(t(win ? "general.languageWin" : "general.languageSystem"))} />}
         />
-        {toggle(rowAttr("general/dnd"), t("general.dnd"), t("general.dndHint"), c.doNotDisturb, (v) => change({ doNotDisturb: v }))}
-        {toggle(rowAttr("general/motion"), t("general.reduceMotion"), t("general.reduceMotionHint"), c.reduceMotion, (v) => change({ reduceMotion: v }))}
+        <ToggleRow row={rowAttr("general/dnd")} label={t("general.dnd")} hint={t("general.dndHint")} checked={c.doNotDisturb} onChange={(v) => change({ doNotDisturb: v })} />
+        <ToggleRow row={rowAttr("general/motion")} label={t("general.reduceMotion")} hint={t("general.reduceMotionHint")} checked={c.reduceMotion} onChange={(v) => change({ reduceMotion: v })} />
       </SettingsSection>
       <SettingsSection title={t("general.help")}>
         <SettingRow
