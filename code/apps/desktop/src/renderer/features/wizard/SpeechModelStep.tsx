@@ -40,7 +40,8 @@ export function SpeechModelStep({ onBack, onNext }: { onBack(): void; onNext(): 
   const [text, setText] = useState("");
   const [pressed, setPressed] = useState(false);
   const started = useRef(false);
-  const card = view ? (languageChoice(view, d?.settings.language ?? "keyboard")?.model ?? view.models.find((m) => m.inUse) ?? view.models[0]) : undefined;
+  // Not before the chosen language is known: another model may be on disk, and dictation would be turned on for it.
+  const card = view && d ? (languageChoice(view, d.settings.language)?.model ?? view.models.find((m) => m.inUse) ?? view.models[0]) : undefined;
   const phase = modelPhase({ installed: !!card?.installed, transferState: card?.transfer?.state, failure: card?.failure, viewFailed: failed, online });
   const kept = card?.failure && card.bytes ? card.failure.keptBytes / card.bytes : 0;
   const pct = Math.min(100, Math.round((card?.transfer?.fraction ?? kept) * 100));
@@ -148,7 +149,8 @@ export function SpeechModelStep({ onBack, onNext }: { onBack(): void; onNext(): 
       {phase !== "folder" && (
         <section className="sk-try">
           {/* The Dictation page's own card; its try field reports what was typed here. */}
-          {d && (
+          {/* Not before dictation can run: until then nothing has looked for a microphone, and the card would report none. */}
+          {d && (card?.installed || d.settings.enabled) && (
             <div className="lm-card sk-card" onInput={(e) => { const f = e.target as HTMLInputElement; if (f.type === "text") setText(f.value); }}>
               <StatusCard s={d} />
             </div>

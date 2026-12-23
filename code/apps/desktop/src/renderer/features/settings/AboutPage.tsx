@@ -181,13 +181,20 @@ function Folders() {
   );
 }
 
+/** A portable copy or a source checkout never updates itself, and the General page has no card that would say so. */
+const updatesNote = (s: AppState) => {
+  const mac = s.platform === "darwin";
+  if (s.update.kind === "unsupported") return mac ? "update.unsupportedMac" : "update.unsupported";
+  return mac ? "s.about.updatesMac" : "s.about.updatesWin";
+};
+
 /** Behind General's Advanced fold: versions, update channel, uninstalling, security reports, the folders and the log as it grows. */
 function Details({ s }: { s: AppState }) {
   const { t } = useT();
   return (
     <>
       <Versions s={s} />
-      <SettingsSection title={t("s.about.updates")} description={t(s.platform === "darwin" ? "s.about.updatesMac" : "s.about.updatesWin")}>
+      <SettingsSection title={t("s.about.updates")} description={t(updatesNote(s))}>
         <Channel s={s} />
       </SettingsSection>
       <SettingsSection title={t("s.about.uninstall")}>

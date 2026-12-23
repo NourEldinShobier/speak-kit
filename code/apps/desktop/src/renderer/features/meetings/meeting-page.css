@@ -44,7 +44,7 @@
 /* Hours of lines: those outside the window are not laid out or painted, first by parts of 50 and then one by one. */
 .mlines__part { content-visibility: auto; contain-intrinsic-size: auto 1900px; }
 .mline { display: grid; grid-template-columns: var(--time) var(--who, 52px) minmax(0, 1fr) 16px; gap: 12px; align-items: start; padding-block: 7px; padding-inline: 14px 12px; font-size: 14px; line-height: 20px; content-visibility: auto; contain-intrinsic-size: auto 34px; }
-.mline__time { display: flex; align-items: center; gap: 4px; block-size: 20px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-tertiary); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mline__time { display: flex; align-items: center; gap: 0; block-size: 20px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-tertiary); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mline__time > svg { flex: none; opacity: 0; }
 .mline__who { min-inline-size: 0; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .mline__who[data-you] { color: #1d4ed8; }

@@ -12,7 +12,7 @@ test.describe("release probes", () => {
     try {
       const page = await ext.open("/short");
       const popup = await ext.popup(page);
-      await popup.getByRole("button", { name: "Listen to this page" }).click();
+      // The popup checks the token as it opens, so there may be no Listen button to press.
       await expect(popup.locator(".pp")).toHaveAttribute("data-view", "token", { timeout: 15_000 });
       const opt = await ext.pair({ port: rotated.port, token: rotated.token });
       await opt.close();

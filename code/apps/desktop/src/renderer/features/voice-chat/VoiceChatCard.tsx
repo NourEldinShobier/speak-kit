@@ -125,7 +125,7 @@ export function VoiceChatKeyRows({ st, dispatch }: { st: CardState; dispatch: Di
           </div>
           <button type="button" className="sk-vc__link" onClick={() => void api.openExternal(`${st.company}-key`)}>
             {t(`vc.getKey.${st.company}`)}
-            <Icon name="external-link" size={14} />
+            <Icon name="external-link" size={16} />
           </button>
         </div>
         <div className="sk-vc__row">

@@ -42,7 +42,7 @@ export function micOptions(devices: DictationStatus["devices"], saved: string) {
 }
 
 /** How many microphones the system lists, counted without opening any (no getUserMedia: names are hidden and nothing is asked). Recounted on plug and unplug and when the window gains focus. Undefined until counted or while `on` is false. */
-function useInputCount(on: boolean): number | undefined {
+export function useInputCount(on: boolean): number | undefined {
   const [n, setN] = useState<number>();
   useEffect(() => {
     if (!on) return;

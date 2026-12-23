@@ -260,6 +260,9 @@ describe("updates (electron-updater is replaced by a fake that reports a new ver
     await l.page.getByTestId("update-ready").getByText("Speak Kit 0.2.0 is ready").waitFor();
     expect(await hook<number>(l, "installs")).toBe(0);
 
+    // General shows the card itself, so the title bar pill appears on the other pages only: one announcement per screen.
+    expect(await l.page.getByTestId("update-pill").count()).toBe(0);
+    await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Library" }).click();
     await l.page.getByTestId("update-pill").click();
     await l.page.getByRole("dialog").getByRole("button", { name: "Install when I quit" }).click();
     await l.page.getByText("It installs when you quit Speak Kit.").first().waitFor();

@@ -5,6 +5,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { launch, onMain, type Launched } from "./harness";
+import { writeToneWav } from "../../../e2e/support/dictation";
 
 const running: Launched[] = [];
 const start = async (o: Parameters<typeof launch>[0] = {}) => {
@@ -177,20 +178,36 @@ describe("Dictation, Models tab", () => {
 });
 
 describe("Setup: speech model step", () => {
+  it("does not report a missing microphone before dictation has looked for one", async () => {
+    const l = await start({ config: { setupDone: false, setupStep: 1 } });
+    await l.page.getByRole("button", { name: "Try it" }).click();
+    await l.page.getByRole("heading", { name: "Get the speech model" }).waitFor();
+    await l.page.getByText(/1081 MB/).first().waitFor();
+    await l.page.waitForTimeout(1000);
+    expect(await l.page.getByText("No microphone found").count()).toBe(0);
+  });
+
   it("opens again on a checklist of what is in place, and Try it goes to the model step with the practice field", async () => {
-    const l = await start({ config: { setupDone: false, setupStep: 2 } });
+    // A made-up microphone: with none found the card shows that problem and no practice field, whatever the computer has.
+    const wav = path.join(mkdtempSync(path.join(tmpdir(), "speakkit-mic-")), "tone.wav");
+    writeToneWav(wav, 2);
+    const l = await start({ config: { setupDone: false, setupStep: 2, dictation: { enabled: true } }, env: { SPEAKKIT_FAKE_MIC: wav } });
+    // With dictation on, the hidden recorder page can open before the app window.
+    await expect.poll(() => l.app.windows().some((w) => w.url().endsWith("/index.html"))).toBe(true);
+    l.page = l.app.windows().find((w) => w.url().endsWith("/index.html"))!;
     await l.page.getByRole("heading", { name: "Welcome back" }).waitFor();
     for (const row of ["Microphone", "Speech model", "Try your shortcut", "Browser"]) expect(await l.page.locator(".sk-row__text strong", { hasText: new RegExp(`^${row}$`) }).count()).toBe(1); // the step chips repeat two of the names
     await shot(l, "setup-welcome-back");
     await l.page.getByRole("button", { name: "Try it" }).click();
     await l.page.getByRole("heading", { name: "Get the speech model" }).waitFor();
     await shot(l, "setup-practice");
-    expect(await l.page.getByRole("textbox", { name: "Try it" }).count()).toBe(1);
+    await l.page.getByRole("textbox", { name: "Try it" }).waitFor();
     expect(await l.page.getByRole("button", { name: "Continue" }).isEnabled()).toBe(true); // nothing has to be dictated to go on
     await expect.poll(() => configOf(l).setupStep).toBe(1);
   });
 
   it("Continue on the checklist goes to the step that was open before", async () => {
+    // A made-up microphone: with none found the card shows that problem and no practice field, whatever the computer has.
     const l = await start({ config: { setupDone: false, setupStep: 2 } });
     await l.page.getByRole("heading", { name: "Welcome back" }).waitFor();
     await l.page.getByRole("button", { name: "Continue" }).click();

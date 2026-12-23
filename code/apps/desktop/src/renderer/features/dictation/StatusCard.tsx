@@ -4,6 +4,7 @@ import type { DictationStatus } from "../../../shared/dictation/contract";
 import { hotkeyLabels } from "../../../shared/dictation/keys";
 import { useT } from "../../i18n";
 import { dictation, platformName } from "./api";
+import { useInputCount } from "./AudioCards";
 
 export const downloadPct = (s: DictationStatus) => {
   const p = s.models.find((m) => m.progress)?.progress;
@@ -13,9 +14,10 @@ export const downloadPct = (s: DictationStatus) => {
 
 type CardState = "download" | "nomic" | "off" | "ready";
 
-function cardState(s: DictationStatus, pct: number | null): CardState {
+/** The status says "none" until a microphone is first opened, so it is not believed once the system lists an input. */
+function cardState(s: DictationStatus, pct: number | null, inputs: number | undefined): CardState {
   if (!s.modelInstalled && pct !== null) return "download";
-  if (s.mic.kind === "none") return "nomic";
+  if (s.mic.kind === "none" && !inputs) return "nomic";
   return s.settings.enabled ? "ready" : "off";
 }
 
@@ -38,7 +40,7 @@ export function StatusCard({ s }: { s: DictationStatus }) {
   const [tried, setTried] = useState("");
   const shortcut = hotkeyLabels(s.settings.hotkey, platformName()).join(" + ");
   const pct = downloadPct(s);
-  const state = cardState(s, pct);
+  const state = cardState(s, pct, useInputCount(true));
   const { icon, title, line } = cardCopy(state, { pct, shortcut }, t);
   return (
     <div className="lm-card dp-status" data-state={state} data-testid="dictation-status">

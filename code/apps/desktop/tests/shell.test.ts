@@ -19,7 +19,8 @@ const box = async (l: Launched, sel: string) => (await l.page.locator(sel).first
 
 describe("shell", () => {
   it("measures: title bar 44, sidebar 248, search in the title bar, content panel 8 px from the right and bottom edges, no footer band", async () => {
-    const l = await start({ config: DONE });
+    // Fixed at 100% scaling: at 150% Chromium snaps a 1px border to one device pixel and reports 0.666667px.
+    const l = await start({ config: DONE, args: ["--force-device-scale-factor=1"] });
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect((await box(l, ".sk-title")).height).toBe(44);
     expect((await box(l, ".sk-side")).width).toBe(248);

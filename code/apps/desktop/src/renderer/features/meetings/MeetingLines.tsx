@@ -79,7 +79,7 @@ const Line = memo(function Line({ id, index, segment, others, on, onPlay, onSave
       {onPlay ? (
         <button type="button" className="mline__time" aria-label={t("meet.page.playFrom", { time })} onClick={() => onPlay(segment.start)}>
           <span dir="ltr">{time}</span>
-          <Icon name={on ? "volume" : "player-play"} size={12} />
+          <Icon name={on ? "volume" : "player-play"} size={16} />
         </button>
       ) : (
         <span className="mline__time" dir="ltr">
