@@ -13,13 +13,13 @@ import { Sidebar } from "./Sidebar";
 
 beforeAll(() => Promise.all(LOCALES.map(loadLocale)));
 
-const render = (page: Page) => renderToStaticMarkup(<Sidebar s={appState()} hidden={false} page={page} go={() => {}} onOpenExport={() => {}} />);
+const render = (page: Page) => renderToStaticMarkup(<Sidebar s={appState()} rail={false} page={page} go={() => {}} onOpenExport={() => {}} />);
 
 describe("sidebar in Spanish", () => {
   it("names the groups, pages and settings in the chosen language", () => {
     const html = renderToStaticMarkup(
       <LocaleProvider choice="es">
-        <Sidebar s={appState()} hidden={false} page="dictation" go={() => {}} onOpenExport={() => {}} />
+        <Sidebar s={appState()} rail={false} page="dictation" go={() => {}} onOpenExport={() => {}} />
       </LocaleProvider>,
     );
     const text = html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
@@ -43,6 +43,11 @@ describe("sidebar", () => {
   });
   it("has no search button, it is in the title bar", () => {
     expect(render("home")).not.toContain('aria-label="Search');
+  });
+  it("keeps every name for screen readers in the rail, without the native title tooltip", () => {
+    const html = renderToStaticMarkup(<Sidebar s={appState()} rail page="home" go={() => {}} onOpenExport={() => {}} />);
+    for (const w of ["Home", "Library", "Dictation off", "General"]) expect(html).toContain(`>${w}<`);
+    expect(html).not.toContain("title=");
   });
   it("marks only the open page", () => {
     for (const page of ["dictation", "privacy", "general"] as const) expect(render(page).match(/aria-current="page"/g)).toHaveLength(1);

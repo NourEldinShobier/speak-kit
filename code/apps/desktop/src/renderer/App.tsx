@@ -13,6 +13,7 @@ import { UpdatingCard } from "./UpdateCard";
 import { StartupState } from "./features/wizard/StartupState";
 import { initDevShell, useSaveLoc } from "./dev-loc";
 import { LocaleProvider, useT } from "./i18n";
+import { useMenu } from "./menu";
 import { PAGE_REGISTRY } from "./page-registry";
 import { PreviewCtx } from "./pages";
 import { currentLoc, navigate, shellReducer, type OpenDoc, type ShellAction, type ShellState } from "./shell-model";
@@ -109,19 +110,21 @@ function Shell({ s }: { s: AppState }) {
   const { page, view } = currentLoc(st);
   useSaveLoc({ page });
   useShellEvents(dispatch, player.halt);
+  const menu = useMenu(st.side, st.sheet, dispatch);
 
   return (
     <LocaleProvider choice={s.config.language}>
       <PreviewCtx.Provider value={player}>
         <DocumentLanguage />
-        <div className="sk-app" data-side={st.side ? undefined : "hidden"}>
+        <div className="sk-app" data-menu={menu.mode}>
           <TitleBar
             s={s}
             canBack={st.at > 0}
             canFwd={st.at < st.hist.length - 1}
             onBack={() => dispatch({ type: "back" })}
             onFwd={() => dispatch({ type: "forward" })}
-            onToggleSide={() => dispatch({ type: "toggle-side" })}
+            menuOpen={menu.mode !== "rail"}
+            onToggleSide={menu.toggle}
             onSearch={() => dispatch({ type: "palette", open: true })}
             onRecordingPage={page === "meetings" && view === RECORDING_VIEW}
             onOpenMeeting={(id) => dispatch({ type: "go", page: "meetings", view: id })}
@@ -130,12 +133,16 @@ function Shell({ s }: { s: AppState }) {
           <div className="sk-body">
             <Sidebar
               s={s}
-              hidden={!st.side}
+              rail={menu.mode === "rail"}
               page={page}
-              go={(p) => dispatch({ type: "go", page: p })}
+              go={(p) => {
+                dispatch({ type: "go", page: p });
+                menu.close(); // also when the chosen page is already open
+              }}
               onOpenExport={(jobId) => dispatch({ type: "export", open: { text: "", jobId } })}
             />
-            <main className="sk-main">
+            {menu.mode === "sheet" && <div className="sk-side__backdrop" onClick={menu.close} />}
+            <main className="sk-main" inert={menu.mode === "sheet"}>
               <PageView s={s} page={page} view={view} doc={st.doc} dispatch={dispatch} />
             </main>
           </div>

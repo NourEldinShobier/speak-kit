@@ -53,6 +53,7 @@ export interface TitleBarProps {
   canFwd: boolean;
   onBack(): void;
   onFwd(): void;
+  menuOpen: boolean;
   onToggleSide(): void;
   onSearch(): void;
   /** The recording page is open: it shows what the chip would. */
@@ -92,14 +93,14 @@ function SearchButton({ platform, onClick }: { platform: string; onClick(): void
   );
 }
 
-/** The 44 px bar: sidebar toggle and history, search, update pill, recording chip and notifications. */
+/** The 44 px bar: menu toggle and history, search, update pill, recording chip and notifications. */
 export function TitleBar(p: TitleBarProps) {
   const { t } = useT();
   const active = useWindowActive();
   return (
     <header className="sk-title" data-inactive={active ? undefined : ""}>
       <div className="sk-title__l">
-        <IconButton name="layout-sidebar" label={t("title.toggleSidebar")} size={28} onClick={p.onToggleSide} />
+        <IconButton name="layout-sidebar" label={t("nav.menu")} size={28} aria-expanded={p.menuOpen} data-menu-toggle="" onClick={p.onToggleSide} />
         <IconButton name="chevron-left" label={t("title.back")} size={28} disabled={!p.canBack} onClick={p.onBack} />
         <IconButton name="chevron-right" label={t("title.forward")} size={28} disabled={!p.canFwd} onClick={p.onFwd} />
       </div>

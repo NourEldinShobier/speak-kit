@@ -47,8 +47,8 @@ html[data-hidden] *::after {
   grid-template-rows: var(--bar-h) 1fr;
   height: 100%;
 }
-.sk-app[data-side="hidden"] {
-  --menu-w: 8px;
+.sk-app:is([data-menu="rail"], [data-menu="sheet"]) {
+  --menu-w: 56px;
 }
 .sk-app:has([data-testid="update-pill"]) {
   --pill-w: 196px;
@@ -176,9 +176,6 @@ html[dir="rtl"] .sk-search {
   margin-block-end: var(--panel-inset-end);
   overflow-y: auto;
 }
-.sk-side[hidden] {
-  display: none;
-}
 .sk-side {
   overflow-x: hidden;
 }
@@ -303,53 +300,66 @@ html[dir="rtl"] .sk-search {
   display: none;
 }
 
-/* Narrow window (design N-SH3): the sidebar collapses to a 56 px icon rail; labels stay for screen readers. */
-@media (max-width: 899px) {
-  .sk-app {
-    --menu-w: 56px;
-  }
-  .sk-side {
-    width: 56px;
-    padding-inline: 8px;
-    align-items: stretch;
-  }
-  .sk-side .lm-nav__label,
-  .sk-side .lm-nav__section span,
-  .sk-status__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .sk-status .lm-kbd,
-  .sk-exportpill {
-    display: none;
-  }
-  /* a group caption becomes a short rule */
-  .sk-side .lm-nav__section {
-    height: 1px;
-    margin: 6px 8px;
-    padding: 0;
-    background: var(--neutral);
-  }
-  .sk-side .lm-nav__item,
-  .sk-status {
-    justify-content: center;
-    padding-inline: 0;
-  }
-  .sk-status__mark .lm-icon {
-    display: block;
-  }
-  .sk-status__mark::after {
-    position: absolute;
-    inset-inline-end: -3px;
-    bottom: -2px;
-  }
-  .sk-status:not([data-on]) .sk-status__mark::after {
-    content: none;
-  }
+/* Icon rail (design N-SH3, N-SH4): chosen in a wide window, the usual state under 900 px. Labels stay for screen readers. */
+[data-menu="rail"] .sk-side {
+  width: 56px;
+  padding-inline: 8px;
+  align-items: stretch;
+}
+[data-menu="rail"] .sk-side :is(.lm-nav__label, .lm-nav__section span, .sk-status__label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-menu="rail"] .sk-side :is(.sk-status .lm-kbd, .sk-exportpill) {
+  display: none;
+}
+/* a group caption becomes a short rule */
+[data-menu="rail"] .sk-side .lm-nav__section {
+  height: 1px;
+  margin: 6px 8px;
+  padding: 0;
+  background: var(--neutral);
+}
+[data-menu="rail"] .sk-side :is(.lm-nav__item, .sk-status) {
+  justify-content: center;
+  padding-inline: 0;
+}
+[data-menu="rail"] .sk-status__mark .lm-icon {
+  display: block;
+}
+[data-menu="rail"] .sk-status__mark::after {
+  position: absolute;
+  inset-inline-end: -3px;
+  bottom: -2px;
+}
+[data-menu="rail"] .sk-status:not([data-on]) .sk-status__mark::after {
+  content: none;
+}
+
+/* Narrow window, menu opened (design N-SH5): the full menu as a sheet over the panel, which keeps its place beside the rail. */
+[data-menu="sheet"] .sk-side {
+  position: fixed;
+  z-index: 30;
+  inset-block: var(--bar-h) var(--panel-inset-end);
+  inset-inline-start: var(--panel-inset-end);
+  margin: 0;
+  padding: 8px;
+  box-sizing: border-box;
+  border-radius: var(--radius-control);
+  background: var(--surface-window);
+  box-shadow: var(--shadow-popover);
+}
+[data-menu="sheet"] .sk-main {
+  margin-inline-start: 56px;
+}
+.sk-side__backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: var(--bar-h) 0 0;
 }
 
 @media (max-width: 759px) {
