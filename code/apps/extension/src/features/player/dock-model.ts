@@ -54,5 +54,6 @@ export function dockText(m: UiModel, waking: boolean): string {
 export type DockSize = "wide" | "narrow" | "compact";
 /** Layout by shell width: progress row on top under 680 px, speed and voice folded into More under 480 px. */
 export function dockSize(width: number): DockSize {
-  return width < 480 ? "compact" : width < 680 ? "narrow" : "wide";
+  if (width < 480) return "compact";
+  return width < 680 ? "narrow" : "wide";
 }

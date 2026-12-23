@@ -46,9 +46,14 @@ const SHOW_ITEMS = [
   { id: "off", label: "Off" },
 ];
 
+function showValue(s: Settings) {
+  if (s.launcher.enabled) return "always";
+  return s.show.bubble || s.show.dock ? "selection" : "off";
+}
+
 /** One control over the three page surfaces: the edge launcher, the selection bubble and the player. */
 export function ShowCard({ settings: s, update }: { settings: Settings; update: (fn: (s: Settings) => Settings) => void }) {
-  const value = s.launcher.enabled ? "always" : s.show.bubble || s.show.dock ? "selection" : "off";
+  const value = showValue(s);
   return (
     <Card title="Show on pages" id="show-h">
       <SettingRow

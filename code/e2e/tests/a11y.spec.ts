@@ -35,7 +35,7 @@ test.describe("popup: every state is accessible and fits", () => {
     const pdf = await ext.open("/paper.pdf");
     popup = await ext.popup(pdf);
     await expect(view(popup)).toHaveAttribute("data-view", "pdf");
-    await expect(popup.getByRole("button", { name: "Paste text in the app" })).toBeVisible();
+    await expect(popup.getByRole("button", { name: "Open Speak Kit" })).toBeVisible();
     await audit(popup, "popup pdf");
     await popup.close();
 

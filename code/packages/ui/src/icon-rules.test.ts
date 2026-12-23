@@ -12,7 +12,7 @@ function files(dir: string): string[] {
     const p = join(dir, n);
     if (n === "node_modules" || n === "dist") return [];
     if (statSync(p).isDirectory()) return files(p);
-    return /\.tsx$/.test(n) && !/\.test\./.test(n) ? [p] : [];
+    return n.endsWith(".tsx") && !/\.test\./.test(n) ? [p] : [];
   });
 }
 // IconButton itself and the round Composer (36 px, 16 px glyphs) are the allowed raw ones.

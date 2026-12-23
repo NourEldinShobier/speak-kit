@@ -8,6 +8,11 @@ import { activeTab } from "../popup/useTab";
 
 const SPEEDS = [0.5, 1, 1.2, 1.5, 2, 3];
 
+const readTab = async (more?: { queue: boolean }) => {
+  const tab = await activeTab();
+  if (tab?.id !== undefined) void send({ t: "read-tab", tabId: tab.id, mode: "page", ...more });
+};
+
 export function SidePanelApp() {
   const state = usePlayerState();
   const fetched = useQueue(state);
@@ -36,10 +41,7 @@ export function SidePanelApp() {
         setAuto(on);
         void send({ t: "set-auto-play", on });
       },
-      addPage: async () => {
-        const tab = await activeTab();
-        if (tab?.id !== undefined) void send({ t: "read-tab", tabId: tab.id, mode: "page", queue: true });
-      },
+      addPage: () => readTab({ queue: true }),
       settings: () => void send({ t: "open-options" }),
     }),
     [state?.elapsedMs, state?.speed, update],
@@ -47,10 +49,6 @@ export function SidePanelApp() {
 
   const offline = health && !health.ok && health.error === "app-not-running";
   const failed = !offline && state?.status === "error" ? state.error?.code : undefined;
-  const readAgain = async () => {
-    const tab = await activeTab();
-    if (tab?.id !== undefined) void send({ t: "read-tab", tabId: tab.id, mode: "page" });
-  };
   return (
     <QueuePanel
       state={state}
@@ -59,7 +57,7 @@ export function SidePanelApp() {
       banner={
         <>
           {offline && <PinkBanner onAction={() => void send({ t: "launch-app" }).then(refresh)} />}
-          {failed && <PinkBanner title="Reading stopped" body={ERROR_TEXT[failed]} action="Try again" variant="secondary" onAction={() => void readAgain()} />}
+          {failed && <PinkBanner title="Reading stopped" body={ERROR_TEXT[failed]} action="Try again" variant="secondary" onAction={() => void readTab()} />}
         </>
       }
     />

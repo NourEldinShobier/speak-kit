@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Icon, Button, StatusPill } from "@speakkit/ui";
 import { maskToken, usePaired, usePort } from "../settings";
 import { send, type HealthResult } from "../../shared/client";
@@ -140,6 +140,26 @@ const PAIR_WHY = {
   "bad-reply": "The desktop app sent an unexpected reply. Enter the token below.",
 } as const;
 
+function OfflineDetails({ busy, onTest, ...alert }: ComponentProps<typeof ConnAlert> & { busy: boolean; onTest: () => Promise<void> }) {
+  return (
+    <details className="op-pair">
+      <summary>
+        <span>
+          Details<small>Connection refused on 127.0.0.1</small>
+        </span>
+        <Icon name="chevron-down" size={16} />
+      </summary>
+      <ConnAlert {...alert} />
+      <div className="op-conn-r">
+        <Button size="sm" iconLeft="download" onClick={() => openUrl(LINKS.download)}>
+          Download app
+        </Button>
+        <TestButton busy={busy} onTest={onTest} />
+      </div>
+    </details>
+  );
+}
+
 export function ConnectionCard({ health, refresh, token, setToken }: Props) {
   const st = connState(health);
   const pairFail = usePairing(health, refresh);
@@ -161,23 +181,7 @@ export function ConnectionCard({ health, refresh, token, setToken }: Props) {
       <div className="lm-card op-card">
         <ConnStatus st={st} ok={st === "ok" && health?.ok ? health : null} busy={busy} onTest={test} refresh={refresh} />
         {st === "token" && <ConnAlert st={st} port={port} health={health} />}
-        {st === "offline" && (
-          <details className="op-pair">
-            <summary>
-              <span>
-                Details<small>Connection refused on 127.0.0.1</small>
-              </span>
-              <Icon name="chevron-down" size={16} />
-            </summary>
-            <ConnAlert st={st} port={port} health={health} />
-            <div className="op-conn-r">
-              <Button size="sm" iconLeft="download" onClick={() => openUrl(LINKS.download)}>
-                Download app
-              </Button>
-              <TestButton busy={busy} onTest={test} />
-            </div>
-          </details>
-        )}
+        {st === "offline" && <OfflineDetails st={st} port={port} health={health} busy={busy} onTest={test} />}
         {st !== "ok" && (
           <details className="op-pair" open={rejected}>
             <summary>
