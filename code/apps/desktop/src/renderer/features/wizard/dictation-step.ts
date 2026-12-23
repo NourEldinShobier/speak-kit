@@ -66,6 +66,11 @@ function hotkeyDetail(i: ChecklistInput): string {
   return i.hotkeyReady ? at("st.chkKeyReady", { key: i.hotkeyLabel }) : at("st.chkKeyIdle");
 }
 
+function micDetail(mic: ChecklistInput["mic"]) {
+  if (mic === "denied") return "st.chkMicBlocked";
+  return mic === "none" ? "st.chkMicNone" : "st.chkMicOk";
+}
+
 /** The live checklist of the welcome-back screen: what is ready and the one-click fix for what is not. */
 export function checklist(i: ChecklistInput): ChecklistRow[] {
   return [
@@ -73,7 +78,7 @@ export function checklist(i: ChecklistInput): ChecklistRow[] {
       id: "microphone",
       title: at("setup.microphone"),
       ok: i.mic !== "denied" && i.mic !== "none",
-      detail: at(i.mic === "denied" ? "st.chkMicBlocked" : i.mic === "none" ? "st.chkMicNone" : "st.chkMicOk"),
+      detail: at(micDetail(i.mic)),
       ...(i.mic === "denied" && { fix: "open-mic-settings" as const }),
     },
     {

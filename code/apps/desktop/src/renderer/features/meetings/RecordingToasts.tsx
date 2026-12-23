@@ -42,19 +42,18 @@ const ends = {
   lost: ["red", "alert-circle", "meet.lostTitle", "meet.lostBody"],
 } as const;
 
+function endedWhy(state: MeetingState) {
+  if (state.state === "idle" && state.saved?.endedBy === "cap") return "cap";
+  if (state.state === "failed" && state.meetingId) return state.reason === "disk-full" ? "disk" : "lost";
+  return null;
+}
+
 /** Why a recording ended by itself. */
 export function RecordingToasts({ state, onOpenMeeting }: { state: MeetingState; onOpenMeeting(id: string): void }) {
   const { t } = useT();
   const [ready, dismissReady] = useTextReady(state);
   const viewing = useViewing();
-  const why =
-    state.state === "idle" && state.saved?.endedBy === "cap"
-      ? "cap"
-      : state.state === "failed" && state.meetingId
-        ? state.reason === "disk-full"
-          ? "disk"
-          : "lost"
-        : null;
+  const why = endedWhy(state);
   const [shown, setShown] = useState<keyof typeof ends | null>(null);
   useEffect(() => {
     if (why) setShown(why);

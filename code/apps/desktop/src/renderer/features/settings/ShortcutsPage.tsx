@@ -83,6 +83,19 @@ interface RowProps {
   onUse: (accelerator: string) => void;
 }
 
+/** What the row shows for its keys: the recording hint, the keys, or "not set". */
+function Binding({ s, id, recording }: Pick<RowProps, "s" | "id" | "recording">) {
+  const { t } = useT();
+  if (recording)
+    return (
+      <span className="sk-rec" role="status" data-testid="recording">
+        {t("shortcuts.pressNew")} <Kbd small>Esc</Kbd> {t("shortcuts.toCancel")}
+      </span>
+    );
+  if (!s.shortcuts.bindings[id]) return <span className="sk-unset">{t("s.keys.notSet")}</span>;
+  return <Keys accelerator={s.shortcuts.bindings[id]} platform={s.platform} scope="global" />;
+}
+
 function ShortcutRow({ s, id, recording, problem, onChange, onUse }: RowProps) {
   const { t } = useT();
   const name = t(`shortcut.${id}.title`);
@@ -94,15 +107,7 @@ function ShortcutRow({ s, id, recording, problem, onChange, onUse }: RowProps) {
         description={t(`shortcut.${id}.description`)}
         control={
           <div className="sk-row-actions">
-            {recording ? (
-              <span className="sk-rec" role="status" data-testid="recording">
-                {t("shortcuts.pressNew")} <Kbd small>Esc</Kbd> {t("shortcuts.toCancel")}
-              </span>
-            ) : s.shortcuts.bindings[id] ? (
-              <Keys accelerator={s.shortcuts.bindings[id]} platform={s.platform} scope="global" />
-            ) : (
-              <span className="sk-unset">{t("s.keys.notSet")}</span>
-            )}
+            <Binding s={s} id={id} recording={recording} />
             <Button aria-label={t("shortcuts.changeLabel", { name })} onClick={onChange}>
               {recording ? t("shortcuts.cancel") : t(s.shortcuts.bindings[id] ? "shortcuts.change" : "shortcuts.set")}
             </Button>

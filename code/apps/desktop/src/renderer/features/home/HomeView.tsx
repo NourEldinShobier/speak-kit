@@ -128,9 +128,15 @@ function Hero({ p }: { p: HomeViewProps }) {
   );
 }
 
+function leadKey(p: HomeViewProps) {
+  if (p.doc) return "home.back";
+  if (p.fresh) return "home.fresh";
+  return p.noDocs ? "home.welcome" : "home.back";
+}
+
 export function HomeView(p: HomeViewProps) {
   const { t, locale, label } = useT();
-  const lead = p.doc ? "home.back" : p.fresh ? "home.fresh" : p.noDocs ? "home.welcome" : "home.back";
+  const lead = leadKey(p);
   return (
     <Page title={label("page.home", "Home")} lead={t(lead)}>
       <Hero p={p} />

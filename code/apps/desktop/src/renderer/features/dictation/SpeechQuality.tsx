@@ -15,7 +15,8 @@ export function SpeechQuality({ s }: { s: DictationStatus }) {
   const none = !s.models.some((m) => m.installed);
   const pct = downloadPct(s);
   const chosen = s.models.find((m) => m.selected);
-  const get = asked ? pick(asked) : none ? pick("Fast") : undefined;
+  const fallback = none ? pick("Fast") : undefined;
+  const get = asked ? pick(asked) : fallback;
   const choose = (tag: string) => {
     const m = pick(tag);
     setAsked(m && !m.installed ? tag : null);

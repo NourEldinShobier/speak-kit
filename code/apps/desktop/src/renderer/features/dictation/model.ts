@@ -88,7 +88,8 @@ export function emptyHint(r: DictationConfig["retention"]): string {
 
 export function historyFooter(shown: number, total: number, r: DictationConfig["retention"]): string {
   const old = OLD_TEXT[r] ? ` ${tr("x.footOld", { age: tr(RETENTION_KEYS[r]) })}` : "";
-  const count = shown !== total ? tr("x.footShown", { shown, total }) : activeLocale() === "en" ? `${entriesText(total)}.` : tr("x.footAll", { n: total });
+  const all = () => (activeLocale() === "en" ? `${entriesText(total)}.` : tr("x.footAll", { n: total }));
+  const count = shown !== total ? tr("x.footShown", { shown, total }) : all();
   return `${count}${old}`;
 }
 

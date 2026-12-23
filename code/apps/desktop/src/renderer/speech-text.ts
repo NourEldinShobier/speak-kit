@@ -179,10 +179,15 @@ export function deviceLine(v: SpeechModelsView): string {
   return parts.join(" ");
 }
 
+function gpuText(d: SpeechModelsView["device"]): string {
+  if (!d.gpuName) return at("st.hwNoGpu");
+  return d.driver ? at("st.hwGpuDriver", { gpu: d.gpuName, driver: d.driver }) : d.gpuName;
+}
+
 export function hardwareLine(v: SpeechModelsView): string {
   const d = v.device;
   const bits = [
-    d.gpuName ? (d.driver ? at("st.hwGpuDriver", { gpu: d.gpuName, driver: d.driver }) : d.gpuName) : at("st.hwNoGpu"),
+    gpuText(d),
     d.cores ? at("st.hwThreads", { n: String(d.cores) }) : "",
     d.memoryGb ? at("st.hwMemory", { n: String(d.memoryGb) }) : "",
   ].filter(Boolean);

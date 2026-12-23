@@ -17,6 +17,27 @@ interface Props {
   onRecheck(): void;
 }
 
+/** The spinner or the tick at the end of the key field. */
+function CheckState({ check }: { check: Check }) {
+  const { t } = useT();
+  return (
+    <span className="tdy-field__state" role="status">
+      {check === "checking" && (
+        <>
+          <Spinner size={15} />
+          {t("tidy.checking")}
+        </>
+      )}
+      {check === "works" && (
+        <span className="tdy-ok">
+          <Icon name="circle-check" size={15} />
+          {t("tidy.works")}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function KeyField({ id, entry, value, check, onChange, onRecheck }: Props) {
   const { t } = useT();
   const field = useId();
@@ -39,20 +60,7 @@ export function KeyField({ id, entry, value, check, onChange, onRecheck }: Props
         ) : (
           <input id={field} readOnly value={t("tidy.saved")} />
         )}
-        <span className="tdy-field__state" role="status">
-          {check === "checking" && (
-            <>
-              <Spinner size={15} />
-              {t("tidy.checking")}
-            </>
-          )}
-          {check === "works" && (
-            <span className="tdy-ok">
-              <Icon name="circle-check" size={15} />
-              {t("tidy.works")}
-            </span>
-          )}
-        </span>
+        <CheckState check={check} />
       </div>
       {entry && <p className="tdy-quiet">{t("tidy.what", { service })}</p>}
       {problem && (

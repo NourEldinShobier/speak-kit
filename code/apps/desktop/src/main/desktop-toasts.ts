@@ -9,6 +9,7 @@ import { at } from "../shared/i18n";
 import "../shared/i18n/packs/tidying";
 import type { RewriteProviderId } from "../shared/dictation/settings";
 import { ToastCenter, type NotifyEvent, type ToastAction } from "./toasts";
+import { logFailed } from "./log-failed";
 
 const BELL_KIND: Record<NotifyEvent, Activity["kind"]> = {
   "reading-error": "error",
@@ -86,7 +87,8 @@ export const rewriteAnnouncer = (toasts: ToastCenter, ports: RewriteToastPorts) 
   return (provider: RewriteProviderId, reason: RewriteFailureReason, again: () => Promise<string | undefined>) => {
     const vars = { service: PROVIDERS[provider].name };
     const copyAgain = async () => {
-      const text = await again().catch(() => undefined);
+      // The toast below tells the person that the copy failed.
+      const text = await again().catch(logFailed("rewrite.copy-again"));
       if (text !== undefined) ports.copy(text);
       toasts.notify({
         event: "rewrite-copied",

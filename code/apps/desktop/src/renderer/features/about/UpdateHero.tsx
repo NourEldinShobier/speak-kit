@@ -103,7 +103,8 @@ export function UpdateHero({ s, embedded = false }: { s: AppState; embedded?: bo
         pillTone = "green";
         pill = t("s.about.upToDate");
       }
-      line = installed ? t("update.installedNote", { version: s.version }) : u.checkedAtMs ? t("s.about.upToDateBody") : t("update.background");
+      if (installed) line = t("update.installedNote", { version: s.version });
+      else line = u.checkedAtMs ? t("s.about.upToDateBody") : t("update.background");
       break;
     case "unsupported":
       line = t("update.portable", { version: s.version });

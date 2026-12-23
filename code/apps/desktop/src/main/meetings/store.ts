@@ -4,6 +4,8 @@ import path from "node:path";
 import { replaceFile } from "@speakkit/transcripts";
 import { MEETING_RATE, type Erased, type Meeting, type PerTrack } from "../../shared/meetings/contract";
 import { encodePcm } from "./pcm";
+import { ignore, toNull } from "../../shared/ignore";
+import { logFailed } from "../log-failed";
 
 /**
  * One folder per meeting: `meeting.json` and one raw PCM file per track. Samples are appended as they arrive, so a kill at any moment leaves files that
@@ -58,9 +60,24 @@ function inTurn(): <T>(work: () => Promise<T>) => Promise<T> {
   let last: Promise<unknown> = Promise.resolve();
   return (work) => {
     const next = last.then(work, work);
-    last = next.catch(() => {});
+    // The caller gets the failure from `next`; the queue only has to move on.
+    last = next.catch(ignore);
     return next;
   };
+}
+
+/** False: the tracks were left as they are, because cutting them to one length would throw sound away. */
+async function closeTracks(handles: FileHandle[], paths: string[]): Promise<boolean> {
+  for (const h of handles) {
+    await h.datasync().catch(logFailed("meeting.track-sync"));
+    await h.close().catch(logFailed("meeting.track-close"));
+  }
+  // A failed write can leave one track longer, or half a sample: both are cut to the same whole samples.
+  const sizes = await Promise.all(paths.map((f) => stat(f).then((s) => s.size, () => -1)));
+  const [short, long] = [Math.min(...sizes), Math.max(...sizes)];
+  if (short < 0 || long - short > MAX_CUT_BYTES || (short === 0 && long > 0)) return false;
+  for (const file of paths) await truncate(file, Math.floor(short / 2) * 2).catch(logFailed("meeting.track-cut"));
+  return true;
 }
 
 export function createMeetingStore(root: string): MeetingStore {
@@ -80,7 +97,8 @@ export function createMeetingStore(root: string): MeetingStore {
     });
   }
   const filesOf = (id: string): PerTrack<string> => ({ you: path.join(folder(id), "you.pcm"), others: path.join(folder(id), "others.pcm") });
-  const sizeOf = async (file: string) => (await stat(file).catch(() => undefined))?.size ?? 0;
+  // A track that is not there counts as empty.
+  const sizeOf = async (file: string) => (await stat(file).catch(toNull))?.size ?? 0;
 
   async function writeManifest(id: string, m: Manifest): Promise<void> {
     const tmp = `${manifestFile(id)}.part`;
@@ -113,7 +131,8 @@ export function createMeetingStore(root: string): MeetingStore {
     } catch {
       // fall through to the folder's own facts
     }
-    const s = await stat(filesOf(id).you).catch(() => undefined);
+    // No audio file either: there is no meeting here.
+    const s = await stat(filesOf(id).you).catch(toNull);
     return s ? { v: 1, title: "Meeting", startedAt: Math.round(s.birthtimeMs), state: "recording" } : undefined;
   }
 
@@ -122,7 +141,7 @@ export function createMeetingStore(root: string): MeetingStore {
     if (!m) return undefined;
     const files = filesOf(id);
     const bytes = Math.max(await sizeOf(files.you), await sizeOf(files.others));
-    const typed = await typedNotes(id).catch(() => "");
+    const typed = await typedNotes(id).catch((e: unknown) => (logFailed("meeting.typed-notes-read")(e), ""));
     return {
       id,
       title: m.title,
@@ -143,8 +162,16 @@ export function createMeetingStore(root: string): MeetingStore {
       await mkdir(folder(id), { recursive: true });
       const m: Manifest = { v: 1, title, startedAt, state: "recording" };
       await writeManifest(id, m);
-      const you = await open(files.you, "a");
-      const others = await open(files.others, "a");
+      // No writer means nobody could remove the half-made meeting later. The failed open is the error to report.
+      const undo = async (e: unknown): Promise<never> => {
+        await rm(folder(id), { recursive: true, force: true, maxRetries: 4 }).catch(ignore);
+        throw e;
+      };
+      const you = await open(files.you, "a").catch(undo);
+      const others = await open(files.others, "a").catch(async (e: unknown) => {
+        await you.close().catch(ignore);
+        return undo(e);
+      });
       let appends = 0;
       let closed = false;
       let broken = false;
@@ -156,16 +183,7 @@ export function createMeetingStore(root: string): MeetingStore {
       const close = async (): Promise<boolean> => {
         if (closed) return true;
         closed = true;
-        for (const h of [you, others]) {
-          await h.datasync().catch(() => {});
-          await h.close().catch(() => {});
-        }
-        // A failed write can leave one track longer, or half a sample: both are cut to the same whole samples.
-        const sizes = await Promise.all([files.you, files.others].map((f) => stat(f).then((s) => s.size, () => -1)));
-        const [short, long] = [Math.min(...sizes), Math.max(...sizes)];
-        if (short < 0 || long - short > MAX_CUT_BYTES || (short === 0 && long > 0)) return false;
-        for (const file of [files.you, files.others]) await truncate(file, Math.floor(short / 2) * 2).catch(() => {});
-        return true;
+        return closeTracks([you, others], [files.you, files.others]);
       };
       return {
         id,

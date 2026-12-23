@@ -123,6 +123,15 @@ function DocumentLanguage() {
   return null;
 }
 
+/** Tells the main process what is on screen, and checks once for meetings that were moved. */
+function useViewingReport(sheet: boolean, page: string, view: string | undefined) {
+  useEffect(() => {
+    const onPage = page === "meetings" ? (view ?? "list") : null;
+    setViewing(sheet ? "sheet" : onPage);
+  }, [sheet, page, view]);
+  useEffect(() => void checkMovedMeetings(), []);
+}
+
 function Shell({ s }: { s: AppState }) {
   const player = usePreview(s.config.speed);
   const [st, dispatch] = useReducer(shellReducer, undefined, initDevShell);
@@ -130,9 +139,7 @@ function Shell({ s }: { s: AppState }) {
   useSaveLoc({ page });
   useShellEvents(dispatch, player.halt);
   const menu = useMenu(st.side, st.sheet, dispatch);
-  const sheet = menu.mode === "sheet";
-  useEffect(() => setViewing(sheet ? "sheet" : page === "meetings" ? (view ?? "list") : null), [sheet, page, view]);
-  useEffect(() => void checkMovedMeetings(), []);
+  useViewingReport(menu.mode === "sheet", page, view);
 
   return (
     <LocaleProvider choice={s.config.language}>

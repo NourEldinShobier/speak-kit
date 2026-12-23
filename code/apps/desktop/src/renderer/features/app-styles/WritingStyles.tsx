@@ -20,7 +20,8 @@ export function WritingStyleRow({ s }: { s: DictationStatus }) {
   const { rewriteDefault, rewriteWriter, rewrite, styles } = s.settings;
   const [picking, setPicking] = useState(false);
   const on = rewrite.enabled && rewriteDefault !== "off";
-  const value = !on ? "off" : SHOWN.includes(rewriteDefault) ? rewriteDefault : "more";
+  const shown = SHOWN.includes(rewriteDefault) ? rewriteDefault : "more";
+  const value = on ? shown : "off";
   const set = (id: string) => void patchDictation({ rewrite: { enabled: true }, rewriteDefault: id });
   const choose = (id: string) => {
     if (id === "more") setPicking(true);

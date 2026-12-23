@@ -7,6 +7,11 @@ type Table = { [C in DesktopErrorCode]: (args: ErrorArgs[C]) => string };
 
 const MAC = "darwin";
 
+function folderKey(reason: ErrorArgs["models-folder-invalid"]["reason"]) {
+  if (reason === "read-only") return "err.folderReadOnly";
+  return reason === "not-writable" ? "err.folderNotWritable" : "err.folderNoSpace";
+}
+
 export const ERROR_TEXT: Table = {
   unexpected: (a) => a.detail,
   "server-error": (a) => a.detail ?? at("err.serverHttp", { status: a.status }),
@@ -57,7 +62,7 @@ export const ERROR_TEXT: Table = {
   "update-checksum": () => at("err.updateChecksum"),
   "update-interrupted": () => at("err.updateInterrupted"),
   "update-failed": (a) => a.detail,
-  "models-folder-invalid": (a) => at(a.reason === "read-only" ? "err.folderReadOnly" : a.reason === "not-writable" ? "err.folderNotWritable" : "err.folderNoSpace", { need: (a.needBytes / 1e9).toFixed(1), free: (a.freeBytes / 1e9).toFixed(1) }),
+  "models-folder-invalid": (a) => at(folderKey(a.reason), { need: (a.needBytes / 1e9).toFixed(1), free: (a.freeBytes / 1e9).toFixed(1) }),
   "disk-full": (a) => at("err.diskFull", { model: a.model, need: (a.needBytes / 1e9).toFixed(1), free: (a.freeBytes / 1e9).toFixed(1) }),
   "model-checksum": (a) => at("err.modelChecksum", { model: a.model }),
   "mic-blocked": () => at("err.micBlocked"),

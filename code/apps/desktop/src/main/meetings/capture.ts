@@ -2,6 +2,7 @@ import { statfs, mkdir } from "node:fs/promises";
 import { MEETING_RATE, type Erased, type Meeting, type MeetingFailure, type MeetingState, type MeetingTrack, type PerTrack } from "../../shared/meetings/contract";
 import { rmsOf } from "./pcm";
 import { createMeetingStore, type MeetingWriter } from "./store";
+import { logFailed } from "../log-failed";
 
 export interface CaptureHandlers {
   block(at: number, you: Float32Array, others: Float32Array): void;
@@ -190,7 +191,7 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
       r.cancelTick?.();
       const meetingId = r.writer.id;
       set({ state: "stopping", meetingId });
-      await r.source.close().catch(() => {});
+      await r.source.close().catch(logFailed("meeting.source-close"));
       run = undefined;
       let meeting: Meeting | undefined;
       let failed = why.failed;
@@ -214,7 +215,7 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
     let src: CaptureSource | undefined;
     const fail = async (reason: MeetingFailure) => {
       run = undefined;
-      await src?.close().catch(() => {});
+      await src?.close().catch(logFailed("meeting.source-close"));
       await writer?.abandon();
       if (writer) await store.remove(writer.id);
       release();

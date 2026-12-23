@@ -10,6 +10,11 @@ import { usePermissions } from "../dictation/usePermissions";
 
 const MIC_KEY = { granted: "setup.micAllowed", checking: "setup.micChecking", none: "setup.micNone", silent: "setup.micSilentRow", prompt: "setup.micPrompt", busy: "setup.micBusyRow", denied: "setup.micDenied", unknown: "setup.micUnknown" } as const satisfies Record<Mic, string>;
 
+function micTile(mic: Mic) {
+  if (mic === "granted") return "sk-tile--green";
+  return mic === "checking" ? "sk-tile--blue" : "sk-tile--amber";
+}
+
 function TileIcon({ d }: { d: string }) {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -93,7 +98,7 @@ export function WelcomeStep({ onNext }: { onNext(): void }) {
           {language && <LanguageSelect value={language} onChange={(l) => void patchDictation({ language: l as typeof language })} />}
         </div>
         <div className="sk-row">
-          <span className={`sk-tile ${mic === "granted" ? "sk-tile--green" : mic === "checking" ? "sk-tile--blue" : "sk-tile--amber"}`}><TileIcon d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3" /></span>
+          <span className={`sk-tile ${micTile(mic)}`}><TileIcon d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3" /></span>
           <div className="sk-row__text">
             <strong>{t("setup.microphone")}</strong>
             <span>{t(mic === "denied" ? copy.denied : MIC_KEY[mic])}</span>

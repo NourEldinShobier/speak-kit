@@ -35,7 +35,9 @@ export function VoicesPage({ s, chat, initial = "voices" }: { s: AppState; chat?
   useEffect(() => onVoicesTab(setTab), []);
   const [st, dispatch] = useVoiceList(s);
   const loading = !st.loaded && !st.error;
-  const lead = tab === "chat" ? "vc.lead" : tab === "pron" ? "v.pronLead" : loading ? "v.loading" : "v.lead";
+  const voicesLead = loading ? "v.loading" : "v.lead";
+  const otherLead = tab === "pron" ? "v.pronLead" : voicesLead;
+  const lead = tab === "chat" ? "vc.lead" : otherLead;
   const tabs = [
     { id: "voices", label: t("v.title") },
     { id: "pron", label: t("v.tab.pron") },

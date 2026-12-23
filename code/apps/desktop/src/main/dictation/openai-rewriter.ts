@@ -1,6 +1,7 @@
 import { DEFAULT_TEMPLATE, dictationMessage, GUARD, hintBlock, resolveStyle, systemFor, type Hint, type LanguageProfile, type Rewriter, type RewriteStyle } from "@speakkit/dictation";
 import type { RewriteProviderId } from "../../shared/dictation/settings";
 import { mapFailure } from "../voice-chat/openai";
+import { toNull } from "../../shared/ignore";
 
 const CASE_NOTE = { sentence: "", keep: " Do not change any capital or small letter." } as const;
 
@@ -86,7 +87,8 @@ async function ask(o: Options, { text, signal, style, hints, language }: Request
     redirect: "error",
     signal,
   });
-  const body = (await res.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
+  // An answer that is not JSON is reported by the status or shape check below.
+  const body = (await res.json().catch(toNull)) as { choices?: { message?: { content?: unknown } }[] } | null;
   if (!res.ok) throw new RewriteFailure(res.status === 404 ? "no-model" : failureOf(res.status, body));
   const out = body?.choices?.[0]?.message?.content;
   if (typeof out !== "string" || !out.trim()) throw new RewriteFailure("bad-answer");

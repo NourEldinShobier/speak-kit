@@ -5,6 +5,8 @@ import type { RewriteProviderId } from "../../../shared/dictation/settings";
 import { useT } from "../../i18n";
 import { dictation } from "../dictation-bridge";
 
+const answer = (result: RewriteTryResult, failed: string) => (result.ok ? <span dir="ltr">{result.text}</span> : failed);
+
 /** A made-up sentence, before and after the service tidied it. */
 export function TryIt({ id, apiKey }: { id: RewriteProviderId; apiKey?: string }) {
   const { t } = useT();
@@ -26,7 +28,7 @@ export function TryIt({ id, apiKey }: { id: RewriteProviderId; apiKey?: string }
       <p dir="ltr">{TRY_SAMPLE}</p>
       <span className="tdy-try__label">{t("tidy.after")}</span>
       <p className="tdy-try__after" role="status">
-        {result === "running" ? t("tidy.checking") : result.ok ? <span dir="ltr">{result.text}</span> : t("tidy.tryFailed")}
+        {result === "running" ? t("tidy.checking") : answer(result, t("tidy.tryFailed"))}
       </p>
     </section>
   );

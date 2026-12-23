@@ -5,6 +5,7 @@ import { TRY_SAMPLE, type RewriteTryResult } from "../../shared/dictation/contra
 import type { RewriteKeyFailure, RewriteKeyResult, RewriteProviderList, RewriteSaveResult } from "../../shared/dictation/contract";
 import type { KeyStore } from "../voice-chat/key-store";
 import { createRemoteRewriter, failureOf, isSafeBaseUrl, RewriteFailure, type RewriteFailureReason, type RewriteProvider } from "./openai-rewriter";
+import { toNull } from "../../shared/ignore";
 
 /** Model names as of December 2026, from developers.openai.com/api/docs and console.groq.com/docs. */
 export const PROVIDERS: Record<RewriteProviderId, RewriteProvider> = {
@@ -44,7 +45,8 @@ export async function pickModel({ provider, key, signal, fetch }: Listing): Prom
   if (!isSafeBaseUrl(provider.baseUrl)) return { ok: false, code: "unreachable" };
   try {
     const res = await fetch(`${provider.baseUrl}/models`, { headers: { Authorization: `Bearer ${key}` }, redirect: "error", signal });
-    const body: unknown = await res.json().catch(() => null);
+    // An answer that is not JSON is reported by the status or shape check below.
+    const body: unknown = await res.json().catch(toNull);
     if (!res.ok) return { ok: false, code: failureOf(res.status, body) };
     const parsed = v.safeParse(modelsSchema, body);
     if (!parsed.success) return { ok: false, code: "bad-answer" };

@@ -68,11 +68,17 @@ const ERRORS = (): Record<string, [text: string, icon: Icon, action?: Button]> =
   "hotkey-failed": [at("hud.err.hotkey"), "alert-triangle"],
 });
 
+/** Why a missing model cannot be fetched now, when there is a reason. */
+function missingModelCode(why: ErrorContext): string {
+  if (why.modelsReadOnly) return "model-readonly";
+  return why.offline ? "needs-internet" : "model-missing";
+}
+
 /** Words and buttons for each error the core can end in. */
 export function errorView(code: string, canRetry: boolean, owner?: string, why: ErrorContext = {}): HudView {
   // Mic in use is information, not a failure: an info chip, text only, no button (N-HUD1).
   if (code === "mic-in-use") return { kind: "notice", text: owner ? at("hud.err.micInUseBy", { owner }) : at("hud.err.micInUse") };
-  if (code === "model-missing") code = why.modelsReadOnly ? "model-readonly" : why.offline ? "needs-internet" : code;
+  if (code === "model-missing") code = missingModelCode(why);
   const [text, icon, action] = ERRORS()[code] ?? [at("hud.err.other"), "alert-triangle"];
   return E(text, icon, action?.id === "retry" && !canRetry ? undefined : action);
 }
@@ -90,6 +96,12 @@ function idleView(notice: Extract<DictationState, { status: "idle" }>["notice"],
   if (notice.kind === "copied") return { kind: "copied", reason: notice.reason === "elevated" ? "elevated" : "clipboard" };
   if (notice.kind === "cancelled") return { kind: "notice", text: at("hud.cancelled"), ...(notice.undoable && { action: { label: at("hud.undo"), id: "undo-cancel" as const } }) };
   return { kind: "notice", text: at("hud.noSpeech") };
+}
+
+function transcribingView(i: HudInput, s: Extract<DictationState, { status: "transcribing" }>): HudView {
+  if (s.online) return { kind: "transcribing", sending: { service: s.online === "groq" ? "Groq" : "OpenAI", id: "cancel-send", ...(i.cancelLabel && { key: i.cancelLabel }) } };
+  if (s.rewriting) return { kind: "transcribing", skip: { label: at("hud.skip"), id: "skip-rewrite", ...(i.cancelLabel && { key: i.cancelLabel }) }, ...(i.online && { online: true as const }) };
+  return i.speechLoading ? { kind: "transcribing", loading: true } : { kind: "transcribing" };
 }
 
 /** What the HUD shows for a dictation state, or null when it should be hidden. Idle with nothing to say hides. */
@@ -110,9 +122,7 @@ export function hudViewFor(i: HudInput): HudView | null {
     case "locked":
       return { kind: "recording", locked: true, startedAt: i.startedAt, level: i.level, hotkey: hotkeyText(i.hotkey, i.platform), ...(s.language && { language: s.language }),...(i.cancelLabel && { cancel: i.cancelLabel }), ...(i.online && { online: true as const }) };
     case "transcribing":
-      if (s.online) return { kind: "transcribing", sending: { service: s.online === "groq" ? "Groq" : "OpenAI", id: "cancel-send", ...(i.cancelLabel && { key: i.cancelLabel }) } };
-      if (s.rewriting) return { kind: "transcribing", skip: { label: at("hud.skip"), id: "skip-rewrite", ...(i.cancelLabel && { key: i.cancelLabel }) }, ...(i.online && { online: true as const }) };
-      return i.speechLoading ? { kind: "transcribing", loading: true } : { kind: "transcribing" };
+      return transcribingView(i, s);
     case "pasting":
       return { kind: "transcribing" };
     case "error":

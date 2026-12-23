@@ -91,7 +91,10 @@ function TextRows({ s }: { s: DictationStatus }) {
           <Segmented
             label={t("dp.after")}
             value={c.output === "copy" ? "copy" : "paste"}
-            onChange={(v) => void patchDictation({ output: v === "copy" ? "copy" : c.output === "keep" ? "keep" : "restore" })}
+            onChange={(v) => {
+              const paste = c.output === "keep" ? "keep" : "restore";
+              void patchDictation({ output: v === "copy" ? "copy" : paste });
+            }}
             items={[
               { id: "paste", label: t("dp.paste") },
               { id: "copy", label: t("dp.onlyCopy") },

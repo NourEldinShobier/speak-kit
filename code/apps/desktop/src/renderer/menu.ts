@@ -4,7 +4,10 @@ import { MENU_STORE, type ShellAction } from "./shell-model";
 export type MenuMode = "full" | "rail" | "sheet";
 
 /** Under 900 px the menu is the rail, and the toggle opens the full menu over the panel. */
-export const menuMode = (narrow: boolean, side: boolean, sheet: boolean): MenuMode => (narrow ? (sheet ? "sheet" : "rail") : side ? "full" : "rail");
+export const menuMode = (narrow: boolean, side: boolean, sheet: boolean): MenuMode => {
+  if (narrow) return sheet ? "sheet" : "rail";
+  return side ? "full" : "rail";
+};
 
 const query = () => window.matchMedia("(max-width: 899px)");
 const subscribe = (changed: () => void) => {

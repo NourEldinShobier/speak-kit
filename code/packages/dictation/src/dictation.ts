@@ -236,8 +236,9 @@ class Runtime implements Dictation {
     const c = this.session.capture;
     // Fixed at the press: a setting changed mid-recording does not change the language of this take.
     if ("key" in c && c.key === this.settings.secondKey && this.settings.secondLanguage) this.languages.set(id, this.settings.secondLanguage);
+    const language = this.languages.get(id);
     void this.inRecorderOrder(async () => {
-      const failure = await tryStart(this.deps, prerollMs);
+      const failure = await tryStart(this.deps, prerollMs, language);
       if (!failure) return;
       this.failedStarts.add(id);
       this.captures.settle(id, { ok: false, code: failure });

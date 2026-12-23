@@ -12,6 +12,8 @@ interface Manifest {
   state: "recording" | "pending" | "cancelled";
   /** How many launches have already tried to turn this take into text. */
   tries: number;
+  /** Set when the take was started with the second-language shortcut; absent means the main language. */
+  language?: string | undefined;
 }
 
 export interface Recovered {
@@ -23,7 +25,7 @@ export interface Recovered {
 
 export interface Spool {
   /** Opens a new take; samples are added with `append`. */
-  begin(rate: number, startedAt: number): Promise<string>;
+  begin(rate: number, startedAt: number, language?: string): Promise<string>;
   /** Adds samples (mono, -1 to 1). Calls for one take run in order. */
   append(id: string, pcm: Float32Array): Promise<void>;
   /** The recording ended normally: the take stays on disk until `finish`. A cancelled take is marked so a restart never brings it back. */
@@ -154,12 +156,12 @@ export function createSpool({ dir, now = Date.now, sleep = (ms) => new Promise((
   };
 
   return {
-    async begin(rate, startedAt) {
+    async begin(rate, startedAt, language) {
       const id = `${startedAt}-${now()}-${counter++}`;
       await inOrder(id, async () => {
         await mkdir(dir, { recursive: true });
         await writeFile(fs.file(pcmName(id)), Buffer.alloc(0));
-        await fs.writeManifest({ v: 1, id, rate, startedAt, state: "recording", tries: 0 });
+        await fs.writeManifest({ v: 1, id, rate, startedAt, state: "recording", tries: 0, ...(language && { language }) });
       });
       return id;
     },
@@ -220,7 +222,7 @@ async function scanTakes(o: { dir: string; fs: ReturnType<typeof files>; now: ()
         continue;
       }
       await fs.writeManifest({ ...m, tries: m.tries + 1 });
-      found.push({ id, startedAt: m.startedAt, state: m.state, clip: { pcm, sampleRate: m.rate, peak: peakOf(pcm) } });
+      found.push({ id, startedAt: m.startedAt, state: m.state, clip: { pcm, sampleRate: m.rate, peak: peakOf(pcm), ...(typeof m.language === "string" && m.language && { language: m.language }) } });
     } catch {
       // an unreadable take is left for the next start
     }

@@ -105,3 +105,15 @@ describe("Shift alone as the shortcut", () => {
     expect(press(held, base, "KeyA", true, 5000).effects).toEqual([]);
   });
 });
+
+describe("a recorder that keeps audio on disk", () => {
+  it("is told the second language when the take starts, and nothing for the main one", async () => {
+    const r = await rig(two());
+    const asked: (string | undefined)[] = [];
+    const start = r.rec.recorder.start.bind(r.rec.recorder);
+    r.rec.recorder.start = (req) => (asked.push(req.language), start(req));
+    await take(r, SECOND);
+    await take(r);
+    expect(asked).toEqual(["ar", undefined]);
+  });
+});

@@ -2,6 +2,7 @@ import type { Clip, Transcriber, TranscribeResult } from "@speakkit/dictation";
 import type { RewriteProviderId, RewriteWriter } from "../../shared/dictation/settings";
 import { encodeWav } from "./audio-store";
 import { failureOf, isSafeBaseUrl, RewriteFailure, type RewriteFailureReason } from "./openai-rewriter";
+import { toNull } from "../../shared/ignore";
 
 /** Longest one piece may take, upload included. */
 export const SPEECH_TIMEOUT_MS = 8000;
@@ -45,7 +46,8 @@ async function send(id: RewriteProviderId, t: SpeechTarget, req: Request, o: { k
   const language = languageOf(req);
   if (language) form.append(id === "openai" ? "languages[]" : "language", language);
   const res = await t.fetch(`${t.baseUrl}/audio/transcriptions`, { method: "POST", headers: { Authorization: `Bearer ${o.key}` }, body: form, redirect: "error", signal: o.signal });
-  const body = (await res.json().catch(() => undefined)) as { text?: unknown } | undefined;
+  // An answer that is not JSON is reported by the status or shape check below.
+  const body = (await res.json().catch(toNull)) as { text?: unknown } | undefined;
   if (!res.ok) throw new RewriteFailure(failureOf(res.status, body));
   if (typeof body?.text !== "string") throw new RewriteFailure("bad-answer");
   return { ok: true, text: body.text.trim(), ...(language && { language }), model: SPEECH_MODELS[id], online: { service: id } };

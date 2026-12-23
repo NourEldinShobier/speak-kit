@@ -7,6 +7,8 @@ import { Back, Foot, Frame } from "./Frame";
 import { useMic } from "./mic";
 import { connectPhase, type WizardStep } from "./model";
 
+const todoIcon = (id: string) => (id === "browser" ? "world" : "keyboard");
+
 /** After a restart in the middle of setup: what is already in place, read again every time the window opens. */
 export function ResumeStep({ s, at, onBack, onContinue, onTry }: { s: AppState; at: WizardStep; onBack(): void; onContinue(): void; onTry(): void }) {
   const { t } = useT();
@@ -26,7 +28,7 @@ export function ResumeStep({ s, at, onBack, onContinue, onTry }: { s: AppState; 
       <div className="lm-card sk-card">
         {rows.map((r) => (
           <div className="sk-row" key={r.id}>
-            <span className={`sk-tile ${r.ok ? "sk-tile--green" : "sk-tile--grey"}`}><Icon name={r.ok ? "circle-check" : r.id === "browser" ? "world" : "keyboard"} size={18} /></span>
+            <span className={`sk-tile ${r.ok ? "sk-tile--green" : "sk-tile--grey"}`}><Icon name={r.ok ? "circle-check" : todoIcon(r.id)} size={18} /></span>
             <div className="sk-row__text">
               <strong>{r.title}</strong>
               <span>{r.sub}</span>

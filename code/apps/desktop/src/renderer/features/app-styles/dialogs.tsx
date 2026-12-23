@@ -86,7 +86,11 @@ export function AddAppDialog({ styles, groups, initial, onClose, onAdd }: { styl
   const [style, setStyle] = useState(initial);
   const input = kind === "app" && pick !== OTHER ? pick : typed;
   const result = nameFor(kind, input, styles);
-  const error = typed.trim() === "" || result.ok ? undefined : result.error === "exists" ? t("apps.add.exists", { name: labelOf(input.trim().toLowerCase()) }) : result.error === "bad-site" ? t("apps.add.badSite") : undefined;
+  let error: string | undefined;
+  if (typed.trim() !== "" && !result.ok) {
+    if (result.error === "exists") error = t("apps.add.exists", { name: labelOf(input.trim().toLowerCase()) });
+    else if (result.error === "bad-site") error = t("apps.add.badSite");
+  }
   const submit = () => {
     if (!result.ok) return;
     onAdd(result.id, style);

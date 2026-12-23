@@ -34,7 +34,8 @@ export function StartDialog({ onClose, onStarted, onInfo, onDownloadModel }: { o
     void window.speakkitTranscripts.settings().then((s) => setModelMissing(!s.model.installed));
   }, []);
 
-  const only: MeetingTrack | undefined = preview && preview.mic !== "ok" ? "others" : preview && !preview.system ? "you" : undefined;
+  const noSystem: MeetingTrack | undefined = preview && !preview.system ? "you" : undefined;
+  const only: MeetingTrack | undefined = preview && preview.mic !== "ok" ? "others" : noSystem;
   const nothing = !!preview && preview.mic !== "ok" && !preview.system;
 
   const ready = !!title.trim() && !!preview && !preview.lowSpace && !nothing;

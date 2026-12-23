@@ -57,7 +57,9 @@ export function useMic(): Mic {
   }, []);
   const perm = typeof window !== "undefined" && window.speakkitPermissions ? micFromStatus(status) : "unknown";
   if (perm !== "granted") return perm;
-  return devices === "some" ? "granted" : devices === "none" ? "none" : devices === "error" ? "unknown" : "checking";
+  if (devices === "some") return "granted";
+  if (devices === "none") return "none";
+  return devices === "error" ? "unknown" : "checking";
 }
 
 const BARS = 8;

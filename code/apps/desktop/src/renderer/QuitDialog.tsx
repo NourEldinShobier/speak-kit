@@ -48,6 +48,12 @@ function MeetingQuitDialog({ open, rows, onClose }: { open: boolean; rows: [stri
   );
 }
 
+function quitSubKey(recording: boolean, reading: boolean, exporting: boolean) {
+  if (reading) return exporting ? "quit.subBoth" : "quit.subReading";
+  if (exporting) return "quit.subExport";
+  return recording ? "quit.subRecording" : "quit.leadIdle";
+}
+
 /** Quit confirmation (K13): what stops and what that costs. Quit is neutral; "Keep working" is primary and takes the focus. A running meeting has its own question. */
 export function QuitDialog({ s, open, playing, recording, onClose }: { s: AppState; open: boolean; playing: boolean; recording: boolean; onClose(): void }) {
   const { t } = useT();
@@ -58,7 +64,7 @@ export function QuitDialog({ s, open, playing, recording, onClose }: { s: AppSta
   if (reading) rows.push([t("quit.rowReading"), t("quit.rowReadingBody")]);
   if (exporting) rows.push([t("quit.rowExport"), t("quit.rowExportBody")]);
   if (s.meetingRecording) return <MeetingQuitDialog open={open} rows={rows} onClose={onClose} />;
-  const sub = recording && !reading && !exporting ? t("quit.subRecording") : reading && exporting ? t("quit.subBoth") : reading ? t("quit.subReading") : exporting ? t("quit.subExport") : t("quit.leadIdle");
+  const sub = t(quitSubKey(recording, reading, exporting));
   return (
     <Modal
       open={open}

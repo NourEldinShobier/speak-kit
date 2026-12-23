@@ -4,9 +4,9 @@ import type { Clip, DictationDeps, DictationErrorCode } from "./types";
 export const NEEDS_AUDIO: ReadonlySet<DictationErrorCode> = new Set(["model-missing", "model-loading", "model-failed", "transcribe-failed", "failed"]);
 
 /** Opens the microphone; the error code when it cannot be used. A recorder that throws is a microphone that cannot be used. */
-export async function tryStart(deps: DictationDeps, prerollMs: number): Promise<DictationErrorCode | undefined> {
+export async function tryStart(deps: DictationDeps, prerollMs: number, language?: string): Promise<DictationErrorCode | undefined> {
   try {
-    const started = await deps.recorder.start({ prerollMs });
+    const started = await deps.recorder.start({ prerollMs, ...(language && { language }) });
     return started.ok ? undefined : started.code;
   } catch {
     return "mic-failed";

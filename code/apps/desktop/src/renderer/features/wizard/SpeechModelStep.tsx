@@ -79,10 +79,12 @@ export function SpeechModelStep({ onBack, onNext }: { onBack(): void; onNext(): 
   if (phase === "offline") detail = sp(t("setup.waitingConn"));
   else if (phase === "failed") detail = sp(t("setup.stoppedAt"));
   else if (phase === "downloading" && eta) detail = t("setup.eta").replace("{pct}", String(pct)).replace("{n}", String(eta));
-  const note = stage === "listening" ? sp(t("setup.holdNote")) : phase === "downloading" || phase === "starting" ? t("setup.keepGoing") : undefined;
+  const waiting = phase === "downloading" || phase === "starting" ? t("setup.keepGoing") : undefined;
+  const note = stage === "listening" ? sp(t("setup.holdNote")) : waiting;
 
   const cause = (card?.failure?.message ?? "").trim().slice(0, 200).replace(/[.!?]*$/, ".");
-  const hero = phase === "ready" ? t("setup.modelSubDone") : phase === "folder" ? t("setup.folderSub") : sp(t("setup.modelSub"));
+  const pending = () => (phase === "folder" ? t("setup.folderSub") : sp(t("setup.modelSub")));
+  const hero = phase === "ready" ? t("setup.modelSubDone") : pending();
   return (
     <Frame at={1} title={t("setup.modelTitle")} sub={hero} foot={<Foot note={note} back={<Back onClick={onBack} />}><Button variant="primary" size="lg" onClick={onNext}>{t("setup.continue")}</Button></Foot>}>
       {phase === "offline" && (

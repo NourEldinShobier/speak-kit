@@ -25,6 +25,11 @@ function Tiles({ list, id, onPick }: { list: RewriteProviderList; id: RewritePro
   );
 }
 
+function consentKey(speech: boolean, local: boolean) {
+  if (speech) return "tidy.speechConsent";
+  return local ? "tidy.consent" : "tidy.consentOnline";
+}
+
 /** The online service: pick one, paste a key, see it work, turn it on; or look after the saved key. */
 export function ServiceDialog({ list, reload, onBack, onClose, start, speech = false }: { list: RewriteProviderList; reload(): Promise<void>; onBack?(): void; onClose(): void; start?: RewriteProviderId; speech?: boolean }) {
   const { t } = useT();
@@ -43,7 +48,8 @@ export function ServiceDialog({ list, reload, onBack, onClose, start, speech = f
   // Focus goes to the key field, or to "Turn on" once a saved key works.
   useEffect(() => {
     if (!speech) return;
-    const to = entry ? body.current?.querySelector<HTMLElement>(".tdy-field input") : check === "works" ? body.current?.closest("[role=dialog]")?.querySelector<HTMLElement>("[data-turn-on]") : null;
+    const turnOn = () => (check === "works" ? body.current?.closest("[role=dialog]")?.querySelector<HTMLElement>("[data-turn-on]") : null);
+    const to = entry ? body.current?.querySelector<HTMLElement>(".tdy-field input") : turnOn();
     to?.focus();
   }, [speech, entry, check === "works"]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -111,7 +117,7 @@ export function ServiceDialog({ list, reload, onBack, onClose, start, speech = f
           </div>
           <KeyField id={id} entry={entry} value={key} check={check} onChange={setKey} onRecheck={recheck} />
           {!speech && check === "works" && !inUse && <TryIt key={`${id}:${typed ?? ""}`} id={id} {...(typed !== undefined && { apiKey: typed })} />}
-          <p className="tdy-text">{t(speech ? "tidy.speechConsent" : speaks === "local" ? "tidy.consent" : "tidy.consentOnline", { service })}</p>
+          <p className="tdy-text">{t(consentKey(speech, speaks === "local"), { service })}</p>
           {speech && (
             <>
               <p className="tdy-quiet">{t(id === "openai" ? "tidy.keepOpenai" : "tidy.keepGroq")}</p>

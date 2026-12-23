@@ -37,7 +37,7 @@ import { watchPairingActivity, watchPower } from "./watchers";
 import { startPort } from "./ports";
 import { ServerApi } from "./server-api";
 import { settingsChangeDeps } from "./settings-deps";
-import { createRewriteProviders, flushBeforeQuit, sttWorkerUrl, writerWorkerUrl } from "./dictation";
+import { createRewriteProviders, flushBeforeQuit, sttWorkerUrl, writerWorkerUrl, type RewriteFailureReason } from "./dictation";
 import { engineWorkerUrl, ServerRuntime } from "./server-lifecycle";
 import { testEnv, fakeMicSwitches } from "./test-env";
 import { createMicOwners } from "./mic-owners";
@@ -169,13 +169,18 @@ for (const id of ["openai", "groq"] as const) {
     store.save();
   };
 }
+/** The voice chat's name for the reason the online writer gave. */
+function notesKeyError(code: RewriteFailureReason) {
+  if (code === "refused") return "key-rejected";
+  if (code === "no-credit" || code === "rate-limited") return code;
+  return code === "unreachable" ? "offline" : "unavailable";
+}
 const voiceChat = createVoiceChat({
   // Notes use the model the online rewriter would pick for OpenAI, with the voice chat's own key.
   writerModel: async (key, signal) => {
     const r = await rewriteProviders.writerModel("openai", key, signal);
     if (r.ok) return r;
-    const code = r.code === "refused" ? "key-rejected" : r.code === "no-credit" || r.code === "rate-limited" ? r.code : r.code === "unreachable" ? "offline" : "unavailable";
-    return { ok: false, code };
+    return { ok: false, code: notesKeyError(r.code) };
   },
   stores,
   config,

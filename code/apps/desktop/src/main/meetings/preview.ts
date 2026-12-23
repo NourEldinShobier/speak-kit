@@ -1,11 +1,18 @@
 import type { MeetingPreview, PerTrack } from "../../shared/meetings/contract";
 import { MIN_START_BYTES, type CaptureSource } from "./capture";
 import { rmsOf } from "./pcm";
+import { logFailed } from "../log-failed";
 
 export interface PreviewOptions {
   source: () => CaptureSource;
   send(p: MeetingPreview): void;
   freeBytes(): Promise<number>;
+}
+
+/** The side to try alone after both together were refused, if one can be left out. */
+function oneSide({ system, mic }: MeetingPreview): "you" | "others" | undefined {
+  if (!system) return "you";
+  return mic === "ok" ? undefined : "others";
 }
 
 /** The start dialog's level check: the same source as a recording, but the samples are only measured, never written. */
@@ -19,7 +26,7 @@ export function createPreview({ source, send, freeBytes }: PreviewOptions) {
   async function release(): Promise<void> {
     const s = current;
     current = undefined;
-    await s?.close().catch(() => {});
+    await s?.close().catch(logFailed("meeting.preview-close"));
   }
 
   async function open(): Promise<void> {
@@ -28,7 +35,7 @@ export function createPreview({ source, send, freeBytes }: PreviewOptions) {
     // Both sides first; a side that is refused is left out and the other is tried alone.
     for (const only of [undefined, "other" as const]) {
       if (!wanted) return;
-      const want = only ? (view.system ? (view.mic === "ok" ? undefined : ("others" as const)) : ("you" as const)) : undefined;
+      const want = only ? oneSide(view) : undefined;
       if (only && !want) break;
       const s = source();
       current = s;
@@ -60,7 +67,7 @@ export function createPreview({ source, send, freeBytes }: PreviewOptions) {
   return {
     set(on: boolean): Promise<void> {
       wanted = on;
-      const next = queue.then(() => (on && wanted ? open() : release())).catch(() => {});
+      const next = queue.then(() => (on && wanted ? open() : release())).catch(logFailed("meeting.preview"));
       queue = next;
       return next;
     },

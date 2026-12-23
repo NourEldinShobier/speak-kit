@@ -9,10 +9,15 @@ export interface SessionLike {
 
 const APP = "Speak Kit";
 
+function playbackState(status: ReaderState["status"]): SessionLike["playbackState"] {
+  if (status === "playing" || status === "preparing") return "playing";
+  return status === "paused" || status === "finished" ? "paused" : "none";
+}
+
 /** What the Windows media controls show for a reading: the text it starts with, the app, and whether it is playing. */
 export function showReading(session: SessionLike, r: Pick<ReaderState, "status" | "title">, metadata: (m: { title: string; artist: string; album: string }) => unknown): void {
   session.metadata = r.status === "idle" ? null : metadata({ title: r.title || APP, artist: APP, album: APP });
-  session.playbackState = r.status === "playing" || r.status === "preparing" ? "playing" : r.status === "paused" || r.status === "finished" ? "paused" : "none";
+  session.playbackState = playbackState(r.status);
 }
 
 /** Play, pause, stop and the previous and next keys drive the reading; next and previous are sentences. */

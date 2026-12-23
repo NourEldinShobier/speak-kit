@@ -121,6 +121,12 @@ function RecordingRow({ label, prompt, stop, line }: { label: string; prompt: st
   );
 }
 
+function problemText(note: RecorderNote | null): string | null {
+  if (!note || note.kind === "saving" || note.kind === "saved") return null;
+  if (note.kind === "conflict") return at("err.shortcutDuplicate");
+  return note.kind === "failed" ? at("x.saveFailed") : note.text;
+}
+
 /**
  * One shortcut as keycaps and Change, a recorder while changing, and a line for the result: refused keys, a clash with another shortcut, saving, saved,
  * could not save. The row has a fixed width so the buttons never move while the state changes.
@@ -159,7 +165,7 @@ export function HotkeyRecorder({ slot, label, value, status, save, restore, conf
     stop,
   });
 
-  const problem = !note || note.kind === "saving" || note.kind === "saved" ? null : note.kind === "conflict" ? at("err.shortcutDuplicate") : note.kind === "failed" ? at("x.saveFailed") : note.text;
+  const problem = problemText(note);
   const report = useEffectEvent((text: string | null) => onProblem?.(text));
   useEffect(() => report(problem), [problem]);
 

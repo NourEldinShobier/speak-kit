@@ -153,6 +153,34 @@ function LogTail() {
   );
 }
 
+/** The buttons that open the models and log folders. */
+function Folders() {
+  const { t } = useT();
+  return (
+    <SettingsSection title={t("s.about.folders")}>
+      <SettingRow
+        {...rowAttr("about/models-folder")}
+        label={t("s.store.folder")}
+        control={
+          <Button iconLeft="folder" onClick={() => api.openPath("models")}>
+            {t("s.about.openModels")}
+          </Button>
+        }
+      />
+      <SettingRow
+        {...rowAttr("about/log-folder")}
+        label={t("s.about.logFolder")}
+        description={t("s.about.logFolderHint")}
+        control={
+          <Button iconLeft="folder" onClick={() => api.openPath("logs")}>
+            {t("s.about.openLogs")}
+          </Button>
+        }
+      />
+    </SettingsSection>
+  );
+}
+
 /** Behind General's Advanced fold: versions, update channel, uninstalling, security reports, the folders and the log as it grows. */
 function Details({ s }: { s: AppState }) {
   const { t } = useT();
@@ -176,27 +204,7 @@ function Details({ s }: { s: AppState }) {
           }
         />
       </SettingsSection>
-      <SettingsSection title={t("s.about.folders")}>
-        <SettingRow
-          {...rowAttr("about/models-folder")}
-          label={t("s.store.folder")}
-          control={
-            <Button iconLeft="folder" onClick={() => api.openPath("models")}>
-              {t("s.about.openModels")}
-            </Button>
-          }
-        />
-        <SettingRow
-          {...rowAttr("about/log-folder")}
-          label={t("s.about.logFolder")}
-          description={t("s.about.logFolderHint")}
-          control={
-            <Button iconLeft="folder" onClick={() => api.openPath("logs")}>
-              {t("s.about.openLogs")}
-            </Button>
-          }
-        />
-      </SettingsSection>
+      <Folders />
       <SettingsSection title={t("s.about.log")}>
         <div {...rowAttr("about/log")} className="sk-pad">
           <LogTail />

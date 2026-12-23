@@ -43,7 +43,7 @@ export type MicErrorCode = "mic-denied" | "mic-missing" | "mic-busy" | "mic-fail
 
 export interface Recorder {
   /** Opens the microphone and keeps the last `prerollMs` before now. */
-  start(req: { prerollMs: number }): Promise<{ ok: true } | { ok: false; code: MicErrorCode }>;
+  start(req: { prerollMs: number; /** Set for a take started with the second-language shortcut, so a recorder that keeps audio on disk can keep it too. */ language?: string }): Promise<{ ok: true } | { ok: false; code: MicErrorCode }>;
   /** `cancelled`: the take is kept only for the undo minute, so a recorder that keeps audio on disk must not bring it back after a restart. */
   stop(opts?: { cancelled?: boolean }): Promise<Clip>;
   discard(): Promise<void>;

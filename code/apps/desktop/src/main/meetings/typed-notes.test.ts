@@ -10,8 +10,11 @@ import { createMeetingService } from "./service";
 
 let dir: string;
 const open: Transcripts[] = [];
+/** Runs left recording, as a killed app would be: the OS closes its files, here the test does. */
+const services: ReturnType<typeof createMeetingService>[] = [];
 beforeEach(async () => void (dir = await mkdtemp(path.join(os.tmpdir(), "sk-typed-"))));
 afterEach(async () => {
+  for (const s of services.splice(0)) await s.stopAndDelete();
   for (const t of open.splice(0)) await t.dispose();
   await rm(dir, { recursive: true, force: true, maxRetries: 4 });
 });
@@ -48,6 +51,7 @@ async function run(engine: "works" | "fails" = "works", fs = nodeFs()) {
   await library.ready;
   const service = createMeetingService({ capture, library: Promise.resolve(library), language: () => "auto", onState: () => {}, onSilent: () => {}, onTranscriptReady: (t) => void s.ready.push(t), warn: () => {} });
   changed = service.libraryChanged;
+  services.push(service);
   const record = async (title = "Supplier call") => {
     const st = await service.start({ title });
     if (st.state !== "recording") throw new Error(st.state);

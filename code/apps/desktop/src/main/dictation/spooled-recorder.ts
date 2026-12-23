@@ -30,7 +30,7 @@ export function createSpooledRecorder(
   return {
     async start(req) {
       const r = await inner.start(req);
-      if (r.ok && enabled()) current = spool.begin(rate, now());
+      if (r.ok && enabled()) current = spool.begin(rate, now(), req.language);
       return r;
     },
     async stop(opts) {
