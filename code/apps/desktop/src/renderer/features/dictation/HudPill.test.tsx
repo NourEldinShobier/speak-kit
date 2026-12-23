@@ -129,15 +129,15 @@ describe("pill stylesheet", () => {
 });
 
 describe("pill geometry (R18, R20)", () => {
-  it("is a 32 high pill, ringed, lightly shadowed, with round buttons 4px in", async () => {
+  it("is a 40 high pill with the app button border, a floating shadow, and round controls 6px in", async () => {
     const { readFileSync } = await import("node:fs");
     const css = readFileSync(new URL("./hud.css", import.meta.url), "utf8");
     const pill = css.match(/\n\.hud \{[^}]*\}/)![0];
-    expect(pill).toContain("block-size: 32px");
-    expect(pill).toContain("border-radius: 16px");
-    expect(pill).toContain("border: 1px solid #e5e5e5");
-    expect(pill).toContain("box-shadow: 0 2px 6px rgb(0 0 0 / 0.06)");
-    expect(pill).toContain("padding-inline: 11px 10px");
-    expect(css).toMatch(/\.hud:has\(> button\) \{\s*padding-inline-end: 3px;/);
+    expect(pill).toContain("block-size: 40px");
+    expect(pill).toContain("border-radius: 20px");
+    expect(pill).toContain("border: 1px solid var(--stroke-button, #d0d5dd)");
+    expect(pill).toContain("box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 3px 9px rgb(0 0 0 / 0.12)");
+    expect(pill).toContain("padding-inline: 15px");
+    expect(css).toMatch(/\.hud:has\(> button\) \{\s*padding-inline-end: 5px;/);
   });
 });

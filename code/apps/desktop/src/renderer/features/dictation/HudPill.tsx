@@ -54,7 +54,7 @@ function Online() {
   );
 }
 
-/** The leading icon sits in a 24px round chip: grey for state, red for a failure. */
+/** The leading icon sits in a 28px round chip: grey for state, red for a failure. */
 const Lead = ({ name, tone }: { name: IconName; tone?: "error" | "ok" }) => (
   <span className={tone ? `hud__chip hud__chip--${tone}` : "hud__chip"}>
     <Icon name={name} size={16} />

@@ -74,10 +74,11 @@ function mouseGate(w: Pick<BrowserWindow, "setIgnoreMouseEvents">) {
   };
 }
 
-/** Puts the window on the display the pointer is on and shows it. setBounds, not setPosition: a window moved to a display with another scale factor keeps its size only when the whole rectangle is given. */
+/** Puts the window on the display the pointer is on and shows it. setBounds, not setPosition: a window moved to a display with another scale factor keeps its size only when the whole rectangle is given. A screen narrower than the window (high scaling) narrows it, so it stays inside the work area. */
 function showAtCursor(w: Pick<BrowserWindow, "setBounds" | "showInactive">, size: { width: number; height: number }, place: "top" | "bottom"): void {
-  const at = hudPosition(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea, size, place);
-  w.setBounds({ ...at, ...size });
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  const fit = { width: Math.min(size.width, area.width), height: size.height };
+  w.setBounds({ ...hudPosition(area, fit, place), ...fit });
   w.showInactive();
 }
 
