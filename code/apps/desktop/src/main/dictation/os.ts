@@ -6,6 +6,7 @@ import { createProgramVersions, readSystemVersion, type ProgramVersions } from "
 import { createInserter } from "./inserter";
 import { createUnsupportedPlatform } from "./unsupported";
 import type { AppOverride, ForegroundInfo, HotkeySource, InsertOptions, InsertResult } from "./types";
+import type { Stall } from "./keyboard-hook";
 
 export { VK } from "./types";
 export type { AppOverride, Chord, CopyReason, ForegroundInfo, HotkeyEvent, HotkeyHandlers, HotkeySource, HotkeyStart, InsertOptions, InsertResult, PasteProfile, VirtualKey } from "./types";
@@ -22,7 +23,7 @@ export interface DictationOsOptions {
   /** Typing started or ended. */
   onTyping?(on: boolean): void;
   /** The key listener's event loop was blocked for this many ms (Windows only). */
-  onStall?(gapMs: number): void;
+  onStall?(gapMs: number, stall: Stall): void;
 }
 
 /** Everything dictation needs from the operating system, behind one object. */
@@ -50,7 +51,7 @@ export interface DictationOs {
 }
 
 /** Each OS implementation is imported only on its own platform, so a build never loads the other one's native bindings. */
-async function loadPlatform(onStall?: (gapMs: number) => void) {
+async function loadPlatform(onStall?: (gapMs: number, stall: Stall) => void) {
   if (process.platform === "win32") return (await import("./windows")).createWindowsPlatform(onStall);
   if (process.platform === "darwin") return (await import("./macos")).createMacPlatform();
   return createUnsupportedPlatform();

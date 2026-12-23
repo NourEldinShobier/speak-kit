@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createKeyboardHook, type HookBackend, type HookKey } from "./keyboard-hook";
+import { createKeyboardHook, stallMessage, type HookBackend, type HookKey, type Stall } from "./keyboard-hook";
 import { VK, type HotkeyEvent } from "./types";
 
 const MARKER = 0x53504b54;
@@ -189,6 +189,34 @@ describe("safety timer", () => {
     t.down.delete(VK.leftCtrl);
     await vi.advanceTimersByTimeAsync(101);
     expect(t.events).toEqual([{ kind: "down" }, { kind: "up" }]);
+  });
+
+  it.each([
+    { held: "released", keys: [F9], stillDown: [], text: "held key released" },
+    { held: "kept", keys: [VK.leftCtrl, VK.space], stillDown: [VK.leftCtrl], text: "held key kept" },
+    { held: "none", keys: [F9], stillDown: null, text: "no key was held" },
+  ])("reports the timings of a stall and words the $held case", async ({ held, keys, stillDown, text }) => {
+    let onKey: ((k: HookKey) => boolean) | null = null;
+    const down = new Set<number>(stillDown ?? []);
+    const backend: HookBackend = { install: (k) => ((onKey = k), { uninstall: () => {} }), keyIsDown: (vk) => down.has(vk) };
+    let clock = 1000;
+    let steady = 50;
+    let cpu = 7;
+    const stalls: [number, Stall][] = [];
+    const hook = createKeyboardHook(backend, { marker: MARKER, now: () => clock, steadyNow: () => steady, cpuMs: () => cpu, onStall: (gap, s) => void stalls.push([gap, s]) });
+    hook.start({ keys }, { onEvent: () => {} });
+    if (stillDown) for (const vk of keys) onKey!({ vk, down: true, flags: 0, extra: 0 });
+    clock += 100;
+    steady += 100;
+    cpu += 40;
+    await vi.advanceTimersByTimeAsync(100);
+    clock += 600;
+    steady += 590;
+    cpu += 12;
+    await vi.advanceTimersByTimeAsync(100);
+    expect(stalls).toEqual([[600, { steadyMs: 590, cpuMs: 12, held }]]);
+    expect(stallMessage(...stalls[0]!)).toBe(`event loop blocked 600 ms (steady clock 590 ms, cpu 12 ms); the hook was installed again; ${text}`);
+    hook.stop();
   });
 
   it("resync reports up for a chord that was down and forgets it", async () => {

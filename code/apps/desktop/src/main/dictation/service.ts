@@ -15,6 +15,7 @@ import { filePickers, type HistoryApi } from "./history-api";
 import type { DictationConfig, DictationModelId, DictationPatch } from "../../shared/dictation/settings";
 import type { Ctx } from "../context";
 import { createHotkeys, type SwitchableHotkeys } from "./hotkey-source";
+import { stallMessage } from "./keyboard-hook";
 import { createPresenter, modelProblem, type HudPresenter } from "./hud-presenter";
 import { createDictationOs, type DictationOs, type HudWindow, type InsertResult } from "./os";
 import { settle, supportsLanguage, type ModelManager } from "./models";
@@ -162,7 +163,7 @@ export class DictationService {
         hud: { page: page("hud.html"), width: 560, height: 64, bridge: true, place: () => (this.#cfg.indicator === "top" ? "top" : "bottom") },
         onHudWindow: (w) => (this.#hudWindow = w),
         onTyping: (on) => this.#output.onTyping(on),
-        onStall: (gapMs) => this.#ctx.log.warn("hotkey stall", `event loop blocked ${gapMs} ms; the hook was installed again and held keys reported as released`),
+        onStall: (gapMs, stall) => this.#ctx.log.warn("hotkey stall", stallMessage(gapMs, stall)),
       })));
     this.#stopPower = resyncOnPower(powerMonitor, () => this.resync());
     this.#stopSleep = pauseMicWhileAsleep(powerMonitor, { release: () => void this.#recorder?.release(), reopen: () => void this.mic.refresh() });

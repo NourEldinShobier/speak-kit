@@ -35,6 +35,24 @@ export interface HookBackend {
   installMouse?(onClick: (click: HookClick) => boolean, onFault: (error: unknown) => void): InstalledHook;
 }
 
+/** What was measured at a stall, next to the wall-clock gap. */
+export interface Stall {
+  steadyMs: number;
+  /** Processor time (user plus system) this process used since the last beat. */
+  cpuMs: number;
+  held: "released" | "kept" | "none";
+}
+
+const HELD_TEXT = { released: "held key released", kept: "held key kept", none: "no key was held" };
+
+export const stallMessage = (gapMs: number, { steadyMs, cpuMs, held }: Stall): string =>
+  `event loop blocked ${gapMs} ms (steady clock ${Math.round(steadyMs)} ms, cpu ${Math.round(cpuMs)} ms); the hook was installed again; ${HELD_TEXT[held]}`;
+
+const processCpuMs = (): number => {
+  const { user, system } = process.cpuUsage();
+  return (user + system) / 1000;
+};
+
 interface Options {
   /** `dwExtraInfo` of key events this app injected itself; the hook ignores them. */
   marker: number;
@@ -46,8 +64,12 @@ interface Options {
   /** After a click or key ends a double-tap window the mouse hook is no longer needed this long after the last chord release. */
   clickWatchMs?: number;
   now?: () => number;
-  /** The event loop was blocked for this many ms; the hook is installed again and held keys are reported as released. */
-  onStall?: (gapMs: number) => void;
+  /** A clock that wall-clock changes and sleep adjustments do not move. */
+  steadyNow?: () => number;
+  /** Processor time this process has used so far, in ms. */
+  cpuMs?: () => number;
+  /** The event loop was blocked for this many ms; the hook is installed again, and held keys that are not checkably still down are reported as released. */
+  onStall?: (gapMs: number, stall: Stall) => void;
 }
 
 interface Run {
@@ -57,6 +79,8 @@ interface Run {
   mouse: InstalledHook | null;
   timer: NodeJS.Timeout | undefined;
   beat: number;
+  steadyBeat: number;
+  cpuBeat: number;
   lastHealth: number;
   clickUntil: number;
   fg: string;
@@ -90,13 +114,15 @@ export class KeyboardHook implements HotkeySource {
   readonly #healthMs: number;
   readonly #clickWatchMs: number;
   readonly #now: () => number;
-  readonly #onStall: ((gapMs: number) => void) | undefined;
+  readonly #steadyNow: () => number;
+  readonly #cpuMs: () => number;
+  readonly #onStall: ((gapMs: number, stall: Stall) => void) | undefined;
   #run: Run | null = null;
   #primary: Chord | null = null;
   #extra: Readonly<Record<string, Chord>> = {};
   #grabbed: readonly VirtualKey[] = [];
 
-  constructor(backend: HookBackend, { marker, pollMs = 100, stallMs = 250, healthMs = 5000, clickWatchMs = 800, now = Date.now, onStall }: Options) {
+  constructor(backend: HookBackend, { marker, pollMs = 100, stallMs = 250, healthMs = 5000, clickWatchMs = 800, now = Date.now, steadyNow = () => performance.now(), cpuMs = processCpuMs, onStall }: Options) {
     this.#onStall = onStall;
     this.#backend = backend;
     this.#marker = marker;
@@ -105,6 +131,8 @@ export class KeyboardHook implements HotkeySource {
     this.#healthMs = healthMs;
     this.#clickWatchMs = clickWatchMs;
     this.#now = now;
+    this.#steadyNow = steadyNow;
+    this.#cpuMs = cpuMs;
   }
 
   get active(): boolean {
@@ -119,7 +147,7 @@ export class KeyboardHook implements HotkeySource {
   start(chord: Chord, handlers: HotkeyHandlers): HotkeyStart {
     if (this.#run) return { ok: false, reason: "already-running" };
     this.#primary = chord;
-    const r: Run = { trackers: new Map(), handlers, hook: null, mouse: null, timer: undefined, beat: this.#now(), lastHealth: this.#now(), clickUntil: 0, fg: this.#backend.foregroundId?.() ?? "", rearmAt: 0 };
+    const r: Run = { trackers: new Map(), handlers, hook: null, mouse: null, timer: undefined, beat: this.#now(), steadyBeat: this.#steadyNow(), cpuBeat: this.#cpuMs(), lastHealth: this.#now(), clickUntil: 0, fg: this.#backend.foregroundId?.() ?? "", rearmAt: 0 };
     this.#build(r);
     try {
       r.hook = this.#install(r);
@@ -278,8 +306,14 @@ export class KeyboardHook implements HotkeySource {
     const t = this.#now();
     const gap = t - r.beat;
     r.beat = t;
+    const steady = this.#steadyNow();
+    const cpu = this.#cpuMs();
+    const steadyMs = steady - r.steadyBeat;
+    const cpuMs = cpu - r.cpuBeat;
+    r.steadyBeat = steady;
+    r.cpuBeat = cpu;
     if (gap > this.#stallMs) {
-      this.#onStall?.(gap);
+      this.#onStall?.(gap, { steadyMs, cpuMs, held: this.#heldAtStall(r) });
       if (!this.#reinstall(r)) return;
       // The mouse hook may have been dropped in the same stall.
       if (r.mouse) {
@@ -291,8 +325,7 @@ export class KeyboardHook implements HotkeySource {
       // down on the keyboard is kept: the person is holding it, and ending it would cut the dictation off mid-sentence (opening a window at the first press
       // after idle blocks the loop for up to a second). If its release was lost, the release of that key ends it.
       for (const [id, tracker] of r.trackers) {
-        const held = tracker.visibleHeld();
-        if (held.length > 0 && held.every((vk) => this.#backend.keyIsDown(vk))) continue;
+        if (this.#keeps(tracker)) continue;
         this.#emit(r, id, tracker.reset());
       }
     }
@@ -303,6 +336,19 @@ export class KeyboardHook implements HotkeySource {
       r.lastHealth = t;
       this.#health(r);
     }
+  }
+
+  /** Whether a stall leaves this chord as it is: it has visible keys held and all are still down on the keyboard. */
+  #keeps(tracker: ChordTracker): boolean {
+    const held = tracker.visibleHeld();
+    return held.length > 0 && held.every((vk) => this.#backend.keyIsDown(vk));
+  }
+
+  /** What the stall does to held keys, for the log: released wins over kept when chords differ. */
+  #heldAtStall(r: Run): Stall["held"] {
+    const held = [...r.trackers.values()].filter((tracker) => tracker.active || tracker.visibleHeld().length > 0);
+    if (held.length === 0) return "none";
+    return held.every((tracker) => this.#keeps(tracker)) ? "kept" : "released";
   }
 
   /** Another window came to the front: install the hook again now and once more shortly after, so a hook that program put in front of ours does not eat the first press. A held chord waits until its release. */
