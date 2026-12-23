@@ -129,7 +129,7 @@ html[data-platform="darwin"] .sk-title__r {
   height: 30px;
   padding: 0 5px 0 12px;
   border: 1px solid var(--stroke-button);
-  border-radius: var(--radius-search);
+  border-radius: var(--radius-control);
   background: var(--surface-card);
   box-shadow: var(--shadow-control);
   color: var(--text-tertiary);
@@ -281,8 +281,9 @@ html[dir="rtl"] .sk-search {
   margin: 0;
   margin-inline: var(--panel-inset) var(--panel-inset-end);
   margin-block-end: var(--panel-inset-end);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--stroke-button);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
   background: var(--surface-editor);
   overflow: auto;
   scrollbar-gutter: stable;

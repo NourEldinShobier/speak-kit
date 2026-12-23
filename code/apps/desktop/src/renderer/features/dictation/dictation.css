@@ -92,8 +92,9 @@
   box-sizing: border-box;
   min-block-size: 78px;
   padding: 12px;
-  border: 1px solid var(--stroke-field);
+  border: 1px solid var(--stroke-button);
   border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
   background: var(--surface-card);
   color: var(--text-primary);
   font-family: inherit;

@@ -401,8 +401,9 @@ button.vocab-row__main {
   min-width: 0;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--stroke-field);
+  border: 1px solid var(--stroke-button);
   border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
   background: var(--surface-input);
   color: inherit;
   font: inherit;

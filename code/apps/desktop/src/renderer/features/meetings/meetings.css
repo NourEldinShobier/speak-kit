@@ -54,7 +54,7 @@
 .meet-line__time { color: var(--text-tertiary); font-size: 12px; font-variant-numeric: tabular-nums; }
 .meet-line__who { font-weight: 600; font-size: 13px; }
 .meet-line__who--you { color: var(--accent-default); }
-.meet-line__edit { inline-size: 100%; resize: vertical; font: inherit; border: 1px solid var(--stroke-field); border-radius: var(--radius-control); padding: 4px 8px; }
+.meet-line__edit { inline-size: 100%; resize: vertical; font: inherit; border: 1px solid var(--stroke-button); border-radius: var(--radius-control); box-shadow: var(--shadow-control); padding: 4px 8px; }
 .meet-line__pencil { opacity: 0; }
 @media (hover: hover) and (pointer: fine) { .meet-line:hover .meet-line__pencil, .meet-line__pencil:focus-visible { opacity: 1; } }
 .meet-row__error { color: var(--tag-red); white-space: normal; }

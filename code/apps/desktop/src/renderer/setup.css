@@ -155,8 +155,9 @@
   font-size: 13px;
   color: var(--text-primary);
   background: var(--surface-input);
-  border: 1px solid var(--stroke-field);
+  border: 1px solid var(--stroke-button);
   border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
 }
 .sk-practice__field:focus-visible {
   outline: 2px solid var(--stroke-focus-field);
@@ -396,7 +397,7 @@ html[data-platform="darwin"] .sk-setup__head .sk-setup__title {
 .sk-setup .sk-tile.sk-tile { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: #f4f4f4; color: var(--text-secondary); }
 .sk-lang { position: relative; }
 .sk-lang__list { position: absolute; inset-inline-end: 0; top: calc(100% + 4px); z-index: 5; width: 240px; max-height: 260px; overflow: auto; padding: 8px; background: var(--surface-card); border: 1px solid var(--stroke-hairline); border-radius: 10px; box-shadow: var(--shadow-popover); }
-.sk-lang__search { width: 100%; box-sizing: border-box; height: 32px; padding: 0 10px; margin-bottom: 6px; border: 1px solid #d4d4d8; border-radius: 8px; }
+.sk-lang__search { width: 100%; box-sizing: border-box; height: 32px; padding: 0 10px; margin-bottom: 6px; border: 1px solid var(--stroke-button); border-radius: 8px; box-shadow: var(--shadow-control); }
 .sk-lang__list ul { list-style: none; margin: 0; padding: 0; }
 .sk-lang__list button { width: 100%; text-align: start; padding: 6px 8px; border: 0; background: none; border-radius: 6px; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .sk-lang__list button:hover { background: #f1f5f9; } }

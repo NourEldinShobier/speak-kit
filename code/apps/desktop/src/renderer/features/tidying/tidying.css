@@ -136,12 +136,14 @@
   gap: 8px;
   min-block-size: 36px;
   padding-inline: 12px;
-  border: 1px solid var(--stroke-field);
+  border: 1px solid var(--stroke-button);
   border-radius: var(--radius-menu);
   background: var(--surface-input);
+  box-shadow: var(--shadow-control);
 }
 .tdy-field:focus-within {
-  border-color: var(--stroke-focus-field);
+  border-color: var(--accent-default);
+  box-shadow: var(--focus-ring);
 }
 .tdy-field--bad {
   border-color: var(--destructive);

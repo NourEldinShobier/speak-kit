@@ -14,7 +14,6 @@ const light = {
   "stroke-hairline": "#f0f0f0",
   "stroke-control": "#e5e5e5",
   "stroke-field": "#8a8d93",
-  "stroke-field-hover": "#667085",
   "stroke-button": "#d0d5dd",
   "primary-edge": "#2459e0",
   "primary-hover": "#2560eb",

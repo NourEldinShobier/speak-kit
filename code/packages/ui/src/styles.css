@@ -23,7 +23,6 @@
   --stroke-hairline: #f0f0f0;
   --stroke-control: #e5e5e5;
   --stroke-field: #8a8d93;
-  --stroke-field-hover: #667085;
   --stroke-button: #d0d5dd;
   --primary-edge: #2459e0;
   --primary-hover: #2560eb;
@@ -110,7 +109,6 @@
   --radius-panel: 12px;
   --radius-tray: 15px;
   --radius-menu: 10px;
-  --radius-search: 10px;
   --radius-window: 12px;
   --radius-card: 12px;
   --radius-control: 8px;
@@ -596,7 +594,7 @@
   gap: 8px;
   height: 36px;
   padding: 4px 12px;
-  border: 1px solid var(--stroke-field);
+  border: 1px solid var(--stroke-button);
   border-radius: var(--radius-control);
   background: var(--surface-input);
   color: var(--icon);
@@ -604,11 +602,6 @@
   padding-inline: 12px 10px;
 }
 .lm-input__field, .lm-select__trigger { font-weight: 500 !important; font-size: 13px !important; }
-@media (hover: hover) and (pointer: fine) {
-  .lm-input:hover {
-    border-color: var(--stroke-field-hover);
-  }
-}
 .lm-input:is(:focus-within, .is-focus) {
   border-color: var(--accent-default);
   box-shadow: var(--focus-ring);
@@ -1346,7 +1339,7 @@
   height: 36px;
   padding: 4px 12px;
   margin: 0;
-  border: 1px solid var(--stroke-field);
+  border: 1px solid var(--stroke-button);
   border-radius: var(--radius-control);
   background: var(--surface-input);
   color: var(--text-primary);
