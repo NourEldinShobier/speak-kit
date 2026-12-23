@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { PAGES } from "../shared/ipc";
-import { initShell, type Loc, type ShellState } from "./shell-model";
+import { initShell, MENU_STORE, menuStartsFull, type Loc, type ShellState } from "./shell-model";
 
 /** Dev only (`pnpm dev` restarts the app on a main-process change): where the shell was, so a restart lands on the same page. */
 export const DEV_LOC_KEY = "speakkit.dev.loc";
@@ -18,7 +18,8 @@ export function parseLoc(raw: string | null): Loc | undefined {
 /** The shell's first state: the saved location in dev, else the usual start. */
 export function initDevShell(): ShellState {
   const loc = import.meta.env.DEV ? parseLoc(localStorage.getItem(DEV_LOC_KEY)) : undefined;
-  return loc ? { ...initShell(), hist: [loc] } : initShell();
+  const start = { ...initShell(), side: menuStartsFull(localStorage.getItem(MENU_STORE)) };
+  return loc ? { ...start, hist: [loc] } : start;
 }
 
 export function useSaveLoc(loc: Loc): void {

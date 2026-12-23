@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { takeDictationTab } from "./dictation-tab";
-import { currentLoc, initShell, navigate, resolveNav, shellReducer, type ShellAction, type ShellState } from "./shell-model";
+import { currentLoc, initShell, menuStartsFull, navigate, resolveNav, shellReducer, type ShellAction, type ShellState } from "./shell-model";
 
 const run = (actions: ShellAction[], from: ShellState = initShell()) => actions.reduce(shellReducer, from);
 
@@ -65,6 +65,17 @@ describe("overlays", () => {
     expect(run([{ type: "toggle-side" }]).side).toBe(false);
     expect(run([{ type: "toggle-palette" }, { type: "toggle-palette" }]).palette).toBe(false);
     expect(run([{ type: "palette", open: true }]).palette).toBe(true);
+  });
+
+  it("closes the menu sheet on a page change and when the palette opens", () => {
+    const open = run([{ type: "sheet", open: true }]);
+    expect(open.sheet).toBe(true);
+    expect(run([{ type: "go", page: "voices" }], open).sheet).toBe(false);
+    expect(run([{ type: "toggle-palette" }], open).sheet).toBe(false);
+  });
+
+  it("starts with the full menu, or the rail when that (or an old hidden menu) was saved", () => {
+    expect([null, "full", "rail", "hidden"].map(menuStartsFull)).toEqual([true, true, false, false]);
   });
 
   it("opens the quit and export dialogs", () => {

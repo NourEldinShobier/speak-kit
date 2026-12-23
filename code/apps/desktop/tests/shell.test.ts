@@ -39,9 +39,28 @@ describe("shell", () => {
     // A ready engine shows nothing in the title bar; the bell lives there.
     await l.page.getByTestId("title-engine-status").waitFor({ state: "detached" });
     expect(await l.page.getByRole("button", { name: "Notifications" }).count()).toBe(1);
-    // Sidebar toggle hides it and the panel grows.
-    await l.page.getByRole("button", { name: "Toggle sidebar" }).click();
-    expect((await box(l, ".sk-main")).x).toBe(0);
+    // The toggle switches to the 56 px rail and back; the menu never disappears.
+    const toggle = l.page.getByRole("button", { name: "Menu", exact: true });
+    await toggle.click();
+    expect(await toggle.getAttribute("aria-expanded")).toBe("false");
+    expect((await box(l, ".sk-side")).width).toBe(56);
+    expect((await box(l, ".sk-main")).x).toBe(56);
+    await toggle.click();
+    expect((await box(l, ".sk-main")).x).toBe(248);
+  });
+
+  it("under 900 px the toggle opens the menu over the panel; Escape closes it and returns focus", async () => {
+    const l = await start({ config: DONE });
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
+    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.setContentSize(720, 800));
+    await expect.poll(async () => (await box(l, ".sk-side")).width).toBe(56);
+    const toggle = l.page.getByRole("button", { name: "Menu", exact: true });
+    await toggle.click();
+    expect((await box(l, ".sk-side")).width).toBe(248);
+    expect((await box(l, ".sk-main")).x).toBe(56);
+    await l.page.keyboard.press("Escape");
+    expect((await box(l, ".sk-side")).width).toBe(56);
+    expect(await toggle.evaluate((e) => e === document.activeElement)).toBe(true);
   });
 
   it("first run opens the 960x660 setup window with a 32 px title, three step chips, a 640 px column and a 64 px footer", async () => {

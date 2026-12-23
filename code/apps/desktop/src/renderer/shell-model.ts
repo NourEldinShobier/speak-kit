@@ -18,7 +18,10 @@ export interface OpenDoc {
 export interface ShellState {
   hist: Loc[];
   at: number;
+  /** The wide window's menu: full (true) or the icon rail. Remembered across restarts. */
   side: boolean;
+  /** The narrow window's full menu, open over the panel. */
+  sheet: boolean;
   palette: boolean;
   quit: boolean;
   /** A dictation was recording when the quit dialog opened. */
@@ -32,6 +35,7 @@ export type ShellAction =
   | { type: "back" }
   | { type: "forward" }
   | { type: "toggle-side" }
+  | { type: "sheet"; open: boolean }
   | { type: "palette"; open: boolean }
   | { type: "toggle-palette" }
   | { type: "quit"; open: boolean; recording?: boolean }
@@ -72,10 +76,16 @@ export function navigate(dispatch: Dispatch<ShellAction>, e: NavRequest): void {
   dispatch({ type: "go", page: t.page });
 }
 
+export const MENU_STORE = "speakkit.menu";
+
+/** Whether the wide menu starts full. The menu is never hidden, so anything else saved ("rail", an old "hidden") is the rail. */
+export const menuStartsFull = (saved: string | null): boolean => saved === null || saved === "full";
+
 export const initShell = (): ShellState => ({
   hist: [{ page: "home" }],
   at: 0,
   side: true,
+  sheet: false,
   palette: false,
   quit: false,
   quitRecording: false,
@@ -88,7 +98,7 @@ export const currentLoc = (s: ShellState): Loc => s.hist[s.at]!;
 /** Moving to another page closes the open reading. */
 function moveTo(s: ShellState, at: number, hist: Loc[]): ShellState {
   const samePage = hist[at]!.page === currentLoc(s).page;
-  return { ...s, hist, at, doc: samePage ? s.doc : null };
+  return { ...s, hist, at, sheet: false, doc: samePage ? s.doc : null };
 }
 
 function go(s: ShellState, page: Page): ShellState {
@@ -103,10 +113,12 @@ function flagReducer(s: ShellState, a: Exclude<ShellAction, NavAction>): ShellSt
   switch (a.type) {
     case "toggle-side":
       return { ...s, side: !s.side };
+    case "sheet":
+      return { ...s, sheet: a.open };
     case "palette":
-      return { ...s, palette: a.open };
+      return { ...s, palette: a.open, sheet: false };
     case "toggle-palette":
-      return { ...s, palette: !s.palette };
+      return { ...s, palette: !s.palette, sheet: false };
     case "quit":
       return { ...s, quit: a.open, quitRecording: a.open && !!a.recording };
     case "export":
