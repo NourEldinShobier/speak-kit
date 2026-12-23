@@ -11,8 +11,16 @@ const svgOf = (name, tile = false, tileColor = "#FFFFFF") => {
   return tile ? svg.replace("</defs>\n", `</defs>\n<path transform="translate(1 1) scale(0.998)" d="${clip}" fill="${tileColor}"/>\n`) : svg;
 };
 /** Corner dot colour per tray state (states not listed have no dot). "asleep" is the logo in greyscale. */
-export const BADGES = { working: "#4A9EFF", error: "#F2555A", paused: "#9AA0AB", attention: "#F59E0B" };
+export const BADGES = { working: "#4A9EFF", paused: "#9AA0AB", attention: "#F59E0B" };
 const DOT = { c: 778, r: 246, ring: 61 }; // bottom-right corner dot on the 1024 canvas
+/** Bigger marks in the same corner, outlined in the taskbar colour. Red and round means recording, nothing else; a problem is an amber triangle. 17 and 7 of 24 px for the red mark. */
+export const MARKS = {
+  recording: (edge) => `<circle cx="661" cy="661" r="426" fill="${edge}"/><circle cx="661" cy="661" r="363" fill="#E02B2B"/><circle cx="661" cy="661" r="149" fill="#FFFFFF"/>`,
+  error: (edge) => {
+    const triangle = (fill, width) => `<path d="M646 384 L946 932 H346 Z" fill="${fill}" stroke="${fill}" stroke-width="${width}" stroke-linejoin="round"/>`;
+    return `${triangle(edge, 260)}${triangle("#F5A300", 130)}<path d="M646 560 V730" stroke="#26242B" stroke-width="96" stroke-linecap="round"/><circle cx="646" cy="872" r="56" fill="#26242B"/>`;
+  },
+};
 
 /** PNG bytes of the logo at `size` px: small variant up to 48 px, full above; tray `state` adds the dot or greyscale. */
 /** Under the pieces of the dark-taskbar variants. */
@@ -26,6 +34,8 @@ export function logoPng(size, state = "normal", dark = false) {
       .replace("<defs>", `<defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter>`)
       .replace("</defs>\n", `</defs>\n<g filter="url(#grey)">`)
       .replace("\n</svg>", "</g>\n</svg>");
+  } else if (MARKS[state]) {
+    svg = svg.replace("\n</svg>", `${MARKS[state](tile)}\n</svg>`);
   } else if (BADGES[state]) {
     const { c, r, ring } = DOT;
     svg = svg.replace("\n</svg>", `<circle cx="${c}" cy="${c}" r="${r}" fill="${tile}"/><circle cx="${c}" cy="${c}" r="${r - ring}" fill="${BADGES[state]}"/>\n</svg>`);

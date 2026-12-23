@@ -34,11 +34,14 @@ describe("tray icon state", () => {
       [{ update: { kind: "ready", version: "0.2.0", onQuit: false }, reader: reader("paused") }, "paused"],
     ];
     for (const [over, want] of cases) expect(trayIconState(ctx(over)), JSON.stringify(over)).toBe(want);
+    // The recording mark wins over every one of them.
+    for (const [over] of cases) expect(trayIconState(ctx({ ...over, meeting: true })), JSON.stringify(over)).toBe("recording");
   });
 });
 
 describe("tray tooltip", () => {
   it("names what is happening, most specific first", () => {
+    expect(trayTooltipFor(ctx({ meeting: true, meetingSeconds: 751, exportsRunning: 2 }))).toBe("Speak Kit: recording a meeting, 12:31");
     expect(trayTooltipFor(ctx({ reader: reader("playing") }))).toBe("Speak Kit - Reading 3 of 9: Chapter one");
     expect(trayTooltipFor(ctx({ reader: reader("paused") }))).toBe("Speak Kit - Paused: Chapter one");
     expect(trayTooltipFor(ctx({ exportsRunning: 2 }))).toBe("Speak Kit - Exporting 2 files");

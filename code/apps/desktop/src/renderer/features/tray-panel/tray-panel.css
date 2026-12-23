@@ -45,6 +45,7 @@ body {
 .tp-row { display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 6px 12px 6px 13px; }
 .tp-row + .tp-row { border-block-start: 1px solid var(--stroke-divider); }
 .tp-row--button { border-width: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.tp-row__open { display: flex; flex: 1 1 auto; min-width: 0; margin: -4px -7px; padding: 4px 7px; border: 0; border-radius: 8px; background: none; font: inherit; text-align: start; cursor: pointer; }
 .tp-row__text { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1 1 auto; min-width: 0; color: var(--text-tertiary); font-size: 12px; line-height: 16px; }
 .tp-row__text b { color: var(--text-primary); font-size: 13px; line-height: 18px; font-weight: 500; }
 .tp-clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -57,8 +58,10 @@ body {
 .tp-quit { display: flex; align-items: center; gap: 8px; height: 32px; padding-inline: 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .tp-quit .lm-icon { color: var(--text-tertiary); }
 .tp-row--button:focus-visible,
+.tp-row__open:focus-visible,
 .tp-quit:focus-visible { outline: 2px solid #2d69fc; outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
   .tp-row--button:hover,
+  .tp-row__open:hover,
   .tp-quit:hover { background: var(--surface-tray); }
 }

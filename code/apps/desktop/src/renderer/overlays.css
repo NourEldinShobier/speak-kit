@@ -77,6 +77,11 @@
 .sk-pal__title b {
   font-weight: 600;
 }
+/* Titles are words: figures of one width put wide gaps around a hyphen. */
+.sk-pal__title,
+.sk-pal__what b {
+  font-variant-numeric: normal;
+}
 .sk-pal__hint {
   color: var(--text-tertiary);
   font-size: 12px;

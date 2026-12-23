@@ -3,7 +3,7 @@ import { app, dialog, ipcMain, shell, type BrowserWindow } from "electron";
 import { statfs } from "node:fs/promises";
 import path from "node:path";
 import { MEETINGS_ARGS } from "../../shared/meetings/args";
-import { MEETINGS_EVENT, MEETINGS_METHODS, MEETINGS_PREVIEW_EVENT, meetingsChannel, type MeetingsMethod } from "../../shared/meetings/channels";
+import { MEETINGS_EVENT, MEETINGS_FLUSH_EVENT, MEETINGS_METHODS, MEETINGS_PREVIEW_EVENT, meetingsChannel, type MeetingsMethod } from "../../shared/meetings/channels";
 import { registerValidatedIpc } from "../ipc-register";
 import { createMeetingCapture, type MeetingPorts } from "./capture";
 import { createFakeSource } from "./fake-source";
@@ -22,8 +22,16 @@ export interface MeetingsOptions extends Omit<MeetingServiceOptions, "capture" |
   fake?: boolean;
 }
 
+/** How long a quit waits for the window to save what was typed. */
+const FLUSH_MS = 1500;
+
+export interface Meetings extends MeetingService {
+  /** Before the app quits: asks the window to save typed notes. Ends when it has, or after a short time. */
+  flushNotes(): Promise<void>;
+}
+
 /** Meetings in the desktop app: the capture, the library hand-over and the IPC of the app window. */
-export function setupMeetings({ ports, page, parent, fake, ...o }: MeetingsOptions): MeetingService {
+export function setupMeetings({ ports, page, parent, fake, ...o }: MeetingsOptions): Meetings {
   const dir = path.join(app.getPath("userData"), "meetings");
   const source = () => (__TEST_CODE__ && fake ? createFakeSource() : createWindowSource({ page }));
   const capture = createMeetingCapture({ dir, ports, source });
@@ -57,8 +65,23 @@ export function setupMeetings({ ports, page, parent, fake, ...o }: MeetingsOptio
       window()?.send(MEETINGS_EVENT, s);
     },
   });
+  let flushed = () => {};
+  const flushNotes = async () => {
+    const c = window();
+    // A page that is not up has nothing typed, and would not answer.
+    if (!c || c.isLoading() || c.isCrashed()) return;
+    await new Promise<void>((done) => {
+      const timer = setTimeout(done, FLUSH_MS);
+      flushed = () => (clearTimeout(timer), done());
+      c.send(MEETINGS_FLUSH_EVENT);
+    });
+  };
   const own = {
     ...files,
+    flushed: () => flushed(),
+    list: async () => (await o.library).meetings(),
+    search: async (query: string) => (await o.library).searchMeetings(query),
+    setOthersName: async (id: string, name: string) => (await o.library).setOthersName(id, name),
     openSettings,
     preview: (on: boolean) => {
       // Looked up now: the window is made after this setup runs, and may be a new one.
@@ -84,5 +107,5 @@ export function setupMeetings({ ports, page, parent, fake, ...o }: MeetingsOptio
     trusted: (e) => parent()?.webContents === e.sender,
   });
   void service.init().catch((e: unknown) => o.warn("meetings did not start", e instanceof Error ? e.message : String(e)));
-  return service;
+  return { ...service, flushNotes };
 }

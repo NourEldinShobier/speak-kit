@@ -99,12 +99,15 @@ function Rows({ view, act }: { view: TrayPanelView; act: Act }) {
       )}
       {m ? (
         <div className="tp-row">
-          <span className="tp-row__text">
-            <b className="tp-clip" dir="auto">
-              {m.title}
-            </b>
-            <span>{t("tray.recordingSources")}</span>
-          </span>
+          {/* Opens the recording page. */}
+          <button type="button" className="tp-row__open" onClick={() => act("open-meeting")}>
+            <span className="tp-row__text">
+              <b className="tp-clip" dir="auto">
+                {m.title}
+              </b>
+              <span>{t("tray.recordingSources")}</span>
+            </span>
+          </button>
           <Button className="tp-small" iconLeft="player-stop" aria-label={t("tray.stopMeeting")} onClick={() => act("stop-meeting")}>
             {t("tray.stop")}
           </Button>

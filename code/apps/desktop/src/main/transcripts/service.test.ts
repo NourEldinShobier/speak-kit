@@ -178,7 +178,7 @@ describe("transcripts service", () => {
     expect(await h.settings()).toEqual({
       config: { language: "auto", notes: false },
       model: { name: "Whisper Large v3 Turbo", installed: true },
-      storage: { count: 0, audioBytes: 0 },
+      storage: { count: 0, audioBytes: 0, meetings: { count: 0, audioBytes: 0 } },
       notice: { newer: false },
       supported: true,
     });

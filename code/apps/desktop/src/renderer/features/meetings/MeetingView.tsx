@@ -1,20 +1,40 @@
-import { Button, DropdownMenu, DropdownMenuItem, DropdownMenuSeparator, IconButton } from "@speakkit/ui";
 import type { Detail } from "@speakkit/transcripts";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ExportKind, Saved } from "../../../shared/meetings/contract";
 import { useT } from "../../i18n";
+import { listSep } from "../../../shared/i18n";
 import { meetings } from "./api";
+import { meetingTime } from "./date";
 import { focusLater, recordButton } from "./focus";
+import { dayName } from "./list-model";
+import { MeetingActions } from "./MeetingActions";
+import { MeetingHead } from "./MeetingHead";
+import { MeetingLines } from "./MeetingLines";
+import { MeetingNotesField } from "./MeetingNotesField";
 import { KeepAudioDialog, ViewDialogs, type Asking } from "./MeetingViewDialogs";
-import { meetingDate } from "./date";
+import { notesDraft } from "./notes-draft";
+import { OthersNameDialog } from "./OthersNameDialog";
 import { MeetingToast } from "./parts";
-import { TranscriptLines } from "./TranscriptLines";
-import { useMeetingAudio } from "./useMeetingAudio";
+import { keepLines, lineAt, longLength, textState } from "./transcript-model";
+import { TranscriptSection } from "./TranscriptSection";
+import { useFollow } from "./useFollow";
+import { useDraftHasNotes } from "./useNotesDraft";
+import { usePlayback } from "./usePlayback";
 
 function useDetail(id: string) {
   // undefined while loading, null when there is no such meeting.
   const [doc, setDoc] = useState<Detail | null | undefined>(undefined);
-  const reload = useCallback(() => void window.speakkitTranscripts.get(id).then((d) => setDoc(d ?? null)), [id]);
+  const asked = useRef(0);
+  const shown = useRef(0);
+  const reload = useCallback(() => {
+    const n = ++asked.current;
+    void window.speakkitTranscripts.get(id).then((d) => {
+      // Changes come in quick succession, and an older answer can arrive after a newer one.
+      if (n < shown.current) return;
+      shown.current = n;
+      setDoc((old) => (d ? { ...d, segments: keepLines(old?.segments, d.segments) } : null));
+    });
+  }, [id]);
   useEffect(() => {
     reload();
     return window.speakkitTranscripts.onPush(reload);
@@ -24,85 +44,67 @@ function useDetail(id: string) {
 
 type Note = { kind: "copied" } | { kind: "saved"; saved: Saved };
 
-/** The transcript of one meeting, with You and Others. */
-export function MeetingView({ id, onBack }: { id: string; onBack(): void }) {
-  const { t, locale } = useT();
+/** One meeting of the library: its title, your notes and the transcript. */
+export function MeetingView({ id, onBack, onGone }: { id: string; onBack(): void; /** There is no such meeting (any more). */ onGone(): void }) {
+  const lang = useT();
+  const { t, locale } = lang;
   const { doc, reload } = useDetail(id);
-  const audio = useMeetingAudio(id);
+  const audio = usePlayback(id, !!doc && doc.audioBytes > 0);
   const [asking, setAsking] = useState<Asking>(null);
   const [later, setLater] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
   const gone = doc === null;
-  const back = useEffectEvent(onBack);
+  const leave = useEffectEvent(onGone);
   useEffect(() => {
-    if (gone) back();
+    if (gone) leave();
   }, [gone]);
-  const more = useRef<HTMLSpanElement>(null);
+  const [naming, setNaming] = useState(false);
+  const [draft] = useState(() => notesDraft(id));
+  const hasNotes = useDraftHasNotes(draft);
+  const lines = useRef<HTMLDivElement>(null);
+  const line = doc && (audio.playing || audio.sec > 0) ? lineAt(doc.segments, audio.sec) : -1;
+  const follow = useFollow(lines, line, audio.playing);
+  const { play: start } = audio;
+  const play = useCallback(
+    (from?: number) => {
+      follow();
+      start(from);
+    },
+    [follow, start],
+  );
   if (!doc) return null;
 
   const copy = () => void window.speakkitTranscripts.copyText(id, { from: 0, to: Number.MAX_SAFE_INTEGER }).then((ok) => ok && setNote({ kind: "copied" }));
   const report = (saved: Saved) => (saved.ok || !saved.canceled) && setNote({ kind: "saved", saved });
   const save = (kind: ExportKind) => void meetings().saveTranscript(id, kind, { you: t("meet.you"), others: t("meet.others") }).then(report);
-  const date = meetingDate(locale, doc.createdAt, "long");
+  const others = doc.othersName ?? t("meet.others");
+  const began = doc.startedAt ?? doc.createdAt;
+  const when = [dayName(began, Date.now(), lang), meetingTime(locale, began), longLength(doc.durationSec, t)].join(listSep(locale));
 
   return (
-    <div className="meet-view">
-      <Button variant="ghost" size="sm" iconLeft="chevron-left" className="meet-view__back" onClick={onBack}>
-        {t("meet.back")}
-      </Button>
-      <header className="meet-view__head">
-        <div>
-          <h1 dir="auto">{doc.title}</h1>
-          <p>{t("meet.meta", { date, minutes: Math.max(1, Math.round(doc.durationSec / 60)) })}</p>
-        </div>
-        <div className="meet-view__actions">
-          <Button iconLeft="copy" onClick={copy}>
-            {t("meet.copyText")}
-          </Button>
-          <DropdownMenu trigger={<Button iconLeft="download">{t("meet.export")}</Button>}>
-            <DropdownMenuItem icon="copy" onSelect={copy}>
-              {t("meet.copyText")}
-            </DropdownMenuItem>
-            <DropdownMenuItem icon="file-text" onSelect={() => save("txt")}>{t("meet.asTxt")}</DropdownMenuItem>
-            <DropdownMenuItem icon="file-text" onSelect={() => save("md")}>{t("meet.asMd")}</DropdownMenuItem>
-          </DropdownMenu>
-          <span ref={more}>
-          <DropdownMenu trigger={<IconButton name="dots" variant="secondary" size={36} className="meet-view__more" label={t("meet.more", { title: doc.title })} />}>
-            {doc.audioBytes > 0 ? (
-              <>
-                <DropdownMenuItem icon={audio.playing ? "player-stop" : "player-play"} onSelect={audio.playing ? audio.stop : audio.play}>
-                  {t(audio.playing ? "meet.stop" : "meet.play")}
-                </DropdownMenuItem>
-                <DropdownMenuItem icon="download" onSelect={() => void meetings().saveAudio(id).then(report)}>
-                  {t("meet.saveAudio")}
-                </DropdownMenuItem>
-              </>
-            ) : null}
-            <DropdownMenuItem icon="pencil" onSelect={() => setAsking("rename")}>
-              {t("meet.rename")}
-            </DropdownMenuItem>
-            {doc.audioBytes > 0 ? (
-              <DropdownMenuItem icon="volume" onSelect={() => setAsking("audio")}>
-                {t("meet.deleteAudio")}
-              </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem icon="trash" destructive onSelect={() => setAsking("delete")}>
-              {t("meet.delete")}
-            </DropdownMenuItem>
-          </DropdownMenu>
-          </span>
-        </div>
-      </header>
-      <TranscriptLines id={id} segments={doc.segments} onSaved={reload} />
-      {doc.askAudio && !later ? <KeepAudioDialog id={id} bytes={doc.audioBytes} onClose={() => (setLater(true), reload(), focusLater(() => more.current?.querySelector("button")))} /> : null}
+    <div className="mpage">
+      <MeetingHead
+        id={id}
+        title={doc.title}
+        sub={<p>{when}</p>}
+        actions={<MeetingActions title={doc.title} state={textState(doc)} hasAudio={doc.audioBytes > 0} onCopy={copy} onExport={save} onSaveAudio={() => void meetings().saveAudio(id).then(report)} onAsk={setAsking} />}
+        onBack={onBack}
+        onRenamed={reload}
+      />
+      <MeetingNotesField draft={draft} />
+      <TranscriptSection doc={doc} audio={{ ...audio, play }} others={others} onRenameOthers={() => setNaming(true)}>
+        <MeetingLines ref={lines} id={id} segments={doc.segments} others={others} long={doc.durationSec >= 3600} line={line} playing={audio.playing} onPlay={audio.can ? play : undefined} onPause={audio.pause} onSaved={reload} />
+      </TranscriptSection>
+      {doc.askAudio && !later ? <KeepAudioDialog id={id} bytes={doc.audioBytes} onClose={() => (setLater(true), reload(), focusLater(() => document.querySelector<HTMLElement>("[data-meeting-more]")))} /> : null}
+      {naming ? <OthersNameDialog id={id} saved={doc.othersName} onClose={() => (setNaming(false), reload(), focusLater(() => document.querySelector<HTMLElement>("[data-rename-others]")))} /> : null}
       <ViewDialogs
-        doc={doc}
+        doc={{ id, title: doc.title, hasNotes }}
         asking={asking}
         onClose={() => (setAsking(null), reload())}
         onDeleted={() => {
-          audio.stop();
-          onBack();
+          draft.drop();
+          audio.pause();
+          onGone();
           focusLater(recordButton);
         }}
       />

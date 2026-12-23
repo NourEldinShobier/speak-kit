@@ -6,6 +6,8 @@ import { requestVoicesTab } from "./voices-tab";
 
 export interface Loc {
   page: Page;
+  /** What the page shows instead of its list. Only Meetings uses it: a meeting, or the running recording. */
+  view?: string | undefined;
 }
 
 /** A reading open in the reader, shown inside the library page. */
@@ -28,7 +30,9 @@ export interface ShellState {
 }
 
 export type ShellAction =
-  | { type: "go"; page: Page }
+  | { type: "go"; page: Page; view?: string | undefined }
+  /** A view that no longer exists: `to`, or the page's list, takes its place in the whole history. */
+  | { type: "swap-view"; from: string; to?: string | undefined }
   | { type: "back" }
   | { type: "forward" }
   | { type: "toggle-side" }
@@ -91,12 +95,27 @@ function moveTo(s: ShellState, at: number, hist: Loc[]): ShellState {
   return { ...s, hist, at, doc: samePage ? s.doc : null };
 }
 
-function go(s: ShellState, page: Page): ShellState {
-  if (currentLoc(s).page === page) return s;
-  return moveTo(s, s.at + 1, [...s.hist.slice(0, s.at + 1), { page }]);
+const sameLoc = (a: Loc, b: Loc) => a.page === b.page && a.view === b.view;
+
+function go(s: ShellState, to: Loc): ShellState {
+  if (sameLoc(currentLoc(s), to)) return s;
+  return moveTo(s, s.at + 1, [...s.hist.slice(0, s.at + 1), to]);
 }
 
-type NavAction = Extract<ShellAction, { type: "go" | "back" | "forward" }>;
+/** Replaces a view everywhere and drops the repeats that leaves, so Back never stops at a place that is gone. */
+function swapView(s: ShellState, from: string, to: string | undefined): ShellState {
+  const hist: Loc[] = [];
+  let at = 0;
+  s.hist.forEach((l, i) => {
+    const next: Loc = l.view === from ? { page: l.page, ...(to && { view: to }) } : l;
+    const last = hist.at(-1);
+    if (!last || !sameLoc(last, next)) hist.push(next);
+    if (i === s.at) at = hist.length - 1;
+  });
+  return { ...s, hist, at };
+}
+
+type NavAction = Extract<ShellAction, { type: "go" | "swap-view" | "back" | "forward" }>;
 
 /** The actions that only set a flag or a value; navigation is in `shellReducer`. */
 function flagReducer(s: ShellState, a: Exclude<ShellAction, NavAction>): ShellState {
@@ -123,7 +142,9 @@ function flagReducer(s: ShellState, a: Exclude<ShellAction, NavAction>): ShellSt
 export function shellReducer(s: ShellState, a: ShellAction): ShellState {
   switch (a.type) {
     case "go":
-      return go(s, a.page);
+      return go(s, { page: a.page, ...(a.view && { view: a.view }) });
+    case "swap-view":
+      return swapView(s, a.from, a.to);
     case "back":
       return s.at > 0 ? moveTo(s, s.at - 1, s.hist) : s;
     case "forward":

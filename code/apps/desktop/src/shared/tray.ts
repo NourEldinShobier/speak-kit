@@ -1,4 +1,5 @@
 import type { Health } from "@speakkit/protocol";
+import { clock } from "@speakkit/transcripts/pure";
 import { at } from "./i18n";
 import "./i18n/packs/main";
 import { trayState as engineTrayState, trayTooltip, type TrayState } from "./engine-view";
@@ -17,6 +18,8 @@ export interface TrayContext {
   exportsRunning: number;
   /** A meeting is being recorded. */
   meeting?: boolean;
+  /** How long it has been recording. */
+  meetingSeconds?: number;
   shortcuts: Bindings;
   /** `process.platform`, for how keys are named in menu text. */
   platform?: string;
@@ -36,13 +39,14 @@ export interface TrayContext {
   };
 }
 
-/** Icon variant: error beats paused beats "needs you" (update ready) beats working (download, load, reading, export) beats the engine's own state. */
+/** Icon variant: a meeting being recorded beats everything, error beats paused beats "needs you" (update ready) beats working (download, load, reading, export) beats the engine's own state. */
 export function trayIconState(c: TrayContext): TrayState {
+  if (c.meeting) return "recording";
   const engine = engineTrayState(c.health, c.serverError);
   if (engine === "error") return "error";
   if (c.reader.status === "paused" || c.dictation?.paused) return "paused";
   if (c.update.kind === "ready") return "attention";
-  if (c.meeting || c.reader.status === "playing" || c.reader.status === "preparing" || c.exportsRunning > 0) return "working";
+  if (c.reader.status === "playing" || c.reader.status === "preparing" || c.exportsRunning > 0) return "working";
   return engine;
 }
 
@@ -51,7 +55,7 @@ export const trayIconVariant = (c: TrayContext): "light" | "dark" => (c.platform
 
 export function trayTooltipFor(c: TrayContext): string {
   const r = c.reader;
-  if (c.meeting) return at("tray.tipMeeting");
+  if (c.meeting) return at("tray.tipMeeting", { time: clock(c.meetingSeconds ?? 0) });
   if (c.dictation?.recording) return at("tray.tipDictating");
   if (c.dictation?.paused) return at("tray.tipPaused");
   if (r.status === "playing" || r.status === "preparing") return at("tray.tipReading", { n: r.index + 1, total: r.total, title: r.title });

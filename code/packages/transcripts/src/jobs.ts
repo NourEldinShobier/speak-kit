@@ -76,7 +76,7 @@ export function createJob({ d, store, clear, preempt, settle, indexOne, failure,
         patch.failure = failure(err);
       }
       // A meeting's audio stays until the person answers "keep or delete".
-      if (meeting && saved && r.status === "done") patch.audio = "ask";
+      if (meeting && saved && r.status === "done") Object.assign(patch, { audio: "ask", audioAskedAt: d.now() });
       const next = await settle(id, patch);
       if (next && saved) await indexOne(next);
       if (r.status !== "done" || !saved || meeting) return;

@@ -7,7 +7,7 @@ export interface TrayPanelRows {
   /** The dictation switch; absent where dictation is not supported. */
   dictation?: { on: boolean; key: string; failed?: boolean };
   /** A meeting being recorded now. */
-  meeting?: { title: string; seconds: number };
+  meeting?: { id: string; title: string; seconds: number };
   /** The reading in progress. */
   reading?: { paused: boolean; n: number; total: number; title: string };
   last?: { text: string; app?: string; at: number };
@@ -30,7 +30,7 @@ export interface TrayPanelPayload {
   language: string;
 }
 
-export const TRAY_PANEL_ACTIONS = ["open", "settings", "cancel-export", "cancel-dictation", "dictation", "restart-dictation", "record-meeting", "stop-meeting", "copy-last", "pause", "resume", "stop", "quit"] as const;
+export const TRAY_PANEL_ACTIONS = ["open", "settings", "cancel-export", "cancel-dictation", "dictation", "restart-dictation", "record-meeting", "open-meeting", "stop-meeting", "copy-last", "pause", "resume", "stop", "quit"] as const;
 export type TrayPanelAction = (typeof TRAY_PANEL_ACTIONS)[number];
 
 /** Actions done in place: the panel stays open and shows the result. */

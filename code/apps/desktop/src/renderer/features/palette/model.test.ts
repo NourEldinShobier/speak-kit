@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Voice } from "@speakkit/protocol";
 import type { DocMeta } from "../../../shared/library/contract";
+import type { MeetingRow } from "../../../shared/meetings/contract";
 import { buildCommands, DEFAULT_RECENT, type Command, filterCommands, paletteView, rememberCommand } from "./model";
 
 const voices: Voice[] = [
@@ -32,6 +33,7 @@ describe("commands", () => {
   it("has a page command for every menu item and no Settings group", () => {
     expect(all.filter((c) => c.group === "Pages").map((c) => c.id)).toEqual([
       "page-home",
+      "page-meetings",
       "page-library",
       "page-voices",
       "page-voice-chat",
@@ -75,10 +77,19 @@ describe("filter", () => {
   it("ranks a title that starts with the word first", () => {
     expect(titles("dictation")[0]).toBe("Open Dictation");
   });
-  it("has no action commands: nothing to pause, export, load, update, install, copy or open", () => {
+  it("finds a meeting by its title, with its day and time, and opens it", () => {
+    const row = { id: "meeting-1", title: "Supplier call", startedAt: Date.now(), preview: { from: "notes", text: "new price" } } as MeetingRow;
+    const list = buildCommands([], [], undefined, [row]);
+    const [hit] = filterCommands(list, "supplier");
+    expect(hit).toMatchObject({ group: "Meetings", title: "Supplier call", icon: "users", action: { type: "open-meeting", id: "meeting-1" } });
+    expect(hit!.hint).toMatch(/^Today, /);
+    expect(hit!.does).toBe(hit!.hint);
+    expect(filterCommands(list, "new price")).toEqual([]);
+  });
+  it("has one action, Record a meeting: nothing to pause, export, load, update, install, copy or open", () => {
     for (const q of ["pause", "mp3", "chrome", "clipboard", "engine", "updates", "token", "log folder"])
       expect(filterCommands(all, q).filter((c) => c.group !== "Pages")).toEqual([]);
-    expect(all.some((c) => c.group === ("Actions" as string))).toBe(false);
+    expect(all.filter((c) => c.group === "Actions").map((c) => [c.title, c.hint, c.action])).toEqual([["Record a meeting", "Opens the start dialog", { type: "record-meeting" }]]);
   });
   it("finds the App pages by their keywords", () => {
     expect(filterCommands(all, "global keys")[0]!.action).toEqual({ type: "nav", page: "shortcuts" });

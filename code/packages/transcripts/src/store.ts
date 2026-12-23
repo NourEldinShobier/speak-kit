@@ -27,8 +27,18 @@ export interface NewEntry extends Partial<Omit<Entry, "createdAt">> {
   title: string;
 }
 
+/** The text of a typed notes file; undefined when it is damaged. */
+function notesIn(raw: Uint8Array): string | undefined {
+  try {
+    const { text } = JSON.parse(new TextDecoder().decode(raw)) as { text?: unknown };
+    return typeof text === "string" ? text : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * The transcripts on disk: `manifest.json` (one row per transcript), `items/<id>.json` (the words) and `audio/<id>.wav`. Every write goes to a temporary file first
+ * The transcripts on disk:`manifest.json` (one row per transcript), `items/<id>.json` (the words) and `audio/<id>.wav`. Every write goes to a temporary file first
  * and is committed in memory only after it landed, so a failed write (disk full) leaves the store as it was. Writes run one at a time.
  */
 export class Store {
@@ -187,6 +197,48 @@ export class Store {
     }
   }
 
+  /**
+   * Saves what the person typed in a meeting, next to the words. False when the meeting is gone: a late save must not leave a file behind. `early`: the row is added after.
+   */
+  async saveTypedNotes(id: string, text: string, early = false): Promise<boolean> {
+    return this.#serial(async () => {
+      if (this.newer || this.unreadable || !(early || this.#entries.has(id))) return false;
+      await this.#keepDamagedNotes(id);
+      await this.#o.fs.write(this.#typedFile(id), JSON.stringify({ text }));
+      return true;
+    });
+  }
+
+  /** The typed notes; undefined when none were ever saved, or the file is damaged. Rejects when the file is there and cannot be read: that is not "no notes". */
+  async typedNotes(id: string): Promise<string | undefined> {
+    const raw = await this.#o.fs.read(this.#typedFile(id));
+    return raw && notesIn(raw);
+  }
+
+  /** Meetings whose notes file was seen whole since the start: from then on only this store writes it. */
+  readonly #notesChecked = new Set<string>();
+
+  /** Before the first save over it, a damaged notes file is copied aside. A file that cannot be read stops the save. */
+  async #keepDamagedNotes(id: string): Promise<void> {
+    if (this.#notesChecked.has(id)) return;
+    const raw = await this.#o.fs.read(this.#typedFile(id));
+    if (raw?.length && notesIn(raw) === undefined) {
+      let n = 1;
+      while (await this.#o.fs.exists(this.#damagedFile(id, n))) n++;
+      await this.#o.fs.write(this.#damagedFile(id, n), raw);
+    }
+    this.#notesChecked.add(id);
+  }
+
+  #damagedFile = (id: string, n: number) => this.#p("items", `${id}.typed.bad-${n}.json`);
+
+  /** For an import that did not get as far as its row. */
+  dropTypedNotes(id: string): Promise<void> {
+    return this.#serial(() => this.#o.fs.remove(this.#typedFile(id)));
+  }
+
+  #typedFile = (id: string) => this.#p("items", `${id}.typed.json`);
+
   /** A file's audio, or one track of a meeting. */
   audioPath(id: string, track?: Speaker): string {
     return this.#p("audio", track ? `${id}.${track}.pcm` : `${id}.wav`);
@@ -228,7 +280,7 @@ export class Store {
     await this.#serial(async () => {
       for (const f of this.audioPaths(id)) await this.#o.fs.remove(f);
     });
-    if (this.#entries.has(id)) await this.update(id, { audioBytes: 0, audioRemovedAt: this.#o.now(), audio: undefined });
+    if (this.#entries.has(id)) await this.update(id, { audioBytes: 0, audioRemovedAt: this.#o.now(), audio: undefined, audioAskedAt: undefined });
   }
 
   /** Deletes the transcript, its words and its audio for good. The manifest row goes first: a crash in between leaves orphan files, never a row without data. */
@@ -238,6 +290,9 @@ export class Store {
     await this.#serial(async () => {
       await this.#o.fs.remove(this.#p("items", `${id}.json`));
       await this.#o.fs.remove(this.#p("items", `${id}.notes.json`));
+      await this.#o.fs.remove(this.#typedFile(id));
+      for (let n = 1; await this.#o.fs.exists(this.#damagedFile(id, n)); n++) await this.#o.fs.remove(this.#damagedFile(id, n));
+      this.#notesChecked.delete(id);
       for (const f of this.audioPaths(id)) await this.#o.fs.remove(f);
       await this.#o.fs.remove(this.#p("audio", `${id}.raw`));
     });

@@ -32,7 +32,7 @@ describe("sidebar", () => {
   it("shows the groups, status row and General in order, without app name, Settings or Apps", () => {
     const html = render("dictation");
     const text = html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
-    const order = ["Home", "Reading", "Library", "Voices", "Dictation", "Dictation", "Vocabulary", "History", "App", "Shortcuts", "Browser", "Privacy", "Dictation off", "General"];
+    const order = ["Home", "Meetings", "Reading", "Library", "Voices", "Dictation", "Dictation", "Vocabulary", "History", "App", "Shortcuts", "Browser", "Privacy", "Dictation off", "General"];
     let at = -1;
     for (const w of order) {
       const i = text.indexOf(`|${w}|`, at + 1);

@@ -1,5 +1,4 @@
 import { clock, compareNames } from "@speakkit/protocol";
-import type { Row } from "@speakkit/transcripts";
 import "../../../shared/i18n/packs/library";
 import { englishT, ENGLISH_LANG, type Lang, type TFn } from "../../../shared/i18n";
 import type { DocMeta } from "../../../shared/library/contract";
@@ -12,7 +11,6 @@ export const FILTERS = [
   { id: "url", label: "Web pages" },
   { id: "file", label: "Files" },
   { id: "paste", label: "Pasted text" },
-  { id: "meetings", label: "Meetings" },
   { id: "unfinished", label: "Unfinished" },
 ] as const;
 export type FilterId = (typeof FILTERS)[number]["id"];
@@ -99,29 +97,6 @@ export function rowIcon(d: DocMeta): { icon: "world" | "clipboard" | "file-text"
 
 /** Filters and "Find in Library" appear from this many items. */
 export const FILTERS_FROM = 8;
-
-/** Meetings under a filter and a title search. */
-export function matchMeetings(rows: Row[], filter: FilterId, query: string): Row[] {
-  if (filter !== "all" && filter !== "meetings") return [];
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return rows.filter((r) => words.every((w) => r.title.toLowerCase().includes(w)));
-}
-
-/** Merges meetings into the already sorted readings by the same order. */
-export function byMeetingOrder(docs: DocMeta[], meetings: Row[], sort: SortId, speed: number): ({ doc: DocMeta } | { meeting: Row })[] {
-  const before = (m: Row, d: DocMeta) => {
-    if (sort === "title") return compareNames(m.title, d.title) < 0;
-    if (sort === "length") return m.durationSec * 1000 > estimateMs(d.wordCount, speed);
-    return m.createdAt > (sort === "added" ? d.addedAt : (d.openedAt ?? d.addedAt));
-  };
-  const rest = [...meetings].sort((a, b) => (sort === "title" ? compareNames(a.title, b.title) : sort === "length" ? b.durationSec - a.durationSec : b.createdAt - a.createdAt));
-  const out: ({ doc: DocMeta } | { meeting: Row })[] = [];
-  for (const doc of docs) {
-    while (rest[0] && before(rest[0], doc)) out.push({ meeting: rest.shift()! });
-    out.push({ doc });
-  }
-  return [...out, ...rest.map((meeting) => ({ meeting }))];
-}
 
 export function subtitle(d: DocMeta, t: TFn = englishT): string {
   const base = d.source === "paste" ? t("lib.pastedText") : d.origin;

@@ -101,19 +101,20 @@ export const rewriteAnnouncer = (toasts: ToastCenter, ports: RewriteToastPorts) 
 
 /** The three things a meeting says on its own: a silent track, a finished transcript, and that closing the window does not stop it. */
 export const meetingAnnouncer = (ctx: Ctx, toasts: ToastCenter) => {
-  const open = () => {
+  const open = (id: string, recording = false) => () => {
     ctx.showWindow();
-    ctx.sendUi({ type: "nav", page: "history" });
+    ctx.sendUi({ type: "open-meeting", id, ...(recording && { recording }) });
   };
   const stillSaid = new Set<string>();
   return {
     silent: (track: "you" | "others", meetingId: string) =>
-      void toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:${track}`, title: at("meeting.silentTitle"), body: at(track === "you" ? "meeting.silentYou" : "meeting.silentOthers"), onClick: ctx.showWindow }),
-    ready: ({ id, title }: { id: string; title: string }) => void toasts.notify({ event: "transcript-ready", taskKey: id, title: at("meeting.readyTitle"), body: at("meeting.readyBody", { title }), onClick: open }),
+      void toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:${track}`, title: at("meeting.silentTitle"), body: at(track === "you" ? "meeting.silentYou" : "meeting.silentOthers"), onClick: open(meetingId, true) }),
+    ready: ({ id, title, durationSec }: { id: string; title: string; durationSec: number }) =>
+      void toasts.notify({ event: "transcript-ready", taskKey: id, title: at("meeting.readyTitle"), body: at("meeting.readyBody", { title, minutes: Math.max(1, Math.round(durationSec / 60)) }), onClick: open(id) }),
     stillRecording: (meetingId: string) => {
       if (stillSaid.has(meetingId)) return;
       stillSaid.add(meetingId);
-      toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:still`, title: at("meeting.stillTitle"), body: at("meeting.stillBody"), onClick: ctx.showWindow });
+      toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:still`, title: at("meeting.stillTitle"), body: at("meeting.stillBody"), onClick: open(meetingId, true) });
     },
   };
 };

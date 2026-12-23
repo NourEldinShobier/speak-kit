@@ -3,7 +3,7 @@
  * and add its line below. Nothing else in the shell changes. The App pages and General sit in SettingsFrame.
  */
 import { requestDictationTab } from "./dictation-tab";
-import { lazy, Suspense, type ComponentType, type Dispatch } from "react";
+import { lazy, Suspense, useCallback, type ComponentType, type Dispatch } from "react";
 import type { AppState, Page as PageId } from "../shared/ipc";
 import { LibraryPage } from "./features/library";
 import { Reader } from "./features/reader";
@@ -17,6 +17,8 @@ export interface PageProps {
   dispatch: Dispatch<ShellAction>;
   /** The reading open in the library, if any. */
   doc: OpenDoc | null;
+  /** The meeting or recording open on the Meetings page, if any. */
+  view?: string | undefined;
 }
 
 // Dictation's pages, styles and code load as a chunk on first use, so the shell paints without them.
@@ -28,6 +30,7 @@ const VoiceChatPage = lazy(() => import("./features/voice-chat").then((m) => ({ 
 const HistoryPage = lazy(() => import("./features/transcripts").then((m) => ({ default: m.HistoryRoute })));
 const VocabularyPage = lazy(() => import("./features/vocabulary").then((m) => ({ default: m.VocabularyPage })));
 const HomePage = lazy(() => import("./features/home").then((m) => ({ default: m.HomePage })));
+const MeetingsPage = lazy(() => import("./features/meetings/MeetingsPage").then((m) => ({ default: m.MeetingsPage })));
 const later = (node: React.ReactNode) => <Suspense fallback={null}>{node}</Suspense>;
 
 function HomeRoute({ s, dispatch }: PageProps) {
@@ -70,20 +73,34 @@ function LibraryRoute({ s, dispatch, doc }: PageProps) {
       s={s}
       onOpen={(id, autoplay) => dispatch({ type: "open-doc", doc: { id, autoplay } })}
       onExport={(text, name) => dispatch({ type: "export", open: { text, name } })}
+      onOpenMeetings={() => dispatch({ type: "go", page: "meetings" })}
+    />
+  );
+}
+
+/** The list, the running recording and one meeting share one route; `view` says which. */
+function MeetingsRoute({ dispatch, view }: PageProps) {
+  const go = useCallback((v?: string) => dispatch({ type: "go", page: "meetings", view: v }), [dispatch]);
+  return later(
+    <MeetingsPage
+      view={view}
+      go={go}
+      swap={(from, to) => dispatch({ type: "swap-view", from, to })}
       onDownloadModel={() => {
         requestDictationTab("models");
         dispatch({ type: "go", page: "dictation" });
       }}
-    />
+    />,
   );
 }
 
 export const PAGE_REGISTRY: Record<MenuPage, ComponentType<PageProps>> = {
   home: HomeRoute,
+  meetings: MeetingsRoute,
   library: LibraryRoute,
   shortcuts: ({ s }) => framed(s, "shortcuts", <ShortcutsPage s={s} />),
   browser: ({ s }) => framed(s, "browser", <BrowserPage s={s} />),
-  privacy: ({ s }) => framed(s, "privacy", <PrivacyPage s={s} />),
+  privacy: ({ s, dispatch }) => framed(s, "privacy", <PrivacyPage s={s} onOpenMeetings={() => dispatch({ type: "go", page: "meetings" })} />),
   general: ({ s }) =>
     framed(
       s,
@@ -96,5 +113,5 @@ export const PAGE_REGISTRY: Record<MenuPage, ComponentType<PageProps>> = {
   "voice-chat": ({ s }) => later(<VoiceChatPage s={s} />),
   dictation: ({ dispatch }) => later(<DictationPage openHistory={() => dispatch({ type: "go", page: "history" })} />),
   vocabulary: () => later(<VocabularyPage />),
-  history: ({ dispatch }) => later(<HistoryPage openSettings={() => dispatch({ type: "go", page: "privacy" })} openDictation={() => dispatch({ type: "go", page: "dictation" })} />),
+  history: ({ dispatch }) => later(<HistoryPage openSettings={() => dispatch({ type: "go", page: "privacy" })} openDictation={() => dispatch({ type: "go", page: "dictation" })} openMeetings={() => dispatch({ type: "go", page: "meetings" })} />),
 };

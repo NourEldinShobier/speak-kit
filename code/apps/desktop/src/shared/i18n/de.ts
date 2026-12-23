@@ -23,6 +23,7 @@ export const DE: Record<StringKey, string> = {
   "group.Device": "Gerät",
   "group.App": "App",
   "page.home": "Start",
+  "page.meetings": "Besprechungen",
   "page.shortcuts": "Tastenkürzel",
   "page.browser": "Browser",
   "page.privacy": "Datenschutz",

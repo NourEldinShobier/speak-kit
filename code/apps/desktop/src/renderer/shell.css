@@ -39,7 +39,7 @@ html[data-hidden] *::after {
   --page-pad-x: 48px;
   --menu-w: 248px;
   --search-w: 340px;
-  /* room the recording chip takes beside the bell; 0 while nothing records */
+  /* room the recording chip takes beside the bell; the chip measures itself and sets it, 0 while nothing records */
   --rec-w: 0px;
   --pill-w: 0px;
   display: grid;
@@ -49,9 +49,6 @@ html[data-hidden] *::after {
 }
 .sk-app[data-side="hidden"] {
   --menu-w: 8px;
-}
-.sk-app:has(.sk-title__rec:not(:empty)) {
-  --rec-w: 172px;
 }
 .sk-app:has([data-testid="update-pill"]) {
   --pill-w: 196px;
@@ -119,13 +116,17 @@ html[data-platform="darwin"] .sk-title__r {
   --centre: calc(var(--menu-w) + (100% - var(--menu-w) - var(--panel-inset-end)) / 2);
   position: absolute;
   top: 7px;
-  --room: calc(100% - 146px - 28px - var(--rec-w) - var(--pill-w) - 8px);
+  --alone: calc(100% - 146px - 28px - var(--pill-w) - 8px);
+  --room: calc(var(--alone) - var(--rec-w));
+  /* A recording does not move the search: in a window where the chip needs its room, it gets shorter at its end. Under 900 it moves. */
+  --until: var(--alone);
+  --at: max(112px, min(calc(var(--centre) - var(--search-w) / 2), calc(var(--until) - var(--search-w))));
   /* physical: centred by hand, mirrored by the html[dir="rtl"] --centre rule below */
-  left: max(112px, min(calc(var(--centre) - var(--search-w) / 2), calc(var(--room) - var(--search-w))));
+  left: var(--at);
   display: flex;
   align-items: center;
   gap: 10px;
-  width: min(var(--search-w), calc(var(--room) - 112px));
+  width: min(var(--search-w), calc(var(--room) - var(--at)));
   height: 30px;
   padding: 0 5px 0 12px;
   border: 1px solid var(--stroke-button);
@@ -351,17 +352,17 @@ html[dir="rtl"] .sk-search {
   }
 }
 
-@media (max-width: 1099px) {
-  .sk-app:has(.sk-title__rec:not(:empty)) {
-    --rec-w: 108px; /* the warning chip is about 94 px wide, then 8 px before the bell */
-  }
-}
 @media (max-width: 759px) {
   .sk-app {
     --search-w: 300px;
   }
-  .sk-app:has(.sk-title__rec:not(:empty)) {
+}
+@media (max-width: 899px) {
+  .sk-app:has(.meet-chip) {
     --search-w: 240px;
+  }
+  .sk-search {
+    --until: var(--room);
   }
 }
 

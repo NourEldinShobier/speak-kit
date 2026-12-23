@@ -18,7 +18,7 @@ const shown = (l: Launched) => expect.poll(() => l.app.evaluate(({ BrowserWindow
 const box = async (l: Launched, sel: string) => (await l.page.locator(sel).first().boundingBox())!;
 
 describe("shell", () => {
-  it("measures: title bar 44, sidebar 248, search in the title bar, content panel 8 px from the right and bottom edges, no footer band, no stroke", async () => {
+  it("measures: title bar 44, sidebar 248, search in the title bar, content panel 8 px from the right and bottom edges, no footer band", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect((await box(l, ".sk-title")).height).toBe(44);
@@ -29,11 +29,11 @@ describe("shell", () => {
     expect(main.x).toBe(248);
     expect(main.x + main.width).toBe(inner[0]! - 8);
     expect(main.y + main.height).toBe(inner[1]! - 8);
-    // Panel: no stroke, a card shadow instead.
-    expect(await l.page.locator(".sk-main").evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe("0px");
+    // Panel: the same 1 px edge as buttons and fields.
+    expect(await l.page.locator(".sk-main").evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe("1px");
     // Sidebar: Menu title, Reading and Dictation groups and Settings at the foot; no New reading, Recent, Modes or Browser.
     const nav = l.page.getByRole("navigation", { name: "Main" });
-    for (const n of ["Home", "Library", "Voices", "Dictation", "Vocabulary", "History", "Shortcuts", "Browser", "Privacy", "General"]) expect(await nav.getByRole("link", { name: n }).count()).toBe(1);
+    for (const n of ["Home", "Meetings", "Library", "Voices", "Dictation", "Vocabulary", "History", "Shortcuts", "Browser", "Privacy", "General"]) expect(await nav.getByRole("link", { name: n }).count()).toBe(1);
     for (const n of ["New reading", "Engines", "Modes"]) expect(await nav.getByText(n, { exact: true }).count()).toBe(0);
     expect(await nav.getByText("Recent").count()).toBe(0);
     // A ready engine shows nothing in the title bar; the bell lives there.

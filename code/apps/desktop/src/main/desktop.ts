@@ -26,7 +26,7 @@ import { registerSpeechModelsIpc } from "./speech-models/ipc";
 import { deleteStorageItem, listStorageItems, type StorageItemDeps } from "./storage-items";
 import { DictationService, type DictationServiceOptions } from "./dictation";
 import { setupTranscripts } from "./transcripts";
-import { setupMeetings, type MeetingService } from "./meetings";
+import { setupMeetings, type Meetings } from "./meetings";
 import { transcriptNotes } from "./transcripts/notes";
 import { areaPatcher } from "./settings-areas";
 import type { VoiceChat } from "./voice-chat/service";
@@ -187,9 +187,10 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
   const dictation = new DictationService(ctx, { ...o.dictation, distDir: o.distDir, parent: o.parent, test: o.test, onRewriteFailure: rewriteAnnouncer(toasts, { copy: (text) => clipboard.writeText(text), fixKey: (provider) => (ctx.showWindow(), ctx.sendUi({ type: "fix-key", provider })) }), duckingBlocked: () => duckingBlocked }, () => tray.refresh());
   setHudReduceMotion(ctx.config.reduceMotion);
   const notes = transcriptNotes({ on: () => ctx.config.transcripts.notes, writer: "OpenAI", complete: (s, u, sig) => o.voiceChat.complete(s, u, sig) });
-  let meetings: MeetingService | undefined;
+  let meetings: Meetings | undefined;
   const transcripts = setupTranscripts(ctx, { distDir: o.distDir, parent: o.parent, dictation, test: o.test, notes, onChanged: () => meetings?.libraryChanged() });
   const announce = meetingAnnouncer(ctx, toasts);
+  let shownSecond = -1;
   meetings = setupMeetings({
     page: o.meetingPage,
     parent: o.parent,
@@ -204,7 +205,14 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
       setDuckingBlocked: (on) => void (duckingBlocked = on),
     },
     onState: (s, active) => {
-      if (s.state === "recording") tray.refreshPanel(); // its timer
+      if (s.state === "recording") {
+        tray.refreshPanel(); // its timer
+        const second = Math.floor(s.elapsedMs / 1000);
+        if (second !== shownSecond) {
+          shownSecond = second;
+          tray.refresh(); // the time in the tooltip
+        }
+      }
       if (active === !!ctx.state.meetingRecording) return;
       ctx.state.meetingRecording = active;
       if (!active) reading.controller.block(false);

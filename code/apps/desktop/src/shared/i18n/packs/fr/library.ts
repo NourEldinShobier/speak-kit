@@ -16,7 +16,6 @@ export const FR_LIBRARY: Record<keyof typeof LIBRARY, string> = {
   "lib.items": "{n, plural, one {# élément} other {# éléments}} sur cet ordinateur",
   "lib.find": "Rechercher dans la bibliothèque",
   "lib.renameShort": "Renommer",
-  "lib.filter.meetings": "Réunions",
   "lib.webPage": "Page web, {origin}",
   "lib.openItem": "Ouvrir",
   "lib.copyText": "Copier le texte",

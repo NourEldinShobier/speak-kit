@@ -43,6 +43,7 @@ function createTargetReader(dictation: DictationService) {
 /** What the menu is built from: the shared state plus the live counts of the features. */
 function trayContext(ctx: Ctx, { exports, dictation, meetings, notice }: TrayStateParts, targetOf: (recording: boolean) => string | undefined): TrayContext {
   const note = notice();
+  const m = meetings.state();
   const recording = dictation.speech.view().recording;
   const target = targetOf(recording);
   return {
@@ -53,6 +54,7 @@ function trayContext(ctx: Ctx, { exports, dictation, meetings, notice }: TraySta
     update: ctx.state.update,
     exportsRunning: exports.runningCount(),
     meeting: meetings.active(),
+    ...(m.state === "recording" && { meetingSeconds: Math.floor(m.elapsedMs / 1000) }),
     shortcuts: ctx.config.shortcuts,
     platform: process.platform,
     darkTaskbar: nativeTheme.shouldUseDarkColorsForSystemIntegratedUI,
@@ -99,17 +101,27 @@ export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, meet
     const last = dictation.history.latest();
     return {
       hotkeyFailed: !!dictation.status().hotkeyFailed,
-      ...(m.state === "recording" && { meeting: { title: m.title, seconds: Math.floor(m.elapsedMs / 1000) } }),
+      ...(m.state === "recording" && { meeting: { id: m.meetingId, title: m.title, seconds: Math.floor(m.elapsedMs / 1000) } }),
       ...(last && { last }),
     };
+  };
+  const openRunning = () => {
+    const m = meetings.state();
+    if (m.state !== "recording") return false;
+    ctx.showWindow();
+    ctx.sendUi({ type: "open-meeting", id: m.meetingId, recording: true });
+    return true;
   };
   const panelActions: Record<TrayPanelAction, () => void> = {
     dictation: actions.dictation,
     "restart-dictation": () => void dictation.retryHotkey(true),
+    // While one is being recorded, both lead to its page.
     "record-meeting": () => {
+      if (openRunning()) return;
       ctx.showWindow();
       ctx.sendUi({ type: "record-meeting" });
     },
+    "open-meeting": () => void openRunning(),
     "stop-meeting": actions["stop-meeting"],
     "copy-last": actions["dictation-copy-0"],
     pause: actions.pause,

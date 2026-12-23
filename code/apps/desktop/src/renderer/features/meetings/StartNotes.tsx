@@ -1,4 +1,4 @@
-import { Banner, Button } from "@speakkit/ui";
+import { Banner, Button, Icon } from "@speakkit/ui";
 import type { MeetingPreview } from "../../../shared/meetings/contract";
 import { useT } from "../../i18n";
 import { meetings } from "./api";
@@ -25,6 +25,12 @@ export function StartNotes({ preview, modelMissing, onDownloadModel }: { preview
         {t("meet.needModel")}
       </Banner>
     );
-  if (preview && preview.levels.others === 0) return <p className="meet-note">{t("meet.quiet")}</p>;
+  if (preview && preview.levels.others === 0)
+    return (
+      <p className="meet-note">
+        <Icon name="info-circle" size={16} />
+        {t("meet.quiet")}
+      </p>
+    );
   return null;
 }

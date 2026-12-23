@@ -1,4 +1,5 @@
 import type { Row } from "./api";
+import { startOf } from "./meetings";
 import type { JobQueue } from "./queue";
 import { daysLeft } from "./retention";
 import type { Entry } from "./types";
@@ -10,6 +11,8 @@ export function toRow(e: Entry, o: { queue: JobQueue; writing: ReadonlySet<strin
     id: e.id,
     kind: e.kind,
     ...(e.audio === "ask" && { askAudio: true }),
+    ...(e.kind === "meeting" && { startedAt: startOf(e) }),
+    ...(e.othersName && { othersName: e.othersName }),
     title: e.title,
     createdAt: e.createdAt,
     durationSec: e.durationSec,

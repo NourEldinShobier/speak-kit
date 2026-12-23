@@ -67,7 +67,7 @@ export function LibraryBody({ kind, ui, list, dispatch, pickFiles }: BodyProps) 
     <>
       {list.hits && (
         <div className="lib-count" role="status">
-          {t("lib.results", { n: list.docs.length + list.meetings.length })}{" "}
+          {t("lib.results", { n: list.docs.length })}{" "}
           <Button size="sm" variant="ghost" onClick={() => dispatch({ type: "query", query: "" })}>
             {t("lib.clear")}
           </Button>

@@ -23,6 +23,7 @@ export const AR: Record<StringKey, string> = {
   "group.Device": "الجهاز",
   "group.App": "التطبيق",
   "page.home": "الرئيسية",
+  "page.meetings": "الاجتماعات",
   "page.shortcuts": "الاختصارات",
   "page.browser": "المتصفح",
   "page.privacy": "الخصوصية",

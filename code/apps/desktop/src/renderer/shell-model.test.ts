@@ -11,7 +11,8 @@ describe("old and unknown places", () => {
   });
 
   it("opens Dictation for a page this version does not have, and keeps a known place as it is", () => {
-    expect(resolveNav({ page: "meetings" })).toEqual({ page: "library" });
+    expect(resolveNav({ page: "calendar" })).toEqual({ page: "library" });
+    expect(resolveNav({ page: "meetings" })).toEqual({ page: "meetings" });
     expect(resolveNav({ page: "settings", sub: "storage" })).toEqual({ page: "privacy" });
     expect(resolveNav({ page: "dictation", tab: "models" })).toEqual({ page: "dictation", tab: "models" });
   });
@@ -22,6 +23,27 @@ describe("old and unknown places", () => {
     expect(seen).toEqual([{ type: "go", page: "dictation" }]);
     expect(takeDictationTab()).toBe("models");
     expect(takeDictationTab()).toBeNull();
+  });
+});
+
+describe("the views of the Meetings page", () => {
+  const meeting = (view?: string): ShellAction => ({ type: "go", page: "meetings", view });
+  it("are places of their own, so Back returns to the list", () => {
+    const s = run([meeting(), meeting("meeting-1"), meeting("meeting-1")]);
+    expect(s.hist).toEqual([{ page: "home" }, { page: "meetings" }, { page: "meetings", view: "meeting-1" }]);
+    expect(currentLoc(shellReducer(s, { type: "back" }))).toEqual({ page: "meetings" });
+  });
+  it("a recording that ended becomes its meeting, and a deleted meeting leaves no place behind", () => {
+    const stopped = run([meeting(), meeting("recording"), { type: "swap-view", from: "recording", to: "meeting-1" }]);
+    expect(currentLoc(stopped)).toEqual({ page: "meetings", view: "meeting-1" });
+    const gone = shellReducer(stopped, { type: "swap-view", from: "meeting-1" });
+    expect(gone.hist).toEqual([{ page: "home" }, { page: "meetings" }]);
+    expect(gone.at).toBe(1);
+  });
+  it("keep the place when a view elsewhere in the history goes", () => {
+    const s = run([meeting(), meeting("a"), meeting(), { type: "go", page: "home" }, { type: "swap-view", from: "a" }]);
+    expect(s.hist.map((l) => l.page)).toEqual(["home", "meetings", "home"]);
+    expect(currentLoc(s).page).toBe("home");
   });
 });
 

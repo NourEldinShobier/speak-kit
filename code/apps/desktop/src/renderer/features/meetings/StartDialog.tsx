@@ -1,16 +1,18 @@
-import { Banner, Button, Icon, IconButton, TextInput } from "@speakkit/ui";
-import { useEffect, useRef, useState } from "react";
+import { Banner, Button, Icon, IconButton, Modal, TextInput } from "@speakkit/ui";
+import { type FocusEvent, useEffect, useRef, useState } from "react";
 import type { MeetingTrack } from "../../../shared/meetings/contract";
 import { useT } from "../../i18n";
 import { meetings } from "./api";
 import { meetingDate } from "./date";
-import { LevelMeters, MeetingDialog } from "./parts";
+import { LevelMeters } from "./parts";
 import { StartNotes } from "./StartNotes";
+import { TellOthers } from "./TellOthers";
 import { rememberDevices, takeState } from "./useMeeting";
 import { usePreview } from "./usePreview";
+import "./meeting-recording.css";
 
 const HEADPHONES_SEEN = "meetings.headphonesSeen";
-export function StartDialog({ onClose, onInfo, onDownloadModel }: { onClose(): void; onInfo(): void; onDownloadModel(): void }) {
+export function StartDialog({ onClose, onStarted, onInfo, onDownloadModel }: { onClose(): void; onStarted(): void; onInfo(): void; onDownloadModel(): void }) {
   const { t, locale } = useT();
   const [title, setTitle] = useState(() => t("meet.defaultTitle", { when: meetingDate(locale, new Date()) }));
   const [busy, setBusy] = useState(false);
@@ -20,6 +22,12 @@ export function StartDialog({ onClose, onInfo, onDownloadModel }: { onClose(): v
   const preview = usePreview(true);
   /** Set by Cancel, Esc and X: a start still in flight is then thrown away. */
   const cancelled = useRef(false);
+  /** The made-up title is selected when the dialog opens, so typing replaces it; later clicks set the cursor as usual. */
+  const selected = useRef(false);
+  const selectOnce = (e: FocusEvent<HTMLInputElement>) => {
+    if (!selected.current) e.target.select();
+    selected.current = true;
+  };
   const close = () => ((cancelled.current = true), onClose());
   useEffect(() => {
     localStorage.setItem(HEADPHONES_SEEN, "1");
@@ -41,14 +49,16 @@ export function StartDialog({ onClose, onInfo, onDownloadModel }: { onClose(): v
       if (s.state === "recording") void meetings().stopAndDelete();
       return;
     }
-    if (s.state === "recording") return onClose();
+    if (s.state === "recording") return onStarted();
     setBusy(false);
     setFailed(true);
   }
 
   return (
-    <MeetingDialog
+    <Modal
       open
+      width={400}
+      className="meet-dialog"
       onClose={close}
       title={t("meet.record")}
       footer={
@@ -61,7 +71,7 @@ export function StartDialog({ onClose, onInfo, onDownloadModel }: { onClose(): v
       }
     >
       <IconButton name="info-circle" variant="ghost" size={24} className="meet-dialog__info" label={t("meet.about")} onClick={onInfo} />
-      <TextInput label={t("meet.titleLabel")} value={title} maxLength={200} dir="auto" data-autofocus onChange={(e) => setTitle(e.target.value)} onKeyDown={({ key }) => key === "Enter" && ready && !busy && void start()} />
+      <TextInput label={t("meet.titleLabel")} value={title} maxLength={200} dir="auto" data-autofocus onFocus={selectOnce} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && ready && !busy && void start()} />
       <LevelMeters levels={preview?.levels ?? { you: 0, others: 0 }} devices={preview?.devices} />
       {headphones ? <p className="meet-hint meet-hint--strong">
           <Icon name="headphones" size={16} />
@@ -70,7 +80,8 @@ export function StartDialog({ onClose, onInfo, onDownloadModel }: { onClose(): v
       <p className="meet-hint">{t("meet.everything")}</p>
       <StartNotes preview={preview} modelMissing={modelMissing} onDownloadModel={onDownloadModel} />
       {failed ? <Banner tone="error">{t("meet.startFailed")}</Banner> : null}
+      <TellOthers />
       <p className="meet-hint">{t("meet.stays")}</p>
-    </MeetingDialog>
+    </Modal>
   );
 }

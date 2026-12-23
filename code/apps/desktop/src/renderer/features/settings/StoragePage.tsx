@@ -8,6 +8,7 @@ import { RETENTION_OPTIONS } from "../dictation/model";
 import { rowAttr } from "./focus";
 import { storageParts, storageTotal } from "./page-model";
 import { FreeSpaceDialog } from "./FreeSpaceDialog";
+import "../../../shared/i18n/packs/meetings";
 import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
 
@@ -41,8 +42,31 @@ function KeepRow() {
   );
 }
 
-/** The "Stored on this computer" part of Privacy: history retention, what is used, the button that frees it, and the transcript settings. */
-export function StorageSection() {
+/** Meeting audio has its own line: it is not counted in "used", and only the Meetings page deletes it. */
+function MeetingAudioRow({ onOpen }: { onOpen(): void }) {
+  const { t } = useT();
+  const [bytes, setBytes] = useState<number | null>(null);
+  useEffect(() => {
+    const load = () => void window.speakkitTranscripts?.settings().then((v) => setBytes(v.storage.meetings.audioBytes), () => {});
+    load();
+    return window.speakkitTranscripts?.onPush(load);
+  }, []);
+  return (
+    <SettingRow
+      className="lm-row--control"
+      label={bytes === null ? t("s.store.measuring") : t("meet.audioRow", { size: sizeLtr(bytes) })}
+      description={t("meet.audioRowSub")}
+      control={
+        <Button size="sm" onClick={onOpen}>
+          {t("meet.openMeetings")}
+        </Button>
+      }
+    />
+  );
+}
+
+/** The "Stored on this computer" part of Privacy: history retention, what is used, the button that frees it, meeting audio, and the transcript settings. */
+export function StorageSection({ onOpenMeetings }: { onOpenMeetings(): void }) {
   const { t } = useT();
   const { info, items, load } = useStorage();
   const [open, setOpen] = useState(false);
@@ -61,6 +85,7 @@ export function StorageSection() {
             </Button>
           }
         />
+        <MeetingAudioRow onOpen={onOpenMeetings} />
       </SettingsSection>
       <Suspense fallback={null}>
         <TranscriptSettings />

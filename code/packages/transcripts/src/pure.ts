@@ -7,4 +7,5 @@ export { RATE } from "./chunker";
 export type { Detail, Outcome, Row } from "./api";
 export type { EntryKind, Failure, FailureCode, Segment, Speaker, Status } from "./types";
 export { exportMarkdown, exportText, type ExportDoc, type SpeakerNames } from "./export";
+export type { Mark, MeetingHit, MeetingLine, MeetingRow, MeetingRowState } from "./meetings";
 export { type NoteDoc, type NotesState, type NotesView } from "./notes";

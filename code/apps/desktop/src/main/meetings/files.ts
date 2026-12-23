@@ -1,6 +1,8 @@
 import { open, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { encodeWav16k, exportMarkdown, exportText, type Transcripts } from "@speakkit/transcripts";
+import { at } from "../../shared/i18n";
+import "../../shared/i18n/packs/main";
 import { MEETING_RATE, type ExportKind, type Saved, type SpeakerLabels } from "../../shared/meetings/contract";
 
 const CHUNK_SEC = 30;
@@ -59,9 +61,13 @@ export function createMeetingFiles(library: Promise<Transcripts>, ports: FilePor
   return {
     audioChunk,
     async saveTranscript(id: string, kind: ExportKind, names: SpeakerLabels): Promise<Saved> {
-      const d = await (await library).get(id);
-      if (!d) return { ok: false, canceled: false };
-      return save(d.title, kind, async () => (kind === "md" ? exportMarkdown : exportText)(d, names));
+      const lib = await library;
+      const d = await lib.get(id);
+      // Notes that cannot be read stop the export: a file without them would look complete.
+      const typed = await lib.typedNotes(id).catch(() => undefined);
+      if (!d || typed === undefined) return { ok: false, canceled: false };
+      const own = typed ? { text: typed, heading: at("meeting.yourNotes"), transcriptHeading: at("meeting.transcript") } : undefined;
+      return save(d.title, kind, async () => (kind === "md" ? exportMarkdown : exportText)(d, { ...names, others: d.othersName ?? names.others }, own));
     },
     async saveAudio(id: string): Promise<Saved> {
       const t = await library;

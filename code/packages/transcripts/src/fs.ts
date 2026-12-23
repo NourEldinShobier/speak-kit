@@ -24,6 +24,20 @@ export class DiskFullError extends Error {
 
 const code = (e: unknown) => (e as { code?: string }).code;
 
+const BUSY = new Set(["EPERM", "EBUSY", "EACCES"]);
+
+/** Windows refuses to replace a file while something reads it: a page showing the transcript, antivirus. That passes in a moment, so it is tried again for about a second. */
+export async function replaceFile(from: string, to: string): Promise<void> {
+  for (let wait = 5; ; wait *= 2) {
+    try {
+      return await rename(from, to);
+    } catch (e) {
+      if (wait > 640 || !BUSY.has(code(e) ?? "")) throw e;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+}
+
 /** Node's file system with write-to-temp-then-rename; a full disk becomes `DiskFullError`. */
 export function nodeFs(): Fs {
   return {
@@ -75,7 +89,7 @@ export function nodeFs(): Fs {
         } finally {
           await fh.close();
         }
-        await rename(tmp, file);
+        await replaceFile(tmp, file);
       } catch (e) {
         await rm(tmp, { force: true }).catch(() => {});
         if (code(e) === "ENOSPC" || code(e) === "EDQUOT") throw new DiskFullError();

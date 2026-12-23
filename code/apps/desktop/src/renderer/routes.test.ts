@@ -5,7 +5,7 @@ import { allItems, FOOT, MENU, menuItem, sidebarPage } from "./routes";
 describe("routes", () => {
   it("the menu groups and rows are in the designed order", () => {
     expect(MENU.map((g) => [g.group, g.items.filter((i) => !i.under).map((i) => i.label)])).toEqual([
-      ["", ["Home"]],
+      ["", ["Home", "Meetings"]],
       ["Read", ["Library", "Voices"]],
       ["Dictation", ["Dictation", "Vocabulary", "History"]],
       ["App", ["Shortcuts", "Browser", "Privacy"]],

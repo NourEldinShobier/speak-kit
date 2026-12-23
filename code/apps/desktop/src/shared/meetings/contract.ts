@@ -1,8 +1,14 @@
+import type { MeetingHit, MeetingRow } from "@speakkit/transcripts/pure";
+
+export type { Mark, MeetingHit, MeetingLine, MeetingRow, MeetingRowState } from "@speakkit/transcripts/pure";
+
 /** Meeting capture: the types other parts of the app see, and the messages between main and the hidden recorder page. */
 export type MeetingTrack = "you" | "others";
 export type PerTrack<T> = Record<MeetingTrack, T>;
 
 export const MEETING_RATE = 16_000;
+/** Most characters `saveTypedNotes` takes: give the notes field this `maxLength`. */
+export const MAX_TYPED_NOTES = 200_000;
 
 export type MeetingFailure =
   | "low-space" // start refused: under 2 GB free
@@ -23,6 +29,8 @@ export interface Meeting {
   /** Absolute paths of raw PCM files: 16-bit little-endian, mono, no header. Both have the same length once `done`. */
   files: PerTrack<string>;
   state: "done" | "unfinished";
+  /** What the person typed during the recording; absent when there is nothing. */
+  typedNotes?: string;
 }
 
 export type MeetingState =
@@ -80,6 +88,9 @@ export type SpeakerLabels = PerTrack<string>;
 export type ExportKind = "txt" | "md";
 export type Saved = { ok: true; name: string; folder: string } | { ok: false; canceled: boolean };
 
+/** What became of a recording that was to be deleted. "later": a file is in use, the rest goes at the next start. "no": it is still there. */
+export type Erased = "yes" | "later" | "no";
+
 /** What the app window may ask of meetings (`window.speakkitMeetings`). */
 export interface MeetingsBridge {
   state(): Promise<MeetingState>;
@@ -91,15 +102,30 @@ export interface MeetingsBridge {
   listUnfinished(): Promise<Meeting[]>;
   /** Puts an unfinished meeting into the library. `id` is the transcript's. */
   recover(id: string): Promise<{ ok: true; id: string } | { ok: false }>;
-  discard(id: string): Promise<boolean>;
+  discard(id: string): Promise<Erased>;
   /** The answer to "keep the audio?" for a transcript id: false deletes both tracks. */
   keepAudio(id: string, keep: boolean): Promise<void>;
   /** Ends the recording and deletes it: nothing reaches the library. */
-  stopAndDelete(): Promise<void>;
+  stopAndDelete(): Promise<Erased>;
   /** Opens (true) or releases (false) the microphone and computer sound for the start dialog's meters. */
   preview(on: boolean): Promise<void>;
   openSettings(page: "microphone" | "storage"): Promise<void>;
-  /** Asks where to save the transcript and writes it there. */
+  /** The past meetings, newest first. Fetch again on `speakkitTranscripts.onPush`. */
+  list(): Promise<MeetingRow[]>;
+  /** Looks in titles, typed notes and transcripts, also for parts of words. Same order as `list`; nothing for an empty query. */
+  search(query: string): Promise<MeetingHit[]>;
+  /**
+   * The person's own notes ("" when there are none). `id` is the recording's (`meetingId`, an unfinished meeting) or the library's (`list`, `recover`): both work at
+   * any time, so a page opened during the recording can go on using its id after Stop.
+   */
+  typedNotes(id: string): Promise<string>;
+  /** Saves them all, replacing what was there; the last call wins. False: not saved, try again (also when the meeting is deleted). */
+  saveTypedNotes(id: string, text: string): Promise<boolean>;
+  /** Changes the title, also while recording. `id` as for `typedNotes`. False for an empty title or an unknown meeting. */
+  rename(id: string, title: string): Promise<boolean>;
+  /** Names "Others" in this meeting (the library's id), at most 40 characters; "" restores "Others". Read it back from `list` or the transcript's `othersName`. */
+  setOthersName(id: string, name: string): Promise<boolean>;
+  /** Asks where to save the transcript and writes it there. Typed notes and the saved name for "Others" are added here; `names` are the defaults. */
   saveTranscript(id: string, kind: ExportKind, names: SpeakerLabels): Promise<Saved>;
   /** Asks where to save the kept audio (both sides mixed) as a .wav file. */
   saveAudio(id: string): Promise<Saved>;
@@ -109,6 +135,10 @@ export interface MeetingsBridge {
   editLine(id: string, index: number, text: string): Promise<boolean>;
   /** Up to 30 s of the kept audio from `fromSec`, both sides mixed, 16 kHz mono; null past the end or without audio. */
   audioChunk(id: string, fromSec: number): Promise<Int16Array | null>;
+  /** The answer to `onFlush`: everything typed is saved. */
+  flushed(): Promise<void>;
+  /** The app is about to quit: save what was typed, then call `flushed`. Main waits a short time only. */
+  onFlush(cb: () => void): () => void;
   onPreview(cb: (p: MeetingPreview) => void): () => void;
   /** About 10 events per second while recording. */
   onState(cb: (s: MeetingState) => void): () => void;

@@ -1,0 +1,90 @@
+/* The Meetings list: header, search, the trays with their day labels, and the rows. */
+.mtg { max-inline-size: calc(920px + 2 * var(--page-pad-x)); margin-inline: auto; padding: var(--page-pad-top) var(--page-pad-x) var(--page-pad-bottom); box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; }
+.mtg-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mtg-narrow { display: none; }
+
+.mtg-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.mtg-head h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.4px; }
+.mtg-head p { margin: 4px 0 0; color: var(--text-secondary); }
+
+.mtg [data-record-meeting] { min-block-size: 36px; }
+
+.mtg-search { position: relative; }
+.mtg-search .lm-input { block-size: 32px; min-block-size: 32px; }
+.mtg-search .lm-input__field { padding-inline-end: 28px; }
+.mtg-search > .lm-btn { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; }
+
+.mtg-lists { display: flex; flex-direction: column; gap: 18px; }
+.mtg-tray { padding: 3px; border-radius: calc(var(--radius-card) + 3px); background: var(--surface-tray); }
+.mtg-card { list-style: none; margin: 0; padding: 0; overflow: hidden; border-radius: var(--radius-card); background: var(--surface-card); box-shadow: var(--shadow-card); }
+.mtg-day { margin: 0; padding-inline: 13px; font-size: 12px; font-weight: 600; line-height: 30px; color: var(--text-secondary); }
+section + section > .mtg-day { line-height: 34px; }
+
+.mtg-row, .mtg-step { position: relative; display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-block-size: 54px; padding-block: 8px; padding-inline: 13px 10px; }
+.mtg-step { min-block-size: 56px; }
+.mtg-row + .mtg-row, .mtg-step + .mtg-step { border-block-start: 1px solid var(--stroke-divider); }
+/* Covers the row, so a click anywhere opens it. Buttons lie above. */
+.mtg-row__main { all: unset; position: absolute; inset: 0; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .mtg-row:hover { background: #f7f8fa; } }
+.mtg-row__main:focus-visible { outline: 2px solid var(--accent-default); outline-offset: -2px; border-radius: var(--radius-control); }
+.mtg-row > :not(.mtg-row__main) { position: relative; pointer-events: none; }
+.mtg-row .lm-btn { pointer-events: auto; }
+.mtg-row__tile { flex: none; display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: var(--radius-control); background: var(--surface-tray); color: var(--text-secondary); }
+.mtg-row__tile > i { inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--destructive); }
+[data-tile] > .mtg-row__tile { background: #fee4e4; color: var(--tag-red); }
+.mtg-row__text { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; }
+/* The app counts with figures of one width; in running words that font feature puts wide gaps around a hyphen. */
+.mtg-row__title, .mtg-row__sub, .mtg-hit__text { font-variant-numeric: normal; }
+[data-tile="recording"] .mtg-row__sub { font-variant-numeric: tabular-nums; }
+.mtg-row__title, .mtg-row__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: -webkit-match-parent; /* dir="auto" text still lines up with the page */ }
+.mtg-row__title { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-primary); }
+.mtg-row__sub { font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+[data-tile] .mtg-row__sub, .mtg-row__error { color: var(--tag-red); }
+.mtg-row__buttons, .mtg-row__progress { flex: none; display: flex; align-items: center; gap: 8px; }
+.mtg-row__progress { gap: 12px; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.mtg-row__progress > .lm-progress { inline-size: 96px; }
+.mtg-row__progress > span { min-inline-size: 28px; text-align: end; }
+.mtg-row__back.lm-btn { block-size: 32px; min-block-size: 32px; }
+.mtg-row__len, .mtg-row__time, .mtg-row__when { flex: none; min-inline-size: 64px; font-size: 12px; line-height: 20px; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.mtg-row__time { min-inline-size: 36px; }
+.mtg-row__when { min-inline-size: 80px; }
+
+/* A search result with lines: everything lines up with the title, not with the middle. */
+.mtg-row[data-lines] { flex-wrap: wrap; align-items: flex-start; row-gap: 0; padding-block: 11px 8px; }
+.mtg-row[data-lines] > .lm-btn { margin-block-start: -4px; }
+/* A line of its own under the title and the times, as wide as the row: the match must not end up behind the "...". 44 is the tile and its gap; the tile is 9 higher than the title and its 3 of space. */
+.mtg-hits { display: grid; grid-template-columns: fit-content(132px) minmax(0, 1fr); column-gap: 12px; box-sizing: border-box; inline-size: 100%; margin-block-start: -9px; padding-inline-start: 44px; font-size: 13px; line-height: 24px; }
+.mtg-hit { display: contents; }
+.mtg-hit__from, .mtg-hits__more { font-size: 12px; color: var(--text-tertiary); }
+.mtg-hits__more { grid-column: 1 / -1; }
+/* One width for the lines of a meeting: 76, or what the longest name needs, up to 132. */
+.mtg-hit__from { display: flex; min-inline-size: 76px; overflow: hidden; white-space: pre; pointer-events: auto; cursor: pointer; }
+/* A long name is cut, its time is not. */
+.mtg-hit__from > span { overflow: hidden; text-overflow: ellipsis; }
+.mtg-hit__from > time { flex: none; font-variant-numeric: tabular-nums; }
+.mtg-hit__text { min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: -webkit-match-parent; color: var(--text-secondary); }
+.mtg-row mark { padding-block: 1px; border-radius: 3px; background: #dce6ff; color: var(--text-primary); }
+.mtg-hit mark { font-weight: 600; }
+
+.mtg-first { display: flex; align-items: center; gap: 16px; padding: 16px; }
+.mtg-first__tile, .mtg-none__tile { flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: var(--radius-control); background: var(--accent-subtle); color: var(--accent-default); }
+.mtg-first__text { flex: 1; min-inline-size: 0; }
+.mtg-first h2, .mtg-how > h2, .mtg-none h2 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+.mtg-first p, .mtg-none p { margin: 4px 0 0; color: var(--text-secondary); }
+.mtg-how { margin-block-start: 6px; }
+.mtg-how > h2 { margin-block-end: 10px; }
+.mtg-none { display: flex; flex-direction: column; align-items: center; padding: 28px 24px; text-align: center; }
+.mtg-none__tile { margin-block-end: 12px; background: var(--surface-tray); color: var(--text-secondary); }
+.mtg-none h2 { max-inline-size: 100%; overflow-wrap: anywhere; }
+.mtg-none p { margin-block-start: 6px; }
+.mtg-none__clear.lm-btn { block-size: 32px; min-block-size: 32px; margin-block-start: 14px; }
+
+.mtg-moved { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-block-size: 40px; padding-inline: 12px 8px; border-radius: var(--radius-control); background: #eaf0ff; color: var(--text-primary); }
+.mtg-moved > svg, .mtg-moved__open.lm-btn { color: #1d4ed8; }
+.mtg-moved > .lm-btn--icon { margin-inline-start: auto; }
+
+@media (max-width: 899px) {
+  .mtg-wide { display: none; }
+  .mtg-narrow { display: inline; }
+  .mtg-row__progress > .lm-progress { inline-size: 64px; }
+}

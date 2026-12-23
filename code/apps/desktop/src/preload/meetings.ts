@@ -1,5 +1,5 @@
 import type { IpcRenderer } from "electron";
-import { MEETINGS_EVENT, MEETINGS_METHODS, MEETINGS_PREVIEW_EVENT, meetingsChannel } from "../shared/meetings/channels";
+import { MEETINGS_EVENT, MEETINGS_FLUSH_EVENT, MEETINGS_METHODS, MEETINGS_PREVIEW_EVENT, meetingsChannel } from "../shared/meetings/channels";
 import type { MeetingsBridge, MeetingPreview, MeetingState } from "../shared/meetings/contract";
 
 export function meetingsBridge(ipc: IpcRenderer): MeetingsBridge {
@@ -13,6 +13,11 @@ export function meetingsBridge(ipc: IpcRenderer): MeetingsBridge {
     const h = (_: unknown, p: MeetingPreview) => cb(p);
     ipc.on(MEETINGS_PREVIEW_EVENT, h);
     return () => void ipc.off(MEETINGS_PREVIEW_EVENT, h);
+  };
+  bridge.onFlush = (cb) => {
+    const h = () => cb();
+    ipc.on(MEETINGS_FLUSH_EVENT, h);
+    return () => void ipc.off(MEETINGS_FLUSH_EVENT, h);
   };
   return bridge;
 }

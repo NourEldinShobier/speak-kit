@@ -1,5 +1,6 @@
 import type { Command, PaletteAction } from "./model";
 import { navigate, type ShellAction } from "../../shell-model";
+import { requestRecord } from "../meetings";
 
 interface CommandContext {
   dispatch(a: ShellAction): void;
@@ -14,6 +15,12 @@ const RUNNERS: Runners = {
   "open-doc": (a, _c, x) => {
     x.dispatch({ type: "go", page: "library" });
     x.dispatch({ type: "open-doc", doc: { id: a.id, autoplay: false } });
+  },
+  "open-meeting": (a, _c, x) => x.dispatch({ type: "go", page: "meetings", view: a.id }),
+  // The Meetings page opens the start dialog, or the recording page while one runs.
+  "record-meeting": (_a, _c, x) => {
+    x.dispatch({ type: "go", page: "meetings" });
+    requestRecord();
   },
   preview: (a, c, x) => x.preview(a.voice, `Hello, this is ${c.title}.`),
 };

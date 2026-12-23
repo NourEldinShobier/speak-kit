@@ -1,0 +1,66 @@
+/* The page of one meeting: title and actions, your notes, the Transcript line, and the words or the cards that stand in for them. */
+.mpage { box-sizing: border-box; inline-size: 100%; max-inline-size: calc(920px + 2 * var(--page-pad-x)); margin-inline: auto; padding: var(--page-pad-top) var(--page-pad-x) var(--page-pad-bottom); }
+
+.mpage-head { display: grid; grid-template: "title actions" auto "date actions" auto / minmax(0, 1fr) auto; column-gap: 12px; margin-block-end: 21px; }
+.mpage-head > .meet-rec__title { grid-area: title; }
+.mpage-head > p { grid-area: date; align-self: center; margin: 4px 0 0; color: var(--text-tertiary); }
+.mpage-head__actions { grid-area: actions; align-self: end; display: flex; align-items: center; gap: 8px; }
+.mpage-head__actions > .lm-btn { min-block-size: 36px; }
+.mpage-head__actions > .lm-btn--icon { inline-size: 36px; }
+.mpage-head[data-down] { grid-template-areas: "title title" "date actions"; }
+.mpage-head[data-down] > .mpage-head__actions { margin-block-start: 6px; }
+
+.mpage-notes { margin-block-end: 16px; }
+.mpage-notes > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-block-end: 8px; font-size: 12px; color: var(--text-tertiary); }
+.mpage-notes h2 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text-primary); }
+.mpage-notes [data-failed] { color: var(--tag-red); }
+.mpage-notes textarea { display: block; box-sizing: border-box; inline-size: 100%; min-block-size: 68px; padding: 10px 14px; border: 1px solid var(--stroke-button); border-radius: var(--radius-control); background: var(--surface-card); box-shadow: var(--shadow-control); color: var(--text-primary); font: inherit; font-size: 14px; line-height: 24px; resize: none; field-sizing: content; overflow-wrap: anywhere; }
+.mpage-notes textarea::placeholder { color: var(--text-tertiary); }
+
+.mpage-tray { padding: 3px; border-radius: calc(var(--radius-card) + 3px); background: var(--surface-tray); }
+.mpage-card { margin: 0; border-radius: var(--radius-card); background: var(--surface-card); box-shadow: var(--shadow-card); }
+
+/* 48 high at all times, so nothing moves when it sticks; the negative margins leave the 28 of its buttons in the layout. */
+.mpage-bar { position: sticky; inset-block-start: 0; z-index: 2; display: flex; align-items: center; gap: 8px; block-size: 48px; margin-block: -10px -4px; }
+.mpage-bar h2 { flex: 1; min-inline-size: 0; margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+.mpage-bar__note { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+/* Painted as an outset border image: it covers the panel from edge to edge at any width without making it scroll sideways. */
+.mpage-bar[data-stuck] { border-image: linear-gradient(var(--surface-editor) calc(100% - 1px), var(--stroke-divider) 0) fill 0 / 0 / 0 100vw; }
+
+.mpage-failed > .lm-btn { block-size: 32px; min-block-size: 32px; }
+.mpage-making { padding: 16px; }
+.mpage-making > div:first-child { display: flex; justify-content: space-between; margin-block-end: 8px; }
+.mpage-making strong, .mpage-failed strong { font-size: 13px; line-height: 20px; font-weight: 600; }
+.mpage-making span { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.mpage-making p, .mpage-failed p { margin: 0; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.mpage-making p { margin-block-start: 12px; }
+.mpage-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 14px; }
+.mpage-failed__tile { flex: none; display: grid; place-items: center; inline-size: 32px; block-size: 32px; margin-inline-end: 4px; border-radius: var(--radius-control); background: #fee4e4; color: var(--tag-red); }
+.mpage-failed__text { flex: 1 1 220px; min-inline-size: 0; }
+.mpage-empty { padding: 16px; color: var(--text-secondary); }
+
+.mlines { --time: 48px; padding: 8px 0; border-radius: var(--radius-card); background: var(--surface-card); box-shadow: var(--shadow-card); }
+.mlines[data-long] { --time: 62px; }
+/* Hours of lines: those outside the window are not laid out or painted, first by parts of 50 and then one by one. */
+.mlines__part { content-visibility: auto; contain-intrinsic-size: auto 1900px; }
+.mline { display: grid; grid-template-columns: var(--time) var(--who, 52px) minmax(0, 1fr) 16px; gap: 12px; align-items: start; padding-block: 7px; padding-inline: 14px 12px; font-size: 14px; line-height: 20px; content-visibility: auto; contain-intrinsic-size: auto 34px; }
+.mline__time { display: flex; align-items: center; gap: 4px; block-size: 20px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-tertiary); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mline__time > svg { flex: none; opacity: 0; }
+.mline__who { min-inline-size: 0; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.mline__who[data-you] { color: #1d4ed8; }
+.mline__text { overflow-wrap: anywhere; }
+.mline__edit { box-sizing: border-box; inline-size: calc(100% + 18px); margin: -5px -9px; padding: 4px 8px; border: 1px solid var(--stroke-button); border-radius: var(--radius-control); background: var(--surface-card); box-shadow: var(--shadow-control); color: inherit; font: inherit; resize: none; field-sizing: content; }
+.mline .mline__pencil { margin: -2px -4px; opacity: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .mline:hover { background: #f7f8fa; }
+  .mline:hover .mline__pencil, .mline:hover button.mline__time > svg { opacity: 1; }
+  .mline:hover button.mline__time { color: #1d4ed8; }
+}
+.mline:has(:focus-visible) { background: #f7f8fa; }
+.mline:has(:focus-visible) .mline__pencil, .mline:has(:focus-visible) button.mline__time > svg { opacity: 1; }
+.mline:has(:focus-visible) button.mline__time { color: #1d4ed8; }
+.mline[data-on] { background: #eaf0ff; }
+.mline[data-on] .mline__time { color: #1d4ed8; }
+.mline[data-on] .mline__time > svg { opacity: 1; }
+/* Never seen: as wide as the longer of the two names, within the limits of the column. */
+.mlines__names { position: absolute; visibility: hidden; display: grid; inline-size: max-content; min-inline-size: 52px; max-inline-size: 96px; font-size: 14px; }

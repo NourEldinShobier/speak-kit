@@ -1,5 +1,5 @@
 import { statfs, mkdir } from "node:fs/promises";
-import { MEETING_RATE, type Meeting, type MeetingFailure, type MeetingState, type MeetingTrack, type PerTrack } from "../../shared/meetings/contract";
+import { MEETING_RATE, type Erased, type Meeting, type MeetingFailure, type MeetingState, type MeetingTrack, type PerTrack } from "../../shared/meetings/contract";
 import { rmsOf } from "./pcm";
 import { createMeetingStore, type MeetingWriter } from "./store";
 
@@ -48,11 +48,15 @@ export interface MeetingCapture {
   listUnfinished(): Promise<Meeting[]>;
   /** Finished meetings still in the folder: not yet moved into the library. */
   listSaved(): Promise<Meeting[]>;
-  /** Deletes a finished meeting, once the library has its audio. */
-  remove(id: string): Promise<void>;
   recover(id: string): Promise<Meeting | undefined>;
-  /** Deletes a meeting still in the folder, finished or not; false for an unknown or running one. */
-  discard(id: string): Promise<boolean>;
+  /** Deletes a meeting from the folder, finished or not: the person asked for it, or the library has it. "no" for a running one, "yes" for one that is not there. */
+  discard(id: string): Promise<Erased>;
+  /** At launch: deletes what is left of recordings whose deletion could not be finished. */
+  clean(): Promise<void>;
+  /** The person's own notes, next to the recording. Also while it runs. */
+  saveTypedNotes(id: string, text: string): Promise<boolean>;
+  typedNotes(id: string): Promise<string>;
+  rename(id: string, title: string): Promise<boolean>;
 }
 
 const GB = 1024 ** 3;
@@ -286,14 +290,18 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
     get: store.get,
     listUnfinished: async () => (await store.listUnfinished()).filter((m) => m.id !== run?.writer.id),
     listSaved: async () => (await store.listSaved()).filter((m) => m.id !== run?.writer.id),
-    async remove(id) {
-      if (id !== run?.writer.id) await store.remove(id);
-    },
     recover: async (id) => (id === run?.writer.id ? undefined : store.recover(id)),
-    async discard(id) {
-      if (id === run?.writer.id || !(await store.get(id))) return false;
-      await store.remove(id);
+    saveTypedNotes: store.saveTypedNotes,
+    typedNotes: store.typedNotes,
+    async rename(id, title) {
+      const r = run;
+      if (r?.writer.id !== id) return store.rename(id, title);
+      await r.writer.rename(title);
+      r.title = title;
+      report(r);
       return true;
     },
+    discard: async (id) => (id === run?.writer.id ? "no" : store.remove(id)),
+    clean: store.clean,
   };
 }

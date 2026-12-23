@@ -279,5 +279,4 @@ export const SHELL = definePack({
   "quit.busyMeeting": "A meeting is recording",
   "quit.rowMeeting": "Meeting recording",
   "quit.rowMeetingBody": "It stops and is saved. The transcript is made the next time Speak Kit opens.",
-  "quit.subMeeting": "A meeting is being recorded.",
 });

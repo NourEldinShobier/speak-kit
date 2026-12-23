@@ -2,11 +2,18 @@ import type { Voice } from "@speakkit/protocol";
 import type { IconName } from "@speakkit/ui";
 import type { DictationTab, Page } from "../../../shared/ipc";
 import type { DocMeta } from "../../../shared/library/contract";
+import type { MeetingRow } from "../../../shared/meetings/contract";
+import { whenLabel } from "../meetings/list-model";
 import { allItems } from "../../routes";
 import { ENGLISH, type Translator } from "../../i18n";
 
-export type PaletteGroup = "Pages" | "Readings" | "Voices";
-export type PaletteAction = { type: "nav"; page: Page; tab?: DictationTab } | { type: "open-doc"; id: string } | { type: "preview"; voice: string };
+export type PaletteGroup = "Pages" | "Readings" | "Meetings" | "Actions" | "Voices";
+export type PaletteAction =
+  | { type: "nav"; page: Page; tab?: DictationTab }
+  | { type: "open-doc"; id: string }
+  | { type: "open-meeting"; id: string }
+  | { type: "record-meeting" }
+  | { type: "preview"; voice: string };
 
 export interface Command {
   id: string;
@@ -85,9 +92,30 @@ const voiceCommands = (voices: Voice[], { t }: Translator) => {
   return voiceCommands;
 };
 
+/** Past meetings by title only: their words and notes are searched on the Meetings page. */
+const meetingCommands = (meetings: MeetingRow[], tr: Translator) => {
+  const now = Date.now();
+  return meetings.map<Command>((m) => {
+    const when = whenLabel(m.startedAt, now, tr);
+    // The best match shows `does`, the rows show `hint`: titles repeat, so both tell which meeting it is.
+    return { id: `m-${m.id}`, group: "Meetings", title: m.title, does: when, hint: when, icon: "users", action: { type: "open-meeting", id: m.id } };
+  });
+};
+
+const recordCommand = ({ t }: Translator): Command => ({
+  id: "record-meeting",
+  group: "Actions",
+  title: t("meet.record"),
+  does: t("meet.palRecordDoes"),
+  hint: t("meet.palRecordDoes"),
+  icon: "microphone",
+  keywords: "call meeting recording",
+  action: { type: "record-meeting" },
+});
+
 /** Every command in the given language (English by default); the group ids stay English, the screen translates them. */
-export function buildCommands(voices: Voice[] = [], docs: DocMeta[] = [], tr: Translator = ENGLISH): Command[] {
-  return [...pageCommands(tr), ...readingCommands(docs, tr), ...voiceCommands(voices, tr)];
+export function buildCommands(voices: Voice[] = [], docs: DocMeta[] = [], tr: Translator = ENGLISH, meetings: MeetingRow[] = []): Command[] {
+  return [...pageCommands(tr), ...readingCommands(docs, tr), ...meetingCommands(meetings, tr), recordCommand(tr), ...voiceCommands(voices, tr)];
 }
 
 /** Cost of a title match: none at the start, 1 at a word start, 3 inside a word. */

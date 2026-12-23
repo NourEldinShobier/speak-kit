@@ -28,6 +28,12 @@ export interface Entry {
   tracks?: Speaker[];
   /** Meetings: "ask" until the person says whether to keep the audio (default delete), "keep" once they said yes. */
   audio?: "ask" | "keep";
+  /** Meetings: since when the question about the audio can be answered; its 7 days count from here. */
+  audioAskedAt?: number;
+  /** Meetings: when the recording started. Absent in older ones: `createdAt` is when it reached the library. */
+  startedAt?: number;
+  /** Meetings: what to call "others" in this one. */
+  othersName?: string;
   title: string;
   createdAt: number;
   /** The audio file's name. */

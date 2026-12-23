@@ -1,7 +1,6 @@
 import { useEffect, type Dispatch } from "react";
 import { Banner, Button, DropdownMenu, DropdownMenuItem } from "@speakkit/ui";
 import { useT } from "../../i18n";
-import { RecordMeetingButton } from "../meetings";
 import type { LibraryAction } from "./page-model";
 
 function AddMenu({ dispatch, pickFiles }: { dispatch: Dispatch<LibraryAction>; pickFiles(): void }) {
@@ -29,14 +28,13 @@ function AddMenu({ dispatch, pickFiles }: { dispatch: Dispatch<LibraryAction>; p
 }
 
 interface HeadProps {
-  /** Readings and meetings; null while loading. */
+  /** Readings; null while loading. */
   count: number | null;
   dispatch: Dispatch<LibraryAction>;
   pickFiles(): void;
-  onDownloadModel(): void;
 }
 
-export function LibraryHead({ count, dispatch, pickFiles, onDownloadModel }: HeadProps) {
+export function LibraryHead({ count, dispatch, pickFiles }: HeadProps) {
   const { t } = useT();
   useEffect(() => {
     const onPress = (e: KeyboardEvent) => {
@@ -55,7 +53,6 @@ export function LibraryHead({ count, dispatch, pickFiles, onDownloadModel }: Hea
         <p>{count ? t("lib.items", { n: count }) : " "}</p>
       </div>
       <div className="lib-head__actions">
-        {window.speakkitMeetings ? <RecordMeetingButton onDownloadModel={onDownloadModel} /> : null}
         <AddMenu dispatch={dispatch} pickFiles={pickFiles} />
       </div>
     </header>

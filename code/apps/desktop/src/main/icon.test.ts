@@ -70,8 +70,8 @@ describe("trayIcon dark taskbar variant", () => {
 
   it("covers every state", async () => {
     const { trayIcon } = await load("win32");
-    for (const s of ["normal", "asleep", "working", "error", "paused", "attention"] as const) trayIcon(s, true);
-    expect(new Set(images.map((i) => i.data)).size).toBe(6);
+    for (const s of ["normal", "asleep", "working", "error", "paused", "attention", "recording"] as const) trayIcon(s, true);
+    expect(new Set(images.map((i) => i.data)).size).toBe(7);
   });
 });
 

@@ -16,7 +16,6 @@ export const LIBRARY = definePack({
   "lib.items": "{n, plural, one {# item} other {# items}} on this computer",
   "lib.find": "Find in Library",
   "lib.renameShort": "Rename",
-  "lib.filter.meetings": "Meetings",
   "lib.webPage": "Web page, {origin}",
   "lib.openItem": "Open",
   "lib.copyText": "Copy text",

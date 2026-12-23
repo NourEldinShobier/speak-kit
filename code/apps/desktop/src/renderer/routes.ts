@@ -16,7 +16,13 @@ export interface MenuItemDef {
 
 /** The app menu, top to bottom. The group with no name has no caption; General sits apart at the foot (FOOT). */
 export const MENU: { group: string; items: MenuItemDef[] }[] = [
-  { group: "", items: [{ page: "home", label: "Home", icon: "home", lead: "Where you start.", keywords: "start overview" }] },
+  {
+    group: "",
+    items: [
+      { page: "home", label: "Home", icon: "home", lead: "Where you start.", keywords: "start overview" },
+      { page: "meetings", label: "Meetings", icon: "users", lead: "Record a call and get the words.", keywords: "meeting call recording transcript" },
+    ],
+  },
   {
     group: "Read",
     items: [

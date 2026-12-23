@@ -69,7 +69,7 @@ function NetworkRow({ summary }: { summary: string }) {
   );
 }
 
-export function PrivacyPage({ s }: { s: AppState }) {
+export function PrivacyPage({ s, onOpenMeetings }: { s: AppState; onOpenMeetings(): void }) {
   const { t } = useT();
   const mic = useMic();
   const { list } = useProviders();
@@ -115,7 +115,7 @@ export function PrivacyPage({ s }: { s: AppState }) {
           {t("privacy.blockedBody")}
         </Banner>
       )}
-      <StorageSection />
+      <StorageSection onOpenMeetings={onOpenMeetings} />
     </Page>
   );
 }

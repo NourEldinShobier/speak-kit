@@ -16,7 +16,6 @@ export const AR_LIBRARY: Record<keyof typeof LIBRARY, string> = {
   "lib.items": "{n, plural, one {عنصر واحد} two {عنصران} few {# عناصر} other {# عنصرًا}} على هذا الكمبيوتر",
   "lib.find": "البحث في المكتبة",
   "lib.renameShort": "إعادة التسمية",
-  "lib.filter.meetings": "الاجتماعات",
   "lib.webPage": "صفحة ويب، {origin}",
   "lib.openItem": "فتح",
   "lib.copyText": "نسخ النص",

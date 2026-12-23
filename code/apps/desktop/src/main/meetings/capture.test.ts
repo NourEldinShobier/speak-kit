@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, stat, appendFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createMeetingCapture, MIN_START_BYTES, type CaptureHandlers } from "./capture";
 
 let dir: string;
@@ -54,9 +54,46 @@ describe("meeting capture", () => {
     expect(meeting.state).toBe("done");
     expect([s.paused, s.ducking, s.closed]).toEqual([1, [true, false], 1]);
     expect(await capture.listUnfinished()).toEqual([]);
-    expect(await capture.discard("unknown")).toBe(false);
+    expect(await capture.discard("unknown")).toBe("yes");
+    expect(await capture.discard("../x")).toBe("no");
     // Saved but not in the library yet: it can still be deleted.
-    expect(await capture.discard(meeting.id)).toBe(true);
+    expect(await capture.discard(meeting.id)).toBe("yes");
+  });
+
+  it("stops well while the list of recordings is being read", async () => {
+    const { s, capture } = setup();
+    const lists: Promise<unknown>[] = [];
+    // Reads for as long as the stop takes: one read alone meets the replaced file only now and then.
+    const read = async () => {
+      while (capture.state().state === "stopping") await capture.listUnfinished();
+    };
+    capture.subscribe((st) => {
+      if (st.state === "stopping") lists.push(read(), read(), read());
+    });
+    const ends: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      await capture.start({ title: `T${i}` });
+      s.h!.block(0, block(0.5), block(0.5));
+      ends.push((await capture.stop()).state);
+    }
+    await Promise.all(lists);
+    expect(ends.filter((e) => e !== "idle")).toEqual([]);
+  }, 30_000);
+
+  it("keeps one side when the file of the other is gone at Stop, and recovers with silence for it", async () => {
+    const { s, capture } = setup();
+    await capture.start({ title: "T" });
+    s.h!.block(0, block(0.5), block(0.5));
+    const { meetingId } = recording(capture);
+    const { files } = (await capture.get(meetingId))!;
+    await vi.waitFor(async () => expect(await size(files.others)).toBe(3200));
+    await rm(files.others);
+    expect(await capture.stop()).toMatchObject({ state: "failed", reason: "disk-write", meetingId });
+    expect(await size(files.you)).toBe(3200);
+    expect(await capture.listUnfinished()).toMatchObject([{ id: meetingId, durationMs: 100 }]);
+    await capture.recover(meetingId);
+    expect([await size(files.you), await size(files.others)]).toEqual([3200, 3200]);
+    expect((await readFile(files.others)).every((b) => b === 0)).toBe(true);
   });
 
   it("warns about a silent track after 10 s and clears when sound returns", async () => {
@@ -135,8 +172,8 @@ describe("meeting capture", () => {
     const second = setup();
     await second.capture.start({ title: "Other" });
     const id = recording(second.capture).meetingId;
-    expect(await second.capture.discard(id)).toBe(false);
-    expect(await capture.discard(id)).toBe(true);
+    expect(await second.capture.discard(id)).toBe("no");
+    expect(await capture.discard(id)).toBe("yes");
     expect(await capture.get(id)).toBeUndefined();
     await second.capture.stop();
   });

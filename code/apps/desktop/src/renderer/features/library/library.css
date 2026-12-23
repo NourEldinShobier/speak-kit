@@ -312,8 +312,7 @@
     grid-template-columns: 32px minmax(0, 1fr) auto 48px;
   }
   /* the date moves into the subtitle */
-  .lib-row__day,
-  .meet-row .lib-row__day {
+  .lib-row__day {
     display: none;
   }
   .lib-row__subday {

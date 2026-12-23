@@ -17,7 +17,7 @@ export type { Config, ConfigPatch } from "./schemas";
 /** The answer to a change of settings made through the one validator. */
 export type SettingsResult = { ok: true } | { ok: false; message: string; shortcut?: Extract<ShortcutResult, { ok: false }> };
 
-export const PAGES = ["home", "library", "voices", "voice-chat", "dictation", "vocabulary", "history", "shortcuts", "browser", "privacy", "general"] as const;
+export const PAGES = ["home", "meetings", "library", "voices", "voice-chat", "dictation", "vocabulary", "history", "shortcuts", "browser", "privacy", "general"] as const;
 export const SETTINGS_SUBS = ["general", "shortcuts", "accessibility", "storage", "privacy", "browser", "whatsnew", "about"] as const;
 export type Page = (typeof PAGES)[number];
 /** The two tabs of the Dictation page. */
@@ -116,8 +116,10 @@ export type OpenPath = "models" | "logs" | "data";
 export type UiEvent =
   | { type: "nav"; page: Page | "settings"; sub?: SettingsSub; tab?: DictationTab }
   | { type: "fix-key"; provider: "openai" | "groq" }
-  /** The tray panel asked to record a meeting: the window opens the start dialog. */
+  /** The tray panel asked to record a meeting: the Meetings page opens with the start dialog. Not sent while one is being recorded. */
   | { type: "record-meeting" }
+  /** A notice or the tray leads to one meeting on the Meetings page: by its id in the library or, with `recording`, to the recording page of `MeetingState.meetingId`. */
+  | { type: "open-meeting"; id: string; recording?: true }
   | { type: "confirm-quit"; recording?: boolean; exporting?: boolean; meeting?: boolean }
   | { type: "system-dialog"; dialog: SystemDialogEvent }
   | { type: "pause" }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Icon, Button, DropdownMenu, DropdownMenuItem, Modal, Segmented} from "@speakkit/ui";
 import type { Push } from "../../../shared/transcripts/contract";
+import { MovedNotice } from "../meetings";
 import { transcripts } from "./api";
 import { ImportDialog } from "./ImportDialog";
 import { TranscriptsTab } from "./TranscriptsTab";
@@ -108,11 +109,12 @@ interface FrameProps {
   setTab(t: Tab): void;
   lead: string;
   actions?: ReactNode;
+  openMeetings(): void;
   children: ReactNode;
 }
 
 /** The History page frame: the title, the sentence under it, the tab switch, and what the tab shows. */
-function Frame({ tab, setTab, lead, actions, children }: FrameProps) {
+function Frame({ tab, setTab, lead, actions, openMeetings, children }: FrameProps) {
   return (
     <div className="sk-page tr-page">
       <div className="sk-page__bar">
@@ -122,6 +124,7 @@ function Frame({ tab, setTab, lead, actions, children }: FrameProps) {
         </div>
         {actions}
       </div>
+      <MovedNotice page="history" onOpen={openMeetings} />
       <Segmented
         label={at("hp.title")}
         variant="settings"
@@ -141,12 +144,14 @@ interface PageProps {
   push: Push;
   setTab(t: Tab): void;
   openSettings(): void;
+  openMeetings(): void;
 }
 
-const deleteAll = () => void transcripts.list().then((rows) => Promise.all(rows.map((r) => transcripts.remove(r.id))));
+/** Imported files only: meetings are deleted from their own page. */
+const deleteAll = () => void transcripts.removeAll();
 
 /** The Transcripts tab with what it opens: a transcript, the import dialog, and the confirmations before a delete. */
-function TranscriptsPage({ push, setTab, openSettings }: PageProps) {
+function TranscriptsPage({ push, setTab, openSettings, openMeetings }: PageProps) {
   const { view: settings } = useSettingsView(push.tick);
   const [view, setView] = useState<View>({ kind: "list" });
   const [importing, setImporting] = useState(false);
@@ -173,9 +178,9 @@ function TranscriptsPage({ push, setTab, openSettings }: PageProps) {
       </>
     );
   }
-  const actions = <HeaderActions onImport={() => setImporting(true)} onSettings={openSettings} onDeleteAll={() => void transcripts.list().then((r) => setAllCount(r.length))} />;
+  const actions = <HeaderActions onImport={() => setImporting(true)} onSettings={openSettings} onDeleteAll={() => void transcripts.list().then((r) => setAllCount(r.filter((x) => x.kind !== "meeting").length))} />;
   return (
-    <Frame tab="transcripts" setTab={setTab} lead={at("x.histBothLead")} actions={actions}>
+    <Frame tab="transcripts" setTab={setTab} lead={at("x.histBothLead")} actions={actions} openMeetings={openMeetings}>
       <TranscriptsTab
         push={push}
         settings={settings}
@@ -192,13 +197,13 @@ function TranscriptsPage({ push, setTab, openSettings }: PageProps) {
 }
 
 /** History: the Dictations tab (the existing dictation history) and the Transcripts tab. */
-export function HistoryRoute({ openSettings, openDictation }: { openSettings(): void; openDictation(): void }) {
+export function HistoryRoute({ openSettings, openDictation, openMeetings }: { openSettings(): void; openDictation(): void; openMeetings(): void }) {
   const push = usePush();
   const [tab, setTab] = useState<Tab>("dictations");
   const lead = useDictationLead();
-  if (tab === "transcripts") return <TranscriptsPage push={push} setTab={setTab} openSettings={openSettings} />;
+  if (tab === "transcripts") return <TranscriptsPage push={push} setTab={setTab} openSettings={openSettings} openMeetings={openMeetings} />;
   return (
-    <Frame tab={tab} setTab={setTab} lead={lead}>
+    <Frame tab={tab} setTab={setTab} lead={lead} openMeetings={openMeetings}>
       <Suspense fallback={null}>
         <DictationHistory embedded openSettings={openDictation} />
       </Suspense>

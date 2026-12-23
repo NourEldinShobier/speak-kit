@@ -280,5 +280,4 @@ export const ES_SHELL: Record<keyof typeof SHELL, string> = {
   "quit.busyMeeting": "Se está grabando una reunión",
   "quit.rowMeeting": "Grabación de la reunión",
   "quit.rowMeetingBody": "Se detiene y se guarda. La transcripción se hace la próxima vez que se abra Speak Kit.",
-  "quit.subMeeting": "Se está grabando una reunión.",
 };

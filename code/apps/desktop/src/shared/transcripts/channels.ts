@@ -11,6 +11,7 @@ export const TRANSCRIPTS_METHODS = [
   "writeNotes",
   "rename",
   "remove",
+  "removeAll",
   "copyText",
   "deleteAudio",
   "keepAudio",

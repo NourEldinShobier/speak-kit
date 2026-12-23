@@ -1,0 +1,87 @@
+/* While a meeting records: the recording page, the title bar chip, and the "Tell the others" box of the start dialog. */
+.meet-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.meet-dot { flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--destructive); }
+
+/* Words, not counts: figures of one width would put wide gaps around a hyphen. */
+.meet-rec__title :is(h1, input), .meet-rec__notes textarea, .mpage-notes textarea, .mline__text, .mline__edit { font-variant-numeric: normal; }
+
+/* The page fills the panel; only the notes field scrolls. In a very low window the panel scrolls instead. */
+.meet-rec { position: relative; display: flex; flex-direction: column; box-sizing: border-box; block-size: 100%; min-block-size: 420px; max-inline-size: calc(920px + 2 * var(--page-pad-x)); margin-inline: auto; padding: var(--page-pad-top) var(--page-pad-x) 26px; }
+.meet-rec__back.lm-btn { align-self: flex-start; gap: 5px; margin-block: -5px 12px; margin-inline-start: -11px; color: var(--text-secondary); }
+.meet-rec__back .lm-icon:dir(rtl) { transform: scaleX(-1); }
+.meet-rec__title { flex: none; display: flex; align-items: flex-start; gap: 8px; }
+.meet-rec__title h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-inline-size: 0; margin: 0; overflow: hidden; overflow-wrap: anywhere; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.4px; }
+.meet-rec__title > .lm-btn { flex: none; margin-block-start: 3px; }
+.meet-rec__rename { inline-size: 100%; block-size: 34px; box-sizing: border-box; margin-inline-start: -9px; padding: 0 8px; border: 1px solid var(--stroke-button); border-radius: var(--radius-control); background: var(--surface-card); box-shadow: var(--shadow-control); color: var(--text-primary); font: inherit; font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.4px; }
+.meet-rec__rename:focus-visible { outline: 2px solid var(--accent-default); outline-offset: 2px; }
+
+/* Always 28 high: a warning takes the place of the date, so the text below stays where it is. */
+.meet-rec__line { flex: none; block-size: 28px; margin-block: 6px 16px; }
+.meet-rec__line p { margin: 0; overflow: hidden; line-height: 28px; white-space: nowrap; text-overflow: ellipsis; color: var(--text-tertiary); }
+.meet-rec__line .meet-rec__warning { display: flex; align-items: center; gap: 8px; box-sizing: border-box; inline-size: fit-content; max-inline-size: 100%; block-size: 28px; padding-inline: 10px 12px; border-radius: var(--radius-control); background: #fff4d6; color: var(--text-primary); font-weight: 500; }
+.meet-rec__warning > svg { flex: none; color: #8a5300; }
+.meet-rec__warning > span { overflow: hidden; text-overflow: ellipsis; }
+
+.meet-rec__tray { flex: 1; min-block-size: 0; display: flex; flex-direction: column; padding: 3px 3px 0; border-radius: calc(var(--radius-card) + 3px); background: var(--surface-tray); }
+.meet-rec__card { flex: 1; min-block-size: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-card); background: var(--surface-card); box-shadow: var(--shadow-card); }
+.meet-rec__foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 34px; padding-inline: 13px 6px; font-size: 12px; line-height: 16px; color: var(--text-tertiary); }
+.meet-rec__foot > .lm-btn { flex: none; }
+
+.meet-strip { flex: none; display: flex; align-items: center; gap: 24px; box-sizing: border-box; block-size: 52px; padding-inline: 16px 10px; border-block-end: 1px solid var(--stroke-divider); }
+.meet-strip__now { flex: none; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.meet-strip__now .meet-dot { inline-size: 10px; block-size: 10px; }
+.meet-strip__now time { font-size: 15px; font-variant-numeric: tabular-nums; }
+.meet-strip__levels { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 20px; padding-inline-start: 23px; background: linear-gradient(var(--stroke-divider), var(--stroke-divider)) no-repeat 0 50% / 1px 20px; }
+.meet-strip__levels:dir(rtl) { background-position-x: 100%; }
+.meet-strip__stop.lm-btn { flex: none; block-size: 32px; min-block-size: 32px; }
+
+.meet-level { display: flex; align-items: center; gap: 8px; min-inline-size: 0; color: var(--text-secondary); }
+.meet-level > svg { flex: none; }
+.meet-level__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.meet-level__bar { flex: none; display: flex; gap: 2px; }
+.meet-level__bar[data-blocks="5"] { display: none; }
+.meet-level__bar i { inline-size: 4px; block-size: 8px; border-radius: 1px; background: var(--track); }
+.meet-level__bar i[data-on] { background: var(--accent-default); }
+.meet-level[data-silent] { color: #8a5300; }
+.meet-level[data-silent] i { background: #f3dfae; }
+
+.meet-rec__notes { flex: 1; min-block-size: 0; display: flex; flex-direction: column; }
+.meet-rec__notes > header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; block-size: 36px; padding-inline: 16px; font-size: 12px; color: var(--text-tertiary); }
+.meet-rec__notes h2 { margin: 0; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.meet-rec__notes [data-failed] { color: var(--tag-red); }
+.meet-rec__notes textarea { flex: 1; min-block-size: 0; box-sizing: border-box; inline-size: 100%; padding: 8px 16px; border: 0; background: none; color: var(--text-primary); font: inherit; font-size: 15px; line-height: 24px; resize: none; overflow-y: auto; }
+.meet-rec__notes textarea::placeholder { color: var(--text-tertiary); }
+/* dir="auto" makes an empty field left to right; its hint and cursor follow the page instead. */
+html[dir="rtl"] :is(.meet-rec__notes, .mpage-notes) textarea:placeholder-shown { direction: rtl; unicode-bidi: isolate; }
+/* The field fills the card: the cursor shows the focus, a ring around the whole page would not. */
+.meet-rec .meet-rec__notes textarea:focus:focus { outline: none; border: 0; box-shadow: none; }
+
+.meet-tell { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 2px 8px; padding: 12px; border-radius: var(--radius-control); background: #eaf0ff; }
+.meet-tell > svg { margin-block-start: 1px; color: #1d4ed8; }
+.meet-tell strong { font-weight: 600; line-height: 18px; }
+.meet-tell p { margin: 0; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.meet-tell > .lm-btn { grid-column: 1 / -1; block-size: 32px; min-block-size: 32px; margin-block-start: 8px; }
+
+.meet-chip { position: relative; display: inline-flex; align-items: center; box-sizing: border-box; block-size: 28px; margin-inline-end: -4px; border: 1px solid var(--stroke-button); border-radius: var(--radius-control); background: var(--surface-card); box-shadow: var(--shadow-control); font-size: 12px; white-space: nowrap; -webkit-app-region: no-drag; }
+.meet-chip > button { display: inline-flex; align-items: center; gap: 5px; block-size: 100%; padding-inline: 8px 6px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; font-weight: 500; }
+.meet-chip > button:focus-visible { outline: 2px solid var(--accent-default); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .meet-chip > button:hover { background: var(--fill-hover); } }
+.meet-chip > .meet-chip__stop { padding-inline: 8px; color: var(--tag-red); font-weight: 600; }
+.meet-chip__stop::before { content: ""; position: absolute; block-size: 14px; margin-inline-start: -8px; border-inline-start: 1px solid var(--stroke-button); }
+.meet-chip__time { font-variant-numeric: tabular-nums; }
+.meet-chip__word { margin-inline: -1px -2px; }
+.meet-chip[data-tight] .meet-chip__word { display: none; }
+@media (max-width: 899px) { .meet-chip__word { display: none; } }
+.meet-chip--warn { background: #fff4d6; border-color: #e9c46a; }
+.meet-chip--warn .meet-chip__stop::before { border-color: #e9c46a; }
+.meet-chip--warn .meet-chip__main > svg, .meet-chip__warning > svg { color: #8a5300; }
+.meet-chip__warning { position: absolute; z-index: 5; inset-block-start: calc(100% + 8px); inset-inline-end: 0; display: flex; gap: 8px; align-items: center; margin: 0; padding: 8px 12px; border-radius: var(--radius-control); background: var(--surface-card); box-shadow: 0 0 0 1px var(--lm-ink-sm), 0 12px 32px rgb(0 0 0 / 0.16); }
+
+@media (max-width: 899px) {
+  .meet-strip { gap: 14px; }
+  .meet-rec__foot { gap: 4px; }
+  .meet-rec__foot > .lm-btn { padding-inline: 7px; }
+  .meet-strip__levels { gap: 12px; padding-inline-start: 13px; }
+  .meet-level__bar[data-blocks="14"] { display: none; }
+  .meet-level__bar[data-blocks="5"] { display: flex; }
+}

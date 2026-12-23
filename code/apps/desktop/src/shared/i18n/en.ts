@@ -12,6 +12,7 @@ export const EN = {
   "group.Device": "Device",
   "group.App": "App",
   "page.home": "Home",
+  "page.meetings": "Meetings",
   "page.shortcuts": "Shortcuts",
   "page.browser": "Browser",
   "page.privacy": "Privacy",

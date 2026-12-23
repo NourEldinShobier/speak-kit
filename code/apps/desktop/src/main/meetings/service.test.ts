@@ -1,4 +1,4 @@
-import { mkdtemp, open, rm, stat } from "node:fs/promises";
+import { mkdtemp, open, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -26,7 +26,7 @@ function setup(importMeeting: MeetingLibrary["importMeeting"]) {
   });
   const service = createMeetingService({
     capture,
-    library: Promise.resolve({ importMeeting, list: () => [], keepAudio: async () => {} }),
+    library: Promise.resolve({ importMeeting, list: () => [], typedNotes: async () => "", keepAudio: async () => {}, setTypedNotes: async () => false, rename: async () => {} }),
     language: () => "auto",
     onState: () => {},
     onSilent: () => {},
@@ -50,7 +50,8 @@ describe("meeting service", () => {
     s.h!.died();
     let settled = false;
     const quit = service.stop().then(() => service.shutdown()).then(() => (settled = true));
-    await expect.poll(() => asked).toBe(true);
+    // Real files are flushed before this: on a busy disk one second is not enough.
+    await expect.poll(() => asked, { timeout: 4_000 }).toBe(true);
     expect([service.active(), service.pending(), settled]).toEqual([false, true, false]);
     finish();
     await quit;
@@ -64,8 +65,53 @@ describe("meeting service", () => {
     await service.stop();
     const [left] = await service.listUnfinished();
     expect(left).toMatchObject({ title: "T", state: "done" });
-    expect(await service.discard(left!.id)).toBe(true);
+    expect(await service.discard(left!.id)).toBe("yes");
     expect(await service.listUnfinished()).toEqual([]);
+  });
+
+  it("says when Stop and delete could not delete everything, and never adds that recording", async () => {
+    let added = 0;
+    const { s, capture, service } = setup(async () => (added++, { ok: true, id: "x" }));
+    const real = capture.discard;
+    capture.discard = async () => "later";
+    await service.start({ title: "T" });
+    s.h!.block(0, block(), block());
+    expect(await service.stopAndDelete()).toBe("later");
+    capture.discard = async () => "no";
+    const [left] = await service.listUnfinished();
+    expect(await service.discard(left!.id)).toBe("no");
+    expect(added).toBe(0);
+    capture.discard = real;
+    expect(await service.discard(left!.id)).toBe("yes");
+  });
+
+  it("a recording marked as deleted is not listed or added at the next start, and its rest goes", async () => {
+    let added = 0;
+    const { s, capture, service } = setup(async () => (added++, { ok: false }));
+    await service.start({ title: "T" });
+    s.h!.block(0, block(), block());
+    await service.stop();
+    const [left] = await service.listUnfinished();
+    // The deletion got as far as the mark: something held the sound.
+    const file = path.join(dir, left!.id, "meeting.json");
+    await writeFile(file, JSON.stringify({ ...JSON.parse(await readFile(file, "utf8")), deleted: true }));
+    added = 0;
+    expect(await capture.listSaved()).toEqual([]);
+    await service.init();
+    expect([added, await service.listUnfinished(), await readdir(dir)]).toEqual([0, [], []]);
+  });
+
+  it("the quit waits for notes that are being saved", async () => {
+    const { s, service } = setup(async () => ({ ok: true, id: "x" }));
+    const st = await service.start({ title: "T" });
+    s.h!.block(0, block(), block());
+    if (st.state !== "recording") throw new Error(st.state);
+    const save = service.saveTypedNotes(st.meetingId, "last words");
+    expect(service.pending()).toBe(true);
+    expect(await save).toBe(true);
+    expect(await service.typedNotes(st.meetingId)).toBe("last words");
+    await service.stopAndDelete();
+    expect(service.pending()).toBe(false);
   });
 
   it("takes nothing more after a failed write, and leaves both tracks the same length", async () => {

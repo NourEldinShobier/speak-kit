@@ -6,7 +6,7 @@ import { Palette, runCommand } from "./features/palette";
 
 import { SystemDialogHost } from "./features/system-dialogs";
 import { FixKeyHost } from "./features/tidying";
-import { requestMeeting, requestRecord } from "./features/meetings";
+import { RECORDING_VIEW, requestRecord, useSaveNotesOnQuit } from "./features/meetings";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { UpdatingCard } from "./UpdateCard";
@@ -26,6 +26,7 @@ const ExportDialog = lazy(() => import("./features/export/ExportDialog").then((m
 export function App() {
   const s = useAppState();
   useVisible();
+  useSaveNotesOnQuit();
   useEffect(() => {
     if (s?.platform) {
       document.documentElement.dataset.platform = s.platform;
@@ -42,9 +43,9 @@ export function App() {
 }
 
 /** The page for the current location, looked up in the page registries. */
-function PageView({ s, page, doc, dispatch }: { s: AppState; page: Page; doc: OpenDoc | null; dispatch: Dispatch<ShellAction> }) {
+function PageView({ s, page, view, doc, dispatch }: { s: AppState; page: Page; view: string | undefined; doc: OpenDoc | null; dispatch: Dispatch<ShellAction> }) {
   const Body = PAGE_REGISTRY[page];
-  return <Body s={s} dispatch={dispatch} doc={doc} />;
+  return <Body s={s} dispatch={dispatch} doc={doc} view={view} />;
 }
 
 function useShellEvents(dispatch: Dispatch<ShellAction>, halt: () => void) {
@@ -57,12 +58,10 @@ function useShellEvents(dispatch: Dispatch<ShellAction>, halt: () => void) {
       else if (e.type === "export") dispatch({ type: "export", open: { text: e.text ?? "" } });
       else if (e.type === "pause") haltRef.current();
       else if (e.type === "record-meeting") {
-        // The Library header holds the button that opens the start dialog, so show the list itself.
-        requestMeeting("");
-        dispatch({ type: "go", page: "library" });
-        dispatch({ type: "open-doc", doc: null });
+        // The Meetings page opens the start dialog, over its list.
+        dispatch({ type: "go", page: "meetings" });
         requestRecord();
-      }
+      } else if (e.type === "open-meeting") dispatch({ type: "go", page: "meetings", view: e.recording ? RECORDING_VIEW : e.id });
     });
     void api.uiReady();
     return off;
@@ -107,7 +106,7 @@ function DocumentLanguage() {
 function Shell({ s }: { s: AppState }) {
   const player = usePreview(s.config.speed);
   const [st, dispatch] = useReducer(shellReducer, undefined, initDevShell);
-  const { page } = currentLoc(st);
+  const { page, view } = currentLoc(st);
   useSaveLoc({ page });
   useShellEvents(dispatch, player.halt);
 
@@ -124,25 +123,20 @@ function Shell({ s }: { s: AppState }) {
             onFwd={() => dispatch({ type: "forward" })}
             onToggleSide={() => dispatch({ type: "toggle-side" })}
             onSearch={() => dispatch({ type: "palette", open: true })}
-            onOpenMeeting={(id) => {
-              requestMeeting(id);
-              dispatch({ type: "go", page: "library" });
-              dispatch({ type: "open-doc", doc: null });
-            }}
+            onRecordingPage={page === "meetings" && view === RECORDING_VIEW}
+            onOpenMeeting={(id) => dispatch({ type: "go", page: "meetings", view: id })}
+            onOpenRecording={() => dispatch({ type: "go", page: "meetings", view: RECORDING_VIEW })}
           />
           <div className="sk-body">
             <Sidebar
               s={s}
               hidden={!st.side}
               page={page}
-              go={(p) => {
-                if (p === "library") requestMeeting("");
-                dispatch({ type: "go", page: p });
-              }}
+              go={(p) => dispatch({ type: "go", page: p })}
               onOpenExport={(jobId) => dispatch({ type: "export", open: { text: "", jobId } })}
             />
             <main className="sk-main">
-              <PageView s={s} page={page} doc={st.doc} dispatch={dispatch} />
+              <PageView s={s} page={page} view={view} doc={st.doc} dispatch={dispatch} />
             </main>
           </div>
           <Overlays s={s} st={st} dispatch={dispatch} player={player} />

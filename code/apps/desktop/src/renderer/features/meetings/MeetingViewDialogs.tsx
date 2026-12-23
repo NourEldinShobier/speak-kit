@@ -1,5 +1,4 @@
 import { Button, TextInput } from "@speakkit/ui";
-import type { Detail } from "@speakkit/transcripts";
 import { useState } from "react";
 import { useT } from "../../i18n";
 import { formatBytes } from "../../ui";
@@ -34,11 +33,18 @@ export function KeepAudioDialog({ id, bytes, onClose }: { id: string; bytes: num
   );
 }
 
-function RenameDialog({ doc, onClose }: { doc: Detail; onClose(): void }) {
+/** The meeting a dialog is about, from a row or from its page. */
+export interface Subject {
+  id: string;
+  title: string;
+  hasNotes: boolean;
+}
+
+function RenameDialog({ doc, onClose }: { doc: Subject; onClose(): void }) {
   const { t } = useT();
   const [title, setTitle] = useState(doc.title);
   const unchanged = !title.trim() || title.trim() === doc.title;
-  const save = () => void window.speakkitTranscripts.rename(doc.id, title.trim()).then(onClose);
+  const save = () => void meetings().rename(doc.id, title.trim()).then(onClose);
   return (
     <MeetingDialog
       open
@@ -58,11 +64,11 @@ function RenameDialog({ doc, onClose }: { doc: Detail; onClose(): void }) {
   );
 }
 
-export function ViewDialogs({ doc, asking, onClose, onDeleted }: { doc: Detail; asking: Asking; onClose(): void; onDeleted(): void }) {
+export function ViewDialogs({ doc, asking, onClose, onDeleted }: { doc: Subject; asking: Asking; onClose(): void; onDeleted(): void }) {
   const { t } = useT();
   if (asking === "rename") return <RenameDialog doc={doc} onClose={onClose} />;
   if (asking === "delete")
-    return <Confirm title={t("meet.deleteTitle")} body={t("meet.deleteBody")} action={t("meet.delete")} onClose={onClose} onConfirm={() => void window.speakkitTranscripts.remove(doc.id).then(onDeleted)} />;
+    return <Confirm title={t("meet.deleteTitle")} body={t(doc.hasNotes ? "meet.deleteNotes" : "meet.deleteBody")} action={t("meet.delete")} onClose={onClose} onConfirm={() => void window.speakkitTranscripts.remove(doc.id).then(onDeleted)} />;
   if (asking === "audio")
     return <Confirm title={t("meet.deleteAudio")} body={t("meet.keepBody")} action={t("meet.removeAudio")} onClose={onClose} onConfirm={() => void window.speakkitTranscripts.deleteAudio(doc.id).then(onClose)} />;
   return null;

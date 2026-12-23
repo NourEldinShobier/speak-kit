@@ -55,7 +55,10 @@ export interface TitleBarProps {
   onFwd(): void;
   onToggleSide(): void;
   onSearch(): void;
+  /** The recording page is open: it shows what the chip would. */
+  onRecordingPage: boolean;
   onOpenMeeting(id: string): void;
+  onOpenRecording(): void;
 }
 
 /** False while another window has the focus: the bar's content dims like a native one. */
@@ -80,7 +83,10 @@ function SearchButton({ platform, onClick }: { platform: string; onClick(): void
   return (
     <button type="button" className="sk-search" title={t("title.search")} aria-keyshortcuts="Control+K Meta+K" onClick={onClick}>
       <Icon name="search" />
-      <span>{t("bar.search")}</span>
+      <span>
+        {/* The bar stays left to right; the words keep the order of their own language. */}
+        <bdi>{t("bar.search")}</bdi>
+      </span>
       <Kbd>{platform === "darwin" ? "\u2318 K" : "Ctrl K"}</Kbd>
     </button>
   );
@@ -101,7 +107,7 @@ export function TitleBar(p: TitleBarProps) {
       <div className="sk-title__r">
         <UpdatePill s={p.s} />
         <span className="sk-title__rec">
-          <RecordingSlot onOpenMeeting={p.onOpenMeeting} />
+          <RecordingSlot hidden={p.onRecordingPage} onOpenMeeting={p.onOpenMeeting} onOpenRecording={p.onOpenRecording} />
         </span>
         <Bell s={p.s} />
       </div>

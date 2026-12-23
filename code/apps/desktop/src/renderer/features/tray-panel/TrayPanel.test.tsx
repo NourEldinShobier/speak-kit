@@ -17,9 +17,11 @@ describe("TrayPanel", () => {
     expect(html).not.toContain("Cancel");
   });
   it("recording, reading and a stopped hotkey", () => {
-    const html = panel({ mode: "idle", dictation: { on: true, key: "Right Ctrl", failed: true }, meeting: { title: "Planning call", seconds: 751 }, reading: { paused: false, n: 1, total: 3, title: "One short sentence" } });
+    const html = panel({ mode: "idle", dictation: { on: true, key: "Right Ctrl", failed: true }, meeting: { id: "1", title: "Planning call", seconds: 751 }, reading: { paused: false, n: 1, total: 3, title: "One short sentence" } });
     for (const text of ["Recording 12:31", "Planning call", "You and computer sound", "Reading, sentence 1 of 3", "Pause", "Dictation stopped", "Not working", "Restart"]) expect(html).toContain(text);
     expect(html).not.toContain("Record a meeting");
+    // The title leads to the recording page, beside its own Stop.
+    expect(html).toMatch(/<button[^>]*class="tp-row__open"[^>]*>(?:(?!<\/button>).)*Planning call/);
   });
   it("dictating: what is happening, with Cancel beside Open Speak Kit", () => {
     const html = panel({ mode: "dictating", key: "Right Ctrl", app: "Notepad" });

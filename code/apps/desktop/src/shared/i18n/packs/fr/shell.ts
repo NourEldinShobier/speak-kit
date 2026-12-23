@@ -280,5 +280,4 @@ export const FR_SHELL: Record<keyof typeof SHELL, string> = {
   "quit.busyMeeting": "Une réunion est en cours d’enregistrement",
   "quit.rowMeeting": "Enregistrement de réunion",
   "quit.rowMeetingBody": "Il s’arrête et est conservé. La transcription se fait à la prochaine ouverture de Speak Kit.",
-  "quit.subMeeting": "Une réunion est en cours d’enregistrement.",
 };

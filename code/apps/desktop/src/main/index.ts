@@ -317,9 +317,20 @@ if (!instance.mayRun) {
   // Dock icon clicked while the window is hidden to the menu bar (the activation at launch must not defeat --hidden).
   let booted = false;
   app.on("activate", () => booted && mainWindow.show());
+  let notesAsked: Promise<void> | undefined;
+  let notesSaved = false;
   app.on("before-quit", (e) => {
     mainWindow.quitting = true;
-    // A meeting that is running or still being added is saved and put in the library before any window goes away.
+    // What was typed in a meeting's notes a moment ago is still in the window: it is saved first.
+    if (desktop && !notesSaved) {
+      e.preventDefault();
+      notesAsked ??= desktop.meetings.flushNotes().finally(() => {
+        notesSaved = true;
+        app.quit();
+      });
+      return;
+    }
+    // A meeting that is running or still being added, or notes on their way to the disk: all saved before any window goes away.
     if (desktop?.meetings.active() || desktop?.meetings.pending()) {
       e.preventDefault();
       void desktop.meetings.shutdown().finally(() => app.quit());

@@ -1,3 +1,4 @@
+import type { ReactNode, SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { Button, Icon, Modal, type ModalProps, Toast } from "@speakkit/ui";
 import type { PerTrack } from "../../../shared/meetings/contract";
@@ -37,7 +38,7 @@ export function LevelMeters({ levels, devices }: { levels: PerTrack<number>; dev
 /** The plain dialog of the frames: title, body, right-aligned buttons; no icon tile and no grey well. */
 export const MeetingDialog = (p: Omit<ModalProps, "className" | "width">) => <Modal {...p} width={384} className="meet-dialog" />;
 
-export function Confirm({ title, body, action, onConfirm, onClose }: { title: string; body: string; action: string; onConfirm(): void; onClose(): void }) {
+export function Confirm({ title, body, action, cancel, onConfirm, onClose }: { title: string; body: string; action: string; /** The safe answer, "Cancel" by default. */ cancel?: string; onConfirm(): void; onClose(): void }) {
   const { t } = useT();
   return (
     <MeetingDialog
@@ -47,7 +48,7 @@ export function Confirm({ title, body, action, onConfirm, onClose }: { title: st
       footer={
         <>
           <Button data-autofocus onClick={onClose}>
-            {t("common.cancel")}
+            {cancel ?? t("common.cancel")}
           </Button>
           <Button variant="danger" onClick={onConfirm}>
             {action}
@@ -60,18 +61,33 @@ export function Confirm({ title, body, action, onConfirm, onClose }: { title: st
   );
 }
 
-const TOAST_TONE = { ok: "success", red: "error", orange: "warning" } as const;
+/** Not document.body: the theme tokens are declared on .lm, so what is drawn outside it has no card, border or shadow. */
+const appRoot = () => document.querySelector(".lm") ?? document.body;
+const stop = (e: SyntheticEvent) => e.stopPropagation();
+
+/**
+ * The questions and dialogs of a list row, drawn over the window instead of inside the row, whose layout and clicks would apply to them.
+ * React still passes their events to the row and the list; the ones those act on end here.
+ */
+export const OverWindow = ({ children }: { children: ReactNode }) =>
+  createPortal(
+    <div role="presentation" onContextMenu={stop} onKeyDown={stop} onFocus={stop}>
+      {children}
+    </div>,
+    appRoot(),
+  );
+
+const TOAST_TONE ={ ok: "success", red: "error", orange: "warning" } as const;
 
 export function MeetingToast({ tone, icon, title, body, action, onClose }: { tone: "ok" | "red" | "orange"; icon: "circle-check" | "alert-circle" | "info-circle"; title: string; body: string; action?: { label: string; onClick(): void } | undefined; onClose(): void }) {
   const { t } = useT();
   // In the app root: the title bar that owns the end toasts dims its content and must not hold them.
-  // Not document.body: the theme tokens are declared on .lm, so a toast outside it has no card, border or shadow.
   return createPortal(
     <div className="lm-toast-slot">
       <Toast tone={TOAST_TONE[tone]} icon={icon} title={title} action={action} onClose={onClose} closeLabel={t("common.close")}>
         <span dir="auto">{body}</span>
       </Toast>
     </div>,
-    document.querySelector(".lm") ?? document.body,
+    appRoot(),
   );
 }

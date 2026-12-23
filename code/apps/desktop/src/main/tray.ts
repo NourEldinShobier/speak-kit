@@ -56,12 +56,15 @@ export function createTray(context: () => TrayContext, run: TrayHandlers, onClic
     const [icon, dark] = [trayIconState(c), trayIconVariant(c) === "dark"];
     const tip = trayTooltipFor(c);
     const items = trayMenuModel(c);
-    const key = JSON.stringify([icon, dark, tip, items]);
+    // The tooltip carries a running time while a meeting records: it changes alone, so an open menu is not replaced every second.
+    if (summary !== `${icon}|${tip}`) {
+      summary = `${icon}|${tip}`;
+      tray.setToolTip(shownName(tip));
+    }
+    const key = JSON.stringify([icon, dark, items]);
     if (key === shown) return;
     shown = key;
-    summary = `${icon}|${tip}`;
     tray.setImage(trayIcon(icon, dark));
-    tray.setToolTip(shownName(tip));
     const template = menuTemplate({ items, run, mac });
     menu = Menu.buildFromTemplate(template);
     if (!mac) tray.setContextMenu(menu);

@@ -4,6 +4,7 @@ import type { Outcome, Row, Transcripts, TranscriptsDeps } from "./api";
 import { toRow } from "./row";
 import { DiskFullError } from "./fs";
 import { failures, MAX_HOURS } from "./formats";
+import { createMeetingShelf } from "./meeting-shelf";
 import { createGates, JobQueue, QueueFullError } from "./queue";
 import { sweep, audioTotal } from "./retention";
 import { SearchIndex } from "./search";
@@ -27,6 +28,7 @@ export async function createTranscripts(d: TranscriptsDeps): Promise<Transcripts
   let idle: Promise<unknown> = Promise.resolve();
 
   const indexOne = async (e: Entry) => {
+    await shelf.load(e);
     if (e.status !== "done" && e.status !== "interrupted" && e.status !== "cancelled") return index.remove(e.id);
     index.set(e.id, `${e.title}\n${(await store.segments(e.id)).map((s) => s.text).join(" ")}`);
   };
@@ -48,6 +50,7 @@ export async function createTranscripts(d: TranscriptsDeps): Promise<Transcripts
     }
   };
 
+  const shelf = createMeetingShelf({ store, queue, run });
   const row = (e: Entry, snippet?: string): Row => toRow(e, { queue, writing, now: d.now(), snippet });
 
   const quit = new AbortController();
@@ -90,7 +93,19 @@ export async function createTranscripts(d: TranscriptsDeps): Promise<Transcripts
     await store.remove(id);
   }
 
+  /** Stops the work on a transcript, then deletes it. */
+  async function removeOne(id: string) {
+    // Only its own work has to end first: one that waits must not wait for the one that runs.
+    const runs = queue.running === id;
+    if (queue.cancel(id, "cancel") && runs) await idle;
+    index.remove(id);
+    shelf.forget(id);
+    await purge(id);
+  }
+
   async function sweepNow() {
+    // A list that cannot be changed: deleting files would leave rows without their audio.
+    if (store.newer || store.unreadable) return { removed: 0, audioDropped: 0 };
     const s = sweep(store.list(), d.now());
     for (const id of s.remove) {
       index.remove(id);
@@ -130,8 +145,10 @@ export async function createTranscripts(d: TranscriptsDeps): Promise<Transcripts
       const e = store.get(id);
       if (!e) return undefined;
       const notes = viewOf(await store.notes(id), writing.has(id));
-      return { ...row(e), segments: await store.segments(id), ...(notes && { notes }) };
+      const typedNotes = e.kind === "meeting" ? await store.typedNotes(id).catch(() => undefined) : undefined;
+      return { ...row(e), segments: await store.segments(id), ...(notes && { notes }), ...(typedNotes && { typedNotes }) };
     },
+    ...shelf.api,
     importAudio: ({ name, pcm, language }) =>
       run(async () => {
         if (pcm.length / RATE > MAX_HOURS * 3600) return { ok: false, failure: failures.tooLong() };
@@ -160,7 +177,7 @@ export async function createTranscripts(d: TranscriptsDeps): Promise<Transcripts
         }
         return { ok: true, id };
       }),
-    importMeeting: ({ key, title, language, tracks }) =>
+    importMeeting: ({ key, title, language, tracks, startedAt, typedNotes }) =>
       run(async () => {
         const id = key ? `meeting-${key}` : store.newId();
         const given = (["you", "others"] as Speaker[]).flatMap((t) => (tracks[t] ? [{ t, from: tracks[t] }] : []));
@@ -171,6 +188,7 @@ export async function createTranscripts(d: TranscriptsDeps): Promise<Transcripts
         if (store.unreadable || store.newer) return { ok: false, failure: failures.failed() };
         // An earlier try got as far as the row and was cut off before it cleaned up.
         if (store.get(id)) {
+          if (typedNotes) await shelf.adopt(id, typedNotes);
           await dropSources();
           return { ok: true, id };
         }
@@ -184,8 +202,11 @@ export async function createTranscripts(d: TranscriptsDeps): Promise<Transcripts
           }
           if (!samples) return { ok: false, failure: failures.decode(title) };
           for (const g of given) await d.fs.copy(g.from, store.audioPath(id, g.t));
-          await store.add({ id, kind: "meeting", tracks: given.map((g) => g.t), title, language, model: d.model(), durationSec: samples / RATE, audioBytes: bytes });
+          if (typedNotes) await store.saveTypedNotes(id, typedNotes, true);
+          await store.add({ id, kind: "meeting", tracks: given.map((g) => g.t), title, language, model: d.model(), durationSec: samples / RATE, audioBytes: bytes, ...(startedAt && { startedAt }) });
+          shelf.typed(id, typedNotes ?? "");
         } catch (err) {
+          if (typedNotes) await store.dropTypedNotes(id).catch(() => {});
           // Only a copy whose source is still there goes away.
           for (const g of given) if (await d.fs.exists(g.from)) await d.fs.remove(store.audioPath(id, g.t)).catch(() => {});
           return { ok: false, failure: failure(err) };
@@ -245,29 +266,35 @@ export async function createTranscripts(d: TranscriptsDeps): Promise<Transcripts
         const e = await store.update(id, { title: t.slice(0, 200) });
         await indexOne(e);
       }),
-    remove: (id) =>
+    remove: (id) => run(() => removeOne(id)),
+    removeAllFiles: () =>
       run(async () => {
-        if (queue.cancel(id, "cancel")) await idle;
-        index.remove(id);
-        await purge(id);
+        const files = store.list().filter((e) => e.kind !== "meeting");
+        for (const e of files) await removeOne(e.id);
+        return files.length;
       }),
     dropAudio: (id) =>
       run(async () => {
         const e = store.get(id);
-        if (e && e.status !== "transcribing" && e.status !== "queued") await store.dropAudio(id);
+        if (!e || e.status === "transcribing" || e.status === "queued" || (e.kind === "meeting" && e.status !== "done")) return;
+        await store.dropAudio(id);
       }),
     dropAllAudio: () =>
       run(async () => {
         let n = 0;
         for (const e of store.list()) {
-          if (e.audioBytes === 0 || e.status === "transcribing" || e.status === "queued") continue;
+          if (e.kind === "meeting" || e.audioBytes === 0 || e.status === "transcribing" || e.status === "queued") continue;
           await store.dropAudio(e.id);
           n++;
         }
         return n;
       }),
     sweep: () => run(sweepNow),
-    storage: () => ({ audioBytes: audioTotal(store.list()), count: store.list().length }),
+    storage: () => {
+      const size = (all: Entry[]) => ({ audioBytes: audioTotal(all), count: all.length });
+      const meeting = (e: Entry) => e.kind === "meeting";
+      return { ...size(store.list().filter((e) => !meeting(e))), meetings: size(store.list().filter(meeting)) };
+    },
     async dispose() {
       queue.stopAll("quit");
       quit.abort();

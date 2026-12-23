@@ -280,5 +280,4 @@ export const DE_SHELL: Record<keyof typeof SHELL, string> = {
   "quit.busyMeeting": "Eine Besprechung wird aufgenommen",
   "quit.rowMeeting": "Besprechungsaufnahme",
   "quit.rowMeetingBody": "Sie wird beendet und gespeichert. Das Transkript entsteht beim nächsten Start von Speak Kit.",
-  "quit.subMeeting": "Eine Besprechung wird aufgenommen.",
 };
