@@ -151,6 +151,11 @@ const CORE_KEYS = {
   /** Reads the text of the field once, to learn what the person fixed in the last dictation; unset by default. */
   learnHotkey: optionalHotkey(""),
   cancelKey: v.fallback(v.pipe(v.string(), v.check(validCancelKey)), "Escape"),
+  /** A second shortcut that dictates in `secondLanguage`; it does nothing until both are set. */
+  secondLanguageHotkey: optionalHotkey(""),
+  secondLanguage: v.fallback(v.union([v.literal(""), v.picklist(SPOKEN_LANGUAGE_CODES)]), ""),
+  /** Press Enter after a new dictation was pasted or typed (Windows only). */
+  pressEnter: bool(false),
   /** Set when a saved shortcut was refused at load and replaced: the page says so once. */
   resetNotice: v.fallback(v.optional(v.literal("clash")), undefined),
   // An explicit language is the default: automatic detection can mistranscribe close languages, so it is something the person chooses.
@@ -195,25 +200,27 @@ const CORE_KEYS = {
   /** Percent of the current volume kept while dictating when other audio is lowered; 0 is silent, 100 changes nothing. */
   duckLevel: v.fallback(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100)), 30),
 };
-export const hotkeySlots = (c: { hotkey: string; pasteLastHotkey: string; learnHotkey: string; cancelKey: string }): Shortcuts => ({
+export const hotkeySlots = (c: { hotkey: string; pasteLastHotkey: string; learnHotkey: string; cancelKey: string; secondLanguageHotkey: string }): Shortcuts => ({
   dictation: c.hotkey,
   pasteLast: c.pasteLastHotkey,
   learn: c.learnHotkey,
   cancel: c.cancelKey,
+  second: c.secondLanguageHotkey,
 });
 export const DictationConfigSchema = v.pipe(
   v.object(CORE_KEYS),
   // Two shortcuts that share a key cannot both work: the optional one that clashes is cleared.
   v.transform((c) => {
     let out = c;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const clash = firstClash(hotkeySlots(out));
       if (!clash) break;
-      const drop = (["pasteLast", "learn", "cancel"] as const).find((slot) => clash.includes(slot));
+      const drop = (["second", "pasteLast", "learn", "cancel"] as const).find((slot) => clash.includes(slot));
       if (!drop) break;
       out = {
         ...out,
         resetNotice: "clash" as const,
+        ...(drop === "second" && { secondLanguageHotkey: "" }),
         ...(drop === "pasteLast" && { pasteLastHotkey: DEFAULT_PASTE_LAST }),
         ...(drop === "learn" && { learnHotkey: "" }),
         ...(drop === "cancel" && { cancelKey: "Escape" }),
@@ -254,6 +261,9 @@ export const DictationPatchSchema = v.partial(
     pasteLastHotkey: v.union([v.literal(""), v.pipe(v.string(), v.check(validHotkey))]),
     learnHotkey: v.union([v.literal(""), v.pipe(v.string(), v.check(validHotkey))]),
     cancelKey: v.pipe(v.string(), v.check(validCancelKey)),
+    secondLanguageHotkey: v.union([v.literal(""), v.pipe(v.string(), v.check(validHotkey))]),
+    secondLanguage: v.union([v.literal(""), v.picklist(SPOKEN_LANGUAGE_CODES)]),
+    pressEnter: v.boolean(),
     language: v.picklist(DICTATION_LANGUAGES),
     model: modelId,
     retention: v.picklist(RETENTIONS),

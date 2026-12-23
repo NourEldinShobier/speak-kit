@@ -4,7 +4,7 @@ import { createHotkeys, type HotkeyLayout } from "./hotkey-source";
 import type { ButtonSource } from "./logitech/buttons";
 import { VK, type Chord, type HotkeyHandlers, type HotkeySource } from "./types";
 
-const BASE: HotkeyLayout = { hotkey: "", pasteLast: "", learn: "", cancelKey: "Escape" };
+const BASE: HotkeyLayout = { hotkey: "", pasteLast: "", learn: "", second: "", cancelKey: "Escape" };
 
 /** An OS hook that records what it was asked and lets the test push events. */
 function fakeOs() {
@@ -253,6 +253,23 @@ describe("hotkey source with mouse buttons", () => {
     ]);
     s.press(0xc3, true);
     expect(s.events).toHaveLength(2);
+  });
+
+  it("routes the second chord and a second mouse button under the second shortcut's name", async () => {
+    const s = mouseSetup({ hotkey: "ControlRight", second: "F9" });
+    await s.subscribe();
+    s.hk.enable(true);
+    s.push({ kind: "down", chord: "second" });
+    s.push({ kind: "up", chord: "second" });
+    s.hk.layout({ ...BASE, hotkey: "ControlRight", second: "logi:0x00c3" });
+    s.press(0xc3, true);
+    s.press(0xc3, false);
+    expect(s.events.map((e) => [e.key, e.down])).toEqual([
+      ["F9", true],
+      ["F9", false],
+      ["logi:0x00c3", true],
+      ["logi:0x00c3", false],
+    ]);
   });
 
   it("releases the buttons when disposed", async () => {

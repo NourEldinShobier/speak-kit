@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Button, Icon, Modal, Segmented, Select, SettingRow, Slider, Toggle } from "@speakkit/ui";
 import type { DictationStatus } from "../../../shared/dictation/contract";
 import { useT, type Translator } from "../../i18n";
@@ -10,7 +10,8 @@ import { patchDictation, platformName } from "./api";
 import { FeedbackCard, Meter, MicrophoneCard, OutputCard } from "./AudioCards";
 import { HotkeyRecorder } from "./HotkeyRecorder";
 import { OtherAudioCard } from "./OtherAudioCard";
-import { ShortcutsSections } from "./ShortcutsSection";
+import { SecondLanguageRow } from "./SecondLanguageRow";
+import { ShortcutsSections, useAdvancedConfirm } from "./ShortcutsSection";
 import { SpeechQuality } from "./SpeechQuality";
 
 const DUCK = [
@@ -35,6 +36,20 @@ function Group({ title, children }: { title: Id; children: ReactNode }) {
       <h3 className="dp-group__title">{t(title)}</h3>
       {children}
     </div>
+  );
+}
+
+/** Enter after the paste. With "Only copy" nothing is pasted, so the switch is off and locked; the saved value stays. */
+function PressEnterRow({ s }: { s: DictationStatus }) {
+  const { t } = useT();
+  const id = useId();
+  const copy = s.settings.output === "copy";
+  return (
+    <SettingRow
+      label={<span id={`${id}l`}>{t("dp.pressEnter")}</span>}
+      description={<span id={`${id}d`}>{t(copy ? "dp.pressEnterCopy" : "dp.pressEnterSub")}</span>}
+      control={<Toggle aria-labelledby={`${id}l`} aria-describedby={`${id}d`} disabled={copy} checked={!copy && s.settings.pressEnter} onChange={(pressEnter) => void patchDictation({ pressEnter })} />}
+    />
   );
 }
 
@@ -83,6 +98,7 @@ function TextRows({ s }: { s: DictationStatus }) {
           />
         }
       />
+      {platformName() === "win32" && <PressEnterRow s={s} />}
       {apps && <AppStylesDialog s={s} onClose={() => setApps(false)} />}
       {rules && (
         <Modal open onClose={() => setRules(false)} title={t("dp.rules")} width={520} footer={<Button onClick={() => setRules(false)}>{t("vp.done")}</Button>}>
@@ -120,9 +136,12 @@ function SoundRows({ s }: { s: DictationStatus }) {
 function MicRows({ s }: { s: DictationStatus }) {
   const { t } = useT();
   const c = s.settings;
+  const { confirm, dialog } = useAdvancedConfirm();
   return (
     <Group title="dp.mic">
       <Switch label="dp.holdKey" sub="dp.holdOnlySub" checked={c.mode === "hold-only"} onChange={(on) => void patchDictation({ mode: on ? "hold-only" : "tap-or-hold" })} />
+      <SecondLanguageRow s={s} confirm={confirm} />
+      {dialog}
       <Switch label="dp.micOpen" sub="dp.micOpenSub" checked={c.keepReady} onChange={(keepReady) => void patchDictation({ keepReady })} />
       {c.enabled && <SettingRow className="lm-row--control" label={t("dp.level")} control={<Meter bars={10} />} />}
     </Group>

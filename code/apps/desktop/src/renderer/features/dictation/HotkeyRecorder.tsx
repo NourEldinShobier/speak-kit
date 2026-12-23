@@ -6,6 +6,7 @@ import { hotkeyLabels, usesAdvancedKey } from "../../../shared/dictation/keys";
 import { interpretKeys, type Refusal } from "../../../shared/dictation/recorder-model";
 import { useT } from "../../i18n";
 import { at } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/main";
 import { dictation, platformName } from "./api";
 import { allShortcuts, conflictText } from "./shortcuts-model";
 
@@ -89,6 +90,8 @@ interface Props {
   /** Offers a Logitech mouse button as the shortcut (Windows only), next to the keys. */
   mouseOnly?: boolean;
   mouse?: boolean;
+  /** The row shows problems itself (its description line); the recorder then draws no line of its own. */
+  onProblem?: (text: string | null) => void;
 }
 
 const MOUSE_FAILED = { unavailable: "sct.noMouse", timeout: "sct.noPress" } as const;
@@ -122,7 +125,7 @@ function RecordingRow({ label, prompt, stop, line }: { label: string; prompt: st
  * One shortcut as keycaps and Change, a recorder while changing, and a line for the result: refused keys, a clash with another shortcut, saving, saved,
  * could not save. The row has a fixed width so the buttons never move while the state changes.
  */
-export function HotkeyRecorder({ slot, label, value, status, save, restore, confirmAdvanced, onRecording, mouse, mouseOnly }: Props) {
+export function HotkeyRecorder({ slot, label, value, status, save, restore, confirmAdvanced, onRecording, mouse, mouseOnly, onProblem }: Props) {
   const [recording, setRecordingState] = useState(false);
   const [note, setNote] = useState<RecorderNote | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -132,7 +135,8 @@ export function HotkeyRecorder({ slot, label, value, status, save, restore, conf
 
   const commit = async (next: string) => {
     const other = slot && status ? findConflict(allShortcuts(status), slot, next) : undefined;
-    if (other) return setNote({ kind: "conflict", text: conflictText(next, other) });
+    // A row that shows the problem itself goes back to rest with it (N-SL3); the others keep listening.
+    if (other) return (onProblem && setRecording(false), setNote({ kind: "conflict", text: conflictText(next, other) }));
     if (usesAdvancedKey(next) && confirmAdvanced && !(await confirmAdvanced(next))) return stop();
     setRecording(false);
     setNote({ kind: "saving" });
@@ -155,7 +159,11 @@ export function HotkeyRecorder({ slot, label, value, status, save, restore, conf
     stop,
   });
 
-  const line = note && <RecorderLine note={note} value={value} ready={status?.hotkeyReady ?? true} />;
+  const problem = !note || note.kind === "saving" || note.kind === "saved" ? null : note.kind === "conflict" ? at("err.shortcutDuplicate") : note.kind === "failed" ? at("x.saveFailed") : note.text;
+  const report = useEffectEvent((text: string | null) => onProblem?.(text));
+  useEffect(() => report(problem), [problem]);
+
+  const line = !onProblem && note && <RecorderLine note={note} value={value} ready={status?.hotkeyReady ?? true} />;
   if (recording) return <RecordingRow label={label} prompt={at("x.pressKeys")} stop={stop} line={line} />;
   if (mouseLearn.learning) return <RecordingRow label={label} prompt={at("x.pressMouse")} stop={mouseLearn.cancel} line={line} />;
   return (

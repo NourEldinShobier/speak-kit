@@ -19,9 +19,9 @@ export interface TranscriptsPorts {
   /** The notes writer, or nothing when notes are off or there is no key. */
   notes?(): Summarise | undefined;
   files: Omit<FilePorts, "decodeInPage"> & { decodeInPage: FilePorts["decodeInPage"] };
-  dialog: { pickFile(): Promise<string | null> };
+  dialog: { pickFile(): Promise<string | null>; pickSave(name: string, ext: string): Promise<string | undefined> };
   /** `trash` moves a file to the Recycle Bin (Windows) or the Trash (macOS) and rejects when it cannot. */
-  shell: { trash(file: string): Promise<void> };
+  shell: { trash(file: string): Promise<void>; reveal(file: string): void };
   clipboard: { writeText(text: string): void };
   /** Tells the windows to redraw. */
   push(p: Push): void;

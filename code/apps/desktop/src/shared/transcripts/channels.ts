@@ -13,6 +13,8 @@ export const TRANSCRIPTS_METHODS = [
   "remove",
   "removeAll",
   "copyText",
+  "saveTranscript",
+  "showSaved",
   "deleteAudio",
   "keepAudio",
   "deleteAllAudio",

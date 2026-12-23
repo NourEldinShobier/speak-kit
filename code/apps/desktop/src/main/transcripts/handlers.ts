@@ -2,6 +2,7 @@ import { plainText, type Detail, type Transcripts } from "@speakkit/transcripts"
 import type { Picked, Push, SettingsView, TranscriptsBridge } from "../../shared/transcripts/contract";
 import type { TranscriptsConfig, TranscriptsPatch } from "../../shared/transcripts/settings";
 import { decodeFile, inspectFile } from "./decode";
+import { createTranscriptFiles } from "./export-files";
 import type { TranscriptsPorts } from "./service";
 
 export type Handlers = Omit<TranscriptsBridge, "onPush" | "pathOf" | "decoder">;
@@ -52,8 +53,11 @@ function importing({ ready, ports: p }: HandlerEnv): Part<"pickFile" | "checkFil
 }
 
 /** Copy section. */
-function exporting({ ready, ports: p }: HandlerEnv): Part<"copyText"> {
+function exporting({ ready, ports: p }: HandlerEnv): Part<"copyText" | "saveTranscript" | "showSaved"> {
+  const files = createTranscriptFiles(ready, { pickSave: p.dialog.pickSave, reveal: p.shell.reveal });
   return {
+    saveTranscript: files.saveTranscript,
+    showSaved: async () => files.showSaved(),
     copyText: async (id, range) => {
       const d = await (await ready).get(id);
       const segments = d?.segments.filter((s) => s.start >= range.from && s.start < range.to);

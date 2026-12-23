@@ -55,7 +55,7 @@ export function filePickers(parent: () => BrowserWindow | null, scripted?: { ope
 /** The name of the model that heard an entry and the language it was told (a label); absent for entries from before these were stored. */
 const heardBy = (e: HistoryHit, catalog: Deps["catalog"]) => ({
   ...(e.model && { model: catalog?.().find((m) => m.id === e.model)?.name ?? e.model }),
-  ...(e.language && { language: languageLabel(e.language as SttLanguage) }),
+  ...(e.language && { language: languageLabel(e.language as SttLanguage), languageCode: e.language }),
 });
 
 interface Deps {

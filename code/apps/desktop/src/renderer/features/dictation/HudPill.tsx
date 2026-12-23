@@ -61,6 +61,11 @@ const Lead = ({ name, tone }: { name: IconName; tone?: "error" | "ok" }) => (
 );
 const Hint = ({ children }: { children: ReactNode }) => <span className="hud__hint">{children}</span>;
 
+function LanguageTag({ code }: { code: string }) {
+  const { locale } = useT();
+  return <span className="hud__lang">{new Intl.DisplayNames([locale], { type: "language" }).of(code) ?? code}</span>;
+}
+
 /** Hold mode ends on key release; its X (RV01/H1) cancels. A locked recording is ended by the key or the blue Done button. */
 function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) {
   const { t } = useT();
@@ -69,6 +74,7 @@ function Recording({ view }: { view: Extract<HudView, { kind: "recording" }> }) 
     <>
       {view.locked ? <Lead name="lock" /> : <i className="hud__dot" />}
       <Bars level={view.level} />
+      {view.language ? <LanguageTag code={view.language} /> : null}
       <span>{hint}</span>
       <Elapsed since={view.startedAt} />
       {view.online && <Online />}

@@ -33,6 +33,10 @@ export interface Clip {
   sampleRate: number;
   peak: number;
   interrupted?: boolean;
+  /** Spoken with the second-language shortcut: used instead of the saved language. */
+  language?: string;
+  /** Not a new dictation (Try again, undo of a cancel): nothing extra, such as Enter, is sent after it. */
+  replayed?: boolean;
 }
 
 export type MicErrorCode = "mic-denied" | "mic-missing" | "mic-busy" | "mic-failed";
@@ -70,7 +74,7 @@ export interface Inserter {
   caret?(): Promise<CaretContext | undefined>;
   /** Ends typing that is in progress; the text stays on the clipboard. Called when the cancel key is pressed while the text is going in. */
   cancel?(): void;
-  insert(req: { text: string; plan: Exclude<PastePlan, { method: "refuse" }> }): Promise<{ ok: true } | { ok: false; code: "rejected" | "failed" }>;
+  insert(req: { text: string; plan: Exclude<PastePlan, { method: "refuse" }>; enter?: boolean }): Promise<{ ok: true } | { ok: false; code: "rejected" | "failed" }>;
 }
 
 export interface HistoryStorage {
@@ -106,8 +110,9 @@ export type Notice = { kind: "inserted" } | { kind: "cancelled"; undoable?: true
 
 export type DictationState =
   | { status: "idle"; notice?: Notice }
-  | { status: "recording"; mode: "hold" | "toggle" }
-  | { status: "locked" }
+  /** `language` is set while a take of the second-language shortcut records. */
+  | { status: "recording"; mode: "hold" | "toggle"; language?: string }
+  | { status: "locked"; language?: string }
   /** `rewriting` while the writer works: the person can skip it, and the text is then pasted as said. */
   | { status: "transcribing"; rewriting?: true }
   | { status: "pasting" }
@@ -134,6 +139,8 @@ export interface DictationDeps {
   settings?: Partial<Settings>;
   /** The feature that holds the microphone right now (voice chat, a capture), or undefined when it is free. Dictation does not start while one does. */
   micOwner?: () => string | undefined;
+  /** True when a press of this shortcut must not record; the app has said why. */
+  refuse?(key: string): boolean;
 }
 
 /** How a capture ends: the text, or why there is none. */

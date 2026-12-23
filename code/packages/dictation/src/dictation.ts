@@ -22,6 +22,8 @@ class Runtime implements Dictation {
   private settings: Settings;
   private session: Session = initialSession;
   private recorderQueue: Promise<unknown> = Promise.resolve();
+  /** The language of the takes started with the second-language shortcut. */
+  private readonly languages = new Map<number, string>();
   private jobQueue: Promise<void> = Promise.resolve();
   private readonly failedStarts = new Set<number>();
   private readonly targets = new Map<number, Promise<Target | undefined>>();
@@ -73,8 +75,9 @@ class Runtime implements Dictation {
 
   state(): DictationState {
     const c = this.session.capture;
-    if (c.kind === "hold" || c.kind === "toggle") return { status: "recording", mode: c.kind };
-    if (c.kind === "locked") return { status: "locked" };
+    const language = "id" in c ? this.languages.get(c.id) : undefined;
+    if (c.kind === "hold" || c.kind === "toggle") return { status: "recording", mode: c.kind, ...(language && { language }) };
+    if (c.kind === "locked") return { status: "locked", ...(language && { language }) };
     if (this.pending > 0) return this.phase === "transcribing" && this.skip ? { status: "transcribing", rewriting: true } : { status: this.phase };
     if (this.flashed && "error" in this.flashed) return { status: "error", code: this.flashed.error, ...(this.flashed.owner && { owner: this.flashed.owner }) };
     return this.flashed ? { status: "idle", notice: this.flashed.notice } : { status: "idle" };
@@ -120,9 +123,16 @@ class Runtime implements Dictation {
     const owner = this.deps.micOwner?.();
     const c = this.session.capture.kind;
     if (!owner || (c !== "idle" && c !== "armed")) return false;
-    const begins = event.type === "start" || (event.type === "key" && event.down && !!event.key && event.key === this.settings.hotkey);
+    const begins = event.type === "start" || (event.type === "key" && event.down && !!event.key && (event.key === this.settings.hotkey || event.key === this.settings.secondKey));
     if (begins) this.flash({ error: "mic-in-use", owner });
     return begins;
+  }
+
+  /** A press that would begin a recording the app cannot take (the speech model lacks the second language). */
+  private refused(event: SessionEvent): boolean {
+    const c = this.session.capture.kind;
+    if (event.type !== "key" || !event.down || !event.key || (c !== "idle" && c !== "armed")) return false;
+    return !!this.deps.refuse?.(event.key);
   }
 
   /** The cancel key (or a cancel from a button) while the text is going in: typing stops and the text stays on the clipboard. */
@@ -144,7 +154,7 @@ class Runtime implements Dictation {
 
   private dispatch(event: SessionEvent): boolean {
     if (this.skipsRewrite(event) || this.cancelsInsert(event)) return true;
-    if (this.micTaken(event)) return true;
+    if (this.micTaken(event) || this.refused(event)) return true;
     const step = reduce(this.session, event, this.settings);
     this.session = step.session;
     if (!("id" in step.session.capture)) this.endLimit();
@@ -188,6 +198,9 @@ class Runtime implements Dictation {
     this.endLimit();
     this.cancelLimit = this.deps.clock.after(MAX_RECORDING_MS, () => this.dispatch({ type: "limit", id }));
     this.targets.set(id, foreground(this.deps.inserter));
+    const c = this.session.capture;
+    // Fixed at the press: a setting changed mid-recording does not change the language of this take.
+    if ("key" in c && c.key === this.settings.secondKey && this.settings.secondLanguage) this.languages.set(id, this.settings.secondLanguage);
     void this.inRecorderOrder(async () => {
       const failure = await tryStart(this.deps, prerollMs);
       if (!failure) return;
@@ -208,9 +221,11 @@ class Runtime implements Dictation {
     this.captures.settle(id, { ok: false, code: "cancelled" });
     if (cancelled) this.flash({ notice: this.noUndo ? { kind: "cancelled" } : { kind: "cancelled", undoable: true } });
     void this.inRecorderOrder(async () => {
+      const language = this.languages.get(id);
+      this.languages.delete(id);
       if (this.failedStarts.delete(id)) return;
       try {
-        if (cancelled && !this.noUndo) return this.cancelled.keep(await this.deps.recorder.stop({ cancelled: true }));
+        if (cancelled && !this.noUndo) return this.cancelled.keep({ ...(await this.deps.recorder.stop({ cancelled: true })), ...(language && { language }) });
         await this.deps.recorder.discard();
       } catch {
         // Nothing is left to discard if the recorder already stopped.
@@ -222,7 +237,7 @@ class Runtime implements Dictation {
     if (!this.cancelled.held() || this.disposed) return false;
     const clip = this.cancelled.take()!;
     this.pending++;
-    this.jobQueue = this.jobQueue.then(() => this.process({ clip: Promise.resolve(clip), target: foreground(this.deps.inserter) }));
+    this.jobQueue = this.jobQueue.then(() => this.process({ clip: Promise.resolve({ ...clip, replayed: true }), target: foreground(this.deps.inserter) }));
     this.emit();
     return true;
   }
@@ -262,7 +277,10 @@ class Runtime implements Dictation {
     const clip: Promise<Clip | undefined> = this.inRecorderOrder(async () => {
       if (this.failedStarts.delete(id)) return undefined;
       await this.tail();
-      return this.deps.recorder.stop();
+      const stopped = await this.deps.recorder.stop();
+      const language = this.languages.get(id);
+      this.languages.delete(id);
+      return language ? { ...stopped, language } : stopped;
     });
     const owned = this.captures.has(id);
     const job: Job = {

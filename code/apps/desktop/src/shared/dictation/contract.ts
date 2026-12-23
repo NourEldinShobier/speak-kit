@@ -125,18 +125,20 @@ export interface HistoryItem {
   via?: { word: string; heard: string };
   /** Name of the speech model that heard it, and the language it was told (a label); absent for entries from before these were stored. */
   language?: string;
+  /** The same language as a code, for Transcribe again. */
+  languageCode?: string;
 }
 
 /** What the HUD page draws. */
 type HudBody =
   | { kind: "ready"; hotkey: string }
-  | { kind: "recording"; locked: boolean; startedAt: number; level: number; hotkey: string; /** Name of the key that cancels this recording, when one does. */ cancel?: string }
+  | { kind: "recording"; locked: boolean; startedAt: number; level: number; hotkey: string; /** Name of the key that cancels this recording, when one does. */ cancel?: string; /** Language code of a second-language recording: the pill shows it as a tag, and `hotkey` is the second key. */ language?: string }
   /** `loading` while the speech model is still being loaded; `skip` while the writer tidies the text: its button (and the key, when one is named) ends the wait and the text goes in as said. */
   | { kind: "transcribing"; loading?: true; skip?: { label: string; id: HudAction; key?: string } }
   | { kind: "pasted" }
   | { kind: "copied"; reason: "clipboard" | "elevated" | "secure-input" }
   | { kind: "notice"; text: string; action?: { label: string; id: HudAction } }
-  | { kind: "error"; text: string; icon: "microphone-off" | "download" | "alert-triangle" | "shield-check" | "lock"; action?: { label: string; id: HudAction } };
+  | { kind: "error"; text: string; icon: "microphone-off" | "download" | "alert-triangle" | "alert-circle" | "shield-check" | "lock"; action?: { label: string; id: HudAction } };
 
 /** `locale` is the language of the words around the pill; main adds it when it sends a view. */
 /** `online`: the text of this dictation goes to an online service, and the pill says so. */

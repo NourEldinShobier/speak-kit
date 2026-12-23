@@ -6,7 +6,7 @@ import { errorView, hudViewFor } from "./hud-view";
 import { coreSettings, hotkeyLayout } from "./service-support";
 import { VK, type Chord, type HotkeyHandlers, type HotkeySource } from "./types";
 
-const LAYOUT: HotkeyLayout = { hotkey: "ControlRight", pasteLast: "", learn: "", cancelKey: "Escape" };
+const LAYOUT: HotkeyLayout = { hotkey: "ControlRight", pasteLast: "", learn: "", second: "", cancelKey: "Escape" };
 
 function rig(down = new Set<number>()) {
   let handlers: HotkeyHandlers | undefined;
@@ -97,6 +97,17 @@ describe("several shortcuts through the source", () => {
     r.push({ kind: "up", chord: "learn" });
     expect(calls).toBe(1);
     expect(r.events).toEqual([]);
+  });
+
+  it("reports another key typed while the second key is down, but leaves a grabbed cancel key to the main chord", () => {
+    const r = rig();
+    r.hk.layout({ ...LAYOUT, second: "ShiftRight" });
+    r.hk.enable(true);
+    r.push({ kind: "down", chord: "second" });
+    r.push({ kind: "other", vk: 0x41, chord: "second" });
+    r.hk.setCancelGrab(true);
+    r.push({ kind: "other", vk: 0x1b, chord: "second" });
+    expect(r.events.map((e) => `${e.key}:${e.down}`)).toEqual(["ShiftRight:true", "KeyA:true"]);
   });
 
   it("reports the configured cancel key by its name", () => {
@@ -217,7 +228,7 @@ describe("settings to the hook and the core", () => {
       pauseRules: { mode: "block", apps: ["game.exe"], fullscreen: true },
       transformHotkey: "F6",
     };
-    expect(hotkeyLayout(cfg(old))).toEqual({ hotkey: "F9", pasteLast: "ControlLeft+AltLeft+KeyV", learn: "", cancelKey: "Escape" });
+    expect(hotkeyLayout(cfg(old))).toEqual({ hotkey: "F9", pasteLast: "ControlLeft+AltLeft+KeyV", learn: "", second: "", cancelKey: "Escape" });
     expect(cfg(old)).not.toHaveProperty("shareHotkey");
     expect(cfg(old)).not.toHaveProperty("secondHotkey");
     expect(cfg(old)).not.toHaveProperty("mouseButton");

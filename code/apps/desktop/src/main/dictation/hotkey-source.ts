@@ -9,6 +9,8 @@ export interface HotkeyLayout {
   hotkey: string;
   pasteLast: string;
   learn: string;
+  /** The second-language dictation shortcut: down and up, like the main one. */
+  second: string;
   cancelKey: string;
 }
 
@@ -50,7 +52,7 @@ interface Deps {
   changed?(): void;
 }
 
-const EMPTY: HotkeyLayout = { hotkey: "", pasteLast: "", learn: "", cancelKey: CANCEL_KEY };
+const EMPTY: HotkeyLayout = { hotkey: "", pasteLast: "", learn: "", second: "", cancelKey: CANCEL_KEY };
 /** A mouse button is no key: its shortcut has no keys here, and the buttons source reports it. */
 const chordOf = (hotkey: string): Chord => ({ keys: logiCid(hotkey) === undefined ? hotkeyKeys(hotkey).map((k) => KEY_VK[k]!) : [] });
 const defaultAfter = (ms: number, fn: () => void): (() => void) => {
@@ -154,6 +156,10 @@ class Hotkeys implements SwitchableHotkeys {
     this.#handler?.({ key, down, at: this.#d.now() });
   }
 
+  #keyName(vk: number): string {
+    return vk === cancelVk(this.#layout.cancelKey) ? this.#layout.cancelKey : keyOfVk(vk);
+  }
+
   /** The session knows the hotkey by its shortcut string, a mouse button by its id. */
   #press(name: string, down: boolean): void {
     if (down) this.#held.add(name);
@@ -167,6 +173,7 @@ class Hotkeys implements SwitchableHotkeys {
     const hit = (hotkey: string) => hotkey !== "" && logiCid(hotkey) === cid;
     if (!this.#enabled || this.#paused || !this.#handler) return;
     if (hit(l.hotkey)) this.#press(l.hotkey, down);
+    else if (hit(l.second)) this.#press(l.second, down);
     else if (down && hit(l.pasteLast)) this.#pasteLast?.();
     else if (down && hit(l.learn)) this.#learn?.();
   }
@@ -175,7 +182,7 @@ class Hotkeys implements SwitchableHotkeys {
   #syncButtons(): void {
     const l = this.#layout;
     const live = this.#enabled && !this.#paused && this.#handler !== undefined;
-    const cids = live ? [l.hotkey, l.pasteLast, l.learn].map(logiCid).filter((c) => c !== undefined) : [];
+    const cids = live ? [l.hotkey, l.pasteLast, l.learn, l.second].map(logiCid).filter((c) => c !== undefined) : [];
     this.#d.buttons?.assign(cids);
   }
 
@@ -184,9 +191,15 @@ class Hotkeys implements SwitchableHotkeys {
       if (e.kind === "down") (e.chord === "learn" ? this.#learn : this.#pasteLast)?.();
       return;
     }
+    if (e.chord === "second") {
+      if ((e.kind === "down" || e.kind === "up") && this.#layout.second) this.#press(this.#layout.second, e.kind === "down");
+      // Typing or clicking while it is down discards, as with the main key. A grabbed cancel key is the main tracker's to report.
+      else if (e.kind === "other" && !(this.#grab && e.vk === cancelVk(this.#layout.cancelKey))) this.#emit(this.#keyName(e.vk), true);
+      return;
+    }
     if (e.kind === "down" || e.kind === "up") {
       if (e.chord === undefined && this.#layout.hotkey && logiCid(this.#layout.hotkey) === undefined) this.#press(this.#layout.hotkey, e.kind === "down");
-    } else if (!e.chord) this.#emit(e.vk === cancelVk(this.#layout.cancelKey) ? this.#layout.cancelKey : keyOfVk(e.vk), true);
+    } else if (!e.chord) this.#emit(this.#keyName(e.vk), true);
   };
 
   readonly #onFault = (e: unknown): void => {
@@ -201,6 +214,7 @@ class Hotkeys implements SwitchableHotkeys {
     const out: Record<string, Chord> = {};
     if (l.pasteLast) out.pasteLast = chordOf(l.pasteLast);
     if (l.learn) out.learn = chordOf(l.learn);
+    if (l.second) out.second = chordOf(l.second);
     return out;
   }
 

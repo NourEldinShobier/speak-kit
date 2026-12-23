@@ -19,6 +19,7 @@ import { chooseRewriter, createLocalRewriter } from "./local-rewriter";
 import { historyFiles, scriptedRewriter, trashViaShell } from "./service-wiring";
 import type { Failure } from "./service-parts";
 import { createTranscriber } from "./stt";
+import { supportsLanguage } from "./models";
 
 /** What the dictation core and its microphone window are wired to; the service lends these. */
 export interface CoreHost {
@@ -94,6 +95,12 @@ export function buildCore(h: CoreHost): { recorder: RecorderHost; core: Dictatio
     rewriter: o.rewriter ?? (__TEST_CODE__ && o.test ? scriptedRewriter(() => svc.fakeRewrite) : realRewriter(h)),
     settings: coreSettings(cfg()),
     ...(o.micOwner && { micOwner: o.micOwner }),
+    refuse: (key) => {
+      const { secondLanguageHotkey, secondLanguage, model } = cfg();
+      if (!secondLanguage || key !== secondLanguageHotkey|| supportsLanguage(model, secondLanguage, svc.speech.catalog())) return false;
+      svc.presenter.secondUnsupported(secondLanguage);
+      return true;
+    },
   });
   return { recorder, core, audio: files.audio, spool, spooled: kept };
 }

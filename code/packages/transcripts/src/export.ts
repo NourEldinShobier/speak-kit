@@ -30,7 +30,7 @@ export function exportText(doc: ExportDoc, names: SpeakerNames, notes?: ExportNo
   return `${[oneLine(doc.title), ...(notes && typed ? [notes.heading, typed, notes.transcriptHeading] : []), ...lines(doc, names).map((l) => `[${l.at}] ${l.who ? `${l.who}: ` : ""}${l.text}`)].join("\n\n")}\n`;
 }
 
-const escape = (text: string) => text.replaceAll(/[\\`*_[\]<>]/g, "\\$&");
+const escape = (text: string) => text.replaceAll(/[\\`*_[\]<>~&]/g, "\\$&");
 
 /** Typed notes as Markdown: every line break stays, and only a list keeps its meaning. */
 const typedMarkdown = (text: string) =>
@@ -45,5 +45,5 @@ export function exportMarkdown(doc: ExportDoc, names: SpeakerNames, notes?: Expo
   const typed = tidy(notes?.text ?? "");
   const own = notes && typed ? [`## ${escape(notes.heading)}`, typedMarkdown(typed), `## ${escape(notes.transcriptHeading)}`] : [];
   const body = lines(doc, names).map((l) => `**\\[${l.at}\\]${l.who ? ` ${escape(l.who)}:` : ""}** ${escape(l.text)}`);
-  return `${[`# ${escape(oneLine(doc.title))}`, ...own, ...body].join("\n\n")}\n`;
+  return `${[`# ${escape(oneLine(doc.title)).replace(/#$/, "\\#")}`, ...own, ...body].join("\n\n")}\n`;
 }

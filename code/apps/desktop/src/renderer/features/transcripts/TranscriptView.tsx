@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { findMatches, type Detail } from "@speakkit/transcripts/pure";
 import { Banner, Button, EmptyState, Icon, Skeleton } from "@speakkit/ui";
+import type { Saved } from "../../../shared/meetings/contract";
 import type { Push, SettingsView } from "../../../shared/transcripts/contract";
 import { transcripts } from "./api";
 import { at } from "../../../shared/i18n";
 import "../../../shared/i18n/packs/dictpages";
+import "../../../shared/i18n/packs/meetings";
+import { MeetingToast } from "../meetings";
 import { dateText, lengthText } from "./model";
 import { ChapterList, SummaryCard } from "./TranscriptNotes";
 import { Find, Head, Lines, PAGE } from "./TranscriptParts";
@@ -90,11 +93,23 @@ function Ready({ detail: d, props, reload }: { detail: Detail; props: Props; rel
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState(false);
   const f = useFinder(d, query);
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const copy = () => void transcripts.copyText(d.id, { from: 0, to: Number.MAX_SAFE_INTEGER }).then((ok) => ok && setCopied(true));
+  const save = async (kind: "txt" | "md") => {
+    setSaved(null);
+    const result = await transcripts.saveTranscript(d.id, kind).catch((): Saved => ({ ok: false, canceled: false }));
+    if (result.ok || !result.canceled) setSaved(result);
+    f.root.current?.querySelector<HTMLElement>("[data-export]")?.focus();
+  };
   const unfinished = d.status !== "done";
   return (
     <div className="sk-page tr-page" ref={f.root}>
       <Back onBack={props.onBack} />
-      <Head detail={d} facts={`${factsOf(d, Date.now())}, ${props.settings?.model.name ?? ""}`} onChanged={reload} onDelete={() => props.onDelete({ id: d.id, title: d.title })} />
+      <Head detail={d} facts={`${factsOf(d, Date.now())}, ${props.settings?.model.name ?? ""}`} onChanged={reload} onDelete={() => props.onDelete({ id: d.id, title: d.title })} onCopy={copy} onExport={(kind) => void save(kind)} />
+      {saved?.ok === true ? (
+        <MeetingToast tone="ok" icon="circle-check" title={at("meet.saved", { folder: saved.folder })} body={saved.name} onClose={() => setSaved(null)} action={{ label: at("meet.showFolder"), onClick: () => void transcripts.showSaved() }} />
+      ) : null}
+      {saved?.ok === false ? <MeetingToast tone="red" icon="alert-circle" title={at("meet.saveFailed")} body={d.title} onClose={() => setSaved(null)} /> : null}
       {copied ? (
         <Banner
           tone="info"

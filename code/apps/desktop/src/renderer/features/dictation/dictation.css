@@ -555,3 +555,34 @@
 .dict-hist__tools {
   margin-inline-start: auto;
 }
+
+/* Second language: a 180 px list, then the key at its own width (no fixed recorder width); under 900 px both go under the text. */
+.dp-second__controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dp-second__controls .lm-select {
+  inline-size: 180px;
+}
+.dp-second__controls .dict-hotkey {
+  inline-size: auto;
+}
+.dp-second__problem {
+  color: #a61b1b;
+}
+@media (max-width: 899px) {
+  /* Outranks the shared control row, which centres its items. */
+  .lm-card .lm-row.lm-row.lm-row--control.dp-second {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .lm-row.dp-second .lm-row__text {
+    flex: none;
+  }
+  .lm-row.dp-second .dp-second__controls .lm-select {
+    inline-size: 180px;
+  }
+}

@@ -203,3 +203,9 @@ describe("a store from version 1", () => {
     expect(fs.files.get(`${DIR}/items/old.json`)).toEqual(words);
   });
 });
+
+test("strikethrough, entities and a closing # show literally in Markdown", () => {
+  expect(exportMarkdown({ title: "Notes #", segments: [{ start: 0, end: 1, text: "~~old~~ &copy;" }] }, { me: "You", them: "Them" } as never)).toBe(
+    "# Notes \\#\n\n**\\[0:00\\]** \\~\\~old\\~\\~ \\&copy;\n",
+  );
+});

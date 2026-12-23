@@ -40,6 +40,9 @@ export const coreSettings = (c: DictationConfig): Partial<Settings> => ({
   mode: c.mode,
   mouseMode: c.mouseMode,
   pasteLastKey: c.pasteLastHotkey,
+  secondKey: c.secondLanguage ? c.secondLanguageHotkey : "",
+  secondLanguage: c.secondLanguage,
+  pressEnter: c.pressEnter,
   cancelKey: c.cancelKey,
   language: c.language,
   retention: c.retention,
@@ -64,6 +67,7 @@ export const hotkeyLayout = (c: DictationConfig): HotkeyLayout => ({
   hotkey: c.hotkey,
   pasteLast: c.pasteLastHotkey,
   learn: c.learnHotkey,
+  second: c.secondLanguage ? c.secondLanguageHotkey : "",
   cancelKey: c.cancelKey,
 });
 
@@ -183,7 +187,7 @@ export function soundSettingsUrl(platform: string, micBlocked: boolean): string 
   return null;
 }
 
-const SLOT_OF = { hotkey: "dictation", pasteLastHotkey: "pasteLast", learnHotkey: "learn", cancelKey: "cancel" } as const;
+const SLOT_OF = { hotkey: "dictation", pasteLastHotkey: "pasteLast", learnHotkey: "learn", cancelKey: "cancel", secondLanguageHotkey: "second" } as const;
 
 /** The first pair of slots that would share a key after `patch`, when the change itself causes it (a clash that was already there is not its fault). */
 export function shortcutClash(cfg: DictationConfig, patch: DictationPatch, reader: Shortcuts): DictationStatus["rejected"] {

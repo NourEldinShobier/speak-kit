@@ -169,7 +169,7 @@ async function insert(ctx: Context, job: Job, said: Said & { settings: Settings;
     try {
       const spacedText = await spaced(ctx, text, plan);
       // A paste step that never answers must not freeze the HUD and the queue behind it: the take fails, the text is still saved below.
-      ok = (await within(ctx, { name: "insert", ms: INSERT_MS, fallback: { ok: false as const, code: "failed" as const } }, () => ctx.deps.inserter.insert({ text: spacedText, plan }))).ok;
+      ok = (await within(ctx, { name: "insert", ms: INSERT_MS, fallback: { ok: false as const, code: "failed" as const } }, () => ctx.deps.inserter.insert({ text: spacedText, plan, ...(ctx.settings.pressEnter && !job.restored && !clip.replayed && plan.method !== "copy" && { enter: true }) }))).ok;
     } catch (e) {
       ctx.deps.log?.("insert", `failed: ${e instanceof Error ? e.name : "error"}`);
     }
@@ -322,6 +322,7 @@ function logTake(ctx: Context, { clip, heard, transcribeMs }: { clip: Clip; hear
 export async function runJob(ctx: Context, job: Job): Promise<Outcome | undefined> {
   const clip = await job.clip;
   if (!clip) return undefined;
+  if (clip.language) ctx = { ...ctx, settings: { ...ctx.settings, language: clip.language } };
   const silent = checkClip(ctx, clip);
   if (silent) return silent;
   const target = await within(ctx, { name: "window", ms: STAGE_MS, fallback: undefined }, () => job.target);
@@ -330,7 +331,9 @@ export async function runJob(ctx: Context, job: Job): Promise<Outcome | undefine
   const prompt = ctx.settings.prompt ? buildPrompt(usableTerms(eff.terms, target?.exe)).text : "";
   const got = await transcribe(ctx, clip, { prompt, layout: target?.layout });
   if ("error" in got) return got;
-  const { heard, transcribeMs } = got;
+  const { transcribeMs } = got;
+  // The engine names the language it was really told: not the take's own when the model changed to one that lacks it.
+  const heard = got.heard;
   const said = job.raw ? heard.text.trim() : cleanUp(heard, eff, { language: ctx.settings.language, exe: target?.exe });
   logTake(ctx, { clip, heard: heard.text, transcribeMs });
   if (!said) return { notice: { kind: "no-speech" } };

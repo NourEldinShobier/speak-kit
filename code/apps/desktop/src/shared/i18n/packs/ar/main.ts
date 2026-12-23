@@ -76,6 +76,7 @@ export const AR_MAIN: Record<keyof typeof MAIN, string> = {
   "hud.copied": "تم النسخ",
   "hud.pressPaste": "اضغط {key} V للصق",
   "hud.release": "حرّر للإنهاء",
+  "hud.secondUnsupported": "نموذج الكلام لا يفهم {language}.",
   "hud.tapToFinish": "انقر {key} للإنهاء",
   "hud.done": "تم",
   "hud.soundSettings": "إعدادات الصوت",

@@ -76,6 +76,7 @@ export const FR_MAIN: Record<keyof typeof MAIN, string> = {
   "hud.copied": "Copié",
   "hud.pressPaste": "Appuyez sur {key} V pour coller",
   "hud.release": "Relâchez pour terminer",
+  "hud.secondUnsupported": "Le modèle vocal ne comprend pas {language}.",
   "hud.tapToFinish": "Touchez {key} pour terminer",
   "hud.done": "Terminé",
   "hud.soundSettings": "Réglages du son",

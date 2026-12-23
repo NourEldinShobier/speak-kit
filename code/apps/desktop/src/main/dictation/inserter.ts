@@ -1,4 +1,5 @@
 import { profileFor } from "./app-profile";
+import { runsCommandOnEnter } from "./terminals";
 import type { ProgramVersions } from "./program-version";
 import { createRestoreGuard, type ClipboardPort, type RestoreGuard } from "./restore-guard";
 import type { AppOverride, CopyReason, ForegroundInfo, InputPort, InsertOptions, InsertResult, PasteKey, PasteProfile } from "./types";
@@ -20,6 +21,8 @@ interface Deps {
 /** How long to wait for the user to let go of Shift, Alt and Win before giving up and copying instead: Ctrl+V with Shift held is a different shortcut. */
 const MODIFIER_WAIT_MS = 1500;
 const MODIFIER_POLL_MS = 10;
+/** Between the text and the Enter, so the program has taken the paste before it sends. */
+const SUBMIT_WAIT_MS = 100;
 /** Longest one insert may hold the queue: after it the next insert starts, so one stuck paste cannot block the rest. */
 const RUN_MS = 20_000;
 
@@ -143,11 +146,33 @@ export class Inserter {
     if (profile.preDelayMs) await this.#sleep(profile.preDelayMs);
     if (run.abandoned) return typing ? clipboardFailed : this.#late(run);
     if (this.#input.foreground()?.hwnd !== fg.hwnd) return this.#keepCopy(text, typing, "foreground-changed");
-    if (typing) return this.#typeIn(text);
+    if (typing) {
+      const typed = await this.#typeIn(text);
+      if (typed.status === "typed") await this.#submit(text, fg, opts, run);
+      return typed;
+    }
     if (!this.#input.pressPaste(pasteKey(profile.shortcut))) return this.#keepCopy(text, false, "keys-rejected");
     if (opts.mode === "keep") this.#guard.keep();
     else this.#guard.restoreAfter(profile.restoreDelayMs);
+    await this.#submit(text, fg, opts, run);
     return { status: "pasted" };
+  }
+
+  /** Presses Enter after the text when asked: never in a terminal or a code editor with one built in (it would run a command), never in Speak Kit itself, never in another window than the one that got the text. */
+  async #submit(text: string, fg: ForegroundInfo, opts: InsertOptions, run: Run): Promise<void> {
+    if (!opts.submit || !this.#input.pressEnter || !text.trim() || fg.pid === process.pid || runsCommandOnEnter(fg.exe)) return;
+    const { shortcut, preDelayMs } = profileFor(fg, this.#overrides());
+    if (shortcut === "ctrl-shift-v" || shortcut === "shift-insert") return;
+    // The cancel key is taken for the wait too: the key hook does not report it otherwise when a mouse button is the dictation key.
+    this.#onTyping(true);
+    try {
+      await this.#sleep(Math.max(SUBMIT_WAIT_MS, preDelayMs));
+    } finally {
+      this.#onTyping(false);
+    }
+    // Esc during the wait holds the message back.
+    if (run.abandoned || this.#stopTyping || this.#input.foreground()?.hwnd !== fg.hwnd || this.#input.heldModifiers().length) return;
+    this.#input.pressEnter();
   }
 
   /** Types the text; when it is stopped or refused part way, the whole text is left on the clipboard. */

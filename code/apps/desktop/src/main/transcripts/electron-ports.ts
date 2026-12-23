@@ -1,4 +1,5 @@
-import { clipboard, dialog, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, shell } from "electron";
+import path from "node:path";
 import { open, readFile, stat } from "node:fs/promises";
 import type { FilePorts } from "./decode";
 import type { TranscriptsPorts } from "./service";
@@ -43,7 +44,17 @@ export function dialogs(test: boolean, sw: TestSwitches): TranscriptsPorts["dial
     const r = await dialog.showOpenDialog(options);
     return r.canceled ? null : (r.filePaths[0] ?? null);
   };
-  return { pickFile: async () => (test && sw.nextPick !== undefined ? sw.nextPick : answer({ properties: ["openFile"], filters: audioFilters() })) };
+  return {
+    pickFile: async () => (test && sw.nextPick !== undefined ? sw.nextPick : answer({ properties: ["openFile"], filters: audioFilters() })),
+    // With the test hook on, the next test answer is the file to write; none means the dialog was closed.
+    async pickSave(name, ext) {
+      if (test) return sw.nextPick ?? undefined;
+      const opts = { defaultPath: path.join(app.getPath("documents"), name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] };
+      const w = BrowserWindow.getFocusedWindow();
+      const r = w ? await dialog.showSaveDialog(w, opts) : await dialog.showSaveDialog(opts);
+      return r.canceled ? undefined : r.filePath;
+    },
+  };
 }
 
 /** The recycle bin and the clipboard; with the test hook on they are recorded instead. */
@@ -51,6 +62,7 @@ export function systemPorts(test: boolean, sw: TestSwitches): Pick<TranscriptsPo
   return {
     shell: {
       trash: async (file) => (test ? void sw.recycled.push(file) : shell.trashItem(file)),
+      reveal: (file) => void (test || shell.showItemInFolder(file)),
     },
     clipboard: { writeText: (t) => (test ? void (sw.copied = t) : clipboard.writeText(t)) },
   };

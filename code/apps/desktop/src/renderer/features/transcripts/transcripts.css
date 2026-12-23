@@ -225,16 +225,50 @@
 }
 
 /* Transcript view. */
+/* Title and facts on the left, actions level with their bottom edge; a long title or a narrow window puts the actions under the facts. */
 .tr-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title acts" "facts acts";
+  column-gap: 16px;
+  row-gap: 6px;
+  align-items: end;
+}
+.tr-head > .tr-title {
+  grid-area: title;
+}
+.tr-head > .tr-facts {
+  grid-area: facts;
+  margin: 0;
 }
 .tr-head__acts {
+  grid-area: acts;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  flex: none;
+}
+.tr-head--under {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "title" "facts" "acts";
+}
+@media (max-width: 899px) {
+  .tr-head {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "facts" "acts";
+  }
+}
+.tr-export-menu {
+  inline-size: 180px;
+}
+/* The rename button follows the last word of a wrapped title. */
+.tr-head > h1.tr-title {
+  display: block;
+  font-size: 28px;
+  line-height: 34px;
+}
+h1.tr-title .lm-btn--icon {
+  margin-inline-start: 8px;
+  vertical-align: middle;
 }
 .tr-title {
   display: flex;
@@ -413,4 +447,19 @@
   font-size: 13px;
   font-weight: 500;
   overflow-wrap: anywhere;
+}
+.tr-head .tr-link {
+  color: #1d4ed8;
+  font-weight: 500;
+  text-decoration: none;
+}
+/* N-TR1: the three actions are one 36 px row. */
+.tr-head__acts {
+  align-items: center;
+}
+.tr-head__acts .lm-btn {
+  block-size: 36px;
+}
+.tr-head__acts .lm-btn--icon {
+  inline-size: 36px;
 }

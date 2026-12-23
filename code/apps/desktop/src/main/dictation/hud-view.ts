@@ -105,9 +105,10 @@ export function hudViewFor(i: HudInput): HudView | null {
         hotkey: hotkeyText(i.hotkey, i.platform),
         ...(s.mode === "toggle" && i.cancelLabel && { cancel: i.cancelLabel }),
         ...(i.online && { online: true as const }),
+        ...(s.language && { language: s.language }),
       };
     case "locked":
-      return { kind: "recording", locked: true, startedAt: i.startedAt, level: i.level, hotkey: hotkeyText(i.hotkey, i.platform), ...(i.cancelLabel && { cancel: i.cancelLabel }), ...(i.online && { online: true as const }) };
+      return { kind: "recording", locked: true, startedAt: i.startedAt, level: i.level, hotkey: hotkeyText(i.hotkey, i.platform), ...(s.language && { language: s.language }),...(i.cancelLabel && { cancel: i.cancelLabel }), ...(i.online && { online: true as const }) };
     case "transcribing":
       if (s.rewriting) return { kind: "transcribing", skip: { label: at("hud.skip"), id: "skip-rewrite", ...(i.cancelLabel && { key: i.cancelLabel }) }, ...(i.online && { online: true as const }) };
       return i.speechLoading ? { kind: "transcribing", loading: true } : { kind: "transcribing" };
