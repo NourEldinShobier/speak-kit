@@ -37,7 +37,14 @@ export function App() {
   return (
     <div className="lm" style={{ height: "100%" }}>
       {!s && <StartupState />}
-      {s && (s.config.setupDone ? <Shell s={s} /> : <Suspense fallback={<StartupState />}><Wizard s={s} /></Suspense>)}
+      {s &&
+        (s.config.setupDone ? (
+          <Shell s={s} />
+        ) : (
+          <Suspense fallback={<StartupState />}>
+            <Wizard s={s} />
+          </Suspense>
+        ))}
     </div>
   );
 }
@@ -106,9 +113,17 @@ function Overlays({ s, st, dispatch, player }: { s: AppState; st: ShellState; di
           <Palette onRun={(c) => runCommand(c, { dispatch, preview: (v, t) => void player.toggle(v, t) })} onClose={() => dispatch({ type: "palette", open: false })} />
         </Suspense>
       )}
-      {st.exporting && (<Suspense fallback={null}><ExportDialog s={s} open={st.exporting} onClose={() => dispatch({ type: "export", open: null })} /></Suspense>)}
+      {st.exporting && (
+        <Suspense fallback={null}>
+          <ExportDialog s={s} open={st.exporting} onClose={() => dispatch({ type: "export", open: null })} />
+        </Suspense>
+      )}
       <SystemDialogHost s={s} onOpenVoices={() => dispatch({ type: "go", page: "voices" })} onOpenStorage={() => dispatch({ type: "go", page: "privacy" })} />
-      {st.quit && (<Suspense fallback={null}><QuitDialog s={s} open={st.quit} recording={st.quitRecording} playing={!!player.playing} onClose={() => dispatch({ type: "quit", open: false })} /></Suspense>)}
+      {st.quit && (
+        <Suspense fallback={null}>
+          <QuitDialog s={s} open={st.quit} recording={st.quitRecording} playing={!!player.playing} onClose={() => dispatch({ type: "quit", open: false })} />
+        </Suspense>
+      )}
     </>
   );
 }

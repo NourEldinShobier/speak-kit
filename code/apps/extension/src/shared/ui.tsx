@@ -17,7 +17,21 @@ export function ToggleGrid({ items }: { items: { title: string; desc?: string; o
   );
 }
 
-export function PageHead({ title, desc, saved, onReset, resetLabel = "Reset section", children }: { title: string; desc: string; saved?: boolean; onReset?: () => void; resetLabel?: string; children?: ReactNode }) {
+export function PageHead({
+  title,
+  desc,
+  saved,
+  onReset,
+  resetLabel = "Reset section",
+  children,
+}: {
+  title: string;
+  desc: string;
+  saved?: boolean;
+  onReset?: () => void;
+  resetLabel?: string;
+  children?: ReactNode;
+}) {
   return (
     <div className="op-head">
       <div>

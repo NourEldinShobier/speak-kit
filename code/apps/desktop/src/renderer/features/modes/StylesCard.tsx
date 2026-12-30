@@ -1,14 +1,5 @@
 import { useState } from "react";
-import {
-  MAX_STYLE_LINE,
-  MAX_STYLE_NAME,
-  MAX_STYLE_PROMPT,
-  saveStyle,
-  styleDraftError,
-  type CustomStyle,
-  type StyleDraft,
-  type StyleError,
-} from "@speakkit/dictation";
+import { MAX_STYLE_LINE, MAX_STYLE_NAME, MAX_STYLE_PROMPT, saveStyle, styleDraftError, type CustomStyle, type StyleDraft, type StyleError } from "@speakkit/dictation";
 import { Button, Checkbox, Modal, TextInput } from "@speakkit/ui";
 import { patchDictation } from "../dictation-bridge";
 import { wordCount } from "./model";

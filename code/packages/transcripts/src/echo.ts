@@ -5,7 +5,12 @@ const MIN_WORDS = 4;
 /** The share of a line's word pairs that the other side must have said, in the same order within the pair. */
 const MATCH = 0.8;
 
-const words = (text: string) => text.normalize("NFKC").toLowerCase().replaceAll(/['’]/g, "").match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+const words = (text: string) =>
+  text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replaceAll(/['’]/g, "")
+    .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 const pairs = (w: readonly string[]) => w.slice(1).map((b, i) => `${w[i]} ${b}`);
 
 /**

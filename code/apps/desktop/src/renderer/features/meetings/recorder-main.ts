@@ -52,10 +52,7 @@ let flushed: (() => void) | undefined;
 let defaults: Defaults = {};
 
 async function connect(track: MeetingTrack): Promise<OpenTrack> {
-  const stream =
-    track === "you"
-      ? await navigator.mediaDevices.getUserMedia({ audio: { ...OFF, channelCount: 1 } })
-      : await navigator.mediaDevices.getDisplayMedia({ video: false, audio: OFF });
+  const stream = track === "you" ? await navigator.mediaDevices.getUserMedia({ audio: { ...OFF, channelCount: 1 } }) : await navigator.mediaDevices.getDisplayMedia({ video: false, audio: OFF });
   const [audio] = stream.getAudioTracks();
   if (!audio || audio.readyState === "ended" || !ctx || !tap) {
     stream.getTracks().forEach((t) => t.stop());

@@ -425,4 +425,11 @@ button.vocab-row__main {
   background: var(--surface-well);
   color: var(--text-secondary);
 }
-.lm div.lm-empty.vocab-empty-card { margin: 3px; border-radius: 12px; background: var(--surface-card); box-shadow: 0 0 0 1px var(--stroke-divider), 0 0 0 4px var(--surface-tray); }
+.lm div.lm-empty.vocab-empty-card {
+  margin: 3px;
+  border-radius: 12px;
+  background: var(--surface-card);
+  box-shadow:
+    0 0 0 1px var(--stroke-divider),
+    0 0 0 4px var(--surface-tray);
+}

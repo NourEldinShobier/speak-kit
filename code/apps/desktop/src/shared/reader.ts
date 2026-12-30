@@ -23,14 +23,7 @@ export interface ReaderState {
 export const IDLE_READER: ReaderState = { status: "idle", source: null, title: "", index: 0, total: 0, elapsedMs: 0, totalMs: 0, next: null, error: null };
 
 /** Everything the shortcuts, the tray and the media controls can ask of the reading. */
-export type ReaderCommand =
-  | { type: "toggle" }
-  | { type: "pause" }
-  | { type: "resume" }
-  | { type: "stop" }
-  | { type: "replay" }
-  | { type: "step"; by: -1 | 1 }
-  | { type: "skip"; ms: -10_000 | 10_000 };
+export type ReaderCommand = { type: "toggle" } | { type: "pause" } | { type: "resume" } | { type: "stop" } | { type: "replay" } | { type: "step"; by: -1 | 1 } | { type: "skip"; ms: -10_000 | 10_000 };
 
 /** Speaking speed for time estimates when a sentence has no audio yet (characters per second at 1x). */
 const CHARS_PER_SECOND = 15;

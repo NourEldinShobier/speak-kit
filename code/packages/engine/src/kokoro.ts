@@ -48,7 +48,10 @@ export class KokoroWorkerError extends Error {
 const sha256Of = (file: string) =>
   new Promise<string>((resolve, reject) => {
     const h = createHash("sha256");
-    createReadStream(file).on("data", (c) => h.update(c)).on("error", reject).on("end", () => resolve(h.digest("hex")));
+    createReadStream(file)
+      .on("data", (c) => h.update(c))
+      .on("error", reject)
+      .on("end", () => resolve(h.digest("hex")));
   });
 
 /** First chunk is short (time-to-first-audio), the rest use the normal window. */

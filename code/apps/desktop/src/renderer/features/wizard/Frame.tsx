@@ -37,7 +37,9 @@ export function Frame({ at, title, sub, foot, children }: { at: number; title: s
           <Chips at={at} />
           <div className="sk-hero">
             <div>
-              <h1 ref={heading} tabIndex={-1}>{title}</h1>
+              <h1 ref={heading} tabIndex={-1}>
+                {title}
+              </h1>
               <p>{sub}</p>
             </div>
           </div>

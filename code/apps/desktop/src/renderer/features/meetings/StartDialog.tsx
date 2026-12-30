@@ -72,12 +72,23 @@ export function StartDialog({ onClose, onStarted, onInfo, onDownloadModel }: { o
       }
     >
       <IconButton name="info-circle" variant="ghost" size={24} className="meet-dialog__info" label={t("meet.about")} onClick={onInfo} />
-      <TextInput label={t("meet.titleLabel")} value={title} maxLength={200} dir="auto" data-autofocus onFocus={selectOnce} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && ready && !busy && void start()} />
+      <TextInput
+        label={t("meet.titleLabel")}
+        value={title}
+        maxLength={200}
+        dir="auto"
+        data-autofocus
+        onFocus={selectOnce}
+        onChange={(e) => setTitle(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && ready && !busy && void start()}
+      />
       <LevelMeters levels={preview?.levels ?? { you: 0, others: 0 }} devices={preview?.devices} />
-      {headphones ? <p className="meet-hint meet-hint--strong">
+      {headphones ? (
+        <p className="meet-hint meet-hint--strong">
           <Icon name="headphones" size={16} />
           {t("meet.headphones")}
-        </p> : null}
+        </p>
+      ) : null}
       <p className="meet-hint">{t("meet.everything")}</p>
       <StartNotes preview={preview} modelMissing={modelMissing} onDownloadModel={onDownloadModel} />
       {failed ? <Banner tone="error">{t("meet.startFailed")}</Banner> : null}

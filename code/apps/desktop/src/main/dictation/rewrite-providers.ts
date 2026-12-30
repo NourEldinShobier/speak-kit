@@ -170,7 +170,10 @@ export function createRewriteProviders(d: Deps) {
     /** Tidies the made-up sample sentence with the given key, or the saved one. */
     async tryIt(id: RewriteProviderId, raw?: string): Promise<RewriteTryResult> {
       const readKey = async () => (raw === undefined ? d.stores[id].read() : raw.trim());
-      const text = await tidy(remote(id, readKey, () => undefined), { text: TRY_SAMPLE });
+      const text = await tidy(
+        remote(id, readKey, () => undefined),
+        { text: TRY_SAMPLE },
+      );
       return text === undefined ? { ok: false } : { ok: true, text };
     },
     /**
@@ -180,7 +183,12 @@ export function createRewriteProviders(d: Deps) {
     rewriter(id: RewriteProviderId, failed: (reason: RewriteFailureReason, again: () => Promise<string | undefined>) => void): Rewriter {
       const readKey = () => d.stores[id].read();
       return remote(id, readKey, (reason, { text, style, hints }) =>
-        failed(reason, () => tidy(remote(id, readKey, () => undefined), { text, ...(style && { style }), ...(hints && { hints }) })),
+        failed(reason, () =>
+          tidy(
+            remote(id, readKey, () => undefined),
+            { text, ...(style && { style }), ...(hints && { hints }) },
+          ),
+        ),
       );
     },
   };

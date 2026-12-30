@@ -4,7 +4,19 @@ import { nextWarnings, type Warnings } from "./warnings";
 
 type Recording = Extract<MeetingState, { state: "recording" }>;
 const no = { you: false, others: false };
-const rec = (o: Partial<Recording> = {}): Recording => ({ state: "recording", meetingId: "1", title: "Call", elapsedMs: 0, levels: { you: 0, others: 0 }, silent: no, lost: no, reopened: { you: 0, others: 0 }, capWarning: false, lowSpace: false, ...o });
+const rec = (o: Partial<Recording> = {}): Recording => ({
+  state: "recording",
+  meetingId: "1",
+  title: "Call",
+  elapsedMs: 0,
+  levels: { you: 0, others: 0 },
+  silent: no,
+  lost: no,
+  reopened: { you: 0, others: 0 },
+  capWarning: false,
+  lowSpace: false,
+  ...o,
+});
 const kinds = (w: Warnings | null) => w?.list.map((x) => x.kind);
 
 describe("nextWarnings", () => {

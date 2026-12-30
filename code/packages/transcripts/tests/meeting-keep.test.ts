@@ -141,7 +141,20 @@ describe("keeping meetings", () => {
   });
 
   test("the size cap never touches meeting audio, and meeting audio does not push out a file's", () => {
-    const entry = (id: string, over: Partial<Entry>): Entry => ({ id, kind: "meeting", title: id, createdAt: T0, durationSec: 1, language: "auto", model: "m", status: "done", chunksDone: 1, chunksTotal: 1, audioBytes: AUDIO_CAP_BYTES, ...over });
+    const entry = (id: string, over: Partial<Entry>): Entry => ({
+      id,
+      kind: "meeting",
+      title: id,
+      createdAt: T0,
+      durationSec: 1,
+      language: "auto",
+      model: "m",
+      status: "done",
+      chunksDone: 1,
+      chunksTotal: 1,
+      audioBytes: AUDIO_CAP_BYTES,
+      ...over,
+    });
     const all = [entry("kept", { audio: "keep" }), entry("asked", { audio: "ask" }), entry("failed", { status: "failed" }), entry("file", { kind: "file", status: "failed", audioBytes: 10 })];
     expect(sweep(all, T0 + DAY)).toEqual({ remove: [], dropAudio: [] });
     const files = [entry("old", { kind: "file", status: "failed" }), entry("new", { kind: "file", status: "failed", createdAt: T0 + 1 })];
@@ -219,14 +232,39 @@ describe("keeping meetings", () => {
 
   test("a meeting stored before these fields existed opens, with its start worked out", async () => {
     const { fs, time, make } = setup();
-    const old = { id: "meeting-old", kind: "meeting", tracks: ["you", "others"], audio: "keep", title: "Old", createdAt: T0, durationSec: 60, language: "auto", model: "m", status: "done", chunksDone: 1, chunksTotal: 1, audioBytes: 4 };
+    const old = {
+      id: "meeting-old",
+      kind: "meeting",
+      tracks: ["you", "others"],
+      audio: "keep",
+      title: "Old",
+      createdAt: T0,
+      durationSec: 60,
+      language: "auto",
+      model: "m",
+      status: "done",
+      chunksDone: 1,
+      chunksTotal: 1,
+      audioBytes: 4,
+    };
     fs.files.set(`${DIR}/manifest.json`, new TextEncoder().encode(JSON.stringify({ version: 2, entries: [old] })));
     fs.files.set(`${DIR}/items/meeting-old.json`, new TextEncoder().encode(JSON.stringify({ segments: [{ start: 0, end: 1, text: "hello there", speaker: "you" }] })));
     fs.files.set(`${DIR}/audio/meeting-old.you.pcm`, new Uint8Array(4));
     time.advance(90 * DAY);
     const t = await make();
     expect(t.meetings()).toEqual([
-      { id: "meeting-old", title: "Old", startedAt: T0 - 60_000, durationSec: 60, state: "ready", progress: 1, preview: { from: "words", text: "hello there" }, hasTypedNotes: false, hasAudio: true, askAudio: false },
+      {
+        id: "meeting-old",
+        title: "Old",
+        startedAt: T0 - 60_000,
+        durationSec: 60,
+        state: "ready",
+        progress: 1,
+        preview: { from: "words", text: "hello there" },
+        hasTypedNotes: false,
+        hasAudio: true,
+        askAudio: false,
+      },
     ]);
     expect(audio(fs)).toHaveLength(1);
   });
@@ -237,7 +275,11 @@ describe("typed notes", () => {
     // the notes, copy, copy, the row, remove, remove
     for (let steps = 0; steps <= 6; steps++) {
       const { fs, make } = setup();
-      for (const [f, loud] of [[TRACKS.you, 2000], [TRACKS.others, 9000]] as const) fs.files.set(f, new Uint8Array(tone(5, loud).buffer));
+      for (const [f, loud] of [
+        [TRACKS.you, 2000],
+        [TRACKS.others, 9000],
+      ] as const)
+        fs.files.set(f, new Uint8Array(tone(5, loud).buffer));
       let left = steps;
       let dead = false;
       const dying = new Proxy(fs, {
@@ -318,7 +360,10 @@ describe("the list and the search", () => {
   test("states: making, waiting, failed; newest start first", async () => {
     const { fs, make } = setup({ transcribe: () => new Promise(() => {}) });
     const t = await make();
-    for (const [key, startedAt] of [["a", 2], ["b", 9]] as const) {
+    for (const [key, startedAt] of [
+      ["a", 2],
+      ["b", 9],
+    ] as const) {
       fs.files.set(TRACKS.you, new Uint8Array(tone(5, 2000).buffer));
       fs.files.set(TRACKS.others, new Uint8Array(tone(5, 9000).buffer));
       await t.importMeeting({ key, title: key, language: "auto", tracks: TRACKS, startedAt });

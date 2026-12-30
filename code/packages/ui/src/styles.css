@@ -601,7 +601,11 @@
   box-shadow: var(--shadow-control);
   padding-inline: 12px 10px;
 }
-.lm-input__field, .lm-select__trigger { font-weight: 500 !important; font-size: 13px !important; }
+.lm-input__field,
+.lm-select__trigger {
+  font-weight: 500 !important;
+  font-size: 13px !important;
+}
 .lm-input:is(:focus-within, .is-focus) {
   border-color: var(--accent-default);
   box-shadow: var(--focus-ring);
@@ -1083,7 +1087,9 @@
   line-height: 20px;
   gap: 1px;
   border-color: transparent;
-  box-shadow: 0 0 0 1px var(--lm-ink-sm), var(--shadow-menu);
+  box-shadow:
+    0 0 0 1px var(--lm-ink-sm),
+    var(--shadow-menu);
   border-width: 0;
 }
 .lm-menu__item {
@@ -1263,7 +1269,11 @@
   white-space: nowrap;
   cursor: pointer;
   border-radius: 7px;
-  font: 500 13px/16px "Inter Variable", Inter, system-ui, sans-serif;
+  font:
+    500 13px/16px "Inter Variable",
+    Inter,
+    system-ui,
+    sans-serif;
 }
 .lm-seg__opt:is(.is-hover) {
   background: var(--fill-hover);
@@ -1502,7 +1512,15 @@
 .lm-banner .lm-icon {
   color: var(--tone);
 }
-.lm-banner > .lm-icon { box-sizing: content-box; flex: none; width: 16px; height: 16px; padding: 5px; border-radius: 7px; background: #fff; }
+.lm-banner > .lm-icon {
+  box-sizing: content-box;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 5px;
+  border-radius: 7px;
+  background: #fff;
+}
 .lm-banner__body {
   display: flex;
   flex: 1;
@@ -1540,7 +1558,11 @@
   border-radius: 8px;
   background: #201e25;
   color: #fff;
-  font: 500 12px/16px "Inter Variable", Inter, system-ui, sans-serif;
+  font:
+    500 12px/16px "Inter Variable",
+    Inter,
+    system-ui,
+    sans-serif;
 }
 .lm-tooltip .lm-kbd {
   background: color-mix(in srgb, currentColor 18%, transparent);
@@ -1814,9 +1836,14 @@ body:has(.rd-bar) .lm-toast-slot {
   border-radius: var(--radius-card);
   background: var(--surface-card);
   margin: 3px;
-  box-shadow: var(--shadow-card), 0 0 0 3px var(--surface-tray);
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 3px var(--surface-tray);
 }
-button.lm-card { margin: 0; box-shadow: var(--shadow-card); }
+button.lm-card {
+  margin: 0;
+  box-shadow: var(--shadow-card);
+}
 /* The first and last row of a card follow its corners, so a hover fill never pokes out of them. */
 .lm-card > :first-child {
   border-start-start-radius: inherit;
@@ -2490,10 +2517,11 @@ button.lm-listrow {
   transform: scaleX(-1);
 }
 
-
 /* Settings group: the card sits in a 3 px grey tray. A spread shadow gives a concentric outer radius (card 12 + 3 = 15). The margin keeps the tray inside the column. */
 .lm .lm-btn:focus-visible {
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent-button);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--accent-button);
 }
 /* key chip (design: the white Right Ctrl chip): 1 px border and the control shadow */
 /* status chips and badges are never full pills (N-DS1) */
@@ -2501,7 +2529,14 @@ button.lm-listrow {
 .lm-badge {
   border-radius: var(--radius-chip);
 }
-.lm-pill:is(.lm-pill--green, .lm-pill--orange, .lm-pill--red):not(:has(.lm-icon))::before { content: ""; width: 6px; height: 6px; margin-inline-end: 5px; border-radius: 50%; background: currentColor; }
+.lm-pill:is(.lm-pill--green, .lm-pill--orange, .lm-pill--red):not(:has(.lm-icon))::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
 /* dropdown: as wide as its trigger, accent check at the far right, no fill on the current choice */
 .lm-select__menu .lm-menu__item > :not(.lm-menu__check):last-of-type {
   margin-inline-end: auto;

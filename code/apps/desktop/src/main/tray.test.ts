@@ -70,10 +70,9 @@ const reading = (status: ReaderState["status"]): ReaderState => ({ ...IDLE_READE
 
 function setup(initial: TrayContext = base()) {
   let context = initial;
-  const run = Object.fromEntries(["open", "pause", "resume", "stop", "wake", "restart-engine", "cancel-export", "settings", "check-updates", "restart-update", "quit"].map((a) => [a, vi.fn()])) as never as Record<
-    string,
-    ReturnType<typeof vi.fn>
-  >;
+  const run = Object.fromEntries(
+    ["open", "pause", "resume", "stop", "wake", "restart-engine", "cancel-export", "settings", "check-updates", "restart-update", "quit"].map((a) => [a, vi.fn()]),
+  ) as never as Record<string, ReturnType<typeof vi.fn>>;
   const tray = createTray(() => context, run as never);
   return { tray, run, fake: mocks.state.trays.at(-1)!, set: (c: TrayContext) => (context = c) };
 }

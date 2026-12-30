@@ -164,7 +164,11 @@ describe("ConfigStore.patch", () => {
   it("restores the settings and the file when the apply step fails", async () => {
     const c = await openConfig(dir);
     c.patch({ speed: 1.5 });
-    expect(() => c.patch({ speed: 2 }, () => { throw new Error("feature failed"); })).toThrowError(expect.objectContaining({ code: "settings-write-failed" }));
+    expect(() =>
+      c.patch({ speed: 2 }, () => {
+        throw new Error("feature failed");
+      }),
+    ).toThrowError(expect.objectContaining({ code: "settings-write-failed" }));
     expect(c.config.speed).toBe(1.5);
     expect(onDisk()).toMatchObject({ speed: 1.5 });
   });

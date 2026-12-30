@@ -96,7 +96,7 @@ describe("Enter after dictation", () => {
     ["VSCodium", { exe: "VSCodium.exe" }, "keep"],
     ["a JetBrains IDE", { exe: "idea64.exe" }, "keep"],
     ["Visual Studio", { exe: "devenv.exe" }, "keep"],
-    ["a terminal",{ exe: "powershell.exe" }, "keep"],
+    ["a terminal", { exe: "powershell.exe" }, "keep"],
     ["a terminal that pastes with Ctrl+Shift+V", { exe: "WindowsTerminal.exe" }, "keep"],
     ["MobaXterm", { exe: "MobaXterm.exe" }, "keep"],
     ["portable MobaXterm", { exe: "MobaXterm_Personal_24.2.exe" }, "keep"],

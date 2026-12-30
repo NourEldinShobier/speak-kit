@@ -50,8 +50,7 @@ export const ES_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.about.updatesWin": "Las actualizaciones vienen de GitHub Releases. Se descargan en segundo plano y nunca se instalan sin tu permiso.",
   "s.about.uninstall": "Desinstalación",
   "s.about.models": "Modelos descargados",
-  "s.about.uninstallMac":
-    "Antes de arrastrar Speak Kit a la papelera, usa Privacidad > Liberar espacio. Si no, elimina tú mismo ~/Library/Application Support/@speakkit/desktop.",
+  "s.about.uninstallMac": "Antes de arrastrar Speak Kit a la papelera, usa Privacidad > Liberar espacio. Si no, elimina tú mismo ~/Library/Application Support/@speakkit/desktop.",
   "s.about.uninstallWin": "Al desinstalar Speak Kit se eliminan los modelos descargados. Tu biblioteca y tus ajustes permanecen en la carpeta de datos.",
   "s.about.openLogs": "Abrir la carpeta de registros",
   "s.about.openModels": "Abrir la carpeta de modelos",
@@ -83,7 +82,6 @@ export const ES_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.store.measuring": "Midiendo...",
   "s.store.folder": "Carpeta de modelos",
   "s.store.delete": "Eliminar",
-
 
   "s.keys.notSet": "Sin asignar",
   "s.keys.resetTitle": "¿Restablecer todos los atajos?",

@@ -152,7 +152,8 @@ export const DE_SHELL: Record<keyof typeof SHELL, string> = {
   "setup.openFolder": "Ordner öffnen",
   "setup.chooseTitle": "Anderen Modellordner wählen",
   "setup.chooseBody": "Wähle einen Ordner, den du öffnen kannst. Speak Kit prüft ihn erneut.",
-  "setup.chooseNote": "Modelle, die schon im gewählten Ordner liegen, werden verwendet. Nichts wird verschoben oder gelöscht, deine bisherigen Modelle bleiben, wo sie sind. Die Änderung gilt beim nächsten Start von Speak Kit.",
+  "setup.chooseNote":
+    "Modelle, die schon im gewählten Ordner liegen, werden verwendet. Nichts wird verschoben oder gelöscht, deine bisherigen Modelle bleiben, wo sie sind. Die Änderung gilt beim nächsten Start von Speak Kit.",
   "setup.chooseFolder": "Ordner wählen",
   "setup.tryIt": "Ausprobieren",
   "setup.tryHint": "Halte {key} gedrückt und sprich. Diktieren wird aktiv, wenn es klappt.",
@@ -268,7 +269,8 @@ export const DE_SHELL: Record<keyof typeof SHELL, string> = {
   "perm.hotkeyFailTitle": "Die Tastenkombination konnte nicht starten",
   "perm.hotkeyFailText": "Das Diktat hört die Tastenkombination nicht. Schalte das Diktat aus und wieder ein; hilft das nicht, starte Speak Kit neu.",
   "setup.macPermsTitle": "Zwei Mac-Berechtigungen für die Tastenkombination",
-  "setup.macPermsNote": "Der Mac fragt, bevor eine App die Tastenkombination in anderen Apps sehen und für dich einfügen darf. Du kannst die Einrichtung ohne sie beenden; das Diktat startet erst, wenn beide erlaubt sind.",
+  "setup.macPermsNote":
+    "Der Mac fragt, bevor eine App die Tastenkombination in anderen Apps sehen und für dich einfügen darf. Du kannst die Einrichtung ohne sie beenden; das Diktat startet erst, wenn beide erlaubt sind.",
   "setup.restartTitle": "Speak Kit neu starten, um fertig zu werden",
   "setup.restartBody": "Die Berechtigung ist erteilt, aber die Tastenkombination startet erst in einer neuen Sitzung der App. Einmal neu starten genügt.",
   "setup.restart": "Speak Kit neu starten",

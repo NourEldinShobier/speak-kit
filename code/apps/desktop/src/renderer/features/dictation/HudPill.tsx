@@ -52,7 +52,9 @@ function useFit(dep: string) {
       const el = ref.current;
       if (!el) return;
       // The pill's width animation would be measured as the room the words have.
-      el.closest(".hud")?.getAnimations?.().forEach((a) => a.cancel());
+      el.closest(".hud")
+        ?.getAnimations?.()
+        .forEach((a) => a.cancel());
       el.style.inlineSize = "";
       const range = document.createRange();
       range.selectNodeContents(el);

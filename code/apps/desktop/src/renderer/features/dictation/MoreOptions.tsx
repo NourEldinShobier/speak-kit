@@ -48,7 +48,9 @@ function PressEnterRow({ s }: { s: DictationStatus }) {
     <SettingRow
       label={<span id={`${id}l`}>{t("dp.pressEnter")}</span>}
       description={<span id={`${id}d`}>{t(copy ? "dp.pressEnterCopy" : "dp.pressEnterSub")}</span>}
-      control={<Toggle aria-labelledby={`${id}l`} aria-describedby={`${id}d`} disabled={copy} checked={!copy && s.settings.pressEnter} onChange={(pressEnter) => void patchDictation({ pressEnter })} />}
+      control={
+        <Toggle aria-labelledby={`${id}l`} aria-describedby={`${id}d`} disabled={copy} checked={!copy && s.settings.pressEnter} onChange={(pressEnter) => void patchDictation({ pressEnter })} />
+      }
     />
   );
 }
@@ -124,14 +126,23 @@ function SoundRows({ s }: { s: DictationStatus }) {
           className="lm-row--control"
           label={t("dp.soundVolume")}
           description={t("dp.soundVolumeSub")}
-          control={<Slider min={0} max={100} step={5} defaultValue={c.sounds.volume} aria-label={t("dp.soundVolume")} onCommit={(volume) => void patchDictation({ sounds: { ...c.sounds, volume } })} />}
+          control={
+            <Slider min={0} max={100} step={5} defaultValue={c.sounds.volume} aria-label={t("dp.soundVolume")} onCommit={(volume) => void patchDictation({ sounds: { ...c.sounds, volume } })} />
+          }
         />
       )}
       <SettingRow
         className="lm-row--control"
         label={t("dp.lower")}
         description={t("dp.lowerSub")}
-        control={<Select label={t("dp.lower")} value={c.duckAudio} onChange={(duckAudio) => void patchDictation({ duckAudio: duckAudio as typeof c.duckAudio })} options={DUCK.map((o) => ({ value: o.value, label: t(o.label) }))} />}
+        control={
+          <Select
+            label={t("dp.lower")}
+            value={c.duckAudio}
+            onChange={(duckAudio) => void patchDictation({ duckAudio: duckAudio as typeof c.duckAudio })}
+            options={DUCK.map((o) => ({ value: o.value, label: t(o.label) }))}
+          />
+        }
       />
     </Group>
   );

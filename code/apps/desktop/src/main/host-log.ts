@@ -38,7 +38,15 @@ export function pipeHostLogs(child: HostChild, emit: typeof logEvent = logEvent,
   };
   const watch = (stream: NodeJS.ReadableStream | null, level: "info" | "warn", evt: string) => {
     if (!stream) return;
-    const lines = lineSplitter((line) => pass() && emit(level, evt, level === "warn" ? { proc: "host", err: { name: "HostStderr", message: line }, ctx: { pid: child.pid } } : { proc: "host", ctx: { line: capText(line, RENDERER_LOG_MAX), pid: child.pid } }));
+    const lines = lineSplitter(
+      (line) =>
+        pass() &&
+        emit(
+          level,
+          evt,
+          level === "warn" ? { proc: "host", err: { name: "HostStderr", message: line }, ctx: { pid: child.pid } } : { proc: "host", ctx: { line: capText(line, RENDERER_LOG_MAX), pid: child.pid } },
+        ),
+    );
     stream.on("data", (c) => lines.push(c as Buffer));
     stream.on("end", () => lines.end());
   };

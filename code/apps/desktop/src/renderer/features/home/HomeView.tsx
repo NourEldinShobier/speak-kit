@@ -152,7 +152,14 @@ export function HomeView(p: HomeViewProps) {
                   title={i.text}
                   copy={{ label: t("home.copyNamed", { text: entryLabel(i.text) }), run: () => p.onCopy(i.id) }}
                   sub={[rowApp(i) || "Speak Kit", ago(i.at, p.now, locale)].join(locale === "ar" ? "، " : ", ")}
-                  action={<IconButton name={p.copied === i.id ? "check" : "copy"} size={32} label={p.copied === i.id ? t("home.copied") : t("home.copyNamed", { text: entryLabel(i.text) })} onClick={() => p.onCopy(i.id)} />}
+                  action={
+                    <IconButton
+                      name={p.copied === i.id ? "check" : "copy"}
+                      size={32}
+                      label={p.copied === i.id ? t("home.copied") : t("home.copyNamed", { text: entryLabel(i.text) })}
+                      onClick={() => p.onCopy(i.id)}
+                    />
+                  }
                 />
               ))}
             </ul>
@@ -171,8 +178,32 @@ export function HomeView(p: HomeViewProps) {
           <h2 className="home-title">{t("home.finish")}</h2>
           <div className="home-tray">
             <ul className="home-card home-list">
-              {p.connectBrowser && <Row icon="world" tone="accent" title={t("home.browserTitle")} sub={t("home.browserBody")} action={<Button size="sm" onClick={p.onConnect}>{t("home.connect")}</Button>} />}
-              {p.tryDictation && p.hotkey && <Row icon="microphone" tone="accent" title={t("home.tryTitle")} sub={t(p.tryKey ?? "home.tryBody", { key: p.hotkey })} action={<Button size="sm" onClick={p.onTry}>{t("home.try")}</Button>} />}
+              {p.connectBrowser && (
+                <Row
+                  icon="world"
+                  tone="accent"
+                  title={t("home.browserTitle")}
+                  sub={t("home.browserBody")}
+                  action={
+                    <Button size="sm" onClick={p.onConnect}>
+                      {t("home.connect")}
+                    </Button>
+                  }
+                />
+              )}
+              {p.tryDictation && p.hotkey && (
+                <Row
+                  icon="microphone"
+                  tone="accent"
+                  title={t("home.tryTitle")}
+                  sub={t(p.tryKey ?? "home.tryBody", { key: p.hotkey })}
+                  action={
+                    <Button size="sm" onClick={p.onTry}>
+                      {t("home.try")}
+                    </Button>
+                  }
+                />
+              )}
             </ul>
           </div>
         </section>

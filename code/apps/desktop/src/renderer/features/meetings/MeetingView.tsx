@@ -76,7 +76,10 @@ export function MeetingView({ id, onBack, onGone }: { id: string; onBack(): void
 
   const copy = () => void window.speakkitTranscripts.copyText(id, { from: 0, to: Number.MAX_SAFE_INTEGER }).then((ok) => ok && setNote({ kind: "copied" }));
   const report = (saved: Saved) => (saved.ok || !saved.canceled) && setNote({ kind: "saved", saved });
-  const save = (kind: ExportKind) => void meetings().saveTranscript(id, kind, { you: t("meet.you"), others: t("meet.others") }).then(report);
+  const save = (kind: ExportKind) =>
+    void meetings()
+      .saveTranscript(id, kind, { you: t("meet.you"), others: t("meet.others") })
+      .then(report);
   const others = doc.othersName ?? t("meet.others");
   const began = doc.startedAt ?? doc.createdAt;
   const when = [dayName(began, Date.now(), lang), meetingTime(locale, began), longLength(doc.durationSec, t)].join(listSep(locale));
@@ -87,15 +90,38 @@ export function MeetingView({ id, onBack, onGone }: { id: string; onBack(): void
         id={id}
         title={doc.title}
         sub={<p>{when}</p>}
-        actions={<MeetingActions title={doc.title} state={textState(doc)} hasAudio={doc.audioBytes > 0} onCopy={copy} onExport={save} onSaveAudio={() => void meetings().saveAudio(id).then(report)} onAsk={setAsking} />}
+        actions={
+          <MeetingActions
+            title={doc.title}
+            state={textState(doc)}
+            hasAudio={doc.audioBytes > 0}
+            onCopy={copy}
+            onExport={save}
+            onSaveAudio={() => void meetings().saveAudio(id).then(report)}
+            onAsk={setAsking}
+          />
+        }
         onBack={onBack}
         onRenamed={reload}
       />
       <MeetingNotesField draft={draft} />
       <TranscriptSection doc={doc} audio={{ ...audio, play }} others={others} onRenameOthers={() => setNaming(true)}>
-        <MeetingLines ref={lines} id={id} segments={doc.segments} others={others} long={doc.durationSec >= 3600} line={line} playing={audio.playing} onPlay={audio.can ? play : undefined} onPause={audio.pause} onSaved={reload} />
+        <MeetingLines
+          ref={lines}
+          id={id}
+          segments={doc.segments}
+          others={others}
+          long={doc.durationSec >= 3600}
+          line={line}
+          playing={audio.playing}
+          onPlay={audio.can ? play : undefined}
+          onPause={audio.pause}
+          onSaved={reload}
+        />
       </TranscriptSection>
-      {doc.askAudio && !later ? <KeepAudioDialog id={id} bytes={doc.audioBytes} onClose={() => (setLater(true), reload(), focusLater(() => document.querySelector<HTMLElement>("[data-meeting-more]")))} /> : null}
+      {doc.askAudio && !later ? (
+        <KeepAudioDialog id={id} bytes={doc.audioBytes} onClose={() => (setLater(true), reload(), focusLater(() => document.querySelector<HTMLElement>("[data-meeting-more]")))} />
+      ) : null}
       {naming ? <OthersNameDialog id={id} saved={doc.othersName} onClose={() => (setNaming(false), reload(), focusLater(() => document.querySelector<HTMLElement>("[data-rename-others]")))} /> : null}
       <ViewDialogs
         doc={{ id, title: doc.title, hasNotes }}

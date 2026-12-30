@@ -184,7 +184,19 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
   );
   let duckingBlocked = false;
   // The dictation service reaches the tray only through this callback, so the tray can be built after it.
-  const dictation = new DictationService(ctx, { ...o.dictation, distDir: o.distDir, parent: o.parent, test: o.test, onRewriteFailure: rewriteAnnouncer(toasts, { copy: (text) => clipboard.writeText(text), fixKey: (provider) => (ctx.showWindow(), ctx.sendUi({ type: "fix-key", provider })) }), onSpeechFailure: speechAnnouncer(toasts, (provider) => (ctx.showWindow(), ctx.sendUi({ type: "fix-key", provider, speech: true }))), duckingBlocked: () => duckingBlocked }, () => tray.refresh());
+  const dictation = new DictationService(
+    ctx,
+    {
+      ...o.dictation,
+      distDir: o.distDir,
+      parent: o.parent,
+      test: o.test,
+      onRewriteFailure: rewriteAnnouncer(toasts, { copy: (text) => clipboard.writeText(text), fixKey: (provider) => (ctx.showWindow(), ctx.sendUi({ type: "fix-key", provider })) }),
+      onSpeechFailure: speechAnnouncer(toasts, (provider) => (ctx.showWindow(), ctx.sendUi({ type: "fix-key", provider, speech: true }))),
+      duckingBlocked: () => duckingBlocked,
+    },
+    () => tray.refresh(),
+  );
   setHudReduceMotion(ctx.config.reduceMotion);
   const notes = transcriptNotes({ on: () => ctx.config.transcripts.notes, writer: "OpenAI", complete: (s, u, sig) => o.voiceChat.complete(s, u, sig) });
   let meetings: Meetings | undefined;

@@ -71,7 +71,7 @@ describe("checkPackage", () => {
   });
   it("fails a manifest key and pairing or secret files, and stripManifestKey fixes the key", () => {
     const dir = pkg({ ...MANIFEST, key: "abc" }, { "pairing.json": "{}" });
-    expect(failures(dir)).toEqual(['no pairing, key or secret files', 'no manifest "key" (the store mints its own id)']);
+    expect(failures(dir)).toEqual(["no pairing, key or secret files", 'no manifest "key" (the store mints its own id)']);
     expect(stripManifestKey(dir)).toBe(true);
     expect(stripManifestKey(dir)).toBe(false);
     expect(failures(dir)).toEqual(["no pairing, key or secret files"]);

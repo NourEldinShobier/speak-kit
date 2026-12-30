@@ -71,9 +71,16 @@ export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => 
       const dir = o.dir || ctx.state.exportDir;
       await mkdir(dir, { recursive: true });
       ctx.patchConfig({ exportPrefs: { format: o.format, mp3Kbps: o.mp3Kbps, folder: dir === ctx.state.exportDir ? "" : dir } });
-      return runApp(rt, withExports((s) => s.start({ ...o, dir })));
+      return runApp(
+        rt,
+        withExports((s) => s.start({ ...o, dir })),
+      );
     },
-    exportCancel: (id) => runApp(rt, withExports((s) => s.cancel(id))),
+    exportCancel: (id) =>
+      runApp(
+        rt,
+        withExports((s) => s.cancel(id)),
+      ),
     exportReveal: async (path, open) => {
       // Only files this session exported: the renderer cannot make the main process open arbitrary paths.
       if (!ctx.state.exports.some((e) => e.path === path)) throw new DesktopFault({ code: "not-exported" });

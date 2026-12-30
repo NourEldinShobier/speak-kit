@@ -13,6 +13,9 @@ export type RootRuntime = ReturnType<typeof makeRootRuntime>;
 export type DownloadsRuntime = ManagedRuntime.ManagedRuntime<DownloadsService, never>;
 
 /** The Promise edge: runs a pilot effect and rejects with an AppError (what guardIpc expects), never a raw tagged error. */
-export function runApp<A, R extends DownloadsService | ExportService | ConfigService | LogService>(rt: ManagedRuntime.ManagedRuntime<R, never>, eff: Effect.Effect<A, PilotError | AppError, R>): Promise<A> {
+export function runApp<A, R extends DownloadsService | ExportService | ConfigService | LogService>(
+  rt: ManagedRuntime.ManagedRuntime<R, never>,
+  eff: Effect.Effect<A, PilotError | AppError, R>,
+): Promise<A> {
   return rt.runPromise(eff.pipe(Effect.catchCause((c) => Effect.fail(toAppError(Cause.squash(c))))));
 }

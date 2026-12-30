@@ -11,7 +11,15 @@ export function FeedbackToast({ note, onClose }: { note: Feedback; onClose(): vo
   const { t } = useT();
   if (note.kind === "deleted") {
     const kept = note.erased === "no";
-    return <MeetingToast tone={kept ? "red" : "orange"} icon={kept ? "alert-circle" : "info-circle"} title={t(kept ? "meet.eraseFailed" : "meet.eraseLater")} body={t(kept ? "meet.eraseFailedBody" : "meet.eraseLaterBody", { title: note.title })} onClose={onClose} />;
+    return (
+      <MeetingToast
+        tone={kept ? "red" : "orange"}
+        icon={kept ? "alert-circle" : "info-circle"}
+        title={t(kept ? "meet.eraseFailed" : "meet.eraseLater")}
+        body={t(kept ? "meet.eraseFailedBody" : "meet.eraseLaterBody", { title: note.title })}
+        onClose={onClose}
+      />
+    );
   }
   if (note.kind === "copied") return <MeetingToast tone="ok" icon="circle-check" title={t("meet.textCopied")} body={note.title} onClose={onClose} />;
   if (!note.saved.ok) return <MeetingToast tone="red" icon="alert-circle" title={t("meet.saveFailed")} body={note.title} onClose={onClose} />;

@@ -104,7 +104,21 @@ export interface PopoverProps {
 }
 
 /** Click-to-open panel next to the trigger on Radix Popover: Escape and outside click close it, focus returns to the trigger. */
-export function Popover({ trigger, title, children, defaultOpen = false, open, onOpenChange, side = "bottom", align = "start", sideOffset = 6, alignOffset = 0, width, className, hideTitle }: PopoverProps) {
+export function Popover({
+  trigger,
+  title,
+  children,
+  defaultOpen = false,
+  open,
+  onOpenChange,
+  side = "bottom",
+  align = "start",
+  sideOffset = 6,
+  alignOffset = 0,
+  width,
+  className,
+  hideTitle,
+}: PopoverProps) {
   const [inner, setInner] = useState(defaultOpen);
   const isOpen = open ?? inner;
   return (

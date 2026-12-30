@@ -68,7 +68,19 @@ function Failed({ id, audio, hasAudio }: { id: string; audio: Player; hasAudio: 
 }
 
 /** "Transcript": the words, or why there are none yet. `children` are the lines. */
-export function TranscriptSection({ doc, audio, others, onRenameOthers, children }: { doc: Detail; audio: Player; /** What the others are called in this meeting. */ others: string; onRenameOthers(): void; children: ReactNode }) {
+export function TranscriptSection({
+  doc,
+  audio,
+  others,
+  onRenameOthers,
+  children,
+}: {
+  doc: Detail;
+  audio: Player;
+  /** What the others are called in this meeting. */ others: string;
+  onRenameOthers(): void;
+  children: ReactNode;
+}) {
   const { t } = useT();
   const { mark, stuck } = useStuck();
   const state = textState(doc);

@@ -61,8 +61,7 @@ export const SHELL = definePack({
   "quit.update": "Speak Kit {version} installs",
   "quit.updateBody": "You chose to install the update when you quit.",
   "update.unsupported": "Updates are delivered to the installed app. This copy runs from a folder, so it does not update itself. The Windows installer keeps itself up to date.",
-  "update.unsupportedMac":
-    "Updates are delivered to the installed app. This copy runs from a folder, so it does not update itself. On macOS, download new versions yourself.",
+  "update.unsupportedMac": "Updates are delivered to the installed app. This copy runs from a folder, so it does not update itself. On macOS, download new versions yourself.",
   "update.upToDate": "Speak Kit is up to date.",
   "update.background": "Speak Kit checks for updates in the background.",
   "update.check": "Check for updates",
@@ -151,7 +150,8 @@ export const SHELL = definePack({
   "setup.openFolder": "Open folder",
   "setup.chooseTitle": "Choose a different models folder",
   "setup.chooseBody": "Pick a folder you can open, then Speak Kit checks it again.",
-  "setup.chooseNote": "Models already in the folder you choose will be used. Nothing is moved or deleted, and your current models stay where they are. The change applies the next time Speak Kit starts.",
+  "setup.chooseNote":
+    "Models already in the folder you choose will be used. Nothing is moved or deleted, and your current models stay where they are. The change applies the next time Speak Kit starts.",
   "setup.chooseFolder": "Choose folder",
   "setup.tryIt": "Try it",
   "setup.tryHint": "Hold {key} and speak. Dictation turns on when it works.",

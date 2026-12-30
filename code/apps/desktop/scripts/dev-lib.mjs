@@ -127,7 +127,9 @@ export function busyReason({ instancePid, isAlive, portOpen, port = DEV_PORT }) 
 
 /** A plain notice for the dev console when the installed app runs too (its port answers): both register the same global hotkeys and the second one to start loses them. null otherwise. */
 export const hotkeyNotice = (installedPortOpen) =>
-  installedPortOpen ? "The installed Speak Kit is running too. Both use the same hotkeys: the one that started first keeps them, and this dev app lists the ones it could not get under Settings > Shortcuts. Close one of them, or change a dev hotkey there." : null;
+  installedPortOpen
+    ? "The installed Speak Kit is running too. Both use the same hotkeys: the one that started first keeps them, and this dev app lists the ones it could not get under Settings > Shortcuts. Close one of them, or change a dev hotkey there."
+    : null;
 
 /** The pid recorded in instance.json, or undefined for anything unreadable. */
 export function readPid(text) {

@@ -305,10 +305,13 @@ function startDesktop() {
   );
 }
 
-const instance = await claimInstance(dataDir, process.argv, { saving: () => undefined, cleanup: async () => {
-  await desktop?.meetings.shutdown();
-  await Promise.all([desktop?.dispose(), runtime.shutdown()]);
-} });
+const instance = await claimInstance(dataDir, process.argv, {
+  saving: () => undefined,
+  cleanup: async () => {
+    await desktop?.meetings.shutdown();
+    await Promise.all([desktop?.dispose(), runtime.shutdown()]);
+  },
+});
 if (!instance.mayRun) {
   app.quit();
 } else {

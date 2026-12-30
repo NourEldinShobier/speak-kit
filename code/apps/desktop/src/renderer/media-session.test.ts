@@ -39,7 +39,11 @@ describe("bindMediaKeys", () => {
     const { s, handlers } = session();
     const sent: ReaderCommand[] = [];
     let status: "paused" | "finished" = "paused";
-    bindMediaKeys(s, (c) => sent.push(c), () => status);
+    bindMediaKeys(
+      s,
+      (c) => sent.push(c),
+      () => status,
+    );
     for (const k of ["play", "pause", "stop", "previoustrack", "nexttrack"]) handlers.get(k)!();
     status = "finished";
     handlers.get("play")!();

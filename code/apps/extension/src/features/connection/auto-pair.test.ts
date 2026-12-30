@@ -109,12 +109,20 @@ describe("recheckConnection", () => {
 
 describe("readPairing", () => {
   const stub = (file: unknown, loop: () => Response | Promise<Response>) =>
-    vi.stubGlobal("fetch", vi.fn(async (u: string) => (u.endsWith("pairing.json") ? new Response(JSON.stringify(file)) : loop())));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (u: string) => (u.endsWith("pairing.json") ? new Response(JSON.stringify(file)) : loop())),
+    );
   afterEach(() => vi.unstubAllGlobals());
 
   it("returns undefined and reports unavailable when neither the file nor the loopback app answers", async () => {
     const { readPairing } = await import("./auto-pair");
-    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("refused"); }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("refused");
+      }),
+    );
     const onFail = vi.fn();
     expect(await readPairing({ force: true, onFail })).toBeUndefined();
     expect(onFail).toHaveBeenCalledWith("unavailable");

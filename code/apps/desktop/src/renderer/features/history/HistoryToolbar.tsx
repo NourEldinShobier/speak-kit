@@ -78,7 +78,17 @@ export function Toolbar(p: ToolbarProps) {
   if (p.none) return null;
   return (
     <div className="dict-hist__bar" data-selecting={p.picked ? "" : undefined}>
-      {p.none ? null : <TextInput icon="search" aria-label={t("hp.search")} placeholder={t("hp.search")} value={p.search} disabled={p.empty} onChange={(e) => p.setSearch(e.target.value)} frameClassName="dict-hist__search" />}
+      {p.none ? null : (
+        <TextInput
+          icon="search"
+          aria-label={t("hp.search")}
+          placeholder={t("hp.search")}
+          value={p.search}
+          disabled={p.empty}
+          onChange={(e) => p.setSearch(e.target.value)}
+          frameClassName="dict-hist__search"
+        />
+      )}
       <div className="dict-hist__tools">
         <Tools {...p} />
       </div>

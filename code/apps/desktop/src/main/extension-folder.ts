@@ -80,7 +80,11 @@ export function compareVersions(a: string, b: string): number {
 
 const LOCK_CODES = new Set(["EBUSY", "EPERM", "EACCES", "ENOTEMPTY"]);
 const sibling = (dest: string, tag: string) => `${dest}.${tag}`;
-const exists = (p: string) => access(p).then(() => true, () => false);
+const exists = (p: string) =>
+  access(p).then(
+    () => true,
+    () => false,
+  );
 
 /** Finishes or undoes a swap that a crash or a kill cut short: a folder that has no manifest comes back from `.old`, leftovers go. A browser never sees a half folder, because the folder only changes by rename. */
 export async function recoverExtensionDir(dest: string): Promise<void> {

@@ -147,7 +147,7 @@ export function Head({ detail: d, facts, onChanged, onDelete, onCopy, onExport }
   const hasText = d.kind === "file" && d.status === "done" && d.segments.length > 0;
   return (
     <div className={d.title.length > 34 ? "tr-head tr-head--under" : "tr-head"}>
-        <Title detail={d} onSaved={onChanged} />
+      <Title detail={d} onSaved={onChanged} />
       <p className="tr-facts">
         {facts}.{" "}
         {d.audioBytes > 0 ? (

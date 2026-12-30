@@ -61,8 +61,9 @@ const isErrLike = (e: unknown): e is { name?: unknown; message: string; stack?: 
 /** What was thrown, as a log field: a DesktopFault keeps its code and arguments, anything else its name, message and stack. */
 export function errOf(e: unknown): LogErr {
   if (e instanceof DesktopFault) return redactValue(e.error) as DesktopError;
-  if (isErrLike(e)) return { name: typeof e.name === "string" ? e.name : "Error", message: cap(redact(e.message), MESSAGE_MAX), ...(typeof e.stack === "string" ? { stack: cap(redact(e.stack), STACK_MAX) } : {}) };
-  return { name: "Error", message: cap(redact(typeof e === "string" ? e : JSON.stringify(e) ?? String(e)), MESSAGE_MAX) };
+  if (isErrLike(e))
+    return { name: typeof e.name === "string" ? e.name : "Error", message: cap(redact(e.message), MESSAGE_MAX), ...(typeof e.stack === "string" ? { stack: cap(redact(e.stack), STACK_MAX) } : {}) };
+  return { name: "Error", message: cap(redact(typeof e === "string" ? e : (JSON.stringify(e) ?? String(e))), MESSAGE_MAX) };
 }
 
 /** Only small scalars survive: nested values, long strings, odd keys and content fields are dropped or blanked. */
@@ -92,7 +93,8 @@ export interface RecordInput {
 export function buildRecord({ ts, level, proc, evt, err, ctx }: RecordInput): LogRecord {
   const ok = EVT.test(evt);
   const merged = ok ? ctx : { msg: evt, ...ctx };
-  const cleanErr = err && ("code" in err ? (redactValue(err) as LogErr) : { ...err, message: cap(redact(err.message), MESSAGE_MAX), ...(err.stack ? { stack: cap(redact(err.stack), STACK_MAX) } : {}) });
+  const cleanErr =
+    err && ("code" in err ? (redactValue(err) as LogErr) : { ...err, message: cap(redact(err.message), MESSAGE_MAX), ...(err.stack ? { stack: cap(redact(err.stack), STACK_MAX) } : {}) });
   const c = smallCtx(merged);
   return { ts: ts.toISOString(), level, proc, evt: ok ? evt : "log.line", ...(cleanErr ? { err: cleanErr } : {}), ...(c ? { ctx: c } : {}) };
 }

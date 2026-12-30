@@ -8,20 +8,42 @@ export function StartNotes({ preview, modelMissing, onDownloadModel }: { preview
   const { t } = useT();
   if (preview?.lowSpace)
     return (
-      <Banner tone="error" action={<Button iconLeft="external-link" size="sm" onClick={() => void meetings().openSettings("storage")}>{t("meet.openStorage")}</Button>}>
+      <Banner
+        tone="error"
+        action={
+          <Button iconLeft="external-link" size="sm" onClick={() => void meetings().openSettings("storage")}>
+            {t("meet.openStorage")}
+          </Button>
+        }
+      >
         {t("meet.noSpace")}
       </Banner>
     );
   if (preview && preview.mic !== "ok")
     return (
-      <Banner tone="warning" action={<Button iconLeft="external-link" size="sm" onClick={() => void meetings().openSettings("microphone")}>{t("meet.openMic")}</Button>}>
+      <Banner
+        tone="warning"
+        action={
+          <Button iconLeft="external-link" size="sm" onClick={() => void meetings().openSettings("microphone")}>
+            {t("meet.openMic")}
+          </Button>
+        }
+      >
         {t(preview.mic === "denied" ? "meet.micBlocked" : "meet.micMissing")}
       </Banner>
     );
   if (preview && !preview.system) return <Banner tone="warning">{t("meet.onlyYou")}</Banner>;
   if (modelMissing)
     return (
-      <Banner tone="info" icon="download" action={<Button size="sm" onClick={onDownloadModel}>{t("meet.getModel")}</Button>}>
+      <Banner
+        tone="info"
+        icon="download"
+        action={
+          <Button size="sm" onClick={onDownloadModel}>
+            {t("meet.getModel")}
+          </Button>
+        }
+      >
         {t("meet.needModel")}
       </Banner>
     );

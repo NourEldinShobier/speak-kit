@@ -12,7 +12,17 @@ describe("Float v2", () => {
     expect(css).toContain(`--float-pad: ${FLOAT_PAD}px;`);
   });
   test("tokens", () => {
-    for (const t of ["--float-ring: var(--stroke-control)", "--float-shadow: 0 2px 6px rgb(0 0 0 / 0.06)", "--float-bar-h: 32px", "--float-player-h: 40px", "--float-radius: 8px", "--float-radius-card: 12px", "--float-icon: 24px", "--float-icon-radius: 6px"]) expect(css).toContain(t);
+    for (const t of [
+      "--float-ring: var(--stroke-control)",
+      "--float-shadow: 0 2px 6px rgb(0 0 0 / 0.06)",
+      "--float-bar-h: 32px",
+      "--float-player-h: 40px",
+      "--float-radius: 8px",
+      "--float-radius-card: 12px",
+      "--float-icon: 24px",
+      "--float-icon-radius: 6px",
+    ])
+      expect(css).toContain(t);
   });
   test("surface has a real 1 px border and the single shadow", () => {
     const r = rule(".lm-float");

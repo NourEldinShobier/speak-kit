@@ -40,7 +40,7 @@ export const languageNote = (language: DictationConfig["language"]) => (language
 export const versionsCapNote = (count: number): string => (count >= MAX_VERSIONS ? tr("rp.capNote") : "");
 
 /** "9:41 PM" in the person's own clock. */
-export const timeText = (at: number) => new Date(at).toLocaleTimeString(dateLocale(),{ hour: "numeric", minute: "2-digit" });
+export const timeText = (at: number) => new Date(at).toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit" });
 
 const startOfDay = (t: number) => new Date(new Date(t).setHours(0, 0, 0, 0)).getTime();
 
@@ -49,7 +49,7 @@ export function dayLabel(at: number, now: number): string {
   const days = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000);
   if (days <= 0) return tr("x.today");
   if (days === 1) return tr("x.yesterday");
-  return new Date(at).toLocaleDateString(dateLocale(),{ weekday: "long", month: "long", day: "numeric" });
+  return new Date(at).toLocaleDateString(dateLocale(), { weekday: "long", month: "long", day: "numeric" });
 }
 
 export interface DayGroup {
@@ -77,7 +77,6 @@ export function appName(exe: string | undefined): string {
 
 const KEEP_TEXT: Record<DictationConfig["retention"], string> = { off: "", "24h": "for 24 hours", "7d": "for 7 days", "30d": "for 30 days", forever: "until you delete it" };
 const OLD_TEXT: Record<DictationConfig["retention"], string> = { off: "", "24h": "24 hours", "7d": "7 days", "30d": "30 days", forever: "" };
-
 
 /** The sentence under "Nothing dictated yet". */
 export function emptyHint(r: DictationConfig["retention"]): string {

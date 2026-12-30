@@ -25,9 +25,7 @@ const MESSAGES: Record<MessageView, (m: PopupModel, a: PopupActions) => MessageS
     icon: "download",
     title: "Install Speak Kit to listen",
     // No Mac build is published yet: say so and point at the download page instead of a Windows installer.
-    body: isMacBrowser()
-      ? "Speak Kit for Mac is not published yet. The download page shows when it is ready."
-      : "Speak Kit reads pages aloud with a voice that runs on this computer.",
+    body: isMacBrowser() ? "Speak Kit for Mac is not published yet. The download page shows when it is ready." : "Speak Kit reads pages aloud with a voice that runs on this computer.",
     primary: { label: isMacBrowser() ? "Open the download page" : "Download Speak Kit for Windows", onClick: a.download },
     secondary: { label: "I already installed it", onClick: a.recheck },
     launchNote: true,
@@ -113,7 +111,13 @@ function bannerFor(m: PopupModel, a: PopupActions): { body: ReactNode; foot: Rea
         {offline ? (
           <PinkBanner action={m.launch === "starting" ? "Starting..." : "Open app"} onAction={a.openApp} />
         ) : (
-          <PinkBanner title={unread ? "Speak Kit could not read this page" : "Reading stopped"} body={unread ? "Reload the page, then try again." : ERROR_TEXT[code]} action="Try again" variant="secondary" onAction={a.listenPage} />
+          <PinkBanner
+            title={unread ? "Speak Kit could not read this page" : "Reading stopped"}
+            body={unread ? "Reload the page, then try again." : ERROR_TEXT[code]}
+            action="Try again"
+            variant="secondary"
+            onAction={a.listenPage}
+          />
         )}
         {offline && <LaunchNote launch={m.launch} />}
         {offline && (

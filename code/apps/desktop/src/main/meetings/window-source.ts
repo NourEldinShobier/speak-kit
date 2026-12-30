@@ -29,9 +29,7 @@ function openWindow(): BrowserWindow {
   session.setPermissionRequestHandler((...[contents, permission, callback, details]) => {
     callback(contents.id === id && (permission === "display-capture" || (permission === "media" && audioOnly((details as { mediaTypes?: string[] }).mediaTypes))));
   });
-  session.setPermissionCheckHandler(
-    (...[contents, permission, , details]) => !!contents && contents.id === id && permission === "media" && (details as { mediaType?: string }).mediaType === "audio",
-  );
+  session.setPermissionCheckHandler((...[contents, permission, , details]) => !!contents && contents.id === id && permission === "media" && (details as { mediaType?: string }).mediaType === "audio");
   session.setDisplayMediaRequestHandler((request, callback) => {
     if (!w.isDestroyed() && request.frame === w.webContents.mainFrame) callback({ audio: "loopback" });
     else callback({});

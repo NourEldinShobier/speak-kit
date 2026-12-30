@@ -28,11 +28,15 @@ describe("openExtensionsPage", () => {
   });
   it("rejects an id that was not detected and starts nothing", async () => {
     const launch = vi.fn(async () => true);
-    for (const id of ["firefox", "../chrome", "C:\\evil.exe", ""]) expect(await openExtensionsPage(id, { detect: async () => [chrome], launch })).toEqual({ ok: false, error: { code: "browser-not-found" } });
+    for (const id of ["firefox", "../chrome", "C:\\evil.exe", ""])
+      expect(await openExtensionsPage(id, { detect: async () => [chrome], launch })).toEqual({ ok: false, error: { code: "browser-not-found" } });
     expect(launch).not.toHaveBeenCalled();
   });
   it("returns a typed error naming the browser when it does not start", async () => {
-    expect(await openExtensionsPage("chrome", { detect: async () => [chrome], launch: async () => false })).toEqual({ ok: false, error: { code: "browser-open-failed", args: { name: "Google Chrome" } } });
+    expect(await openExtensionsPage("chrome", { detect: async () => [chrome], launch: async () => false })).toEqual({
+      ok: false,
+      error: { code: "browser-open-failed", args: { name: "Google Chrome" } },
+    });
   });
 });
 

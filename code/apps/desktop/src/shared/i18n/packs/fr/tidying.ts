@@ -48,7 +48,8 @@ export const FR_TIDYING: Record<keyof typeof TIDYING, string> = {
   "tidy.voiceStays": "Votre voix reste sur cet ordinateur.",
   "tidy.voiceSent": "Votre enregistrement vocal est envoyé à {service}.",
   "tidy.speechOnline": "Utiliser un service en ligne pour la parole",
-  "tidy.speechConsent": "À chaque dictée, votre enregistrement vocal et votre choix de langue sont envoyés à {service}. Si {service} ne répond pas, cet ordinateur fait le travail à la place. Vous payez {service} selon votre utilisation.",
+  "tidy.speechConsent":
+    "À chaque dictée, votre enregistrement vocal et votre choix de langue sont envoyés à {service}. Si {service} ne répond pas, cet ordinateur fait le travail à la place. Vous payez {service} selon votre utilisation.",
   "tidy.keepOpenai": "OpenAI indique ne pas conserver l’audio envoyé pour la transcription et ne pas entraîner ses modèles dessus.",
   "tidy.keepGroq": "Groq indique ne pas conserver votre audio par défaut. Il peut le garder jusqu’à 30 jours pour corriger des erreurs ou détecter des abus. Il est stocké aux États-Unis.",
   "tidy.dataLink": "Comment {service} traite vos données",

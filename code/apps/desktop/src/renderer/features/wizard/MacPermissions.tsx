@@ -23,7 +23,15 @@ export function MacPermissions({ hotkeyFailed }: { hotkeyFailed: boolean }) {
   const bridge = window.speakkitPermissions;
   if (restart)
     return (
-      <Banner tone="info" title={t("setup.restartTitle")} action={<Button variant="primary" onClick={() => void bridge?.restart()}>{t("setup.restart")}</Button>}>
+      <Banner
+        tone="info"
+        title={t("setup.restartTitle")}
+        action={
+          <Button variant="primary" onClick={() => void bridge?.restart()}>
+            {t("setup.restart")}
+          </Button>
+        }
+      >
         {t("setup.restartBody")}
       </Banner>
     );

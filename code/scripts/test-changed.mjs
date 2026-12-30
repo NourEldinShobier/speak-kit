@@ -11,15 +11,24 @@ const BASIC = [T + "smoke.test.ts", T + "shell.test.ts"];
 // Source folder (prefix from the repo root) -> end-to-end files. First matching rows all apply; a desktop file that matches none selects BASIC.
 // dictation-os.test.ts is left out on purpose: it takes the real keyboard and foreground, run it by hand.
 export const MAP = [
-  [[D + "src/main/dictation/", "packages/dictation/"], ["dictation-output", "dictation-shortcuts", "dictation-mic-owner"]],
+  [
+    [D + "src/main/dictation/", "packages/dictation/"],
+    ["dictation-output", "dictation-shortcuts", "dictation-mic-owner"],
+  ],
   [[D + "src/main/reader/", D + "src/renderer/features/reader/", "packages/player/"], ["reader"]],
-  [[D + "src/main/transcripts/", D + "src/renderer/features/transcripts/", "packages/transcripts/"], ["transcripts", "utility-host"]],
+  [
+    [D + "src/main/transcripts/", D + "src/renderer/features/transcripts/", "packages/transcripts/"],
+    ["transcripts", "utility-host"],
+  ],
   [[D + "src/main/speech-models/", D + "src/renderer/features/wizard/", "packages/engine/"], ["engines"]],
   [[D + "src/main/automation/", "packages/server/", "packages/protocol/"], ["automation"]],
   [[D + "src/main/system/", D + "src/main/library/", D + "src/main/export/"], ["system"]],
   [[D + "src/renderer/features/settings/"], ["settings-pages", "surface-settings", "settings-registry"]],
   [[D + "src/renderer/features/vocab"], ["vocab-modes"]],
-  [[D + "src/renderer/", "packages/ui/"], ["screens", "spacing"]],
+  [
+    [D + "src/renderer/", "packages/ui/"],
+    ["screens", "spacing"],
+  ],
 ].map(([dirs, names]) => [dirs, names.map((n) => `${T}${n}.test.ts`)]);
 
 /** End-to-end files for the changed paths; shared files (preload, main/index.ts, the harness) and unmapped desktop files select smoke plus shell. */

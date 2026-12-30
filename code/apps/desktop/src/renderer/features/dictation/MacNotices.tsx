@@ -13,11 +13,7 @@ export function macNotices(status: PermissionsStatus | null): { secureInput: boo
 /** The shortcut hears nothing while another app holds Secure Input; the line goes by itself when the status says it is over. */
 export function SecureInputNote() {
   const { t } = useT();
-  return macNotices(usePermissions()).secureInput ? (
-    <Banner tone="info">
-      {t("mac.secureInput")}
-    </Banner>
-  ) : null;
+  return macNotices(usePermissions()).secureInput ? <Banner tone="info">{t("mac.secureInput")}</Banner> : null;
 }
 
 const FAIL_KEY = { exists: "mac.moveExists", failed: "mac.moveFailed" } as const;
@@ -32,7 +28,11 @@ export function MoveToApplications() {
   return (
     <Banner
       tone={failed ? "warning" : "info"}
-      action={<Button variant="primary" onClick={() => void window.speakkitPermissions?.moveToApplications().then(setResult)}>{t("mac.moveButton")}</Button>}
+      action={
+        <Button variant="primary" onClick={() => void window.speakkitPermissions?.moveToApplications().then(setResult)}>
+          {t("mac.moveButton")}
+        </Button>
+      }
     >
       {failed ? t(failed) : t("mac.move")}
     </Banner>

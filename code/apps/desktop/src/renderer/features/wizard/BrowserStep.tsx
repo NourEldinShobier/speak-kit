@@ -12,8 +12,7 @@ export function BrowserStep({ s, onBack }: { s: AppState; onBack(): void }) {
   const { t } = useT();
   const connected = connectPhase(s.pairing.lastSeenMs) === "connected";
   const [err, setErr] = useState("");
-  const finish = (skipped: boolean) =>
-    change({ setupDone: true, setupSkipped: skipped, setupStep: 0 }).catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e)));
+  const finish = (skipped: boolean) => change({ setupDone: true, setupSkipped: skipped, setupStep: 0 }).catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e)));
   return (
     <Frame
       at={2}
@@ -34,7 +33,9 @@ export function BrowserStep({ s, onBack }: { s: AppState; onBack(): void }) {
     >
       <div className="lm-card sk-card">
         <div className="sk-row">
-          <span className={`sk-tile ${connected ? "sk-tile--green" : "sk-tile--blue"}`}><Icon name="world" size={18} /></span>
+          <span className={`sk-tile ${connected ? "sk-tile--green" : "sk-tile--blue"}`}>
+            <Icon name="world" size={18} />
+          </span>
           <div className="sk-row__text">
             <strong>{t("setup.extName")}</strong>
             <span>{connected ? t("setup.extPaired") : t("setup.extAuto")}</span>
@@ -42,7 +43,11 @@ export function BrowserStep({ s, onBack }: { s: AppState; onBack(): void }) {
           <span className={`sk-chip-tag${connected ? " sk-chip-tag--green" : ""}`}>{t(connected ? "setup.extConnected" : "s.browser.notConnected")}</span>
         </div>
       </div>
-      {err && <Banner tone="error" title={t("setup.saveFailed")}>{err}</Banner>}
+      {err && (
+        <Banner tone="error" title={t("setup.saveFailed")}>
+          {err}
+        </Banner>
+      )}
       {connected && <ExtensionStatus />}
       {!connected && <InstallExtension pairing={s.pairing} />}
     </Frame>

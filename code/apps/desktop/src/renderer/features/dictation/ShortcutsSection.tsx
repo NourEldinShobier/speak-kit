@@ -54,7 +54,7 @@ function CancelKeyRow({ s }: { s: DictationStatus }) {
       className="lm-row--control"
       label={at("x.cancelKey")}
       description={cancelHint(c.cancelKey)}
-      control={<HotkeyRecorder slot="cancel" label={at("x.cancelKey")}value={c.cancelKey} restore="Escape" status={s} save={(cancelKey) => patch({ cancelKey })} />}
+      control={<HotkeyRecorder slot="cancel" label={at("x.cancelKey")} value={c.cancelKey} restore="Escape" status={s} save={(cancelKey) => patch({ cancelKey })} />}
     />
   );
 }
@@ -67,20 +67,22 @@ function Primary({ s, confirm }: { s: DictationStatus; confirm: (hotkey: string)
         className="lm-row--control"
         label={at("x.dictShortcut")}
         description={at("sct.startStop")}
-        control={<HotkeyRecorder slot="dictation" label={at("x.dictShortcut")} value={c.hotkey} restore="ControlRight" status={s} save={(hotkey) => patch({ hotkey })} confirmAdvanced={confirm} mouse />}
+        control={
+          <HotkeyRecorder slot="dictation" label={at("x.dictShortcut")} value={c.hotkey} restore="ControlRight" status={s} save={(hotkey) => patch({ hotkey })} confirmAdvanced={confirm} mouse />
+        }
       />
       <SettingRow
         className="lm-row--control"
         label={at("sct.mode")}
         description={at("sct.modeSub")}
-        control={<Select label={at("sct.mode")}value={c.mode} onChange={(m) => void patch({ mode: m as typeof c.mode })} options={MODE_OPTIONS} />}
+        control={<Select label={at("sct.mode")} value={c.mode} onChange={(m) => void patch({ mode: m as typeof c.mode })} options={MODE_OPTIONS} />}
       />
       {logiCid(c.hotkey) !== undefined && (
         <SettingRow
           className="lm-row--control"
           label={at("sct.mouseMode")}
           description={at(c.mouseMode === "hold" ? "sct.mouseHoldSub" : "sct.mouseToggleSub")}
-          control={<Select label={at("sct.mouseMode")}value={c.mouseMode} onChange={(m) => void patch({ mouseMode: m as typeof c.mouseMode })} options={MOUSE_MODE_OPTIONS} />}
+          control={<Select label={at("sct.mouseMode")} value={c.mouseMode} onChange={(m) => void patch({ mouseMode: m as typeof c.mouseMode })} options={MOUSE_MODE_OPTIONS} />}
         />
       )}
       {(c.mode === "toggle" || c.mode === "tap-or-hold") && <CancelKeyRow s={s} />}
@@ -122,7 +124,16 @@ function Learn({ s, confirm }: { s: DictationStatus; confirm: (hotkey: string) =
         label={at("sct.slot.learn")}
         description={at("sct.learnSub")}
         control={
-          <HotkeyRecorder slot="learn" label={at("sct.slot.learn")}value={s.settings.learnHotkey} restore="" status={s} save={(learnHotkey) => patch({ learnHotkey })} confirmAdvanced={confirm} mouse />
+          <HotkeyRecorder
+            slot="learn"
+            label={at("sct.slot.learn")}
+            value={s.settings.learnHotkey}
+            restore=""
+            status={s}
+            save={(learnHotkey) => patch({ learnHotkey })}
+            confirmAdvanced={confirm}
+            mouse
+          />
         }
       />
     </div>
@@ -140,7 +151,9 @@ export function DictationKeyRows({ s }: { s: DictationStatus }) {
         className="lm-row--control"
         label={at("dp.title")}
         description={shortcutLead[c.mode]}
-        control={<HotkeyRecorder slot="dictation" label={at("x.dictShortcut")}value={c.hotkey} restore="ControlRight" status={s} save={(hotkey) => patch({ hotkey })} confirmAdvanced={confirm} mouse />}
+        control={
+          <HotkeyRecorder slot="dictation" label={at("x.dictShortcut")} value={c.hotkey} restore="ControlRight" status={s} save={(hotkey) => patch({ hotkey })} confirmAdvanced={confirm} mouse />
+        }
       />
       <SettingRow
         className="lm-row--control"
@@ -164,7 +177,7 @@ export function DictationKeyRows({ s }: { s: DictationStatus }) {
         className="lm-row--control"
         label={at("x.cancelKey")}
         description={at("x.cancelSub")}
-        control={<HotkeyRecorder slot="cancel" label={at("x.cancelKey")}value={c.cancelKey} restore="Escape" status={s} save={(cancelKey) => patch({ cancelKey })} />}
+        control={<HotkeyRecorder slot="cancel" label={at("x.cancelKey")} value={c.cancelKey} restore="Escape" status={s} save={(cancelKey) => patch({ cancelKey })} />}
       />
       <AdvancedKeysDialog ask={ask} close={(ok) => (ask?.resolve(ok), setAsk(null))} />
     </>

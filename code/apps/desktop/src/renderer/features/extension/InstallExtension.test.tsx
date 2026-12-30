@@ -8,13 +8,25 @@ vi.hoisted(() => {
 
 import { InstallView } from "./InstallExtension";
 
-const info = (over: Partial<ExtensionInfo> = {}): ExtensionInfo => ({ ready: true, failed: false, folder: "C:\\Users\\a\\AppData\\Local\\SpeakKit\\extension", browsers: [{ id: "chrome", name: "Google Chrome" }], selected: "chrome", connected: false, ...over });
-const view = (i: ExtensionInfo, connected = false, error: string | null = null) => renderToStaticMarkup(<InstallView info={i} connected={connected} browser={i.selected} error={error} onPick={() => {}} onOpen={() => {}} onOpenBrowser={() => {}} onCopy={() => {}} onShow={() => {}} />);
+const info = (over: Partial<ExtensionInfo> = {}): ExtensionInfo => ({
+  ready: true,
+  failed: false,
+  folder: "C:\\Users\\a\\AppData\\Local\\SpeakKit\\extension",
+  browsers: [{ id: "chrome", name: "Google Chrome" }],
+  selected: "chrome",
+  connected: false,
+  ...over,
+});
+const view = (i: ExtensionInfo, connected = false, error: string | null = null) =>
+  renderToStaticMarkup(
+    <InstallView info={i} connected={connected} browser={i.selected} error={error} onPick={() => {}} onOpen={() => {}} onOpenBrowser={() => {}} onCopy={() => {}} onShow={() => {}} />,
+  );
 
 describe("InstallView", () => {
   it("shows the actions, the three steps with the folder, and nothing draggable", () => {
     const html = view(info());
-    for (const text of ["Open extensions page", "Copy the address", "chrome://extensions", "Copy folder path", "Show path", "Developer mode", "Load unpacked", "SpeakKit\\extension"]) expect(html).toContain(text);
+    for (const text of ["Open extensions page", "Copy the address", "chrome://extensions", "Copy folder path", "Show path", "Developer mode", "Load unpacked", "SpeakKit\\extension"])
+      expect(html).toContain(text);
     expect(html).not.toContain("draggable");
     expect(html).not.toContain("extension-drag");
   });
@@ -56,14 +68,32 @@ describe("InstallView", () => {
 });
 
 describe("browser rows", () => {
-  const two = { browsers: [{ id: "chrome", name: "Google Chrome" }, { id: "edge", name: "Microsoft Edge" }], statuses: [{ id: "chrome", state: "up-to-date" as const }, { id: "edge", state: "needs-click" as const, step: "reload-extension" as const }] };
+  const two = {
+    browsers: [
+      { id: "chrome", name: "Google Chrome" },
+      { id: "edge", name: "Microsoft Edge" },
+    ],
+    statuses: [
+      { id: "chrome", state: "up-to-date" as const },
+      { id: "edge", state: "needs-click" as const, step: "reload-extension" as const },
+    ],
+  };
   it("shows a plain state per browser and one button, with its step, only where a click is needed", () => {
     const html = view(info(two));
     for (const text of ["Google Chrome", "Up to date", "Microsoft Edge", "Needs one click", "click the reload icon on Speak Kit"]) expect(html).toContain(text);
     expect(html.match(/Open extensions page/g)).toHaveLength(2); // the install section and Edge's row
   });
   it("updating and not installed need no button; an unnamed browser reads Another browser", () => {
-    const html = view(info({ ...two, statuses: [{ id: "chrome", state: "updating" }, { id: "edge", state: "not-installed" }, { id: "other", state: "up-to-date" }] }));
+    const html = view(
+      info({
+        ...two,
+        statuses: [
+          { id: "chrome", state: "updating" },
+          { id: "edge", state: "not-installed" },
+          { id: "other", state: "up-to-date" },
+        ],
+      }),
+    );
     for (const text of ["Updating", "Updating by itself", "Not installed", "Another browser"]) expect(html).toContain(text);
     expect(html.match(/Open extensions page/g)).toHaveLength(1);
   });
@@ -75,7 +105,19 @@ describe("browser rows", () => {
 
 describe("the generic browser row", () => {
   it("that needs a click has its own button, opening the picked browser's extensions page", () => {
-    const html = view(info({ browsers: [{ id: "chrome", name: "Google Chrome" }, { id: "edge", name: "Microsoft Edge" }], statuses: [{ id: "chrome", state: "not-installed" }, { id: "edge", state: "not-installed" }, { id: "other", state: "needs-click", step: "reload-extension" }] }));
+    const html = view(
+      info({
+        browsers: [
+          { id: "chrome", name: "Google Chrome" },
+          { id: "edge", name: "Microsoft Edge" },
+        ],
+        statuses: [
+          { id: "chrome", state: "not-installed" },
+          { id: "edge", state: "not-installed" },
+          { id: "other", state: "needs-click", step: "reload-extension" },
+        ],
+      }),
+    );
     expect(html).toContain("Another browser");
     expect(html.match(/Open extensions page/g)).toHaveLength(2);
   });

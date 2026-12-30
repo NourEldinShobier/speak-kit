@@ -51,7 +51,13 @@ describe("HUD pill", () => {
   });
 
   it("shows Online in every state whose text goes online, and only the service while sending", () => {
-    for (const view of [take(), take({ locked: true }), { kind: "transcribing" }, { kind: "transcribing", loading: true }, { kind: "transcribing", skip: { label: "Skip", id: "skip-rewrite" } }] as HudView[])
+    for (const view of [
+      take(),
+      take({ locked: true }),
+      { kind: "transcribing" },
+      { kind: "transcribing", loading: true },
+      { kind: "transcribing", skip: { label: "Skip", id: "skip-rewrite" } },
+    ] as HudView[])
       expect(html({ ...view, online: true })).toContain("Online");
     expect(text({ kind: "transcribing", online: true, sending: { service: "Groq", id: "cancel-send" } })).toBe("Sending to Groq");
   });

@@ -13,7 +13,8 @@ import { SystemDialog, systemDialogFor, systemDialogFromEvent, type SystemDialog
 
 const fn = () => {};
 const actions: SystemDialogActions = { onClose: fn, manageStorage: fn, chooseFolder: fn, openVoices: fn, repair: fn, uploadFile: fn, openWindowsSettings: fn, cancelRepair: fn };
-const modal = (state: SystemDialogState) => SystemDialog({ state, actions }) as ReactElement<{ title: string; iconTone?: string; footer: ReactElement<{ children: ReactElement<{ children: string }>[] }> }>;
+const modal = (state: SystemDialogState) =>
+  SystemDialog({ state, actions }) as ReactElement<{ title: string; iconTone?: string; footer: ReactElement<{ children: ReactElement<{ children: string }>[] }> }>;
 
 describe("system dialogs", () => {
   it("K3 low disk: neutral Manage storage, then primary Choose another folder", () => {
@@ -43,7 +44,13 @@ describe("system dialogs", () => {
   });
 
   it("maps main's events onto the four dialogs with formatted sizes", () => {
-    expect(systemDialogFromEvent({ kind: "disk-full", modelId: "c", model: "Chatterbox", needBytes: 2.4e9, freeBytes: 1.1e9, drive: "E:\\" })).toEqual({ kind: "low-disk", model: "Chatterbox", need: "2.4 GB", free: "1.1 GB", drive: "E:\\" });
+    expect(systemDialogFromEvent({ kind: "disk-full", modelId: "c", model: "Chatterbox", needBytes: 2.4e9, freeBytes: 1.1e9, drive: "E:\\" })).toEqual({
+      kind: "low-disk",
+      model: "Chatterbox",
+      need: "2.4 GB",
+      free: "1.1 GB",
+      drive: "E:\\",
+    });
     expect(systemDialogFromEvent({ kind: "model-checksum", modelId: "k", model: "Kokoro", expected: "a", got: null })).toEqual({ kind: "checksum", what: "voice" });
     expect(systemDialogFromEvent({ kind: "mic-blocked" })).toEqual({ kind: "mic-blocked" });
     const p = { kind: "model-repair-progress", modelId: "k", model: "Kokoro", doneBytes: 205e6, totalBytes: 330e6, secondsLeft: 20, state: "running" } as const;

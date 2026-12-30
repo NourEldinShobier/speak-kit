@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Icon, Button, Checkbox, Modal, Select} from "@speakkit/ui";
+import { Icon, Button, Checkbox, Modal, Select } from "@speakkit/ui";
 import type { ModelCard, SpeechModelsView } from "../../../shared/speech-models/contract";
 import { compareLanguages, compareTable, defaultCompare, languageName, MAX_COMPARED, sampleText, togglePicked } from "../../speech-text";
 

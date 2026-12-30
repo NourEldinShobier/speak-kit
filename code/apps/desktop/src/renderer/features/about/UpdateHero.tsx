@@ -98,26 +98,26 @@ export function UpdateHero({ s, embedded = false }: { s: AppState; embedded?: bo
   const { tone, pillTone, pill, line, progress, barLabel = t("update.checking") } = heroFor(s, t);
   return (
     <>
-    <div className={`sk-about-hero${tone ? ` sk-about-hero--${tone}` : ""}`} data-testid="about-hero" data-update={u.kind}>
-      <span className="sk-about-hero__logo">
-        <Logo size={44} />
-      </span>
-      <div className="sk-about-hero__text">
-        <div className="sk-about-hero__title">
-          <b>{embedded ? "Speak Kit" : `Speak Kit ${s.version}`}</b>
-          {tone && pill && <StatusPill tone={pillTone ?? tone}>{pill}</StatusPill>}
+      <div className={`sk-about-hero${tone ? ` sk-about-hero--${tone}` : ""}`} data-testid="about-hero" data-update={u.kind}>
+        <span className="sk-about-hero__logo">
+          <Logo size={44} />
+        </span>
+        <div className="sk-about-hero__text">
+          <div className="sk-about-hero__title">
+            <b>{embedded ? "Speak Kit" : `Speak Kit ${s.version}`}</b>
+            {tone && pill && <StatusPill tone={pillTone ?? tone}>{pill}</StatusPill>}
+          </div>
+          {line && <span role={u.kind === "downloading" ? undefined : "status"}>{line}</span>}
         </div>
-        {line && <span role={u.kind === "downloading" ? undefined : "status"}>{line}</span>}
+        {progress !== undefined && (
+          <div className="sk-about-hero__bar">{progress === "busy" ? <ProgressBar thin label={barLabel} /> : <ProgressBar thin value={progress} label={t("update.downloadLabel")} />}</div>
+        )}
       </div>
-      {progress !== undefined && (
-        <div className="sk-about-hero__bar">{progress === "busy" ? <ProgressBar thin label={barLabel} /> : <ProgressBar thin value={progress} label={t("update.downloadLabel")} />}</div>
+      {u.kind === "unsupported" && (
+        <Banner tone="info" title={t("update.offTitle")}>
+          {t("update.offBody")}
+        </Banner>
       )}
-    </div>
-    {u.kind === "unsupported" && (
-      <Banner tone="info" title={t("update.offTitle")}>
-        {t("update.offBody")}
-      </Banner>
-    )}
     </>
   );
 }

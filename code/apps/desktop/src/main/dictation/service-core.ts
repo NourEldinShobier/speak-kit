@@ -112,7 +112,7 @@ export function buildCore(h: CoreHost): { recorder: RecorderHost; core: Dictatio
     ...(o.micOwner && { micOwner: o.micOwner }),
     refuse: (key) => {
       const { secondLanguageHotkey, secondLanguage, model } = cfg();
-      if (!secondLanguage || key !== secondLanguageHotkey|| supportsLanguage(model, secondLanguage, svc.speech.catalog())) return false;
+      if (!secondLanguage || key !== secondLanguageHotkey || supportsLanguage(model, secondLanguage, svc.speech.catalog())) return false;
       svc.presenter.secondUnsupported(secondLanguage);
       return true;
     },

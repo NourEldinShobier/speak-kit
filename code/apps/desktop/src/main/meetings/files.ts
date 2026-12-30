@@ -16,7 +16,13 @@ export interface FilePorts {
 }
 
 /** A title as a file name. */
-export const fileName = (title: string, ext: string) => `${title.replaceAll(/[<>:"/\\|?*\x00-\x1f]+/g, " ").trim().slice(0, 80) || "meeting"}.${ext}`;
+export const fileName = (title: string, ext: string) =>
+  `${
+    title
+      .replaceAll(/[<>:"/\\|?*\x00-\x1f]+/g, " ")
+      .trim()
+      .slice(0, 80) || "meeting"
+  }.${ext}`;
 
 /** Asks where to save, then writes; `file` is set only when it was written. */
 export async function saveAs(ports: Pick<FilePorts, "pickSave">, title: string, ext: string, data: () => Promise<string | Uint8Array>): Promise<{ saved: Saved; file?: string }> {
@@ -44,7 +50,14 @@ async function readPcm(file: string, from: number, count: number): Promise<Int16
 /** Both sides as one track: added sample by sample and clipped. */
 export function mix(tracks: readonly Int16Array[]): Int16Array {
   const out = new Int16Array(Math.max(0, ...tracks.map((t) => t.length)));
-  for (let i = 0; i < out.length; i++) out[i] = Math.max(-32768, Math.min(32767, tracks.reduce((n, t) => n + (t[i] ?? 0), 0)));
+  for (let i = 0; i < out.length; i++)
+    out[i] = Math.max(
+      -32768,
+      Math.min(
+        32767,
+        tracks.reduce((n, t) => n + (t[i] ?? 0), 0),
+      ),
+    );
   return out;
 }
 

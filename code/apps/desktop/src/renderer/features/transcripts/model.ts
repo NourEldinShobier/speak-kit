@@ -63,11 +63,11 @@ export interface Progress {
 export function progressOf(r: Pick<Row, "status" | "chunksDone" | "chunksTotal" | "durationSec" | "queued">): Progress | null {
   switch (r.status) {
     case "queued":
-      return { label: r.queued && r.queued > 1 ? tr("trs.waitingN", { n: r.queued }) : tr("trs.waiting"),fraction: 0 };
+      return { label: r.queued && r.queued > 1 ? tr("trs.waitingN", { n: r.queued }) : tr("trs.waiting"), fraction: 0 };
     case "transcribing": {
       const f = r.chunksTotal ? r.chunksDone / r.chunksTotal : 0;
       const min = Math.floor((r.durationSec * f) / 60);
-      return { label: r.chunksTotal ? tr("trs.minutes", { done: min, total: Math.max(1, Math.round(r.durationSec / 60)) }) : tr("trs.preparing"),fraction: f };
+      return { label: r.chunksTotal ? tr("trs.minutes", { done: min, total: Math.max(1, Math.round(r.durationSec / 60)) }) : tr("trs.preparing"), fraction: f };
     }
     default:
       return null;

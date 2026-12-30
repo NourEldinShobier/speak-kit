@@ -37,7 +37,8 @@ export const ES_SPEECH: Record<keyof typeof SPEECH, string> = {
   "st.secAbout": "Unos {n} segundos",
   "st.secAboutMid": "unos {n} segundos",
   "st.speedBoth": "{gpu} con tarjeta gráfica, {cpu} solo con la CPU",
-  "st.sample": "Medido por nosotros en una muestra pequeña: grabaciones de {en}, {de} y {ar}, en {machine}. Un equipo con procesador o tarjeta más lentos es más lento, y otras voces darán otros resultados.",
+  "st.sample":
+    "Medido por nosotros en una muestra pequeña: grabaciones de {en}, {de} y {ar}, en {machine}. Un equipo con procesador o tarjeta más lentos es más lento, y otras voces darán otros resultados.",
   "st.samplePart": "{n} en {lang} ({words} palabras)",
   "st.listSep": ", ",
   "st.langsTwo": "{a} y {b}",

@@ -35,11 +35,16 @@ export function GeneralPage({ s, children }: { s: AppState; children?: React.Rea
       )}
       <MoveToApplications />
       <SettingsSection title={t("general.startup")} className="sk-general-first">
-        <ToggleRow row={rowAttr("general/launch")} label={t(win ? "general.launchWin" : "general.launch")} hint={t("general.launchHint")} checked={s.launchAtLogin} onChange={(v) => changeSystem({ launchAtLogin: v })} />
+        <ToggleRow
+          row={rowAttr("general/launch")}
+          label={t(win ? "general.launchWin" : "general.launch")}
+          hint={t("general.launchHint")}
+          checked={s.launchAtLogin}
+          onChange={(v) => changeSystem({ launchAtLogin: v })}
+        />
         {s.launchNeedsApproval && (
           <Banner tone="warning" role="status">
-            {t("general.needsApproval")}{" "}
-            <Button onClick={() => void api.openSystemSettings("login-items")}>{t("general.openLoginItems")}</Button>
+            {t("general.needsApproval")} <Button onClick={() => void api.openSystemSettings("login-items")}>{t("general.openLoginItems")}</Button>
           </Banner>
         )}
         <ToggleRow row={rowAttr("general/tray")} label={t("general.startTray")} hint={t("general.startTrayHint")} checked={c.startInTray} onChange={(v) => change({ startInTray: v })} />
@@ -50,7 +55,14 @@ export function GeneralPage({ s, children }: { s: AppState; children?: React.Rea
           className="lm-row--control"
           label={t("general.language")}
           description={t("general.languageHint")}
-          control={<Select label={t("general.language")} value={c.language} onChange={(v) => change({ language: v as typeof c.language })} options={languageOptions(t(win ? "general.languageWin" : "general.languageSystem"))} />}
+          control={
+            <Select
+              label={t("general.language")}
+              value={c.language}
+              onChange={(v) => change({ language: v as typeof c.language })}
+              options={languageOptions(t(win ? "general.languageWin" : "general.languageSystem"))}
+            />
+          }
         />
         <ToggleRow row={rowAttr("general/dnd")} label={t("general.dnd")} hint={t("general.dndHint")} checked={c.doNotDisturb} onChange={(v) => change({ doNotDisturb: v })} />
         <ToggleRow row={rowAttr("general/motion")} label={t("general.reduceMotion")} hint={t("general.reduceMotionHint")} checked={c.reduceMotion} onChange={(v) => change({ reduceMotion: v })} />

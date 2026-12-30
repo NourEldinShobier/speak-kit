@@ -69,9 +69,7 @@ function Notices({ settings }: { settings: SettingsView | null }) {
           The list of transcripts is locked or not readable right now, so nothing is changed. Close other programs that use the folder and restart Speak Kit.
         </Banner>
       ) : null}
-      {settings?.notice.recoveredFrom ? (
-        <Banner tone="warning">{at("trs.recovered")}</Banner>
-      ) : null}
+      {settings?.notice.recoveredFrom ? <Banner tone="warning">{at("trs.recovered")}</Banner> : null}
     </>
   );
 }
@@ -119,14 +117,7 @@ export function TranscriptsTab({ push, settings, onOpen, onImport, onDelete, sea
   return (
     <>
       <div className="tr-bar">
-        <TextInput
-          icon="search"
-          aria-label={at("trs.search")}
-          placeholder={at("trs.search")}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="tr-search"
-        />
+        <TextInput icon="search" aria-label={at("trs.search")} placeholder={at("trs.search")} value={search} onChange={(e) => setSearch(e.target.value)} className="tr-search" />
       </div>
       <Notices settings={settings} />
       <Body list={list} rows={list.rows} search={search} onOpen={onOpen} onImport={onImport} onDelete={(r) => onDelete({ id: r.id, title: r.title })} />

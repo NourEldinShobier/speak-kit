@@ -37,13 +37,7 @@ function DeleteAudioDialog({ open, onClose, onConfirm }: { open: boolean; onClos
 }
 
 function NotesSwitch({ view, patch }: { view: SettingsView; patch(p: TranscriptsPatch): void }) {
-  return (
-    <SettingRow
-      label={at("x.trNotes")}
-      description={at("x.trNotesSub")}
-      control={<Toggle aria-label={at("x.trNotes")}checked={view.config.notes} onChange={(notes) => patch({ notes })} />}
-    />
-  );
+  return <SettingRow label={at("x.trNotes")} description={at("x.trNotesSub")} control={<Toggle aria-label={at("x.trNotes")} checked={view.config.notes} onChange={(notes) => patch({ notes })} />} />;
 }
 
 function InUse({ view, onDeleteAudio }: { view: SettingsView; onDeleteAudio(): void }) {

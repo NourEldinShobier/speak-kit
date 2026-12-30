@@ -48,7 +48,15 @@ function DictationRow({ s, rail }: { s: AppState; rail: boolean }) {
   const name = t(on ? "bar.dictationOn" : "bar.dictationOff");
   return (
     <RailTip rail={rail} text={name}>
-      <button type="button" className="sk-status" data-on={on || undefined} aria-pressed={on} title={rail ? undefined : name} disabled={status ? !status.supported : false} onClick={() => void dictation.setEnabled(!on)}>
+      <button
+        type="button"
+        className="sk-status"
+        data-on={on || undefined}
+        aria-pressed={on}
+        title={rail ? undefined : name}
+        disabled={status ? !status.supported : false}
+        onClick={() => void dictation.setEnabled(!on)}
+      >
         <span className="sk-status__mark" aria-hidden="true">
           <Icon name={on ? "microphone" : "microphone-off"} size={18} />
         </span>

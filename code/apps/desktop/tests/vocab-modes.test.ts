@@ -219,7 +219,11 @@ describe("History page", () => {
     await open(l, "History");
     // retention is one "Keep for" choice in the header (default 7 days), not a line on every entry
     await l.page.getByRole("button", { name: "More history actions", exact: true }).click();
-    await l.page.getByRole("menuitem", { name: "7 days" }).or(l.page.getByRole("menuitemcheckbox", { name: "7 days" })).or(l.page.getByRole("menuitemradio", { name: "7 days" })).waitFor();
+    await l.page
+      .getByRole("menuitem", { name: "7 days" })
+      .or(l.page.getByRole("menuitemcheckbox", { name: "7 days" }))
+      .or(l.page.getByRole("menuitemradio", { name: "7 days" }))
+      .waitFor();
     await l.page.keyboard.press("Escape");
     expect(await l.page.locator(".hist-row__meta").first().textContent()).toContain("Notepad");
 

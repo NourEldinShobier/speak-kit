@@ -14,7 +14,12 @@ export function report(kind: RendererLogEntry["kind"], error: unknown, o: { sour
   const source = o.source;
   if (!api?.logEvent || !limiter.take().ok) return;
   const e = error instanceof Error ? error : undefined;
-  const entry: RendererLogEntry = { kind, message: capText(e ? e.message : String(error), RENDERER_LOG_MAX), ...(e?.stack ? { stack: capText(e.stack, RENDERER_LOG_MAX) } : {}), ...(source ? { source: capText(source, 200) } : {}) };
+  const entry: RendererLogEntry = {
+    kind,
+    message: capText(e ? e.message : String(error), RENDERER_LOG_MAX),
+    ...(e?.stack ? { stack: capText(e.stack, RENDERER_LOG_MAX) } : {}),
+    ...(source ? { source: capText(source, 200) } : {}),
+  };
   void api.logEvent(entry).catch(ignore);
 }
 

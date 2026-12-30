@@ -48,11 +48,14 @@ export const DE_TIDYING: Record<keyof typeof TIDYING, string> = {
   "tidy.voiceStays": "Deine Stimme bleibt auf diesem Computer.",
   "tidy.voiceSent": "Deine Sprachaufnahme wird an {service} gesendet.",
   "tidy.speechOnline": "Online-Dienst für Sprache verwenden",
-  "tidy.speechConsent": "Bei jedem Diktat werden deine Sprachaufnahme und deine Sprachauswahl an {service} gesendet. Wenn {service} nicht antwortet, übernimmt dieser Computer. Du bezahlst {service} für das, was du nutzt.",
+  "tidy.speechConsent":
+    "Bei jedem Diktat werden deine Sprachaufnahme und deine Sprachauswahl an {service} gesendet. Wenn {service} nicht antwortet, übernimmt dieser Computer. Du bezahlst {service} für das, was du nutzt.",
   "tidy.keepOpenai": "OpenAI sagt, dass zur Transkription gesendete Audiodaten nicht gespeichert und nicht zum Trainieren der Modelle verwendet werden.",
-  "tidy.keepGroq": "Groq sagt, dass deine Audiodaten standardmäßig nicht gespeichert werden. Sie können bis zu 30 Tage aufbewahrt werden, um Fehler zu beheben oder Missbrauch zu prüfen. Gespeichert wird in den USA.",
+  "tidy.keepGroq":
+    "Groq sagt, dass deine Audiodaten standardmäßig nicht gespeichert werden. Sie können bis zu 30 Tage aufbewahrt werden, um Fehler zu beheben oder Missbrauch zu prüfen. Gespeichert wird in den USA.",
   "tidy.dataLink": "So geht {service} mit deinen Daten um",
-  "tidy.speechCannot": "Dieser PC kann keinen Schlüssel sicher speichern, daher ist die Online-Umwandlung von Sprache in Text aus. Deine Sprache wird weiterhin auf diesem Computer in Text umgewandelt.",
+  "tidy.speechCannot":
+    "Dieser PC kann keinen Schlüssel sicher speichern, daher ist die Online-Umwandlung von Sprache in Text aus. Deine Sprache wird weiterhin auf diesem Computer in Text umgewandelt.",
   "tidy.removeSpeech": "Die Umwandlung von Sprache in Text nutzt denselben Schlüssel und läuft dann wieder auf diesem Computer.",
   "tidy.textLocal": "Text wird auf diesem Computer aufgeräumt",
   "tidy.textSent": "Text wird an {service} gesendet.",

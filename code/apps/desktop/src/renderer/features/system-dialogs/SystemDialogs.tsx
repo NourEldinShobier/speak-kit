@@ -42,7 +42,14 @@ export function systemDialogFromEvent(e: SystemDialogEvent): SystemDialogState |
       return { kind: "mic-blocked" };
     case "model-repair-progress":
       if (e.state !== "running") return null;
-      return { kind: "repairing", model: e.model, done: sizeText(e.doneBytes), total: sizeText(e.totalBytes), percent: Math.round((e.doneBytes / Math.max(1, e.totalBytes)) * 100), ...(e.secondsLeft === null ? {} : { secondsLeft: Math.round(e.secondsLeft) }) };
+      return {
+        kind: "repairing",
+        model: e.model,
+        done: sizeText(e.doneBytes),
+        total: sizeText(e.totalBytes),
+        percent: Math.round((e.doneBytes / Math.max(1, e.totalBytes)) * 100),
+        ...(e.secondsLeft === null ? {} : { secondsLeft: Math.round(e.secondsLeft) }),
+      };
   }
 }
 

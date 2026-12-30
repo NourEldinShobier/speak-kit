@@ -99,7 +99,7 @@ describe("import result wording", () => {
   it("merges into the existing words: keeps them, adds the new ones, drops duplicates ignoring case", () => {
     const r = importVocabulary(base, "Nginx\ngrafana\nKubernetes", "txt");
     expect(r.vocabulary.terms.map((x) => x.word).sort()).toEqual(["Grafana", "Kubernetes", "Nginx"]);
-    
+
     expect(r.added).toBe(2);
     expect(r.duplicates).toBe(1);
   });

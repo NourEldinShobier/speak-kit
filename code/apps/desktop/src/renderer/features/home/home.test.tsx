@@ -10,8 +10,37 @@ import { ago, HomeView, type HomeViewProps } from "./HomeView";
 
 const noop = () => {};
 const NOW = 1_000_000_000;
-const base: HomeViewProps = { fresh: undefined, noDocs: true, retention: "7d", onHistory: noop, doc: undefined, recent: [], speed: 1, hotkey: "Right Ctrl", connectBrowser: true, tryDictation: true, copied: null, now: NOW, onContinue: noop, onCopy: noop, onAdd: noop, onConnect: noop, onTry: noop };
-const doc: DocMeta = { id: "a", title: "Small models", source: "paste", format: "text", origin: "", addedAt: 1, openedAt: 2, wordCount: 2000, progress: { sentence: 3, fraction: 0.6 }, finished: false };
+const base: HomeViewProps = {
+  fresh: undefined,
+  noDocs: true,
+  retention: "7d",
+  onHistory: noop,
+  doc: undefined,
+  recent: [],
+  speed: 1,
+  hotkey: "Right Ctrl",
+  connectBrowser: true,
+  tryDictation: true,
+  copied: null,
+  now: NOW,
+  onContinue: noop,
+  onCopy: noop,
+  onAdd: noop,
+  onConnect: noop,
+  onTry: noop,
+};
+const doc: DocMeta = {
+  id: "a",
+  title: "Small models",
+  source: "paste",
+  format: "text",
+  origin: "",
+  addedAt: 1,
+  openedAt: 2,
+  wordCount: 2000,
+  progress: { sentence: 3, fraction: 0.6 },
+  finished: false,
+};
 const item: HistoryItem = { id: "h", at: NOW - 600_000, text: "Move the review", raw: "", appName: "Outlook", durationMs: 1, expiresInMs: null };
 const html = (p: Partial<HomeViewProps> = {}) => renderToStaticMarkup(<HomeView {...base} {...p} />);
 

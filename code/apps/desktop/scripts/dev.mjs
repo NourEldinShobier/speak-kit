@@ -9,7 +9,27 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite-plus";
 import { nodeBuild } from "../node-build.ts";
-import { busyReason, classifyChanges, createContentGate, debounce, DEV_PORT as DEV_APP_PORT, devAppEnv, devDataDir, devMode, hotkeyNotice, INSTALLED_PORT, ISOLATED_PORT, readPid, restartReason, runStartLine, scanSources, sessionRunId, sharedModelsDir, shouldRestart, waitForExit } from "./dev-lib.mjs";
+import {
+  busyReason,
+  classifyChanges,
+  createContentGate,
+  debounce,
+  DEV_PORT as DEV_APP_PORT,
+  devAppEnv,
+  devDataDir,
+  devMode,
+  hotkeyNotice,
+  INSTALLED_PORT,
+  ISOLATED_PORT,
+  readPid,
+  restartReason,
+  runStartLine,
+  scanSources,
+  sessionRunId,
+  sharedModelsDir,
+  shouldRestart,
+  waitForExit,
+} from "./dev-lib.mjs";
 
 const desktop = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(desktop, "../../..");

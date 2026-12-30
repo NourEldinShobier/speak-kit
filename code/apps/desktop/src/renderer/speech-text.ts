@@ -59,7 +59,8 @@ export function accuracyPercent(c: ModelCard, language = "en"): number | undefin
 export const speedPercent = (c: ModelCard): number | undefined => (c.speedSeconds === undefined ? undefined : Math.round(Math.min(1, Math.max(0, 1 - c.speedSeconds / 10)) * 100));
 
 /** "Under a second" / "About 2.5 seconds" / "About 90 seconds": whole seconds from ten up. */
-export const secondsText = (n: number, mid = false): string => (n <= 1 ? at(mid ? "st.secUnderMid" : "st.secUnder") : at(mid ? "st.secAboutMid" : "st.secAbout", { n: String(n < 10 ? n : Math.round(n)) }));
+export const secondsText = (n: number, mid = false): string =>
+  n <= 1 ? at(mid ? "st.secUnderMid" : "st.secUnder") : at(mid ? "st.secAboutMid" : "st.secAbout", { n: String(n < 10 ? n : Math.round(n)) });
 
 /** "Under a second" / "About 2 seconds on this computer's graphics card, 5 seconds on the CPU alone". */
 export function speedText(c: ModelCard): string {
@@ -186,11 +187,7 @@ function gpuText(d: SpeechModelsView["device"]): string {
 
 export function hardwareLine(v: SpeechModelsView): string {
   const d = v.device;
-  const bits = [
-    gpuText(d),
-    d.cores ? at("st.hwThreads", { n: String(d.cores) }) : "",
-    d.memoryGb ? at("st.hwMemory", { n: String(d.memoryGb) }) : "",
-  ].filter(Boolean);
+  const bits = [gpuText(d), d.cores ? at("st.hwThreads", { n: String(d.cores) }) : "", d.memoryGb ? at("st.hwMemory", { n: String(d.memoryGb) }) : ""].filter(Boolean);
   return bits.join(". ");
 }
 

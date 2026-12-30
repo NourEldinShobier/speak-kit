@@ -83,7 +83,6 @@ export const SETTINGS = definePack({
   "s.store.folder": "Models folder",
   "s.store.delete": "Delete",
 
-
   "s.keys.notSet": "Not set",
   "s.keys.resetTitle": "Reset all shortcuts?",
   "s.keys.resetBody": "Every shortcut goes back to the key Speak Kit came with.",

@@ -51,12 +51,19 @@ it("the page of a meeting: notes, names, playing from a line, and three hours of
     start: i * 3.6,
     end: i * 3.6 + 3,
     speaker: i % 2 ? "you" : "others",
-    text: i % 5 ? `Line number ${i}.` : `Line number ${i}, and it is a long one: the printer needs the final files by the fifth, though, because after that we lose our place and have to wait for two more weeks.`,
+    text:
+      i % 5
+        ? `Line number ${i}.`
+        : `Line number ${i}, and it is a long one: the printer needs the final files by the fifth, though, because after that we lose our place and have to wait for two more weeks.`,
   }));
   writeFileSync(wordsFile(userData, id), JSON.stringify({ segments }));
 
   await p.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Meetings", exact: true }).click();
-  await p.getByTestId("meeting-row").getByRole("button", { name: /Planning call/ }).first().click();
+  await p
+    .getByTestId("meeting-row")
+    .getByRole("button", { name: /Planning call/ })
+    .first()
+    .click();
   await p.getByRole("heading", { name: "Planning call" }).waitFor();
   const lines = p.locator(".mline");
   await expect.poll(() => lines.count()).toBe(LINES);

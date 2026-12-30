@@ -1,6 +1,6 @@
 import { Fragment, createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Direction } from "@speakkit/ui";
-import { directionOf, loadLocale, resolveLocale,setActiveLocale, translate, translateOr, type Locale, type StringKey } from "../shared/i18n";
+import { directionOf, loadLocale, resolveLocale, setActiveLocale, translate, translateOr, type Locale, type StringKey } from "../shared/i18n";
 
 export interface Translator {
   locale: Locale;

@@ -104,5 +104,19 @@ export function InstallExtension({ pairing }: { pairing: Pairing }) {
     const r = id ? await api.openExtensionsPage(id) : null;
     setError(r && !r.ok ? errorText(r.error) : null);
   };
-  return <InstallView info={info} connected={!!pairing.lastSeenMs} browser={browser} error={error} onPick={setPick} onOpen={() => void openBrowser(browser)} onOpenBrowser={(id) => void openBrowser(id)} onCopy={act(() => api.copyExtensionPath(), t("ext.copied"))} onShow={act(() => api.showExtensionFolder(), null)} note={note} lastSeen={pairing.lastSeenMs ? new Date(pairing.lastSeenMs).toLocaleTimeString(locale) : undefined} />;
+  return (
+    <InstallView
+      info={info}
+      connected={!!pairing.lastSeenMs}
+      browser={browser}
+      error={error}
+      onPick={setPick}
+      onOpen={() => void openBrowser(browser)}
+      onOpenBrowser={(id) => void openBrowser(id)}
+      onCopy={act(() => api.copyExtensionPath(), t("ext.copied"))}
+      onShow={act(() => api.showExtensionFolder(), null)}
+      note={note}
+      lastSeen={pairing.lastSeenMs ? new Date(pairing.lastSeenMs).toLocaleTimeString(locale) : undefined}
+    />
+  );
 }

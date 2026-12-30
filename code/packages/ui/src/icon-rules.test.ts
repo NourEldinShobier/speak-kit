@@ -28,10 +28,12 @@ describe("icon rules", () => {
   it("has no action Icon under 16 px", () => {
     const bad: string[] = [];
     for (const f of all) {
-      readFileSync(f, "utf8").split("\n").forEach((line, i) => {
-        const m = /<Icon [^>]*size=\{(\d+)\}/.exec(line);
-        if (m && Number(m[1]) < 16 && !KEEP.test(line) && !/lm-icon-small/.test(line)) bad.push(`${relative(ROOT, f)}:${i + 1}`);
-      });
+      readFileSync(f, "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          const m = /<Icon [^>]*size=\{(\d+)\}/.exec(line);
+          if (m && Number(m[1]) < 16 && !KEEP.test(line) && !/lm-icon-small/.test(line)) bad.push(`${relative(ROOT, f)}:${i + 1}`);
+        });
     }
     expect(bad).toEqual([]);
   });

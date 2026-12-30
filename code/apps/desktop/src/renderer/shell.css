@@ -58,7 +58,9 @@ html[data-hidden] *::after {
   min-height: 0;
 }
 
-.sk-title__l .lx-flip { transform: none; }
+.sk-title__l .lx-flip {
+  transform: none;
+}
 .sk-title {
   position: relative;
   display: flex;

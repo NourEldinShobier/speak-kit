@@ -18,11 +18,7 @@ export type TrayPanelLive = Pick<TrayPanelRows, "meeting" | "last"> & { hotkeyFa
 
 /** What the tray panel shows: dictation beats an export, an export beats idle. */
 export type TrayPanelView = TrayPanelRows &
-  (
-    | { mode: "idle"; key?: string }
-    | { mode: "dictating"; key: string; app?: string }
-    | { mode: "exporting"; name: string; percent: number; sentence?: { n: number; total: number } }
-  );
+  ({ mode: "idle"; key?: string } | { mode: "dictating"; key: string; app?: string } | { mode: "exporting"; name: string; percent: number; sentence?: { n: number; total: number } });
 
 /** What main sends the page: the view, and the interface language chosen in Settings. */
 export interface TrayPanelPayload {
@@ -30,7 +26,22 @@ export interface TrayPanelPayload {
   language: string;
 }
 
-export const TRAY_PANEL_ACTIONS = ["open", "settings", "cancel-export", "cancel-dictation", "dictation", "restart-dictation", "record-meeting", "open-meeting", "stop-meeting", "copy-last", "pause", "resume", "stop", "quit"] as const;
+export const TRAY_PANEL_ACTIONS = [
+  "open",
+  "settings",
+  "cancel-export",
+  "cancel-dictation",
+  "dictation",
+  "restart-dictation",
+  "record-meeting",
+  "open-meeting",
+  "stop-meeting",
+  "copy-last",
+  "pause",
+  "resume",
+  "stop",
+  "quit",
+] as const;
 export type TrayPanelAction = (typeof TRAY_PANEL_ACTIONS)[number];
 
 /** Actions done in place: the panel stays open and shows the result. */

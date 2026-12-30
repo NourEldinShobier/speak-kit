@@ -4,7 +4,28 @@ import path from "node:path";
 import { DEFAULT_PORT, DEV_PORT as ProtocolDevPort } from "@speakkit/protocol";
 import { describe, expect, it, vi } from "vite-plus/test";
 // @ts-expect-error plain ESM script without types
-import { busyReason, classifyChanges, createContentGate, debounce, DEV_PORT, devAppEnv, devAppDataDir, devDataDir, devMode, hotkeyNotice, INSTALLED_PORT, readPid, restartReason, runStartLine, scanSources, sessionRunId, shouldRestart, sharedModelsDir, triggersRebuild, waitForExit } from "../scripts/dev-lib.mjs";
+import {
+  busyReason,
+  classifyChanges,
+  createContentGate,
+  debounce,
+  DEV_PORT,
+  devAppEnv,
+  devAppDataDir,
+  devDataDir,
+  devMode,
+  hotkeyNotice,
+  INSTALLED_PORT,
+  readPid,
+  restartReason,
+  runStartLine,
+  scanSources,
+  sessionRunId,
+  shouldRestart,
+  sharedModelsDir,
+  triggersRebuild,
+  waitForExit,
+} from "../scripts/dev-lib.mjs";
 
 describe("debounce", () => {
   it("runs once, 300 ms after the last of several calls", () => {

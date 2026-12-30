@@ -79,7 +79,7 @@ function CaptureRows({ c }: { c: DictationStatus["settings"] }) {
       <SettingRow
         label={at("au.skipPauses")}
         description={at("au.skipPausesSub")}
-        control={<Toggle aria-label={at("au.skipPauses")}checked={c.skipPauses} onChange={(skipPauses) => void patchDictation({ skipPauses })} />}
+        control={<Toggle aria-label={at("au.skipPauses")} checked={c.skipPauses} onChange={(skipPauses) => void patchDictation({ skipPauses })} />}
       />
     </>
   );
@@ -110,7 +110,7 @@ export function MicrophoneCard({ s }: { s: DictationStatus }) {
       <SettingRow
         label={at("au.avoidBt")}
         description={at("au.avoidBtSub")}
-        control={<Toggle aria-label={at("au.avoidBt")}checked={c.avoidBluetooth} onChange={(avoidBluetooth) => void patchDictation({ avoidBluetooth })} />}
+        control={<Toggle aria-label={at("au.avoidBt")} checked={c.avoidBluetooth} onChange={(avoidBluetooth) => void patchDictation({ avoidBluetooth })} />}
       />
       <CaptureRows c={c} />
     </SettingsSection>
@@ -138,7 +138,7 @@ export function OutputCard({ s }: { s: DictationStatus }) {
       <SettingRow
         label={t("au.space")}
         description={t("au.spaceSub")}
-        control={<Toggle aria-label={t("au.space")}checked={c.smartSpacing} onChange={(smartSpacing) => void patchDictation({ smartSpacing })} />}
+        control={<Toggle aria-label={t("au.space")} checked={c.smartSpacing} onChange={(smartSpacing) => void patchDictation({ smartSpacing })} />}
       />
       <NoticeStrip>
         <Banner tone="info" role="status">
@@ -165,7 +165,14 @@ export function FeedbackCard({ s }: { s: DictationStatus }) {
         className="lm-row--control"
         label={t("au.indicator")}
         description={t("au.indicatorSub")}
-        control={<Select label={t("au.indicator")}value={c.indicator} onChange={(indicator) => void patchDictation({ indicator: indicator as typeof c.indicator })} options={INDICATOR_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} />}
+        control={
+          <Select
+            label={t("au.indicator")}
+            value={c.indicator}
+            onChange={(indicator) => void patchDictation({ indicator: indicator as typeof c.indicator })}
+            options={INDICATOR_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
+          />
+        }
       />
     </SettingsSection>
   );

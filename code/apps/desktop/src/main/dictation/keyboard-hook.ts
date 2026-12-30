@@ -122,7 +122,10 @@ export class KeyboardHook implements HotkeySource {
   #extra: Readonly<Record<string, Chord>> = {};
   #grabbed: readonly VirtualKey[] = [];
 
-  constructor(backend: HookBackend, { marker, pollMs = 100, stallMs = 250, healthMs = 5000, clickWatchMs = 800, now = Date.now, steadyNow = () => performance.now(), cpuMs = processCpuMs, onStall }: Options) {
+  constructor(
+    backend: HookBackend,
+    { marker, pollMs = 100, stallMs = 250, healthMs = 5000, clickWatchMs = 800, now = Date.now, steadyNow = () => performance.now(), cpuMs = processCpuMs, onStall }: Options,
+  ) {
     this.#onStall = onStall;
     this.#backend = backend;
     this.#marker = marker;
@@ -147,7 +150,20 @@ export class KeyboardHook implements HotkeySource {
   start(chord: Chord, handlers: HotkeyHandlers): HotkeyStart {
     if (this.#run) return { ok: false, reason: "already-running" };
     this.#primary = chord;
-    const r: Run = { trackers: new Map(), handlers, hook: null, mouse: null, timer: undefined, beat: this.#now(), steadyBeat: this.#steadyNow(), cpuBeat: this.#cpuMs(), lastHealth: this.#now(), clickUntil: 0, fg: this.#backend.foregroundId?.() ?? "", rearmAt: 0 };
+    const r: Run = {
+      trackers: new Map(),
+      handlers,
+      hook: null,
+      mouse: null,
+      timer: undefined,
+      beat: this.#now(),
+      steadyBeat: this.#steadyNow(),
+      cpuBeat: this.#cpuMs(),
+      lastHealth: this.#now(),
+      clickUntil: 0,
+      fg: this.#backend.foregroundId?.() ?? "",
+      rearmAt: 0,
+    };
     this.#build(r);
     try {
       r.hook = this.#install(r);

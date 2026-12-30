@@ -24,7 +24,11 @@ function make(bytes?: number, sha256?: string) {
   engines.push(e);
   return { e, file };
 }
-const exists = (p: string) => access(p).then(() => true, () => false);
+const exists = (p: string) =>
+  access(p).then(
+    () => true,
+    () => false,
+  );
 
 afterEach(async () => {
   await Promise.all(engines.splice(0).map((e) => e.close()));

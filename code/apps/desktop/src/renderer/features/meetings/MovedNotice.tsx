@@ -33,7 +33,10 @@ export function MovedNotice({ page, onOpen }: { page: "library" | "history"; onO
     let live = true;
     void checkMovedMeetings().then(() => {
       if (localStorage.getItem(seenKey(page))) return;
-      return window.speakkitMeetings?.list().then((rows) => live && setShown(rows.length > 0), () => {});
+      return window.speakkitMeetings?.list().then(
+        (rows) => live && setShown(rows.length > 0),
+        () => {},
+      );
     });
     return () => {
       live = false;

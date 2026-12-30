@@ -6,7 +6,18 @@ import { describe, expect, it, vi } from "vite-plus/test";
 type Hook = (m: { date: Date; level: string; data: unknown[] }, t: unknown) => unknown;
 const fake = vi.hoisted(() => {
   const file: Record<string, unknown> = {};
-  return { file, log: { transports: { file, console: {} }, hooks: [] as unknown[], errorHandler: { startCatching: () => undefined }, error: () => undefined, warn: () => undefined, info: () => undefined, debug: () => undefined } };
+  return {
+    file,
+    log: {
+      transports: { file, console: {} },
+      hooks: [] as unknown[],
+      errorHandler: { startCatching: () => undefined },
+      error: () => undefined,
+      warn: () => undefined,
+      info: () => undefined,
+      debug: () => undefined,
+    },
+  };
 });
 vi.mock("electron-log/main", () => ({ default: fake.log }));
 const { initLog } = await import("./log");
@@ -35,7 +46,10 @@ describe("initLog", () => {
       expect(files).toContain("run-dev-1.ndjson");
       const text = await readFile(path.join(base, "logs", "run-dev-1.ndjson"), "utf8");
       for (const secret of [pairing, "private words", "sk-proj-AbCdEf0123456789"]) expect(text).not.toContain(secret);
-      const lines = text.trim().split("\n").map((l) => JSON.parse(l));
+      const lines = text
+        .trim()
+        .split("\n")
+        .map((l) => JSON.parse(l));
       expect(lines).toHaveLength(3);
       expect(lines[0]).toMatchObject({ ts: "2026-01-02T03:04:05.000Z", level: "info", proc: "host", evt: "engine.load", ctx: { run: "dev-1", model: "small", transcript: "[redacted]" } });
       expect(lines[1]).toMatchObject({ level: "error", proc: "main", evt: "log.line", err: { name: "Error", message: "[redacted]" } });

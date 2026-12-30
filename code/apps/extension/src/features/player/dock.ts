@@ -143,7 +143,10 @@ export class Dock {
   private buildConnecting(d: HTMLElement) {
     d.dataset.state = "connecting";
     d.setAttribute("role", "status");
-    d.append(icon("loader-2", 24, "lm-spin sk-wait"), h("div", { class: "sk-col" }, h("span", { class: "sk-msg" }, "Connecting to Speak Kit"), h("span", { class: "sk-sub" }, "This takes a few seconds")));
+    d.append(
+      icon("loader-2", 24, "lm-spin sk-wait"),
+      h("div", { class: "sk-col" }, h("span", { class: "sk-msg" }, "Connecting to Speak Kit"), h("span", { class: "sk-sub" }, "This takes a few seconds")),
+    );
     this.shell.root.append(d);
   }
 
@@ -166,7 +169,8 @@ export class Dock {
     const view = TOGGLE[m.status as keyof typeof TOGGLE];
     const loading = m.status === "preparing";
     const done = m.status === "finished";
-    const btn = (name: IconName, label: string, o: { sk: string; onClick: () => void; disabled?: boolean }) => iconButton({ name, label, size: 24, data: { sk: o.sk }, disabled: o.disabled ?? false, onClick: o.onClick });
+    const btn = (name: IconName, label: string, o: { sk: string; onClick: () => void; disabled?: boolean }) =>
+      iconButton({ name, label, size: 24, data: { sk: o.sk }, disabled: o.disabled ?? false, onClick: o.onClick });
     const disabled = loading || done;
     const prev = btn("player-skip-back", "Previous paragraph", { sk: "dock-prev", onClick: () => this.hd.prevBlock(), disabled });
     const next = btn("player-skip-forward", "Next paragraph", { sk: "dock-next", onClick: () => this.hd.nextBlock(), disabled });

@@ -61,7 +61,6 @@ export const FR: Record<StringKey, string> = {
 
   "dictation.micCheck": "Vérifiez la connexion, puis réessayez.",
 
-
   "general.startTray": "Démarrer dans la zone de notification",
   "general.startTrayHint": "Aucune fenêtre ne s’ouvre à la connexion",
   "general.dnd": "Ne pas déranger",

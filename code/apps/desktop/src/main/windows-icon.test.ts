@@ -8,8 +8,7 @@ const ALLOWED: Record<string, string> = {
   "tray.ts": "the one tray factory: builds its image with trayIcon(), which has the dev badge and the fallback",
 };
 
-const walk = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 
 describe("every native window carries the app icon", () => {
   const files = walk(path.join(import.meta.dirname, "..")).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));

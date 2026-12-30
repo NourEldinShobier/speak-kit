@@ -1,4 +1,3 @@
-
 export type WizardStep = 0 | 1 | 2;
 
 interface WizardState {

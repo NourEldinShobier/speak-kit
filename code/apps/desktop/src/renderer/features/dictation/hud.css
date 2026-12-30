@@ -16,7 +16,9 @@
   color: var(--text-primary, #1b2230);
   font: 500 14px/20px var(--font-sans, Inter, system-ui, sans-serif);
   letter-spacing: -0.01em;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 4px 12px rgb(0 0 0 / 0.16); /* reaches 16px below: the room an 80px window leaves */
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 4px 12px rgb(0 0 0 / 0.16); /* reaches 16px below: the room an 80px window leaves */
   white-space: nowrap;
   user-select: none;
   max-inline-size: calc(100% - 32px);

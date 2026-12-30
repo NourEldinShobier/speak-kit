@@ -201,7 +201,13 @@ describe("hotkey permissions", () => {
 });
 
 describe("every state, on both systems", () => {
-  const raw: [string, PermissionState][] = [["granted", "granted"], ["not-determined", "not-asked"], ["denied", "denied"], ["restricted", "restricted"], ["weird", "unknown"]];
+  const raw: [string, PermissionState][] = [
+    ["granted", "granted"],
+    ["not-determined", "not-asked"],
+    ["denied", "denied"],
+    ["restricted", "restricted"],
+    ["weird", "unknown"],
+  ];
   it("Mac maps each system answer; Accessibility with no prompt shown yet is not-asked, a refused prompt is denied", async () => {
     for (const [from, to] of raw) {
       const { prefs } = fakePrefs({ mic: from });
@@ -307,10 +313,15 @@ describe("polling while a window is visible", () => {
     let visible = false;
     let fire = () => {};
     let cleared = false;
-    const stop = pollWhileVisible(() => visible, () => void ticks++, 3000, {
-      setInterval: ((fn: () => void, ms: number) => ((fire = fn), expect(ms).toBe(3000), 1)) as unknown as typeof setInterval,
-      clearInterval: (() => void (cleared = true)) as unknown as typeof clearInterval,
-    });
+    const stop = pollWhileVisible(
+      () => visible,
+      () => void ticks++,
+      3000,
+      {
+        setInterval: ((fn: () => void, ms: number) => ((fire = fn), expect(ms).toBe(3000), 1)) as unknown as typeof setInterval,
+        clearInterval: (() => void (cleared = true)) as unknown as typeof clearInterval,
+      },
+    );
     let ticks = 0;
     fire();
     expect(ticks).toBe(0);

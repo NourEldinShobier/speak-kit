@@ -123,7 +123,17 @@ function ReaderMain({ props: { meta, doc, ui, st, ctl, nav, refs, dispatch, onBa
     <div className="rd-main">
       <div className="rd-pane">
         <div className="rd-scroll" ref={refs.scroller} onWheel={nav.leaveFollow} onPointerDown={nav.leaveFollow} data-testid="reader-scroll">
-          <ReaderArticle meta={meta} doc={doc} error={st.error} textRef={refs.textRoot} dispatch={dispatch} onRetry={ctl.toggle} onOcrDone={() => void nav.reload()} durationMs={estimateMs(meta.wordCount, ui.speed)} voice={ui.voices.find((v) => v.id === ui.voiceId)?.name ?? ""} />
+          <ReaderArticle
+            meta={meta}
+            doc={doc}
+            error={st.error}
+            textRef={refs.textRoot}
+            dispatch={dispatch}
+            onRetry={ctl.toggle}
+            onOcrDone={() => void nav.reload()}
+            durationMs={estimateMs(meta.wordCount, ui.speed)}
+            voice={ui.voices.find((v) => v.id === ui.voiceId)?.name ?? ""}
+          />
           {pick && <PickChip pick={pick} onRead={() => nav.readFrom(pick.sentence)} onCopy={() => nav.copySentence(pick.sentence)} />}
         </div>
         {ui.find.open && (

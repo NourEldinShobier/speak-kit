@@ -81,12 +81,9 @@ export function SystemDialogHost({ s, onOpenVoices, onOpenStorage }: { s: AppSta
     },
     chooseFolder: () => {
       // A refused folder keeps the dialog open with the reason; a chosen one closes it.
-      void api.chooseModelsFolder().then(
-        (dir) => {
-          if (dir) close();
-        },
-        failed,
-      );
+      void api.chooseModelsFolder().then((dir) => {
+        if (dir) close();
+      }, failed);
     },
     openWindowsSettings: () => {
       close();
@@ -96,7 +93,11 @@ export function SystemDialogHost({ s, onOpenVoices, onOpenStorage }: { s: AppSta
   return (
     <>
       <SystemDialog state={state} actions={actions} />
-      {actionError && <Banner tone="error" title={actionError}>{actionError}</Banner>}
+      {actionError && (
+        <Banner tone="error" title={actionError}>
+          {actionError}
+        </Banner>
+      )}
     </>
   );
 }

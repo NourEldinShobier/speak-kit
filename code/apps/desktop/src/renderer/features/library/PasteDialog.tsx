@@ -23,7 +23,16 @@ function PasteForm({ speed, st, dispatch }: Pick<PasteProps, "speed"> & { st: Re
       <label className="lm-field__label" htmlFor="lib-paste">
         {t("lib.text")}
       </label>
-      <textarea id="lib-paste" className="lib-textarea" rows={9} value={st.text} onChange={(e) => dispatch({ type: "text", text: e.target.value })} placeholder={t("lib.pastePlaceholder")} autoFocus data-autofocus />
+      <textarea
+        id="lib-paste"
+        className="lib-textarea"
+        rows={9}
+        value={st.text}
+        onChange={(e) => dispatch({ type: "text", text: e.target.value })}
+        placeholder={t("lib.pastePlaceholder")}
+        autoFocus
+        data-autofocus
+      />
       <div className="lib-form__row">
         <span className="lib-muted" data-testid="paste-count">
           {t("lib.count", { n, time: n ? clock(estimateMs(n, speed)) : "0:00", speed })}
@@ -69,7 +78,16 @@ export function PasteDialog({ open, speed, onClose, onAdded }: PasteProps) {
     onAdded(r.doc, play);
   };
   return (
-    <Modal open={open} onClose={onClose} title={t("lib.pasteTitle")} sub={t("lib.pasteSub")} icon={<Icon name="clipboard" size={18} />} iconTone="purple" width={560} footer={<PasteFooter empty={empty} onClose={onClose} onAdd={(play) => void add(play)} />}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("lib.pasteTitle")}
+      sub={t("lib.pasteSub")}
+      icon={<Icon name="clipboard" size={18} />}
+      iconTone="purple"
+      width={560}
+      footer={<PasteFooter empty={empty} onClose={onClose} onAdd={(play) => void add(play)} />}
+    >
       <PasteForm speed={speed} st={st} dispatch={dispatch} />
     </Modal>
   );

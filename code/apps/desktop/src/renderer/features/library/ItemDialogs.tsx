@@ -26,4 +26,3 @@ export function RenameDialog({ doc, onClose, onDone }: { doc: DocMeta | null; on
     </Modal>
   );
 }
-

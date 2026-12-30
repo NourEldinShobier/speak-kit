@@ -29,7 +29,12 @@ function keepSizeOnMove(w: BrowserWindow): void {
 function restoreWindow(w: BrowserWindow, tracked: () => boolean): { visible: boolean; maximize(): void } | undefined {
   let pending = false;
   const saved = tracked() ? savedWindow("main") : undefined;
-  const at = saved && fitBounds(saved.bounds, screen.getAllDisplays().map((d) => d.workArea));
+  const at =
+    saved &&
+    fitBounds(
+      saved.bounds,
+      screen.getAllDisplays().map((d) => d.workArea),
+    );
   trackWindow(w, "main", { tracked, maximizePending: () => pending });
   if (!saved || !at) return undefined;
   w.setBounds(at);
@@ -144,7 +149,12 @@ export class MainWindow {
         w.center();
         // Setup run again: back to the size the app window had.
         const saved = savedWindow("main");
-        const at = saved && fitBounds(saved.bounds, screen.getAllDisplays().map((d) => d.workArea));
+        const at =
+          saved &&
+          fitBounds(
+            saved.bounds,
+            screen.getAllDisplays().map((d) => d.workArea),
+          );
         if (at) w.setBounds(at);
         if (saved?.maximized) w.maximize();
       }

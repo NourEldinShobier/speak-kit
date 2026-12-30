@@ -22,13 +22,16 @@ describe("requestLoopbackPairingAny", () => {
   });
   it("asks the dev app when the installed app is up but not pairing (both running), and reports not-pairing when none is", async () => {
     const urls: string[] = [];
-    const only = (open: string) => (async (u: string) => (urls.push(u), u.includes(open) ? new Response(JSON.stringify({ port: 47625, token: "t" })) : new Response("x", { status: 409 }))) as unknown as typeof fetch;
+    const only = (open: string) =>
+      (async (u: string) => (urls.push(u), u.includes(open) ? new Response(JSON.stringify({ port: 47625, token: "t" })) : new Response("x", { status: 409 }))) as unknown as typeof fetch;
     expect((await requestLoopbackPairingAny(47615, only(":47625"))).tag).toBe("paired");
     expect(urls.map((u) => u.match(/:(\d+)\//)![1])).toEqual(["47615", "47625"]);
     expect((await requestLoopbackPairingAny(47615, only(":1"))).tag).toBe("not-pairing");
   });
   it("is unavailable when no port answers", async () => {
-    const f = (async () => { throw new TypeError("refused"); }) as unknown as typeof fetch;
+    const f = (async () => {
+      throw new TypeError("refused");
+    }) as unknown as typeof fetch;
     expect((await requestLoopbackPairingAny(47615, f)).tag).toBe("unavailable");
   });
 });
@@ -40,7 +43,13 @@ describe("requestLoopbackPairing", () => {
     ["declined", reply(403, { error: "declined" }), "declined"],
     ["not pairing", reply(409), "not-pairing"],
     ["server error", reply(500), "unavailable"],
-    ["refused", (async () => { throw new TypeError("fail"); }) as unknown as typeof fetch, "unavailable"],
+    [
+      "refused",
+      (async () => {
+        throw new TypeError("fail");
+      }) as unknown as typeof fetch,
+      "unavailable",
+    ],
   ])("%s", async (_n, f, tag) => {
     expect((await requestLoopbackPairing(47615, f)).tag).toBe(tag);
   });

@@ -1,6 +1,6 @@
 import { Button, DropdownMenuItem, DropdownMenuSeparator, Icon } from "@speakkit/ui";
 import { useRef, useState, type ReactNode } from "react";
-import type { Meeting,MeetingHit, MeetingLine, MeetingRow, MeetingState, Saved } from "../../../shared/meetings/contract";
+import type { Meeting, MeetingHit, MeetingLine, MeetingRow, MeetingState, Saved } from "../../../shared/meetings/contract";
 import { directionOf } from "../../../shared/i18n";
 import { useT } from "../../i18n";
 import { RowMenu, useRowMenu, type RowMenuState } from "../row-menu";
@@ -122,7 +122,15 @@ export function useUnfinishedActions(meeting: Meeting, { onChanged, onDiscarded,
         </Button>
       </>
     ),
-    question: asking ? <Confirm title={t("meet.discardTitle")} body={t(meeting.typedNotes ? "meet.discardNotes" : "meet.discardBody", { n })} action={t("meet.discard")} onClose={() => setAsking(false)} onConfirm={discard} /> : null,
+    question: asking ? (
+      <Confirm
+        title={t("meet.discardTitle")}
+        body={t(meeting.typedNotes ? "meet.discardNotes" : "meet.discardBody", { n })}
+        action={t("meet.discard")}
+        onClose={() => setAsking(false)}
+        onConfirm={discard}
+      />
+    ) : null,
   };
 }
 
@@ -136,7 +144,13 @@ export function UnfinishedRow({ meeting, onOpen, onChanged, say }: { meeting: Me
   const short = t(meeting.typedNotes ? "meet.unfinishedNotesShort" : "meet.unfinishedShort", { n });
   const error = act.failed ? t("meet.recoverFailed") : null;
   return (
-    <Shell id={id} title={meeting.title} sub={error ? <span className="mtg-row__error">{error}</span> : <Fit long={long} short={short} />} label={`${meeting.title}, ${long}`} onOpen={() => onOpen(id)}>
+    <Shell
+      id={id}
+      title={meeting.title}
+      sub={error ? <span className="mtg-row__error">{error}</span> : <Fit long={long} short={short} />}
+      label={`${meeting.title}, ${long}`}
+      onOpen={() => onOpen(id)}
+    >
       {error ? (
         <span role="alert" className="mtg-sr">
           {error}
@@ -218,7 +232,15 @@ function useMeetingMenu({ row, onOpen, say }: Omit<RowProps<MeetingRow>, "now">)
   const close = () => setAsking(null);
   const dialogs =
     asking === "export" ? (
-      <ExportKindDialog onClose={close} onPick={(kind) => (close(), void meetings().saveTranscript(id, kind, { you: t("meet.you"), others: t("meet.others") }).then(report))} />
+      <ExportKindDialog
+        onClose={close}
+        onPick={(kind) => (
+          close(),
+          void meetings()
+            .saveTranscript(id, kind, { you: t("meet.you"), others: t("meet.others") })
+            .then(report)
+        )}
+      />
     ) : (
       <ViewDialogs doc={{ id, title, hasNotes: row.hasTypedNotes }} asking={asking} onClose={close} onDeleted={() => (close(), focusLater(() => next.current()))} />
     );
@@ -234,7 +256,15 @@ export function PastRow({ row, onOpen, say }: Omit<RowProps<MeetingRow>, "now">)
   const time = meetingTime(locale, row.startedAt);
   const failed = row.state === "failed";
   return (
-    <Shell id={row.id} title={row.title} sub={<Fit {...text} />} {...(failed && { tile: "failed" as const })} label={[row.title, text.long, length, time].join(", ")} onOpen={() => onOpen(row.id)} menu={m.menu}>
+    <Shell
+      id={row.id}
+      title={row.title}
+      sub={<Fit {...text} />}
+      {...(failed && { tile: "failed" as const })}
+      label={[row.title, text.long, length, time].join(", ")}
+      onOpen={() => onOpen(row.id)}
+      menu={m.menu}
+    >
       {row.state === "making" ? <Progress row={row} /> : null}
       {failed ? <Retry id={row.id} /> : null}
       <span className="mtg-row__len" aria-hidden="true">

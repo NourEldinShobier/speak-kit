@@ -50,7 +50,6 @@ export const EN = {
 
   "dictation.micCheck": "Check the connection, then try again.",
 
-
   "general.startTray": "Start in the tray",
   "general.startTrayHint": "No window opens at sign-in",
   "general.dnd": "Do not disturb",

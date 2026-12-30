@@ -152,7 +152,8 @@ export const FR_SHELL: Record<keyof typeof SHELL, string> = {
   "setup.openFolder": "Ouvrir le dossier",
   "setup.chooseTitle": "Choisir un autre dossier de modèles",
   "setup.chooseBody": "Choisissez un dossier que vous pouvez ouvrir, puis Speak Kit le vérifie à nouveau.",
-  "setup.chooseNote": "Les modèles déjà présents dans le dossier choisi seront utilisés. Rien n'est déplacé ni supprimé et vos modèles actuels restent où ils sont. Le changement s'applique au prochain démarrage de Speak Kit.",
+  "setup.chooseNote":
+    "Les modèles déjà présents dans le dossier choisi seront utilisés. Rien n'est déplacé ni supprimé et vos modèles actuels restent où ils sont. Le changement s'applique au prochain démarrage de Speak Kit.",
   "setup.chooseFolder": "Choisir un dossier",
   "setup.tryIt": "Essayer",
   "setup.tryHint": "Maintenez {key} et parlez. La dictée s'active quand cela marche.",
@@ -268,7 +269,8 @@ export const FR_SHELL: Record<keyof typeof SHELL, string> = {
   "perm.hotkeyFailTitle": "Le raccourci n’a pas pu démarrer",
   "perm.hotkeyFailText": "La dictée n’entend pas le raccourci. Désactivez puis réactivez la dictée ; sinon, redémarrez Speak Kit.",
   "setup.macPermsTitle": "Deux autorisations Mac pour le raccourci",
-  "setup.macPermsNote": "Le Mac demande avant qu’une app puisse voir le raccourci dans les autres apps et coller pour vous. Vous pouvez terminer la configuration sans elles ; la dictée ne démarrera qu’une fois les deux autorisées.",
+  "setup.macPermsNote":
+    "Le Mac demande avant qu’une app puisse voir le raccourci dans les autres apps et coller pour vous. Vous pouvez terminer la configuration sans elles ; la dictée ne démarrera qu’une fois les deux autorisées.",
   "setup.restartTitle": "Redémarrez Speak Kit pour terminer",
   "setup.restartBody": "L’autorisation est accordée, mais le raccourci ne démarre que dans une nouvelle session de l’app. Redémarrez une fois et il fonctionnera.",
   "setup.restart": "Redémarrer Speak Kit",

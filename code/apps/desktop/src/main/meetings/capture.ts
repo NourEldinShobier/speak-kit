@@ -104,7 +104,15 @@ const everyInterval = (ms: number, fn: () => void) => {
   return () => clearInterval(t);
 };
 
-export function createMeetingCapture({ dir, ports, source, now = Date.now, freeBytes = freeOnDisk, every = everyInterval, cap = { samples: CAP_SAMPLES, warnSamples: CAP_WARN_SAMPLES } }: MeetingCaptureOptions): MeetingCapture {
+export function createMeetingCapture({
+  dir,
+  ports,
+  source,
+  now = Date.now,
+  freeBytes = freeOnDisk,
+  every = everyInterval,
+  cap = { samples: CAP_SAMPLES, warnSamples: CAP_WARN_SAMPLES },
+}: MeetingCaptureOptions): MeetingCapture {
   const store = createMeetingStore(dir);
   const listeners = new Set<(s: MeetingState) => void>();
   let current: MeetingState = { state: "idle" };
@@ -151,7 +159,7 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
     if (run !== r) return;
     r.stall = 0;
     // A gap in positions is filled with silence and an overlap dropped, so the files stay on the source's clock.
-    for (let gap = Math.min(at, cap.samples) - r.written; gap > 0; ) {
+    for (let gap = Math.min(at, cap.samples) - r.written; gap > 0;) {
       const zeros = new Float32Array(Math.min(gap, MEETING_RATE));
       write(r, zeros, zeros);
       gap -= zeros.length;
@@ -246,20 +254,23 @@ export function createMeetingCapture({ dir, ports, source, now = Date.now, freeB
       let died = false;
       let opened = false;
       run = r;
-      const result = await src.open({
-        block: (at, you, others) => onBlock(r, at, you, others),
-        track: (t, status) => {
-          if (run !== r) return;
-          r.lost[t] = status === "lost";
-          if (status === "reopened") r.reopened[t]++;
-          report(r);
+      const result = await src.open(
+        {
+          block: (at, you, others) => onBlock(r, at, you, others),
+          track: (t, status) => {
+            if (run !== r) return;
+            r.lost[t] = status === "lost";
+            if (status === "reopened") r.reopened[t]++;
+            report(r);
+          },
+          died: () => {
+            died = true;
+            if (opened && run === r) void end({ failed: "capture-lost" });
+          },
+          shutdown: () => void (opened && run === r && end({ endedBy: "user" })),
         },
-        died: () => {
-          died = true;
-          if (opened && run === r) void end({ failed: "capture-lost" });
-        },
-        shutdown: () => void (opened && run === r && end({ endedBy: "user" })),
-      }, only);
+        only,
+      );
       if (!result.ok) return await fail(result.reason);
       if (died) return await fail("capture-lost");
       opened = true;

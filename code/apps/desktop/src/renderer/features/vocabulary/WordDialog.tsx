@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { addTerm, swapOnlyByDefault, updateTerm, type Term } from "@speakkit/dictation";
-import { Icon, Button, Checkbox, Modal, TextInput} from "@speakkit/ui";
+import { Icon, Button, Checkbox, Modal, TextInput } from "@speakkit/ui";
 import "../../../shared/i18n/packs/dictpages";
 import { useT } from "../../i18n";
 import { checkDraft, parseSounds, type DraftCheck } from "./model";
@@ -98,15 +98,7 @@ function WordFields({ draft, check, overrides, change, onShow }: FieldsProps) {
         spellCheck={false}
       />
       <WordInput word={draft.word} check={check} change={change} onShow={onShow} />
-      <TextInput
-        label={t("wd.app")}
-        hint={t("wd.appHint")}
-        placeholder="code.exe"
-        value={draft.app}
-        onChange={(e) => change({ app: e.target.value })}
-        autoComplete="off"
-        spellCheck={false}
-      />
+      <TextInput label={t("wd.app")} hint={t("wd.appHint")} placeholder="code.exe" value={draft.app} onChange={(e) => change({ app: e.target.value })} autoComplete="off" spellCheck={false} />
       {overrides ? (
         <p className="vocab-note vocab-note--warn" role="status">
           {t("wd.override")}
@@ -154,7 +146,8 @@ export function WordDialog({ open, onClose, terms, editing, title, onSave, share
     <Modal
       open={open}
       onClose={onClose}
-      title={title ?? (editing ? t("wd.editTitle") : t("wd.addTitle"))} icon={<Icon name="plus" size={18} />}
+      title={title ?? (editing ? t("wd.editTitle") : t("wd.addTitle"))}
+      icon={<Icon name="plus" size={18} />}
       width={440}
       footer={
         <>

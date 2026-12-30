@@ -69,7 +69,13 @@ export const ConfigSchema = v.object({
   setupSkipped: bool(false),
   /** The setup step the person was on when the window closed, so setup resumes there. */
   // Files written by the five-step setup hold 0-4; 3 and 4 map onto the last step. 0-2 stay as they are: the three steps save their own number, and reading 2 back as 1 would reopen the model step for someone who was on the browser step.
-  setupStep: fb(v.pipe(v.picklist([0, 1, 2, 3, 4]), v.transform((n): 0 | 1 | 2 => (n >= 2 ? 2 : (n as 0 | 1)))), 0),
+  setupStep: fb(
+    v.pipe(
+      v.picklist([0, 1, 2, 3, 4]),
+      v.transform((n): 0 | 1 | 2 => (n >= 2 ? 2 : (n as 0 | 1))),
+    ),
+    0,
+  ),
   language: fb(v.picklist(LANGUAGE_CHOICES), "system"),
   appearance: fb(v.picklist(APPEARANCES), "system"),
   /** The browser last used to open the extensions page. */

@@ -50,7 +50,11 @@ interface ActionDeps {
   openPath(p: string): Promise<string>;
 }
 
-const hasManifest = (dir: string) => access(path.join(dir, "manifest.json")).then(() => true, () => false);
+const hasManifest = (dir: string) =>
+  access(path.join(dir, "manifest.json")).then(
+    () => true,
+    () => false,
+  );
 
 /** Copy and show, checked against the disk at click time: a folder that is gone or has no manifest.json is an error, never a silent no-op. */
 export function folderActions(folder: Promise<FolderResult>, d: ActionDeps) {
@@ -64,7 +68,7 @@ export function folderActions(folder: Promise<FolderResult>, d: ActionDeps) {
     show: async (): Promise<ExtensionAction> => {
       const { dir } = await folder;
       if (!dir) return { ok: false, reason: "missing" };
-      if (await hasManifest(dir)) return d.showItem(path.join(dir, "manifest.json")), { ok: true };
+      if (await hasManifest(dir)) return (d.showItem(path.join(dir, "manifest.json")), { ok: true });
       await d.openPath(dir); // nothing to select: open what is there
       return { ok: false, reason: "missing" };
     },
@@ -88,7 +92,16 @@ export function createExtensionInstall(ctx: Pick<Ctx, "state" | "config" | "save
     extensionState: async (): Promise<ExtensionInfo> => {
       const [found, system] = await Promise.all([detectBrowsers(), defaultBrowserId()]);
       const browsers = found.map(({ id, name }) => ({ id, name }));
-      return { ready: !!done, folder: done?.dir ?? null, failed: done?.failed ?? false, browsers, selected: pickBrowser(found, ctx.config.extensionBrowser, system), connected: connected(), ...(done && { statuses: browserStatuses({ browsers, clients: ctx.state.pairing.clients, bundled: getOnDiskVersion() ?? null, now: Date.now(), folderUpdatedMs: done.updatedMs ?? null }) }), ...(done?.stale && { stale: done.stale }) };
+      return {
+        ready: !!done,
+        folder: done?.dir ?? null,
+        failed: done?.failed ?? false,
+        browsers,
+        selected: pickBrowser(found, ctx.config.extensionBrowser, system),
+        connected: connected(),
+        ...(done && { statuses: browserStatuses({ browsers, clients: ctx.state.pairing.clients, bundled: getOnDiskVersion() ?? null, now: Date.now(), folderUpdatedMs: done.updatedMs ?? null }) }),
+        ...(done?.stale && { stale: done.stale }),
+      };
     },
     openExtensionsPage: async (id: string): Promise<ExtensionOpen> => {
       const launch = o.test ? async () => true : launchDetached;

@@ -39,7 +39,11 @@ export function InstallSteps({ info, browser, onPick, onOpen, onCopy, onShow }: 
   const [copied, setCopied] = useState(false);
   const has = info.browsers.length > 0;
   const address = extensionsAddress(browser);
-  const copyAddress = () => void navigator.clipboard.writeText(address).then(() => setCopied(true), () => setCopied(false));
+  const copyAddress = () =>
+    void navigator.clipboard.writeText(address).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
   return (
     <div className="sk-guide" data-testid="install-guide">
       <div className="sk-guide__head">
@@ -47,7 +51,15 @@ export function InstallSteps({ info, browser, onPick, onOpen, onCopy, onShow }: 
         {info.browsers.length > 1 && (
           <div className="sk-guide__pick">
             <span aria-hidden="true">{t("ext.browser")}</span>
-            <Select label={t("ext.browser")} value={browser ?? ""} onChange={(id) => { setCopied(false); onPick(id); }} options={info.browsers.map((b) => ({ value: b.id, label: b.name }))} />
+            <Select
+              label={t("ext.browser")}
+              value={browser ?? ""}
+              onChange={(id) => {
+                setCopied(false);
+                onPick(id);
+              }}
+              options={info.browsers.map((b) => ({ value: b.id, label: b.name }))}
+            />
           </div>
         )}
       </div>
@@ -72,10 +84,23 @@ export function InstallSteps({ info, browser, onPick, onOpen, onCopy, onShow }: 
           <Button size="lg" iconLeft="copy" disabled={!info.ready} onClick={onCopy}>
             {t("ext.copyPath")}
           </Button>
-          <button type="button" className="sk-link" aria-expanded={path} disabled={!info.ready} onClick={() => { setPath(!path); onShow(); }}>
+          <button
+            type="button"
+            className="sk-link"
+            aria-expanded={path}
+            disabled={!info.ready}
+            onClick={() => {
+              setPath(!path);
+              onShow();
+            }}
+          >
             {t("s.browser.showPath")}
           </button>
-          {info.folder && <code className="sk-path" hidden={!path}>{info.folder}</code>}
+          {info.folder && (
+            <code className="sk-path" hidden={!path}>
+              {info.folder}
+            </code>
+          )}
         </Card>
       </ol>
       <p className="sk-note">{t("s.browser.auto")}</p>

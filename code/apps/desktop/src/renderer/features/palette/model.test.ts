@@ -87,8 +87,7 @@ describe("filter", () => {
     expect(filterCommands(list, "new price")).toEqual([]);
   });
   it("has one action, Record a meeting: nothing to pause, export, load, update, install, copy or open", () => {
-    for (const q of ["pause", "mp3", "chrome", "clipboard", "engine", "updates", "token", "log folder"])
-      expect(filterCommands(all, q).filter((c) => c.group !== "Pages")).toEqual([]);
+    for (const q of ["pause", "mp3", "chrome", "clipboard", "engine", "updates", "token", "log folder"]) expect(filterCommands(all, q).filter((c) => c.group !== "Pages")).toEqual([]);
     expect(all.filter((c) => c.group === "Actions").map((c) => [c.title, c.hint, c.action])).toEqual([["Record a meeting", "Opens the start dialog", { type: "record-meeting" }]]);
   });
   it("finds the App pages by their keywords", () => {

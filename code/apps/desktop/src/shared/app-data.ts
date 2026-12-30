@@ -12,7 +12,6 @@ export const DOWNLOAD_ENTRIES = {
   ocr: "IndexedDB",
 } as const;
 
-
 export type DownloadKind = keyof typeof DOWNLOAD_ENTRIES;
 
 /** Never removed: the person's own data. */

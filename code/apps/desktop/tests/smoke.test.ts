@@ -20,7 +20,13 @@ describe("desktop app", () => {
   it("first run: wizard, title, health at the port, token copy, quit", async () => {
     const { app, page, port, userData } = await start();
     expect(await page.title()).toBe("Speak Kit");
-    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.getTitle())).toBe("Speak Kit");
+    expect(
+      await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()
+          .find((w) => w.getTitle() === "Speak Kit")!
+          .getTitle(),
+      ),
+    ).toBe("Speak Kit");
 
     await page.getByRole("heading", { name: "Welcome to Speak Kit" }).waitFor();
     await page.getByRole("button", { name: "Continue" }).click();
@@ -74,7 +80,11 @@ describe("desktop app", () => {
   it("closing the window hides it to the tray; a second launch focuses the first", async () => {
     const first = await start({ config: SETUP_DONE });
     await first.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
-    await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.close());
+    await first.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.getTitle() === "Speak Kit")!
+        .close(),
+    );
     const visible = () => first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isVisible()));
     expect(await visible()).toBe(false);
     expect(await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.getTitle() === "Speak Kit").length)).toBe(1);

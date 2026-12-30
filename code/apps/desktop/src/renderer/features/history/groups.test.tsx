@@ -42,7 +42,9 @@ async function mount(items: HistoryItem[], load = () => undefined) {
   for (const k of Object.getOwnPropertyNames(window)) if (/^[A-Z]/.test(k) && !(k in globalThis)) (globalThis as Record<string, unknown>)[k] = (window as unknown as Record<string, unknown>)[k];
   h.calls.length = 0;
   const s = { settings: {} } as unknown as DictationStatus;
-  await act(async () => createRoot(document.getElementById("root")!).render(<Groups items={items} load={load} s={s} picked={null} toggle={() => undefined} openSettings={() => undefined} onFix={() => undefined} />));
+  await act(async () =>
+    createRoot(document.getElementById("root")!).render(<Groups items={items} load={load} s={s} picked={null} toggle={() => undefined} openSettings={() => undefined} onFix={() => undefined} />),
+  );
   return document;
 }
 const button = (d: Document, text: string) => [...d.querySelectorAll("button")].find((b) => b.textContent === text || b.getAttribute("aria-label")?.startsWith(text)) as HTMLElement | undefined;

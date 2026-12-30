@@ -48,7 +48,15 @@ export function VoicesPage({ s, chat, initial = "voices" }: { s: AppState; chat?
       <div className="vo-bar">
         <Segmented label={t("v.tabs")} items={tabs} value={tab} onChange={(id) => setTab(id as VoicesTab)} />
         {tab === "voices" && (
-          <TextInput className="vo-search" icon="search" aria-label={t("v.search")} placeholder={t("v.search")} disabled={loading} value={st.query} onChange={(e) => dispatch({ type: "query", query: e.target.value })} />
+          <TextInput
+            className="vo-search"
+            icon="search"
+            aria-label={t("v.search")}
+            placeholder={t("v.search")}
+            disabled={loading}
+            value={st.query}
+            onChange={(e) => dispatch({ type: "query", query: e.target.value })}
+          />
         )}
       </div>
       {tab === "voices" && <VoiceList s={s} st={st} dispatch={dispatch} />}

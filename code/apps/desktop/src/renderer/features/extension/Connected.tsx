@@ -25,16 +25,28 @@ export function Connected({ info, lastSeen, onPick, onOpenBrowser, steps }: Prop
     <>
       <div className="sk-conn">
         <div className="sk-conn__row">
-          <span className="sk-conn__tile"><Icon name="circle-check" size={18} /></span>
+          <span className="sk-conn__tile">
+            <Icon name="circle-check" size={18} />
+          </span>
           <div className="sk-conn__text">
             <strong>{name ? t("s.browser.isConnected", { name }) : t("s.browser.yourConnected")}</strong>
             <span>{t("s.browser.pinHint")}</span>
             {lastSeen && <small>{t("s.browser.lastCall", { time: lastSeen })}</small>}
           </div>
         </div>
-        <div className="sk-conn__pic"><PinPicture /></div>
+        <div className="sk-conn__pic">
+          <PinPicture />
+        </div>
       </div>
-      <BrowserRows info={info} onOpen={onOpenBrowser} skip={name ? live?.id : undefined} onSetUp={(id) => { onPick(id); setOpen(true); }} />
+      <BrowserRows
+        info={info}
+        onOpen={onOpenBrowser}
+        skip={name ? live?.id : undefined}
+        onSetUp={(id) => {
+          onPick(id);
+          setOpen(true);
+        }}
+      />
       {steps && (
         <>
           <div>

@@ -42,7 +42,13 @@ export type NameResult = { ok: true; id: string } | { ok: false; error: "empty" 
 
 /** What is stored for what the person typed or picked: a program name without .exe, or a site host. */
 export function nameFor(kind: AppKind, input: string, styles: AppStyles): NameResult {
-  const id = kind === "site" ? normalizeSite(input) : input.trim().toLowerCase().replace(/\.exe$/, "");
+  const id =
+    kind === "site"
+      ? normalizeSite(input)
+      : input
+          .trim()
+          .toLowerCase()
+          .replace(/\.exe$/, "");
   if (!id) return { ok: false, error: kind === "site" && input.trim() ? "bad-site" : "empty" };
   if (kind === "site" && !id.includes(".")) return { ok: false, error: "bad-site" };
   if (kind === "app" && id.includes(".")) return { ok: false, error: "empty" };

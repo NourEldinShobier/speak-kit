@@ -36,8 +36,7 @@ beforeAll(async () => {
 });
 
 const es = (node: ReactNode) => renderToStaticMarkup(<LocaleProvider choice="es">{node}</LocaleProvider>);
-const settings = (sub: MenuPage, config = {}, over = {}) =>
-  es(<Settings s={appState({ config: parseConfig({ setupDone: true, language: "es", ...config }), ...over })} sub={sub} />);
+const settings = (sub: MenuPage, config = {}, over = {}) => es(<Settings s={appState({ config: parseConfig({ setupDone: true, language: "es", ...config }), ...over })} sub={sub} />);
 
 describe("language choice", () => {
   it("shows the Browser page in French and Arabic", () => {
@@ -61,8 +60,7 @@ describe("pages in Spanish", () => {
 
   it("Shortcuts, with the names of the actions", () => {
     const html = settings("shortcuts");
-    for (const text of ["Atajos", "Leer la selección", "Reproducir o pausar", "Cambiar el atajo de Reproducir o pausar", "Restablecer todos"])
-      expect(html).toContain(text);
+    for (const text of ["Atajos", "Leer la selección", "Reproducir o pausar", "Cambiar el atajo de Reproducir o pausar", "Restablecer todos"]) expect(html).toContain(text);
     expect(html).not.toContain("Read selection");
   });
 

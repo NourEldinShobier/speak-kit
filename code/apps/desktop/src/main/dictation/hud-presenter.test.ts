@@ -4,7 +4,16 @@ import type { HudView } from "../../shared/dictation/contract";
 import type { Hud, HudState } from "./hud";
 import { HudPresenter, modelProblem } from "./hud-presenter";
 
-function setup(over: { canRetry?: boolean; copied?: boolean; indicator?: "top" | "bottom" | "off"; platform?: NodeJS.Platform; speechLoading?: () => boolean; why?: () => { offline?: boolean; modelsReadOnly?: boolean } } = {}) {
+function setup(
+  over: {
+    canRetry?: boolean;
+    copied?: boolean;
+    indicator?: "top" | "bottom" | "off";
+    platform?: NodeJS.Platform;
+    speechLoading?: () => boolean;
+    why?: () => { offline?: boolean; modelsReadOnly?: boolean };
+  } = {},
+) {
   const shown: (HudView | "hide")[] = [];
   const updates: HudView[] = [];
   const hud = {
@@ -197,7 +206,7 @@ describe("HUD presenter", () => {
     expect(a.shown.at(-1)).toMatchObject({ kind: "error", action: { id: "download" } });
     const b = setup({ why: () => ({ modelsReadOnly: true }) });
     b.p.onState(state({ status: "error", code: "model-missing" }));
-    expect(b.shown.at(-1)).toMatchObject({ kind: "error", text: "Speech model missing", detail: "Install it from the installed Speak Kit app"});
+    expect(b.shown.at(-1)).toMatchObject({ kind: "error", text: "Speech model missing", detail: "Install it from the installed Speak Kit app" });
   });
 
   it("reads the failure of a download", () => {

@@ -9,7 +9,8 @@ vi.hoisted(() => {
 import { Head } from "./TranscriptParts";
 
 const noop = () => {};
-const detail = (over: Partial<Detail> = {}) => ({ id: "t1", kind: "file", title: "Team sync", status: "done", audioBytes: 0, segments: [{ start: 0, end: 1, text: "Hello" }], ...over }) as unknown as Detail;
+const detail = (over: Partial<Detail> = {}) =>
+  ({ id: "t1", kind: "file", title: "Team sync", status: "done", audioBytes: 0, segments: [{ start: 0, end: 1, text: "Hello" }], ...over }) as unknown as Detail;
 const head = (d: Detail) => renderToStaticMarkup(<Head detail={d} facts="Imported" onChanged={noop} onDelete={noop} onCopy={noop} onExport={noop} />);
 
 describe("imported transcript header", () => {

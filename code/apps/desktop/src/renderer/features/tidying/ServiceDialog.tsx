@@ -31,7 +31,21 @@ function consentKey(speech: boolean, local: boolean) {
 }
 
 /** The online service: pick one, paste a key, see it work, turn it on; or look after the saved key. */
-export function ServiceDialog({ list, reload, onBack, onClose, start, speech = false }: { list: RewriteProviderList; reload(): Promise<void>; onBack?(): void; onClose(): void; start?: RewriteProviderId; speech?: boolean }) {
+export function ServiceDialog({
+  list,
+  reload,
+  onBack,
+  onClose,
+  start,
+  speech = false,
+}: {
+  list: RewriteProviderList;
+  reload(): Promise<void>;
+  onBack?(): void;
+  onClose(): void;
+  start?: RewriteProviderId;
+  speech?: boolean;
+}) {
   const { t } = useT();
   const status = useDictation();
   const speaks = list.speech ?? "local";

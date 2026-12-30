@@ -99,7 +99,7 @@ export function downscale({ w, h, px }, f) {
     out = new Uint8Array(nw * nh * 4),
     mean = (x, y, c) => {
       let sum = 0;
-      for (let k = 0; k < f * f; k++) sum += px[(((y * f + ((k / f) | 0)) * w) + x * f + (k % f)) * 4 + c];
+      for (let k = 0; k < f * f; k++) sum += px[((y * f + ((k / f) | 0)) * w + x * f + (k % f)) * 4 + c];
       return Math.round(sum / (f * f));
     };
   for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) for (let c = 0; c < 4; c++) out[(y * nw + x) * 4 + c] = mean(x, y, c);
@@ -176,7 +176,12 @@ export function badgeTray(base) {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(path.join(here, "../src/main/icon-data.ts"), "utf8");
-const blocks = Object.fromEntries(src.split("export const ").slice(1).map((b) => [b.split(/[:= ]/)[0], [...b.matchAll(/(\w+): "([^"]+)"/g)].map((m) => [m[1], m[2]])]));
+const blocks = Object.fromEntries(
+  src
+    .split("export const ")
+    .slice(1)
+    .map((b) => [b.split(/[:= ]/)[0], [...b.matchAll(/(\w+): "([^"]+)"/g)].map((m) => [m[1], m[2]])]),
+);
 const appB64 = src.match(/APP_ICON_PNG = "([^"]+)"/)[1];
 const b64 = (img) => JSON.stringify(encodePng(img).toString("base64"));
 const rec = (name) => `{\n${blocks[name].map(([k, v]) => `  ${k}: ${b64(badgeTray(decodePng(Buffer.from(v, "base64"))))},`).join("\n")}\n}`;

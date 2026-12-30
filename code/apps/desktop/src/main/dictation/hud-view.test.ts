@@ -134,7 +134,7 @@ describe("the last failure on the Settings page", () => {
   it("says why a missing model is missing: offline gets Retry, a read-only models folder gets no button", () => {
     expect(errorView("model-missing", false, undefined, { offline: true })).toMatchObject({ kind: "error", text: "Needs internet once", action: { label: "Retry", id: "download" } });
     const ro = errorView("model-missing", false, undefined, { modelsReadOnly: true });
-    expect(ro).toMatchObject({ kind: "error", text: "Speech model missing", detail: "Install it from the installed Speak Kit app"});
+    expect(ro).toMatchObject({ kind: "error", text: "Speech model missing", detail: "Install it from the installed Speak Kit app" });
     expect(ro).not.toHaveProperty("action");
     expect(errorView("model-missing", false)).toMatchObject({ action: { id: "download" } });
   });

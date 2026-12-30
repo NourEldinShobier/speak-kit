@@ -58,7 +58,12 @@ describe("key-up to paste latency", () => {
       deps: {
         clock,
         transcriber: { transcribe: async () => ({ ok: true as const, text: "hello" }) },
-        inserter: { target: async () => ({ id: "w", exe: "a.exe" }), insert: async () => { throw new Error("boom"); } },
+        inserter: {
+          target: async () => ({ id: "w", exe: "a.exe" }),
+          insert: async () => {
+            throw new Error("boom");
+          },
+        },
       },
       history: { add: async (e: { text: string }) => (saved.push(e.text), "id") },
       settings: { ...defaultSettings, smartSpacing: false },

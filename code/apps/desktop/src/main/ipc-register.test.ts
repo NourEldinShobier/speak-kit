@@ -22,7 +22,12 @@ function setup(trusted: (sender: string) => boolean, handler: (a: unknown, b: un
 describe("registerValidatedIpc", () => {
   it("resolves the handler result for a trusted sender, sync or async", async () => {
     expect(await setup((s) => s === "main")("main", 2, 3)).toBe(5);
-    expect(await setup(() => true, async (a, b) => (a as number) * (b as number))("main", 2, 3)).toBe(6);
+    expect(
+      await setup(
+        () => true,
+        async (a, b) => (a as number) * (b as number),
+      )("main", 2, 3),
+    ).toBe(6);
   });
 
   it("refuses an untrusted sender with a code, before looking at the arguments", async () => {
@@ -52,7 +57,13 @@ describe("registerValidatedIpc", () => {
   it("maps a plain throw to unexpected; onError sees the cause, the wire message does not", async () => {
     const seen: AppError[] = [];
     const cause = new Error("disk gone");
-    const err = (await setup(() => true, () => { throw cause; }, (_m, e) => seen.push(e))("main", 1, 2)) as AppError;
+    const err = (await setup(
+      () => true,
+      () => {
+        throw cause;
+      },
+      (_m, e) => seen.push(e),
+    )("main", 1, 2)) as AppError;
     expect(toDesktopError(err)).toEqual({ code: "unexpected", args: { detail: "internal error" } });
     expect(JSON.stringify(toDesktopError(err))).not.toContain("disk gone");
     expect(seen).toHaveLength(1);
@@ -69,7 +80,15 @@ describe("registerValidatedIpc", () => {
   });
 
   it("maps a thrown non-Error and survives a throwing onError", async () => {
-    const err = await setup(() => true, () => { throw "boom"; }, () => { throw new Error("hook"); })("main", 1, 2);
+    const err = await setup(
+      () => true,
+      () => {
+        throw "boom";
+      },
+      () => {
+        throw new Error("hook");
+      },
+    )("main", 1, 2);
     expect(toDesktopError(err)).toEqual({ code: "unexpected", args: { detail: "internal error" } });
   });
 });
@@ -77,7 +96,13 @@ describe("registerValidatedIpc", () => {
 describe("guardIpc", () => {
   it("wraps a raw void handler the same way", async () => {
     const seen: string[] = [];
-    const bad = await guardIpc("raw", (_n, e) => seen.push(e.code), () => { throw new AppError({ code: "ipc-untrusted" }); }).catch((e: unknown) => e);
+    const bad = await guardIpc(
+      "raw",
+      (_n, e) => seen.push(e.code),
+      () => {
+        throw new AppError({ code: "ipc-untrusted" });
+      },
+    ).catch((e: unknown) => e);
     expect(toDesktopError(bad)).toEqual({ code: "ipc-untrusted" });
     expect(seen).toEqual(["ipc-untrusted"]);
     expect(await guardIpc("raw", undefined, () => undefined)).toBeUndefined();

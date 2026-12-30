@@ -27,7 +27,11 @@ export function adapterFor(platform: NodeJS.Platform) {
  * The permissions service for this operating system, wired to the app window: the Settings pages read the status, ask for a permission and open its
  * settings pane through the bridge, and the window hears every change. Call `refresh` when the window gets focus back.
  */
-export function setupPermissions(window: () => WebContents | undefined, onStatus?: (status: PermissionsStatus) => void, micDevice?: () => "no-device" | "device-busy" | null): Permissions & { refresh(): void } {
+export function setupPermissions(
+  window: () => WebContents | undefined,
+  onStatus?: (status: PermissionsStatus) => void,
+  micDevice?: () => "no-device" | "device-busy" | null,
+): Permissions & { refresh(): void } {
   const permissions = createPermissions({
     adapter: adapterFor(process.platform),
     openUrl: (url) => shell.openExternal(url),

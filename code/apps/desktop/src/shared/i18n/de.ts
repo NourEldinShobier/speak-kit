@@ -61,7 +61,6 @@ export const DE: Record<StringKey, string> = {
 
   "dictation.micCheck": "Prüfe die Verbindung und versuche es erneut.",
 
-
   "general.startTray": "Im Infobereich starten",
   "general.startTrayHint": "Beim Anmelden öffnet sich kein Fenster",
   "general.dnd": "Nicht stören",

@@ -146,7 +146,10 @@ describe("Dictation, Models tab", () => {
     // confirming removes it: the card offers the download again, and the model that was in use stays in use
     await l.page.getByRole("button", { name: "Delete Parakeet v3" }).first().click();
     await l.page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
-    await l.page.getByRole("article", { name: "Parakeet v3" }).getByRole("button", { name: /^Download / }).waitFor();
+    await l.page
+      .getByRole("article", { name: "Parakeet v3" })
+      .getByRole("button", { name: /^Download / })
+      .waitFor();
     expect(await l.page.locator("[data-testid^=model-card-]").first().getByText("In use").count()).toBe(1);
   });
 
@@ -182,7 +185,10 @@ describe("Setup: speech model step", () => {
     const l = await start({ config: { setupDone: false, setupStep: 1 } });
     await l.page.getByRole("button", { name: "Try it" }).click();
     await l.page.getByRole("heading", { name: "Get the speech model" }).waitFor();
-    await l.page.getByText(/1081 MB/).first().waitFor();
+    await l.page
+      .getByText(/1081 MB/)
+      .first()
+      .waitFor();
     await l.page.waitForTimeout(1000);
     expect(await l.page.getByText("No microphone found").count()).toBe(0);
   });

@@ -72,7 +72,11 @@ export async function launch(opts: { env?: Record<string, string>; config?: obje
   const page = await app.firstWindow();
   // The app opens on Home; most tests start from the Library.
   const config = opts.config as { setupDone?: boolean; language?: string } | undefined;
-  if (config?.setupDone && !config.language) await page.getByRole("link", { name: "Library", exact: true }).click({ timeout: 10_000 }).catch(() => {});
+  if (config?.setupDone && !config.language)
+    await page
+      .getByRole("link", { name: "Library", exact: true })
+      .click({ timeout: 10_000 })
+      .catch(() => {});
   // The app window opens at 1280x800 unless the screen's work area is smaller (a hosted runner is 1024x768): it is then clamped to the screen
   // and the layout shrinks to the screen. Resizing after it opened is not clamped. The setup window is not resizable and fits any screen.
   await app.evaluate(({ BrowserWindow }) => {
@@ -124,13 +128,10 @@ export const endApp = async (app: { close(): Promise<void> }, proc: { pid?: numb
 
 /** Runs `fn` in the main process on the app window: `getAllWindows()[0]` can be a hidden helper page (recorder, audio) that opened later. `fn` must not use outside variables. */
 export const onMain = <R>(l: { app: import("@playwright/test").ElectronApplication }, fn: (w: import("electron").BrowserWindow) => R) =>
-  l.app.evaluate(
-    ({ BrowserWindow }, src) => {
-      const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().endsWith("/index.html"))!;
-      return (0, eval)(src)(w) as R;
-    },
-    fn.toString(),
-  );
+  l.app.evaluate(({ BrowserWindow }, src) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().endsWith("/index.html"))!;
+    return (0, eval)(src)(w) as R;
+  }, fn.toString());
 
 export const health = (port: number) => fetch(`http://127.0.0.1:${port}/v1/health`).then((r) => r.json() as Promise<{ app: string; engine: { state: string } }>);
 

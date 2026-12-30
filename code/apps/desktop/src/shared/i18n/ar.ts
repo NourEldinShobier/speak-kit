@@ -61,7 +61,6 @@ export const AR: Record<StringKey, string> = {
 
   "dictation.micCheck": "تحقق من الاتصال ثم حاول مرة أخرى.",
 
-
   "general.startTray": "البدء في شريط المهام",
   "general.startTrayHint": "لا تُفتح أي نافذة عند تسجيل الدخول",
   "general.dnd": "عدم الإزعاج",

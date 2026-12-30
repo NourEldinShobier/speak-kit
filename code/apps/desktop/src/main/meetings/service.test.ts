@@ -49,7 +49,10 @@ describe("meeting service", () => {
     s.h!.block(0, block(), block());
     s.h!.died();
     let settled = false;
-    const quit = service.stop().then(() => service.shutdown()).then(() => (settled = true));
+    const quit = service
+      .stop()
+      .then(() => service.shutdown())
+      .then(() => (settled = true));
     // Real files are flushed before this: on a busy disk one second is not enough.
     await expect.poll(() => asked, { timeout: 4_000 }).toBe(true);
     expect([service.active(), service.pending(), settled]).toEqual([false, true, false]);

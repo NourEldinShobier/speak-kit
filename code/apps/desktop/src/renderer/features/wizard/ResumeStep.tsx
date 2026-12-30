@@ -19,16 +19,35 @@ export function ResumeStep({ s, at, onBack, onContinue, onTry }: { s: AppState; 
   const rows = [
     { id: "mic", ok: micOk, title: t("setup.microphone"), sub: t(micOk ? "setup.micAllowed" : "setup.micNone") },
     { id: "model", ok: modelOk, title: t("setup.modelName"), sub: t(modelOk ? "setup.resumeInstalled" : "setup.modelTitle") },
-    { id: "try", ok: false, title: t("setup.resumeShortcut"), sub: t("setup.resumeShortcutSub").replace("{key}", d ? hotkeyText(d.settings.hotkey) : ""), action: <Button onClick={onTry}>{t("setup.tryIt")}</Button> },
+    {
+      id: "try",
+      ok: false,
+      title: t("setup.resumeShortcut"),
+      sub: t("setup.resumeShortcutSub").replace("{key}", d ? hotkeyText(d.settings.hotkey) : ""),
+      action: <Button onClick={onTry}>{t("setup.tryIt")}</Button>,
+    },
     { id: "browser", ok: connectPhase(s.pairing.lastSeenMs) === "connected", title: t("setup.chipBrowser"), sub: t("setup.resumeBrowserSub") },
   ];
   const done = rows.filter((r) => r.ok).length;
   return (
-    <Frame at={at} title={t("setup.backTitle")} sub={t("setup.backSub")} foot={<Foot note={t("setup.resumeCount").replace("{n}", String(done))} back={<Back onClick={onBack} />}><Button variant="primary" size="lg" onClick={onContinue}>{t("setup.continue")}</Button></Foot>}>
+    <Frame
+      at={at}
+      title={t("setup.backTitle")}
+      sub={t("setup.backSub")}
+      foot={
+        <Foot note={t("setup.resumeCount").replace("{n}", String(done))} back={<Back onClick={onBack} />}>
+          <Button variant="primary" size="lg" onClick={onContinue}>
+            {t("setup.continue")}
+          </Button>
+        </Foot>
+      }
+    >
       <div className="lm-card sk-card">
         {rows.map((r) => (
           <div className="sk-row" key={r.id}>
-            <span className={`sk-tile ${r.ok ? "sk-tile--green" : "sk-tile--grey"}`}><Icon name={r.ok ? "circle-check" : todoIcon(r.id)} size={18} /></span>
+            <span className={`sk-tile ${r.ok ? "sk-tile--green" : "sk-tile--grey"}`}>
+              <Icon name={r.ok ? "circle-check" : todoIcon(r.id)} size={18} />
+            </span>
             <div className="sk-row__text">
               <strong>{r.title}</strong>
               <span>{r.sub}</span>

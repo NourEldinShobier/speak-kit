@@ -30,8 +30,7 @@ export function parseState(raw: unknown): SavedState {
 
 /** The saved bounds moved and shrunk to lie inside the display they overlap most; undefined when they touch none (a monitor may have gone). */
 export function fitBounds(b: Rectangle, areas: readonly Rectangle[]): Rectangle | undefined {
-  const overlap = (a: Rectangle) =>
-    Math.max(0, Math.min(b.x + b.width, a.x + a.width) - Math.max(b.x, a.x)) * Math.max(0, Math.min(b.y + b.height, a.y + a.height) - Math.max(b.y, a.y));
+  const overlap = (a: Rectangle) => Math.max(0, Math.min(b.x + b.width, a.x + a.width) - Math.max(b.x, a.x)) * Math.max(0, Math.min(b.y + b.height, a.y + a.height) - Math.max(b.y, a.y));
   const area = [...areas].sort((p, q) => overlap(q) - overlap(p))[0];
   if (!area || overlap(area) === 0) return undefined;
   const width = Math.min(b.width, area.width);

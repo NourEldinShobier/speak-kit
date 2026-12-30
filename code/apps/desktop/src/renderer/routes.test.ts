@@ -21,6 +21,10 @@ describe("routes", () => {
     expect(menuItem("dictation").keywords).toContain("speech model download");
   });
   it("every route id has a menu row, and nothing else", () => {
-    expect(allItems().map((i) => i.page).sort()).toEqual([...PAGES].sort());
+    expect(
+      allItems()
+        .map((i) => i.page)
+        .sort(),
+    ).toEqual([...PAGES].sort());
   });
 });

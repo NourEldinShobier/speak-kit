@@ -40,7 +40,9 @@
   padding: 12px;
   border-radius: 12px;
   background: var(--surface-card);
-  box-shadow: 0 0 0 1px var(--stroke-divider), 0 0 0 4px var(--surface-tray);
+  box-shadow:
+    0 0 0 1px var(--stroke-divider),
+    0 0 0 4px var(--surface-tray);
 }
 .sk-step-card h3 {
   display: flex;
@@ -139,7 +141,9 @@
 .sk-install .sk-browsers {
   border-radius: 12px;
   background: var(--surface-card);
-  box-shadow: 0 0 0 1px var(--stroke-divider), 0 0 0 4px var(--surface-tray);
+  box-shadow:
+    0 0 0 1px var(--stroke-divider),
+    0 0 0 4px var(--surface-tray);
   margin: 3px;
 }
 /* The list's 100% width plus the margins would stick out past the card above. */
@@ -229,7 +233,9 @@
 .sk-conn__head + .sk-browsers {
   border-radius: 12px;
   background: var(--surface-card);
-  box-shadow: 0 0 0 1px var(--stroke-divider), 0 0 0 4px var(--surface-tray);
+  box-shadow:
+    0 0 0 1px var(--stroke-divider),
+    0 0 0 4px var(--surface-tray);
   margin: 3px;
 }
 .sk-guide .sk-link {

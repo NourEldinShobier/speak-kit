@@ -324,5 +324,7 @@ html[data-reduce-motion="1"] .lm-progress__bar {
   border: 0;
   border-radius: var(--radius-card);
   background: var(--surface-card);
-  box-shadow: var(--shadow-card), 0 0 0 3px var(--surface-tray);
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 3px var(--surface-tray);
 }

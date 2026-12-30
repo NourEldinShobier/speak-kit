@@ -98,11 +98,12 @@ describe("meetings, with made-up sound", () => {
     // Typed a moment before Stop: saved with the meeting.
     await notes.pressSequentially(", not 7%");
     await rec.getByRole("button", { name: "Stop", exact: true }).click();
-    const stored = () => p.evaluate(async () => {
-      const m = (window as unknown as W).speakkitMeetings;
-      const [row] = await m.list();
-      return row ? m.typedNotes(row.id) : null;
-    });
+    const stored = () =>
+      p.evaluate(async () => {
+        const m = (window as unknown as W).speakkitMeetings;
+        const [row] = await m.list();
+        return row ? m.typedNotes(row.id) : null;
+      });
     await expect.poll(stored, { timeout: 20_000 }).toBe("price 4%, not 7%");
     // The recording page becomes the page of its meeting, and the list is one step back.
     // Its text is made at once here, so the question about the audio may stand over it.
@@ -174,7 +175,10 @@ describe("meetings, with made-up sound", () => {
     await search().fill("binder");
     await expect.poll(() => row().count()).toBe(1);
     await p.locator("mark", { hasText: "binder" }).waitFor();
-    await row().getByRole("button", { name: /Test call/ }).first().click();
+    await row()
+      .getByRole("button", { name: /Test call/ })
+      .first()
+      .click();
     await p.getByRole("heading", { name: "Test call" }).waitFor();
     expect(await p.getByRole("textbox", { name: "Your notes" }).inputValue()).toBe("Ask the bindery about Friday");
 
@@ -199,7 +203,10 @@ describe("meetings, with made-up sound", () => {
     await open();
     await search().fill("bindery");
     await expect.poll(() => row().count()).toBe(1);
-    await row().getByRole("button", { name: /Test call/ }).first().click();
+    await row()
+      .getByRole("button", { name: /Test call/ })
+      .first()
+      .click();
     await p.getByRole("button", { name: "Rename “Print shop”" }).waitFor();
     expect(await p.getByRole("textbox", { name: "Your notes" }).inputValue()).toBe("Ask the bindery about Friday");
   });
@@ -221,7 +228,11 @@ describe("meetings, with made-up sound", () => {
     });
     const notes = async (l: Launched) => {
       await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Meetings", exact: true }).click();
-      await l.page.getByTestId("meeting-row").getByRole("button", { name: /Weekly/ }).first().click();
+      await l.page
+        .getByTestId("meeting-row")
+        .getByRole("button", { name: /Weekly/ })
+        .first()
+        .click();
       return l.page.getByRole("textbox", { name: "Your notes" });
     };
     const field = await notes(first);
@@ -266,7 +277,12 @@ describe("meetings, with made-up sound", () => {
       return dialog;
     };
     const fromMenu = async () => {
-      for (const [item, name] of [["Delete", "Delete this meeting?"], ["Rename", "Rename"], [/^Export/, "Export"], [/^Delete audio/, /^Delete audio/]] as const) {
+      for (const [item, name] of [
+        ["Delete", "Delete this meeting?"],
+        ["Rename", "Rename"],
+        [/^Export/, "Export"],
+        [/^Delete audio/, /^Delete audio/],
+      ] as const) {
         await p.getByRole("button", { name: "More options for Weekly one" }).click();
         await p.getByRole("menuitem", typeof item === "string" ? { name: item, exact: true } : { name: item }).click();
         const title = typeof name === "string" ? name : (await p.locator(".lm-dialog__title").textContent())!;

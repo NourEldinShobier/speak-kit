@@ -15,8 +15,7 @@ export const RELOAD_KEY = "speakkit.reloadAttempt";
 type Attempt = { version: string; at: number } | undefined;
 
 /** The app has a newer build of this extension on disk, a reload for exactly that build was already done, and this extension still runs the old one: the update did not take. */
-export const gaveUp = (running: string, disk: string | undefined, last: Attempt): boolean =>
-  !!disk && VERSION.test(disk) && compareVersions(disk, running) > 0 && last?.version === disk;
+export const gaveUp = (running: string, disk: string | undefined, last: Attempt): boolean => !!disk && VERSION.test(disk) && compareVersions(disk, running) > 0 && last?.version === disk;
 /** Shortest time between two self-reloads. */
 export const MIN_GAP_MS = 10 * 60_000;
 

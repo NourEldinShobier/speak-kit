@@ -45,10 +45,7 @@ describe("voice labels", () => {
     expect(voiceLine(voice("a"))).toBe("American English, woman");
   });
   it("names the language and the preview sentence", () => {
-    expect([langLabel(voice("a")), langLabel(voice("b", { lang: "en-GB" }))]).toEqual([
-      "American English",
-      "British English",
-    ]);
+    expect([langLabel(voice("a")), langLabel(voice("b", { lang: "en-GB" }))]).toEqual(["American English", "British English"]);
     expect(previewText("Heart")).toBe("Hello, I am Heart. This is how I sound when reading to you.");
   });
 });

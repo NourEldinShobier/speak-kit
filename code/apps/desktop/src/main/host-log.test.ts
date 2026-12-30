@@ -27,7 +27,11 @@ describe("pipeHostLogs", () => {
     const child = Object.assign(new EventEmitter(), { pid: 42, stdout: new EventEmitter(), stderr: new EventEmitter() });
     const calls: unknown[][] = [];
     let t = 0;
-    pipeHostLogs({ ...child, once: (ev: string, cb: never) => child.once(ev, cb), stdout: child.stdout as never, stderr: child.stderr as never, pid: 42 }, ((...a: unknown[]) => void calls.push(a)) as never, createRateLimiter(2, 1000, () => t));
+    pipeHostLogs(
+      { ...child, once: (ev: string, cb: never) => child.once(ev, cb), stdout: child.stdout as never, stderr: child.stderr as never, pid: 42 },
+      ((...a: unknown[]) => void calls.push(a)) as never,
+      createRateLimiter(2, 1000, () => t),
+    );
     child.stdout.emit("data", Buffer.from("loaded\n"));
     child.stderr.emit("data", Buffer.from("native failure\nthird\n"));
     expect(calls).toEqual([

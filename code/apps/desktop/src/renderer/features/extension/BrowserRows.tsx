@@ -31,7 +31,9 @@ export function BrowserRows({ info, onOpen, onSetUp, skip }: Props) {
     <div className="sk-browsers" data-testid="browser-rows" role="list" aria-label={t("ext.browsers")}>
       {rows.map((r) => (
         <div className="sk-browsers__row" role="listitem" key={r.id} data-state={r.state}>
-          <span className="sk-conn__tile"><Icon name="world" size={18} /></span>
+          <span className="sk-conn__tile">
+            <Icon name="world" size={18} />
+          </span>
           <div className="sk-browsers__text">
             <strong>{name(r)}</strong>
             {r.state === "needs-click" && <span>{t(r.step === "load-folder" ? "ext.step.load-folder" : "ext.step.reload-extension")}</span>}

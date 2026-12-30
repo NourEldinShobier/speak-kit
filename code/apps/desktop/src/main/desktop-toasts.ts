@@ -115,20 +115,42 @@ export const speechAnnouncer = (toasts: ToastCenter, fixKey: (provider: RewriteP
 
 /** The three things a meeting says on its own: a silent track, a finished transcript, and that closing the window does not stop it. */
 export const meetingAnnouncer = (ctx: Ctx, toasts: ToastCenter) => {
-  const open = (id: string, recording = false) => () => {
-    ctx.showWindow();
-    ctx.sendUi({ type: "open-meeting", id, ...(recording && { recording }) });
-  };
+  const open =
+    (id: string, recording = false) =>
+    () => {
+      ctx.showWindow();
+      ctx.sendUi({ type: "open-meeting", id, ...(recording && { recording }) });
+    };
   const stillSaid = new Set<string>();
   return {
     silent: (track: "you" | "others", meetingId: string) =>
-      void toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:${track}`, tag: `meeting-live:${meetingId}:${track}`, title: at("meeting.silentTitle"), body: at(track === "you" ? "meeting.silentYou" : "meeting.silentOthers"), onClick: open(meetingId, true) }),
+      void toasts.notify({
+        event: "meeting-notice",
+        taskKey: `${meetingId}:${track}`,
+        tag: `meeting-live:${meetingId}:${track}`,
+        title: at("meeting.silentTitle"),
+        body: at(track === "you" ? "meeting.silentYou" : "meeting.silentOthers"),
+        onClick: open(meetingId, true),
+      }),
     ready: ({ id, title, durationSec }: { id: string; title: string; durationSec: number }) =>
-      void toasts.notify({ event: "transcript-ready", taskKey: id, title: at("meeting.readyTitle"), body: at("meeting.readyBody", { title, minutes: Math.max(1, Math.round(durationSec / 60)) }), onClick: open(id) }),
+      void toasts.notify({
+        event: "transcript-ready",
+        taskKey: id,
+        title: at("meeting.readyTitle"),
+        body: at("meeting.readyBody", { title, minutes: Math.max(1, Math.round(durationSec / 60)) }),
+        onClick: open(id),
+      }),
     stillRecording: (meetingId: string) => {
       if (stillSaid.has(meetingId)) return;
       stillSaid.add(meetingId);
-      toasts.notify({ event: "meeting-notice", taskKey: `${meetingId}:still`, tag: `meeting-live:${meetingId}:still`, title: at("meeting.stillTitle"), body: at("meeting.stillBody"), onClick: open(meetingId, true) });
+      toasts.notify({
+        event: "meeting-notice",
+        taskKey: `${meetingId}:still`,
+        tag: `meeting-live:${meetingId}:still`,
+        title: at("meeting.stillTitle"),
+        body: at("meeting.stillBody"),
+        onClick: open(meetingId, true),
+      });
     },
   };
 };

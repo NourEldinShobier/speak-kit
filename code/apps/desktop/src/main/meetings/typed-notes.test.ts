@@ -49,7 +49,15 @@ async function run(engine: "works" | "fails" = "works", fs = nodeFs()) {
   });
   open.push(library);
   await library.ready;
-  const service = createMeetingService({ capture, library: Promise.resolve(library), language: () => "auto", onState: () => {}, onSilent: () => {}, onTranscriptReady: (t) => void s.ready.push(t), warn: () => {} });
+  const service = createMeetingService({
+    capture,
+    library: Promise.resolve(library),
+    language: () => "auto",
+    onState: () => {},
+    onSilent: () => {},
+    onTranscriptReady: (t) => void s.ready.push(t),
+    warn: () => {},
+  });
   changed = service.libraryChanged;
   services.push(service);
   const record = async (title = "Supplier call") => {

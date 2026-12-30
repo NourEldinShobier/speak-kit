@@ -55,7 +55,16 @@ export function iconButton(o: IconButtonOptions): HTMLButtonElement {
     "button",
     {
       type: "button",
-      class: cx("lm-btn lm-btn--icon", size === 28 && "lm-btn--sm", size === 24 && "lm-btn--xs", size === 40 && "lm-btn--xl", o.name === "trash" && "lm-btn--del", o.round && "lm-btn--round", o.loading && "is-loading", o.className),
+      class: cx(
+        "lm-btn lm-btn--icon",
+        size === 28 && "lm-btn--sm",
+        size === 24 && "lm-btn--xs",
+        size === 40 && "lm-btn--xl",
+        o.name === "trash" && "lm-btn--del",
+        o.round && "lm-btn--round",
+        o.loading && "is-loading",
+        o.className,
+      ),
       "aria-label": o.label,
       title: o.label,
       "aria-busy": o.loading ? "true" : undefined,

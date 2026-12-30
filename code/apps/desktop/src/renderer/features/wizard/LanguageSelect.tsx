@@ -18,12 +18,7 @@ export function LanguageSelect({ value, onChange }: { value: string; onChange(la
   const matches = useMemo(() => SPOKEN_LANGUAGE_CODES.filter((c) => name(c).toLowerCase().includes(q.trim().toLowerCase())), [q, t]); // eslint-disable-line react-hooks/exhaustive-deps -- name() reads only t
   return (
     <div className="sk-lang">
-      <Select
-        label={t("setup.language")}
-        value={other ? OTHER : value}
-        options={options}
-        onChange={(v) => (v === OTHER ? setOther(true) : (setOther(false), onChange(v)))}
-      />
+      <Select label={t("setup.language")} value={other ? OTHER : value} options={options} onChange={(v) => (v === OTHER ? setOther(true) : (setOther(false), onChange(v)))} />
       {other && (
         <div className="sk-lang__list" onKeyDown={(e) => e.key === "Escape" && (setOther(false), setQ(""))}>
           <input className="sk-lang__search" type="search" autoFocus aria-label={t("setup.langSearch")} placeholder={t("setup.langSearch")} value={q} onChange={(e) => setQ(e.target.value)} />

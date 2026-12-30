@@ -134,7 +134,15 @@ export interface HistoryItem {
 /** What the HUD page draws. */
 type HudBody =
   | { kind: "ready"; hotkey: string }
-  | { kind: "recording"; locked: boolean; startedAt: number; level: number; hotkey: string; /** Name of the key that cancels this recording, when one does. */ cancel?: string; /** Language code of a second-language recording: the pill shows it as a tag, and `hotkey` is the second key. */ language?: string }
+  | {
+      kind: "recording";
+      locked: boolean;
+      startedAt: number;
+      level: number;
+      hotkey: string;
+      /** Name of the key that cancels this recording, when one does. */ cancel?: string;
+      /** Language code of a second-language recording: the pill shows it as a tag, and `hotkey` is the second key. */ language?: string;
+    }
   /** `loading` while the speech model is still being loaded; `skip` while the writer tidies the text: its button (and the key, when one is named) ends the wait and the text goes in as said. */
   /** `sending` while the recording goes to an online service: the pill reads "Sending to {service}" and its button cancels. */
   | { kind: "transcribing"; loading?: true; skip?: { label: string; id: HudAction; key?: string }; sending?: { service: string; id: HudAction; key?: string } }

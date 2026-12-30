@@ -58,14 +58,7 @@ describe("tray menu, dictation", () => {
   });
 
   it("puts the switch, a hint with the hotkey, the history and the settings under Open Speak Kit", () => {
-    expect(labels(dictation(true)).slice(0, 6)).toEqual([
-      "Open Speak Kit",
-      "Dictation",
-      "Hold Ctrl Alt Space to dictate",
-      "Paste last dictation",
-      "Dictation history",
-      "Dictation settings",
-    ]);
+    expect(labels(dictation(true)).slice(0, 6)).toEqual(["Open Speak Kit", "Dictation", "Hold Ctrl Alt Space to dictate", "Paste last dictation", "Dictation history", "Dictation settings"]);
   });
 
   it("shows the paused state on the icon and in the tooltip", () => {

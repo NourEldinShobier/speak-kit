@@ -19,7 +19,10 @@ export function RecordingTitle({ id, title, onRenamed }: { id: string; title: st
     closed.current = true;
     setEditing(false);
     const next = text?.trim();
-    if (next && next !== title) void meetings().rename(id, next).then(() => onRenamed?.());
+    if (next && next !== title)
+      void meetings()
+        .rename(id, next)
+        .then(() => onRenamed?.());
   };
 
   if (editing)

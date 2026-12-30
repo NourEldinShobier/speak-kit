@@ -22,7 +22,17 @@ export interface DialogProps extends Omit<HTMLAttributes<HTMLDivElement>, "title
   titleId?: string;
 }
 
-function Parts({ title, sub, hint, icon, iconTone, footer, titleId, close, children }: Pick<DialogProps, "title" | "sub" | "hint" | "icon" | "iconTone" | "footer" | "children"> & { titleId?: string | undefined; close: ReactNode }) {
+function Parts({
+  title,
+  sub,
+  hint,
+  icon,
+  iconTone,
+  footer,
+  titleId,
+  close,
+  children,
+}: Pick<DialogProps, "title" | "sub" | "hint" | "icon" | "iconTone" | "footer" | "children"> & { titleId?: string | undefined; close: ReactNode }) {
   const text = typeof children === "string" || (isValidElement(children) && children.type === "p");
   return (
     <>

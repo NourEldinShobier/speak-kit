@@ -142,7 +142,13 @@ export class VoicePill {
     if (this.hd.deafen) {
       this.deaf = h(
         "button",
-        { type: "button", class: "lm-btn lm-btn--icon lm-btn--ghost sk-vp-mute", "aria-label": "Mute the Speak Kit voice", "aria-pressed": String(this.hd.deafened?.() ?? false), "data-sk": "voice-deafen" },
+        {
+          type: "button",
+          class: "lm-btn lm-btn--icon lm-btn--ghost sk-vp-mute",
+          "aria-label": "Mute the Speak Kit voice",
+          "aria-pressed": String(this.hd.deafened?.() ?? false),
+          "data-sk": "voice-deafen",
+        },
         icon("headphones", 16),
       );
       this.deaf.addEventListener("click", () => {

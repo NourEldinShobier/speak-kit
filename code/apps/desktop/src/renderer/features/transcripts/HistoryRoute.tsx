@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
-import { Icon, Button, DropdownMenu, DropdownMenuItem, Modal, Segmented} from "@speakkit/ui";
+import { Icon, Button, DropdownMenu, DropdownMenuItem, Modal, Segmented } from "@speakkit/ui";
 import type { Push } from "../../../shared/transcripts/contract";
 import { MovedNotice } from "../meetings";
 import { transcripts } from "./api";
@@ -34,7 +34,9 @@ function DeleteDialog({ doomed, onClose, onConfirm }: { doomed: Doomed | null; o
     <Modal
       open={doomed !== null}
       onClose={onClose}
-      title={at("trs.deleteOneTitle")}icon={<Icon name="trash" size={18} />} iconTone="red"
+      title={at("trs.deleteOneTitle")}
+      icon={<Icon name="trash" size={18} />}
+      iconTone="red"
       width={400}
       footer={
         <>
@@ -59,7 +61,9 @@ function DeleteAllDialog({ open, count, onClose, onConfirm }: { open: boolean; c
     <Modal
       open={open}
       onClose={onClose}
-      title={at("trs.deleteAllTitle")}icon={<Icon name="trash" size={18} />} iconTone="red"
+      title={at("trs.deleteAllTitle")}
+      icon={<Icon name="trash" size={18} />}
+      iconTone="red"
       width={400}
       footer={
         <>
@@ -178,7 +182,9 @@ function TranscriptsPage({ push, setTab, openSettings, openMeetings }: PageProps
       </>
     );
   }
-  const actions = <HeaderActions onImport={() => setImporting(true)} onSettings={openSettings} onDeleteAll={() => void transcripts.list().then((r) => setAllCount(r.filter((x) => x.kind !== "meeting").length))} />;
+  const actions = (
+    <HeaderActions onImport={() => setImporting(true)} onSettings={openSettings} onDeleteAll={() => void transcripts.list().then((r) => setAllCount(r.filter((x) => x.kind !== "meeting").length))} />
+  );
   return (
     <Frame tab="transcripts" setTab={setTab} lead={at("x.histBothLead")} actions={actions} openMeetings={openMeetings}>
       <TranscriptsTab

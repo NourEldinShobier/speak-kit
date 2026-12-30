@@ -146,7 +146,10 @@ describe("MainWindow minimum size", () => {
     h.mins.length = 0;
     make(true).create(false);
     make(false).create(false);
-    expect(h.mins).toEqual([[720, 520], [960, 660]]);
+    expect(h.mins).toEqual([
+      [720, 520],
+      [960, 660],
+    ]);
   });
 });
 

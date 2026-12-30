@@ -157,23 +157,23 @@ export function HomeBody({ m, a, pickers }: { m: PopupModel; a: PopupActions; pi
     <>
       {m.updateFailed && <Banner tone="warning">Speak Kit could not update this extension by itself. Open the extensions page and click the reload icon on Speak Kit.</Banner>}
       <div className="pp-card">
-      <NowCard title={view === "selection" ? "Selected text" : m.title} sub={homeSub(m)} />
-      {view === "idle" && <IdleActions m={m} a={a} />}
-      {view === "selection" && <SelectionActions m={m} a={a} />}
-      {CONTROL_VIEWS.includes(view) && <Controls m={m} a={a} />}
-      <UpNext m={m} a={a} />
+        <NowCard title={view === "selection" ? "Selected text" : m.title} sub={homeSub(m)} />
+        {view === "idle" && <IdleActions m={m} a={a} />}
+        {view === "selection" && <SelectionActions m={m} a={a} />}
+        {CONTROL_VIEWS.includes(view) && <Controls m={m} a={a} />}
+        <UpNext m={m} a={a} />
       </div>
       <div className="pp-card">
-      <VoiceSpeedRow m={m} speedOpen={pickers.speedOpen} onVoice={pickers.openVoice} onSpeed={pickers.toggleSpeed} />
-      {pickers.speedOpen ? (
-        <ErrorBoundary>
-          <Suspense fallback={null}>
-            <SpeedPanel m={m} a={a} />
-          </Suspense>
-        </ErrorBoundary>
-      ) : (
-        <Shortcuts map={m.shortcuts} />
-      )}
+        <VoiceSpeedRow m={m} speedOpen={pickers.speedOpen} onVoice={pickers.openVoice} onSpeed={pickers.toggleSpeed} />
+        {pickers.speedOpen ? (
+          <ErrorBoundary>
+            <Suspense fallback={null}>
+              <SpeedPanel m={m} a={a} />
+            </Suspense>
+          </ErrorBoundary>
+        ) : (
+          <Shortcuts map={m.shortcuts} />
+        )}
       </div>
     </>
   );

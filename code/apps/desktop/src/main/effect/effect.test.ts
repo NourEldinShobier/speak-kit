@@ -48,7 +48,10 @@ describe("DownloadsService", () => {
   it("measures through the live layer", async () => {
     const root = dataRoot();
     const rt = makeAppRuntime(exportDeps());
-    const r = await runApp(rt, DownloadsService.use((s) => s.measure(root)));
+    const r = await runApp(
+      rt,
+      DownloadsService.use((s) => s.measure(root)),
+    );
     expect(r.modelsBytes).toBe(10);
     await rt.dispose();
   });
@@ -75,8 +78,16 @@ describe("ExportService", () => {
     const rt = makeAppRuntime(exportDeps(cancelled));
     const dir = dataRoot();
     const o = { text: "Hello there.", name: "t", dir, format: "wav", voice: "v", speed: 1, mp3Kbps: 128 } as never;
-    await expect(runApp(rt, ExportService.use((s) => s.start({ ...(o as object), text: "" } as never)))).rejects.toMatchObject({ code: "nothing-to-export" });
-    await runApp(rt, ExportService.use((s) => s.start(o)));
+    await expect(
+      runApp(
+        rt,
+        ExportService.use((s) => s.start({ ...(o as object), text: "" } as never)),
+      ),
+    ).rejects.toMatchObject({ code: "nothing-to-export" });
+    await runApp(
+      rt,
+      ExportService.use((s) => s.start(o)),
+    );
     await new Promise((r) => setTimeout(r, 30));
     await rt.dispose();
     // Dispose aborts the job; the job notices at its next poll and removes its part file before it frees the server's copy, so wait for that, not for a fixed time.
@@ -87,10 +98,26 @@ describe("ExportService", () => {
     const deps = exportDeps();
     deps.server.cancelExport = () => Promise.reject(new Error("boom"));
     const rt = makeAppRuntime(deps);
-    await expect(runApp(rt, ExportService.use((s) => s.cancel("x")))).resolves.toBeUndefined();
-    const rt2 = makeAppRuntime(Object.assign(new ExportJobs(exportDeps()), { start: () => { throw new Error("sync"); } }));
+    await expect(
+      runApp(
+        rt,
+        ExportService.use((s) => s.cancel("x")),
+      ),
+    ).resolves.toBeUndefined();
+    const rt2 = makeAppRuntime(
+      Object.assign(new ExportJobs(exportDeps()), {
+        start: () => {
+          throw new Error("sync");
+        },
+      }),
+    );
     const o = { text: "Hello.", name: "t", dir: dataRoot(), format: "wav", voice: "v", speed: 1, mp3Kbps: 128 } as never;
-    await expect(runApp(rt2, ExportService.use((s) => s.start(o)))).rejects.toBeInstanceOf(AppError);
+    await expect(
+      runApp(
+        rt2,
+        ExportService.use((s) => s.start(o)),
+      ),
+    ).rejects.toBeInstanceOf(AppError);
     await rt.dispose();
     await rt2.dispose();
   });

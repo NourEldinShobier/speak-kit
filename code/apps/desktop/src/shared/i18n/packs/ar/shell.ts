@@ -61,8 +61,7 @@ export const AR_SHELL: Record<keyof typeof SHELL, string> = {
   "quit.update": "يُثبَّت Speak Kit {version}",
   "quit.updateBody": "اخترت تثبيت التحديث عند الخروج.",
   "update.unsupported": "تصل التحديثات إلى التطبيق المثبّت. تعمل هذه النسخة من مجلد، لذا لا تُحدّث نفسها. أما مثبّت ويندوز فيُبقي نفسه محدّثًا.",
-  "update.unsupportedMac":
-    "تصل التحديثات إلى التطبيق المثبّت. تعمل هذه النسخة من مجلد، لذا لا تُحدّث نفسها. على macOS نزّل الإصدارات الجديدة بنفسك.",
+  "update.unsupportedMac": "تصل التحديثات إلى التطبيق المثبّت. تعمل هذه النسخة من مجلد، لذا لا تُحدّث نفسها. على macOS نزّل الإصدارات الجديدة بنفسك.",
   "update.upToDate": "Speak Kit محدّث.",
   "update.background": "يبحث Speak Kit عن التحديثات في الخلفية.",
   "update.check": "البحث عن تحديثات",

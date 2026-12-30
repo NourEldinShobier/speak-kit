@@ -154,21 +154,21 @@ function RulesCard({ s, upd }: Pick<SectionProps, "s" | "upd">) {
     <section className="op-sec" aria-labelledby="rules-h">
       <h2 id="rules-h">Rules</h2>
       <div className="lm-card op-card">
-      {entries.length === 0 ? (
-        <p className="op-card-d">Applies to the site and its subdomains.</p>
-      ) : (
-        <div className="op-card-top">
+        {entries.length === 0 ? (
           <p className="op-card-d">Applies to the site and its subdomains.</p>
-          <TextInput icon="search" aria-label="Search rules" placeholder={`Search ${plural(entries.length, "rule", "rules")}`} value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-      )}
-      <RuleAdder upd={upd} />
-      <ul className="op-rules" aria-label="Site rules">
-        {shown.map(([h, r]) => (
-          <RuleRow key={h} host={h} rule={r} upd={upd} />
-        ))}
-        {entries.length === 0 && <li className="empty">No site rules yet. Sites you add here override the default above.</li>}
-      </ul>
+        ) : (
+          <div className="op-card-top">
+            <p className="op-card-d">Applies to the site and its subdomains.</p>
+            <TextInput icon="search" aria-label="Search rules" placeholder={`Search ${plural(entries.length, "rule", "rules")}`} value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+        )}
+        <RuleAdder upd={upd} />
+        <ul className="op-rules" aria-label="Site rules">
+          {shown.map(([h, r]) => (
+            <RuleRow key={h} host={h} rule={r} upd={upd} />
+          ))}
+          {entries.length === 0 && <li className="empty">No site rules yet. Sites you add here override the default above.</li>}
+        </ul>
       </div>
       <p className="op-hint">Sites you read can get their own writing style on the Dictation page.</p>
     </section>

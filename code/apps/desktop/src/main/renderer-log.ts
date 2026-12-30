@@ -41,7 +41,11 @@ export function createRendererLog(emit: Emit = logEvent, limiter = createRateLim
     console(d: ConsoleDetails): void {
       const level = LEVELS[d.level];
       if (!level || !pass()) return;
-      emit(level, "renderer.console", { proc: procOfSource(d.sourceId), err: { name: level === "error" ? "ConsoleError" : "ConsoleWarning", message: d.message }, ctx: { source: sourceOf(d.sourceId, d.lineNumber) } });
+      emit(level, "renderer.console", {
+        proc: procOfSource(d.sourceId),
+        err: { name: level === "error" ? "ConsoleError" : "ConsoleWarning", message: d.message },
+        ctx: { source: sourceOf(d.sourceId, d.lineNumber) },
+      });
     },
   };
 }

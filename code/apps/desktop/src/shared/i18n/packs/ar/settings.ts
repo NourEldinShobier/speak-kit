@@ -83,7 +83,6 @@ export const AR_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.store.folder": "مجلد النماذج",
   "s.store.delete": "حذف",
 
-
   "s.keys.notSet": "غير معيّن",
   "s.keys.resetTitle": "هل تريد إعادة ضبط كل الاختصارات؟",
   "s.keys.resetBody": "يعود كل اختصار إلى المفتاح الذي جاء به Speak Kit.",

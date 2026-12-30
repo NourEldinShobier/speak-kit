@@ -38,7 +38,15 @@ test.describe("popup, keyboard only", () => {
     const { popup } = await begin(ext, app, "/article");
     await expect(popup.locator(".pp")).toHaveAttribute("data-view", "idle");
     const stops = await tabThrough(popup, 7);
-    expect(stops.map((s) => s.name)).toEqual(["Open settings", "Listen to this page", "Reader view", "Talk about this page", expect.stringMatching(/^Voice: /), expect.stringMatching(/^Speed /), "Open app"]);
+    expect(stops.map((s) => s.name)).toEqual([
+      "Open settings",
+      "Listen to this page",
+      "Reader view",
+      "Talk about this page",
+      expect.stringMatching(/^Voice: /),
+      expect.stringMatching(/^Speed /),
+      "Open app",
+    ]);
     for (const s of stops) expect(s.outline || s.shadow, `${s.name} shows focus`).toBe(true);
     await popup.getByRole("button", { name: "Listen to this page" }).focus();
     await popup.keyboard.press("Enter");

@@ -104,7 +104,7 @@ export function TranscriptRow({ row, now, query = "", onOpen, onDelete, onCancel
   const kind = kindOf(row);
   const menu = useRowMenu();
   return (
-    <div {...menu.rowProps} className="tr-row"data-testid="transcript-row" data-row={row.id} data-status={row.status}>
+    <div {...menu.rowProps} className="tr-row" data-testid="transcript-row" data-row={row.id} data-status={row.status}>
       <button type="button" className="tr-row__main" onClick={onOpen} disabled={kind === "live"} aria-label={at("trs.named", { action: at("trs.open"), title: row.title })}>
         <span className="tr-row__icon">
           <Icon name="file-text" size={16} />

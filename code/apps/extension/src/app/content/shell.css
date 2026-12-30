@@ -21,7 +21,11 @@
   border-radius: 6px;
   background: none;
   color: var(--sk-mode-off, var(--text-secondary));
-  font: 500 13px/16px Inter, "Inter Variable", system-ui, sans-serif;
+  font:
+    500 13px/16px Inter,
+    "Inter Variable",
+    system-ui,
+    sans-serif;
   cursor: pointer;
 }
 .sk .sk-mode button[aria-pressed="true"] {

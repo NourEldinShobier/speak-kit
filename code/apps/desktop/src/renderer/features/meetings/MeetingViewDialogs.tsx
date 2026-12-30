@@ -59,7 +59,15 @@ function RenameDialog({ doc, onClose }: { doc: Subject; onClose(): void }) {
         </>
       }
     >
-      <TextInput label={t("meet.titleLabel")} value={title} maxLength={200} dir="auto" data-autofocus onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !unchanged && save()} />
+      <TextInput
+        label={t("meet.titleLabel")}
+        value={title}
+        maxLength={200}
+        dir="auto"
+        data-autofocus
+        onChange={(e) => setTitle(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && !unchanged && save()}
+      />
     </MeetingDialog>
   );
 }
@@ -68,8 +76,24 @@ export function ViewDialogs({ doc, asking, onClose, onDeleted }: { doc: Subject;
   const { t } = useT();
   if (asking === "rename") return <RenameDialog doc={doc} onClose={onClose} />;
   if (asking === "delete")
-    return <Confirm title={t("meet.deleteTitle")} body={t(doc.hasNotes ? "meet.deleteNotes" : "meet.deleteBody")} action={t("meet.delete")} onClose={onClose} onConfirm={() => void window.speakkitTranscripts.remove(doc.id).then(onDeleted)} />;
+    return (
+      <Confirm
+        title={t("meet.deleteTitle")}
+        body={t(doc.hasNotes ? "meet.deleteNotes" : "meet.deleteBody")}
+        action={t("meet.delete")}
+        onClose={onClose}
+        onConfirm={() => void window.speakkitTranscripts.remove(doc.id).then(onDeleted)}
+      />
+    );
   if (asking === "audio")
-    return <Confirm title={t("meet.deleteAudio")} body={t("meet.keepBody")} action={t("meet.removeAudio")} onClose={onClose} onConfirm={() => void window.speakkitTranscripts.deleteAudio(doc.id).then(onClose)} />;
+    return (
+      <Confirm
+        title={t("meet.deleteAudio")}
+        body={t("meet.keepBody")}
+        action={t("meet.removeAudio")}
+        onClose={onClose}
+        onConfirm={() => void window.speakkitTranscripts.deleteAudio(doc.id).then(onClose)}
+      />
+    );
   return null;
 }

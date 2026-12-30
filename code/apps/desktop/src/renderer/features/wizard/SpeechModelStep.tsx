@@ -83,11 +83,25 @@ export function SpeechModelStep({ onBack, onNext }: { onBack(): void; onNext(): 
   const waiting = phase === "downloading" || phase === "starting" ? t("setup.keepGoing") : undefined;
   const note = stage === "listening" ? sp(t("setup.holdNote")) : waiting;
 
-  const cause = (card?.failure?.message ?? "").trim().slice(0, 200).replace(/[.!?]*$/, ".");
+  const cause = (card?.failure?.message ?? "")
+    .trim()
+    .slice(0, 200)
+    .replace(/[.!?]*$/, ".");
   const pending = () => (phase === "folder" ? t("setup.folderSub") : sp(t("setup.modelSub")));
   const hero = phase === "ready" ? t("setup.modelSubDone") : pending();
   return (
-    <Frame at={1} title={t("setup.modelTitle")} sub={hero} foot={<Foot note={note} back={<Back onClick={onBack} />}><Button variant="primary" size="lg" onClick={onNext}>{t("setup.continue")}</Button></Foot>}>
+    <Frame
+      at={1}
+      title={t("setup.modelTitle")}
+      sub={hero}
+      foot={
+        <Foot note={note} back={<Back onClick={onBack} />}>
+          <Button variant="primary" size="lg" onClick={onNext}>
+            {t("setup.continue")}
+          </Button>
+        </Foot>
+      }
+    >
       {phase === "offline" && (
         <Banner tone="warning" title={t("setup.offlineTitle")}>
           {t("setup.offlineBody")}
@@ -98,7 +112,11 @@ export function SpeechModelStep({ onBack, onNext }: { onBack(): void; onNext(): 
           {sp(t("setup.failedBody")).replace("{cause}", cause)}
         </Banner>
       )}
-      {err && <Banner tone="error" title={t("setup.saveFailed")}>{err}</Banner>}
+      {err && (
+        <Banner tone="error" title={t("setup.saveFailed")}>
+          {err}
+        </Banner>
+      )}
       {savedNote && <Banner tone="info">{savedNote}</Banner>}
       {phase === "folder" && (
         <>
@@ -107,7 +125,9 @@ export function SpeechModelStep({ onBack, onNext }: { onBack(): void; onNext(): 
           </Banner>
           <div className="lm-card sk-card">
             <div className="sk-row">
-              <span className="sk-tile sk-tile--grey"><Icon name="file-text" size={18} /></span>
+              <span className="sk-tile sk-tile--grey">
+                <Icon name="file-text" size={18} />
+              </span>
               <div className="sk-row__text">
                 <strong>{t("setup.chooseTitle")}</strong>
                 <span>{t("setup.chooseBody")}</span>
@@ -121,7 +141,9 @@ export function SpeechModelStep({ onBack, onNext }: { onBack(): void; onNext(): 
       {phase !== "folder" && (
         <div className="lm-card sk-card" data-testid="model-card">
           <div className="sk-row">
-            <span className={`sk-tile sk-tile--${TONE[phase]}`}><Icon name={phase === "ready" ? "circle-check" : "download"} size={18} /></span>
+            <span className={`sk-tile sk-tile--${TONE[phase]}`}>
+              <Icon name={phase === "ready" ? "circle-check" : "download"} size={18} />
+            </span>
             <div className="sk-row__text sk-xfer">
               {phase === "ready" ? (
                 <strong>{t("setup.modelReady")}</strong>
@@ -151,20 +173,32 @@ export function SpeechModelStep({ onBack, onNext }: { onBack(): void; onNext(): 
           {/* The Dictation page's own card; its try field reports what was typed here. */}
           {/* Not before dictation can run: until then nothing has looked for a microphone, and the card would report none. */}
           {d && (card?.installed || d.settings.enabled) && (
-            <div className="lm-card sk-card" onInput={(e) => { const f = e.target as HTMLInputElement; if (f.type === "text") setText(f.value); }}>
+            <div
+              className="lm-card sk-card"
+              onInput={(e) => {
+                const f = e.target as HTMLInputElement;
+                if (f.type === "text") setText(f.value);
+              }}
+            >
               <StatusCard s={d} />
             </div>
           )}
           {stage === "listening" && (
             <div className="sk-note sk-note--blue" role="status">
               <Icon name="microphone" size={18} />
-              <span><strong>{t("setup.listeningTitle")}</strong>{sp(t("setup.listeningBody"))}</span>
+              <span>
+                <strong>{t("setup.listeningTitle")}</strong>
+                {sp(t("setup.listeningBody"))}
+              </span>
             </div>
           )}
           {stage === "worked" && (
             <div className="sk-note sk-note--green" role="status">
               <Icon name="circle-check" size={18} />
-              <span><strong>{t("setup.workedTitle")}</strong>{t("setup.workedBody")}</span>
+              <span>
+                <strong>{t("setup.workedTitle")}</strong>
+                {t("setup.workedBody")}
+              </span>
             </div>
           )}
         </section>

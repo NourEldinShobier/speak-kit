@@ -17,12 +17,15 @@ function useTextReady(state: MeetingState) {
     const api = window.speakkitTranscripts;
     if (!waiting || !api) return;
     const check = () =>
-      void api.list({}).then((rows) => {
-        const row = rows.find((r) => r.id === waiting && r.status === "done");
-        if (!row) return;
-        setReady({ id: row.id, title: row.title, minutes: Math.max(1, Math.round(row.durationSec / 60)) });
-        setWaiting(null);
-      }, () => {});
+      void api.list({}).then(
+        (rows) => {
+          const row = rows.find((r) => r.id === waiting && r.status === "done");
+          if (!row) return;
+          setReady({ id: row.id, title: row.title, minutes: Math.max(1, Math.round(row.durationSec / 60)) });
+          setWaiting(null);
+        },
+        () => {},
+      );
     check();
     return api.onPush(check);
   }, [waiting]);
@@ -31,7 +34,13 @@ function useTextReady(state: MeetingState) {
   useEffect(() => {
     const api = window.speakkitTranscripts;
     if (!shownId || !api) return;
-    return api.onPush(() => void api.list({}).then((rows) => !rows.some((r) => r.id === shownId) && setReady(null), () => {}));
+    return api.onPush(
+      () =>
+        void api.list({}).then(
+          (rows) => !rows.some((r) => r.id === shownId) && setReady(null),
+          () => {},
+        ),
+    );
   }, [shownId]);
   return [ready, () => setReady(null)] as const;
 }
@@ -68,7 +77,18 @@ export function RecordingToasts({ state, onOpenMeeting }: { state: MeetingState;
       dismissReady();
       onOpenMeeting(ready.id);
     };
-    return <MeetingToast key={ready.id} timeoutMs={8000} tone="ok" icon="circle-check" title={t("meet.readyTitle")} body={t("meet.readyBody", { title: ready.title, minutes: ready.minutes })} onClose={dismissReady} action={{ label: t("meet.open"), onClick: open }} />;
+    return (
+      <MeetingToast
+        key={ready.id}
+        timeoutMs={8000}
+        tone="ok"
+        icon="circle-check"
+        title={t("meet.readyTitle")}
+        body={t("meet.readyBody", { title: ready.title, minutes: ready.minutes })}
+        onClose={dismissReady}
+        action={{ label: t("meet.open"), onClick: open }}
+      />
+    );
   }
   const [tone, icon, title, body] = ends[shown];
   return <MeetingToast key={shown} tone={tone} icon={icon} title={t(title)} body={t(body)} onClose={() => setShown(null)} />;

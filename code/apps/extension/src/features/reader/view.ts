@@ -3,9 +3,20 @@ import type { Extraction } from "./extract";
 import type { Shell } from "../../shared/ui-types";
 import type { ReaderSettings } from "../settings";
 
-const FONTS = [["sans", "Sans"], ["serif", "Serif"], ["dyslexic", "Dyslexic"]] as const;
-const SIZES: [number, string][] = [[16, "S"], [18, "M"], [22, "L"]];
-const WIDTHS: [number, string][] = [[640, "Narrow"], [800, "Wide"]];
+const FONTS = [
+  ["sans", "Sans"],
+  ["serif", "Serif"],
+  ["dyslexic", "Dyslexic"],
+] as const;
+const SIZES: [number, string][] = [
+  [16, "S"],
+  [18, "M"],
+  [22, "L"],
+];
+const WIDTHS: [number, string][] = [
+  [640, "Narrow"],
+  [800, "Wide"],
+];
 
 export const READER_FONT_STACK: Record<ReaderSettings["font"], string> = {
   sans: 'Inter, "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif',

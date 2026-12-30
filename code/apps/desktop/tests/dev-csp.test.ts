@@ -11,6 +11,6 @@ describe("allowInlineScripts", () => {
   });
 
   it("leaves a page without a policy alone", () => {
-    expect(allowInlineScripts("<head><script src=\"./a.js\"></script></head>")).toBe("<head><script src=\"./a.js\"></script></head>");
+    expect(allowInlineScripts('<head><script src="./a.js"></script></head>')).toBe('<head><script src="./a.js"></script></head>');
   });
 });

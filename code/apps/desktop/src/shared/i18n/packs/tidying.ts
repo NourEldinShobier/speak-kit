@@ -48,7 +48,8 @@ export const TIDYING = definePack({
   "tidy.voiceStays": "Your voice stays on this computer.",
   "tidy.voiceSent": "Your voice recording is sent to {service}.",
   "tidy.speechOnline": "Use an online service for speech",
-  "tidy.speechConsent": "Each time you dictate, your voice recording and your language choice are sent to {service}. If {service} does not answer, this computer does the work instead. You pay {service} for what you use.",
+  "tidy.speechConsent":
+    "Each time you dictate, your voice recording and your language choice are sent to {service}. If {service} does not answer, this computer does the work instead. You pay {service} for what you use.",
   "tidy.keepOpenai": "OpenAI says it does not keep audio sent for transcription and does not train its models on it.",
   "tidy.keepGroq": "Groq says it does not keep your audio by default. It may keep it for up to 30 days to fix errors or check for abuse. It is stored in the United States.",
   "tidy.dataLink": "How {service} handles your data",

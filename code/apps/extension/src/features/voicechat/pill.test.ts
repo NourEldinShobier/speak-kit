@@ -98,7 +98,10 @@ describe("keys and the headphones button", () => {
   const key = (init: Partial<KeyboardEvent>) => document.dispatchEvent(Object.assign(new Event("keydown", { bubbles: true, cancelable: true }), init));
   const make = (hd: Partial<ConstructorParameters<typeof VoicePill>[1]>) => {
     const end = vi.fn();
-    const p = new VoicePill({ host: root, root, width: 1280, height: 720, popover: null, togglePopover: () => {}, closePopover: () => {}, placeHostAfter: () => {} }, { mute() {}, end, act() {}, ...hd });
+    const p = new VoicePill(
+      { host: root, root, width: 1280, height: 720, popover: null, togglePopover: () => {}, closePopover: () => {}, placeHostAfter: () => {} },
+      { mute() {}, end, act() {}, ...hd },
+    );
     p.render(view("listening"));
     return { end, p };
   };
@@ -134,7 +137,10 @@ describe("keys and the headphones button", () => {
 describe("the Talk side of the switch", () => {
   test("starts again on an ended or failed bar, and does nothing while the conversation is open", () => {
     const talk = vi.fn();
-    const own = new VoicePill({ host: root, root, width: 1280, height: 720, popover: null, togglePopover: () => {}, closePopover: () => {}, placeHostAfter: () => {} }, { mute() {}, end() {}, act() {}, talk });
+    const own = new VoicePill(
+      { host: root, root, width: 1280, height: 720, popover: null, togglePopover: () => {}, closePopover: () => {}, placeHostAfter: () => {} },
+      { mute() {}, end() {}, act() {}, talk },
+    );
     const press = () => (root.querySelector("[data-sk=voice-talk]") as HTMLElement).click();
     own.render(view("idle"));
     press();

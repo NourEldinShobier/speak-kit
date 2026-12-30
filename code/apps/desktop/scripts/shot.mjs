@@ -75,7 +75,10 @@ async function capture(target, opts, where) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const targets = await fetch(`${DEBUG}/json`).then((r) => r.json(), () => undefined);
+  const targets = await fetch(`${DEBUG}/json`).then(
+    (r) => r.json(),
+    () => undefined,
+  );
   if (!targets) throw new Error(`nothing listens on ${DEBUG}: start pnpm dev first`);
   const dir = opts.out ?? path.join(repo, "tmp", "dev-data", "shots", stamp(new Date()));
   mkdirSync(dir, { recursive: true });

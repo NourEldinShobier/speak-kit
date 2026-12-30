@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from "react";
-import { Icon, Modal} from "@speakkit/ui";
+import { Icon, Modal } from "@speakkit/ui";
 import type { ExportConflict, ExportView } from "../../../shared/export";
 import type { AppState } from "../../../shared/ipc";
 import type { MP3_KBPS } from "../../../shared/schemas";

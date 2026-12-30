@@ -19,7 +19,12 @@ describe("parseArgs", () => {
 
 describe("targets", () => {
   const page = (url: string) => ({ type: "page", url, webSocketDebuggerUrl: "ws://x" });
-  const targets = [page("http://localhost:5273/hud.html"), page("http://localhost:5273/index.html#/dictation"), { type: "page", url: "devtools://x" }, { type: "worker", url: "http://localhost:5273/audio.html" }];
+  const targets = [
+    page("http://localhost:5273/hud.html"),
+    page("http://localhost:5273/index.html#/dictation"),
+    { type: "page", url: "devtools://x" },
+    { type: "worker", url: "http://localhost:5273/audio.html" },
+  ];
   it("names windows from urls", () => {
     expect(windowName("file:///app/recorder.html?x=1")).toBe("recorder");
     expect(windowName("http://localhost:5273/other.html")).toBeUndefined();

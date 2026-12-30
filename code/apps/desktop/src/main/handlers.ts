@@ -99,7 +99,10 @@ const measureModels = (d: HandlerDeps) =>
 
 async function storageInfo(d: HandlerDeps): Promise<StorageInfo> {
   const [sizes, logsBytes, all] = await Promise.all([runApp(d.downloads, measureModels(d)), dirSize(d.logsDir), dirSize(d.dataDir)]);
-  const diskBytes = await statfs(d.dataDir).then((f) => f.blocks * f.bsize, () => 0);
+  const diskBytes = await statfs(d.dataDir).then(
+    (f) => f.blocks * f.bsize,
+    () => 0,
+  );
   const { modelsBytes, cacheBytes } = sizes;
   // A models folder set by SPEAKKIT_MODELS_DIR lies outside the data folder and is not part of its total.
   const inside = (d.modelsDir.startsWith(d.dataDir) ? modelsBytes : 0) + cacheBytes;

@@ -15,7 +15,13 @@ function useReload(load: () => void): void {
 /** The past meetings, newest first; null until the first answer. */
 export function useMeetingRows(): MeetingRow[] | null {
   const [rows, setRows] = useState<MeetingRow[] | null>(null);
-  const load = useCallback(() => void meetings().list().then(setRows, () => {}), []);
+  const load = useCallback(
+    () =>
+      void meetings()
+        .list()
+        .then(setRows, () => {}),
+    [],
+  );
   useReload(load);
   return rows;
 }
@@ -33,7 +39,9 @@ export function useUnfinished() {
       shown.current = n;
       setList(found);
     };
-    void meetings().listUnfinished().then(show, () => {});
+    void meetings()
+      .listUnfinished()
+      .then(show, () => {});
   }, []);
   useReload(reload);
   return { list, reload };
@@ -54,7 +62,10 @@ export function useMeetingSearch(query: string, rows: MeetingRow[] | null): Foun
     const timer = setTimeout(() => {
       void meetings()
         .search(q)
-        .then((hits) => live && setFound({ query: q, hits }), () => {});
+        .then(
+          (hits) => live && setFound({ query: q, hits }),
+          () => {},
+        );
     }, SEARCH_DELAY_MS);
     return () => {
       live = false;
@@ -72,7 +83,10 @@ export function useHasNotes(id: string | undefined): boolean {
     let live = true;
     void meetings()
       .typedNotes(id)
-      .then((text) => live && setHas(!!text.trim()), () => {});
+      .then(
+        (text) => live && setHas(!!text.trim()),
+        () => {},
+      );
     return () => {
       live = false;
     };

@@ -38,7 +38,21 @@ export function LevelMeters({ levels, devices }: { levels: PerTrack<number>; dev
 /** The plain dialog of the frames: title, body, right-aligned buttons; no icon tile and no grey well. */
 export const MeetingDialog = (p: Omit<ModalProps, "className" | "width">) => <Modal {...p} width={384} className="meet-dialog" />;
 
-export function Confirm({ title, body, action, cancel, onConfirm, onClose }: { title: string; body: string; action: string; /** The safe answer, "Cancel" by default. */ cancel?: string; onConfirm(): void; onClose(): void }) {
+export function Confirm({
+  title,
+  body,
+  action,
+  cancel,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  body: string;
+  action: string;
+  /** The safe answer, "Cancel" by default. */ cancel?: string;
+  onConfirm(): void;
+  onClose(): void;
+}) {
   const { t } = useT();
   return (
     <MeetingDialog
@@ -77,9 +91,25 @@ export const OverWindow = ({ children }: { children: ReactNode }) =>
     appRoot(),
   );
 
-const TOAST_TONE ={ ok: "success", red: "error", orange: "warning" } as const;
+const TOAST_TONE = { ok: "success", red: "error", orange: "warning" } as const;
 
-export function MeetingToast({ tone, icon, title, body, action, onClose, timeoutMs }: { tone: "ok" | "red" | "orange"; icon: "circle-check" | "alert-circle" | "info-circle"; title: string; body: string; action?: { label: string; onClick(): void } | undefined; onClose(): void; timeoutMs?: number }) {
+export function MeetingToast({
+  tone,
+  icon,
+  title,
+  body,
+  action,
+  onClose,
+  timeoutMs,
+}: {
+  tone: "ok" | "red" | "orange";
+  icon: "circle-check" | "alert-circle" | "info-circle";
+  title: string;
+  body: string;
+  action?: { label: string; onClick(): void } | undefined;
+  onClose(): void;
+  timeoutMs?: number;
+}) {
   const { t } = useT();
   const [held, setHeld] = useState({ hover: false, focus: false });
   const paused = held.hover || held.focus;

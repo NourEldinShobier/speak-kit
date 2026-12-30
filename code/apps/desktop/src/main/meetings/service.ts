@@ -3,7 +3,14 @@ import type { MeetingCapture } from "./capture";
 
 /** What the library (the transcripts store) does for meetings. */
 export interface MeetingLibrary {
-  importMeeting(a: { key: string; title: string; language: string; tracks: { you: string; others: string }; startedAt: number; typedNotes?: string }): Promise<{ ok: true; id: string } | { ok: false }>;
+  importMeeting(a: {
+    key: string;
+    title: string;
+    language: string;
+    tracks: { you: string; others: string };
+    startedAt: number;
+    typedNotes?: string;
+  }): Promise<{ ok: true; id: string } | { ok: false }>;
   list(): readonly { id: string; kind?: "file" | "meeting"; status: string; title: string; durationSec: number }[];
   /** Rejects when notes are there and cannot be read. */
   typedNotes(id: string): Promise<string>;
@@ -185,14 +192,26 @@ export function createMeetingService({ capture, library, language, onState, onSi
     /** The person's own notes. `id`: of the recording or of the library; both work at any time. */
     typedNotes: (id: string) => whereItIs(id, (lib, at) => lib.typedNotes(at), capture.typedNotes),
     saveTypedNotes: (id: string, text: string): Promise<boolean> =>
-      hold(whereItIs(id, (lib, at) => lib.setTypedNotes(at, text), (at) => capture.saveTypedNotes(at, text))).catch((e: unknown) => {
+      hold(
+        whereItIs(
+          id,
+          (lib, at) => lib.setTypedNotes(at, text),
+          (at) => capture.saveTypedNotes(at, text),
+        ),
+      ).catch((e: unknown) => {
         warn("saving typed notes failed", e instanceof Error ? e.message : String(e));
         return false;
       }),
     async rename(id: string, title: string): Promise<boolean> {
       const t = title.replaceAll(/\s+/g, " ").trim();
       if (!t) return false;
-      return hold(whereItIs(id, async (lib, at) => (await lib.rename(at, t), true), (at) => capture.rename(at, t)));
+      return hold(
+        whereItIs(
+          id,
+          async (lib, at) => (await lib.rename(at, t), true),
+          (at) => capture.rename(at, t),
+        ),
+      );
     },
     /** The library changed: a watched transcript may be done. */
     libraryChanged: () => void check(),

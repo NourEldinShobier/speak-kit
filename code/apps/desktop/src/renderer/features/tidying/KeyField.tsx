@@ -5,7 +5,14 @@ import { useT } from "../../i18n";
 import { api } from "../../ui";
 import { SERVICE_NAMES, type Check } from "./model";
 
-const PROBLEMS = { refused: "tidy.refused", unreachable: "tidy.unreachable", "no-model": "tidy.noModel", "save-failed": "tidy.saveFailed", "encryption-unavailable": "tidy.cannot", failed: "tidy.failed" } as const;
+const PROBLEMS = {
+  refused: "tidy.refused",
+  unreachable: "tidy.unreachable",
+  "no-model": "tidy.noModel",
+  "save-failed": "tidy.saveFailed",
+  "encryption-unavailable": "tidy.cannot",
+  failed: "tidy.failed",
+} as const;
 
 interface Props {
   id: RewriteProviderId;
@@ -56,7 +63,16 @@ export function KeyField({ id, entry, value, check, onChange, onRecheck }: Props
       </div>
       <div className={`tdy-field${problem === "tidy.refused" ? " tdy-field--bad" : ""}${entry ? "" : " tdy-field--saved"}`}>
         {entry ? (
-          <input id={field} type="password" autoComplete="off" spellCheck={false} value={value} placeholder={t("tidy.placeholder", { service })} aria-invalid={problem === "tidy.refused"} onChange={(e) => onChange(e.target.value)} />
+          <input
+            id={field}
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={value}
+            placeholder={t("tidy.placeholder", { service })}
+            aria-invalid={problem === "tidy.refused"}
+            onChange={(e) => onChange(e.target.value)}
+          />
         ) : (
           <input id={field} readOnly value={t("tidy.saved")} />
         )}

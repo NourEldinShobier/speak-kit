@@ -10,7 +10,17 @@ beforeEach(async () => void (dir = await mkdtemp(path.join(os.tmpdir(), "speakki
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
 const detail = (over: Partial<Detail> = {}) =>
-  ({ id: "1", kind: "file", status: "done", title: "Talk: *one*", segments: [{ start: 0, end: 2, text: "first **bold** line" }, { start: 3600, end: 3602, text: "last line" }], ...over }) as Detail;
+  ({
+    id: "1",
+    kind: "file",
+    status: "done",
+    title: "Talk: *one*",
+    segments: [
+      { start: 0, end: 2, text: "first **bold** line" },
+      { start: 3600, end: 3602, text: "last line" },
+    ],
+    ...over,
+  }) as Detail;
 
 function setup(d: Detail | undefined, pick: (name: string) => string | undefined = (name) => path.join(dir, name)) {
   const shown: string[] = [];

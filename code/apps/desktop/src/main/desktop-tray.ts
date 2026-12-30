@@ -59,7 +59,14 @@ function trayContext(ctx: Ctx, { exports, dictation, meetings, notice }: TraySta
     platform: process.platform,
     darkTaskbar: nativeTheme.shouldUseDarkColorsForSystemIntegratedUI,
     ...(dictation.status().supported && {
-      dictation: { enabled: ctx.config.dictation.enabled, hotkey: ctx.config.dictation.hotkey, paused: dictation.controls.paused, recent: dictation.history.recent(), recording, ...(target && { target }) },
+      dictation: {
+        enabled: ctx.config.dictation.enabled,
+        hotkey: ctx.config.dictation.hotkey,
+        paused: dictation.controls.paused,
+        recent: dictation.history.recent(),
+        recording,
+        ...(target && { target }),
+      },
     }),
   };
 }

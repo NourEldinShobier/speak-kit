@@ -28,7 +28,15 @@ export function LibraryFilters({ ui, dispatch }: { ui: LibraryUi; dispatch: Disp
       </div>
       <div className="lib-bar__end">
         <div ref={wrap} className="lib-find">
-          <TextInput icon="search" size="md" aria-label={t("lib.find")} placeholder={t("lib.find")} value={ui.query} onChange={(e) => dispatch({ type: "query", query: e.target.value })} className="lib-search" />
+          <TextInput
+            icon="search"
+            size="md"
+            aria-label={t("lib.find")}
+            placeholder={t("lib.find")}
+            value={ui.query}
+            onChange={(e) => dispatch({ type: "query", query: e.target.value })}
+            className="lib-search"
+          />
         </div>
         <DropdownMenu trigger={<IconButton name="adjustments-horizontal" variant="ghost" label={t("lib.sortBy", { label: t(`lib.sort.${ui.sort}`) })} size={28} />}>
           {SORTS.map((o) => (

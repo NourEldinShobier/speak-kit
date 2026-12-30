@@ -65,7 +65,9 @@ export function RemoveDialog({ row, onClose, onRemove }: { row: AppRow; onClose(
       width={460}
       footer={
         <>
-          <Button data-autofocus="" onClick={onClose}>{t("apps.rm.keep")}</Button>
+          <Button data-autofocus="" onClick={onClose}>
+            {t("apps.rm.keep")}
+          </Button>
           <Button variant="danger" iconLeft="trash" onClick={onRemove}>
             {t("apps.rm.confirm")}
           </Button>

@@ -116,7 +116,13 @@ describe("MicState list", () => {
   it("asks the microphone window for the inputs only while dictation is on", async () => {
     let asked = 0;
     const mk = (on: boolean) =>
-      new MicState(true, () => ({ devices: async () => void asked++, configure: async () => undefined, close: () => undefined }), { enabled: () => on, windowShown: () => true, micGranted: () => true, setup: () => true, after: () => () => undefined });
+      new MicState(true, () => ({ devices: async () => void asked++, configure: async () => undefined, close: () => undefined }), {
+        enabled: () => on,
+        windowShown: () => true,
+        micGranted: () => true,
+        setup: () => true,
+        after: () => () => undefined,
+      });
     await mk(false).list();
     expect(asked).toBe(0);
     await mk(true).list();

@@ -17,7 +17,16 @@ function Level({ track, silent, device }: { track: MeetingTrack; silent: boolean
   const part = litBlocks(useMeetingLevels()[track]) / FULL;
   const label = t(track === "you" ? "meet.you" : "meet.computer");
   return (
-    <div className="meet-level" data-silent={silent || undefined} title={device ? `${label}: ${device}` : label} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}>
+    <div
+      className="meet-level"
+      data-silent={silent || undefined}
+      title={device ? `${label}: ${device}` : label}
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(part * 100)}
+    >
       <Icon name={track === "you" ? "microphone" : "volume"} size={16} />
       <span className="meet-level__name">{label}</span>
       {BARS.map((blocks) => (

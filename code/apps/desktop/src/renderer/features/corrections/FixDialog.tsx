@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { MAX_SOUNDS } from "@speakkit/dictation";
-import { Icon, Banner, Button, IconButton, Modal, Select} from "@speakkit/ui";
+import { Icon, Banner, Button, IconButton, Modal, Select } from "@speakkit/ui";
 import type { HistoryItem } from "../../../shared/dictation/contract";
 import "../../../shared/i18n/packs/dictpages";
 import { useT, type Translator } from "../../i18n";
@@ -63,7 +63,9 @@ export function FixDialog({ item, onClose }: { item: HistoryItem | null; onClose
     <Modal
       open={item !== null}
       onClose={onClose}
-      title={t.t("fx.title")} sub={learned ? undefined : t.t("fx.lead")} icon={<Icon name="pencil" size={18} />}
+      title={t.t("fx.title")}
+      sub={learned ? undefined : t.t("fx.lead")}
+      icon={<Icon name="pencil" size={18} />}
       width={520}
       footer={
         learned ? (
@@ -90,38 +92,43 @@ export function FixDialog({ item, onClose }: { item: HistoryItem | null; onClose
           </p>
         </div>
       ) : (
-      <div className="corr-fix">
-        <div className="corr-fix__label">
-          {t.t("fx.heard")}
-          <p className="corr-fix__heard">{item?.text.trim()}</p>
-        </div>
-        <label className="corr-fix__label">
-          {t.t("fx.read")}
-          <textarea className="sk-area" aria-label="Corrected text" value={edited} onChange={(e) => setEdited(e.target.value)} rows={3} data-autofocus />
-        </label>
-        {chosen.length > 0 ? <p className="corr-fix__hint">{t.t("fx.saves", { fix: chosen.map(fixLabel).join(", ") })}</p> : null}
-        <Found labels={chosen.map(fixLabel)} remove={(label) => setRemoved((r) => new Set([...r, label]))} t={t} />
-        <details className="corr-fix__more">
-          <summary>{t.t("fx.more")}</summary>
-          {s ? (
-            <div className="corr-fix__options">
-              <Select
-                label={t.t("fx.model")}
-                value={s.models.find((m) => m.selected)?.id ?? ""}
-                onChange={(model) => void patchDictation({ model: model as typeof s.settings.model })}
-                options={s.models.filter((m) => m.installed).map((m) => ({ value: m.id, label: m.tag }))}
-              />
-              <Select label={t.t("fx.lang")} value={s.settings.language} onChange={(language) => void patchDictation({ language: language as typeof s.settings.language })} options={LANGUAGE_OPTIONS} />
-              <p className="corr-fix__hint">{t.t("fx.modelNote")}</p>
-            </div>
+        <div className="corr-fix">
+          <div className="corr-fix__label">
+            {t.t("fx.heard")}
+            <p className="corr-fix__heard">{item?.text.trim()}</p>
+          </div>
+          <label className="corr-fix__label">
+            {t.t("fx.read")}
+            <textarea className="sk-area" aria-label="Corrected text" value={edited} onChange={(e) => setEdited(e.target.value)} rows={3} data-autofocus />
+          </label>
+          {chosen.length > 0 ? <p className="corr-fix__hint">{t.t("fx.saves", { fix: chosen.map(fixLabel).join(", ") })}</p> : null}
+          <Found labels={chosen.map(fixLabel)} remove={(label) => setRemoved((r) => new Set([...r, label]))} t={t} />
+          <details className="corr-fix__more">
+            <summary>{t.t("fx.more")}</summary>
+            {s ? (
+              <div className="corr-fix__options">
+                <Select
+                  label={t.t("fx.model")}
+                  value={s.models.find((m) => m.selected)?.id ?? ""}
+                  onChange={(model) => void patchDictation({ model: model as typeof s.settings.model })}
+                  options={s.models.filter((m) => m.installed).map((m) => ({ value: m.id, label: m.tag }))}
+                />
+                <Select
+                  label={t.t("fx.lang")}
+                  value={s.settings.language}
+                  onChange={(language) => void patchDictation({ language: language as typeof s.settings.language })}
+                  options={LANGUAGE_OPTIONS}
+                />
+                <p className="corr-fix__hint">{t.t("fx.modelNote")}</p>
+              </div>
+            ) : null}
+          </details>
+          {full ? (
+            <Banner tone="warning" role="alert">
+              {`Nothing was saved: the list of words is full, or a word already has ${MAX_SOUNDS} heard-as spellings. Remove some first.`}
+            </Banner>
           ) : null}
-        </details>
-        {full ? (
-          <Banner tone="warning" role="alert">
-            {`Nothing was saved: the list of words is full, or a word already has ${MAX_SOUNDS} heard-as spellings. Remove some first.`}
-          </Banner>
-        ) : null}
-      </div>
+        </div>
       )}
     </Modal>
   );

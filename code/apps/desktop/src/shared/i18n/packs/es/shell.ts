@@ -152,7 +152,8 @@ export const ES_SHELL: Record<keyof typeof SHELL, string> = {
   "setup.openFolder": "Abrir carpeta",
   "setup.chooseTitle": "Elegir otra carpeta de modelos",
   "setup.chooseBody": "Elige una carpeta que puedas abrir y Speak Kit la comprobará de nuevo.",
-  "setup.chooseNote": "Se usarán los modelos que ya estén en la carpeta elegida. No se mueve ni se borra nada y tus modelos actuales siguen donde están. El cambio se aplica la próxima vez que se inicie Speak Kit.",
+  "setup.chooseNote":
+    "Se usarán los modelos que ya estén en la carpeta elegida. No se mueve ni se borra nada y tus modelos actuales siguen donde están. El cambio se aplica la próxima vez que se inicie Speak Kit.",
   "setup.chooseFolder": "Elegir carpeta",
   "setup.tryIt": "Probar",
   "setup.tryHint": "Mantén {key} y habla. El dictado se activa cuando funciona.",
@@ -268,7 +269,8 @@ export const ES_SHELL: Record<keyof typeof SHELL, string> = {
   "perm.hotkeyFailTitle": "No se pudo iniciar el atajo",
   "perm.hotkeyFailText": "El dictado no oye el atajo. Apaga y vuelve a encender el dictado; si no ayuda, reinicia Speak Kit.",
   "setup.macPermsTitle": "Dos permisos de Mac para el atajo",
-  "setup.macPermsNote": "El Mac pregunta antes de que una app pueda ver el atajo en otras apps y pegar por ti. Puedes terminar la configuración sin ellos; el dictado no empezará hasta que ambos estén permitidos.",
+  "setup.macPermsNote":
+    "El Mac pregunta antes de que una app pueda ver el atajo en otras apps y pegar por ti. Puedes terminar la configuración sin ellos; el dictado no empezará hasta que ambos estén permitidos.",
   "setup.restartTitle": "Reinicia Speak Kit para terminar",
   "setup.restartBody": "El permiso está concedido, pero el atajo solo se activa en una nueva sesión de la app. Reinicia una vez y funcionará.",
   "setup.restart": "Reiniciar Speak Kit",

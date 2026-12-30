@@ -12,4 +12,16 @@ import type { SPEECH } from "./speech";
 import type { MEETINGS } from "./meetings";
 
 /** The keys of every pack. The English of a pack loads with the code that uses it; the other languages carry all of them in their tables. */
-export type PackKey = keyof typeof SHELL | keyof typeof TIDYING | keyof typeof APPS | keyof typeof EXPORT | keyof typeof LIBRARY | keyof typeof HOME | keyof typeof MAIN | keyof typeof SETTINGS | keyof typeof VOICES | keyof typeof DICTPAGES | keyof typeof SPEECH | keyof typeof MEETINGS;
+export type PackKey =
+  | keyof typeof SHELL
+  | keyof typeof TIDYING
+  | keyof typeof APPS
+  | keyof typeof EXPORT
+  | keyof typeof LIBRARY
+  | keyof typeof HOME
+  | keyof typeof MAIN
+  | keyof typeof SETTINGS
+  | keyof typeof VOICES
+  | keyof typeof DICTPAGES
+  | keyof typeof SPEECH
+  | keyof typeof MEETINGS;

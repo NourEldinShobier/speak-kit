@@ -83,7 +83,13 @@ export class DictationService {
     after: clock.after,
   });
   #audio: AudioStore | undefined;
-  readonly #output = createOutputSide({ cfg: () => this.#cfg, hotkeys: () => this.#hotkeys, state: () => this.state, warn: (t, d) => this.#ctx.log.warn(t, d), duckingBlocked: () => !!this.#o.duckingBlocked?.() });
+  readonly #output = createOutputSide({
+    cfg: () => this.#cfg,
+    hotkeys: () => this.#hotkeys,
+    state: () => this.state,
+    warn: (t, d) => this.#ctx.log.warn(t, d),
+    duckingBlocked: () => !!this.#o.duckingBlocked?.(),
+  });
   #recover: (() => void) | undefined;
   /** Tests only: what the scripted writer does with the next dictation. */
   fakeRewrite: "ok" | "hang" | "fail" = "ok";

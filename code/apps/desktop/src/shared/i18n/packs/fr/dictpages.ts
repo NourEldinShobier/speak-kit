@@ -184,7 +184,7 @@ export const FR_DICTPAGES: Record<keyof typeof DICTPAGES, string> = {
   "dp.mouseSub": "Utiliser un bouton de souris comme raccourci",
   "dp.styleOff": "Aucune réécriture. Les règles de nettoyage restent actives.",
   "hp.nothing": "Rien de dicté pour l’instant",
-  "cu.fillers":"Supprimer les mots de remplissage",
+  "cu.fillers": "Supprimer les mots de remplissage",
   "cu.fillersSub": "Retire « um », « uh » et « you know ».",
   "cu.symbols": "Symboles dictés",
   "cu.symbolsSub": "Dites « point d'interrogation » pour écrire ?",
@@ -282,7 +282,8 @@ export const FR_DICTPAGES: Record<keyof typeof DICTPAGES, string> = {
   "au.skipPausesSub": "Coupe le milieu des longues pauses avant la reconnaissance, plus rapide sur les ordinateurs lents. Si rien n’est entendu ainsi, tout l’enregistrement est utilisé.",
   "au.micSub": "Automatique utilise le choix du système et ne prend jamais une entrée virtuelle ou de téléphone.",
   "au.avoidBt": "Éviter les micros de casque",
-  "au.avoidBtSub": "Un casque Bluetooth passe en mode appel quand son micro s’ouvre, ce qui dégrade la musique et les appels. Speak Kit utilise le micro intégré ou filaire, sauf si vous choisissez le casque ci-dessus.",
+  "au.avoidBtSub":
+    "Un casque Bluetooth passe en mode appel quand son micro s’ouvre, ce qui dégrade la musique et les appels. Speak Kit utilise le micro intégré ou filaire, sauf si vous choisissez le casque ci-dessus.",
   "au.output": "Sortie",
   "au.space": "Espace avant le texte",
   "au.spaceSub": "Ajoute une espace si le caractère avant le curseur est une lettre, un chiffre ou une ponctuation fermante. Rien n’est ajouté après une sélection ou si le champ est illisible.",

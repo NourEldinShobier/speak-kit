@@ -47,7 +47,11 @@ function MeetingAudioRow({ onOpen }: { onOpen(): void }) {
   const { t } = useT();
   const [bytes, setBytes] = useState<number | null>(null);
   useEffect(() => {
-    const load = () => void window.speakkitTranscripts?.settings().then((v) => setBytes(v.storage.meetings.audioBytes), () => {});
+    const load = () =>
+      void window.speakkitTranscripts?.settings().then(
+        (v) => setBytes(v.storage.meetings.audioBytes),
+        () => {},
+      );
     load();
     return window.speakkitTranscripts?.onPush(load);
   }, []);

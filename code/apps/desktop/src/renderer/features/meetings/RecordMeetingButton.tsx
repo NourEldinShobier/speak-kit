@@ -45,7 +45,9 @@ export function RecordDialogs({ onRecording, onDownloadModel }: { onRecording():
           }}
         />
       ) : null}
-      {step === "start" ? <StartDialog onClose={() => (close(), focusLater(recordButton))} onStarted={() => (close(), onRecording())} onInfo={() => setStep("notice")} onDownloadModel={onDownloadModel} /> : null}
+      {step === "start" ? (
+        <StartDialog onClose={() => (close(), focusLater(recordButton))} onStarted={() => (close(), onRecording())} onInfo={() => setStep("notice")} onDownloadModel={onDownloadModel} />
+      ) : null}
     </>
   );
 }

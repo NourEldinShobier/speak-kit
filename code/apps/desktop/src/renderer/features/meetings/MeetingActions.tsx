@@ -29,8 +29,12 @@ export function MeetingActions({ title, state, hasAudio, onCopy, onExport, onSav
             <DropdownMenuItem icon="copy" onSelect={onCopy}>
               {t("meet.copyText")}
             </DropdownMenuItem>
-            <DropdownMenuItem icon="file-text" onSelect={() => onExport("txt")}>{t("meet.asTxt")}</DropdownMenuItem>
-            <DropdownMenuItem icon="file-text" onSelect={() => onExport("md")}>{t("meet.asMd")}</DropdownMenuItem>
+            <DropdownMenuItem icon="file-text" onSelect={() => onExport("txt")}>
+              {t("meet.asTxt")}
+            </DropdownMenuItem>
+            <DropdownMenuItem icon="file-text" onSelect={() => onExport("md")}>
+              {t("meet.asMd")}
+            </DropdownMenuItem>
           </DropdownMenu>
         </>
       ) : null}

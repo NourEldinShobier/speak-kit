@@ -46,7 +46,12 @@ export function HomePage({ s, ...go }: HomePageProps) {
     <HomeView
       {...go}
       doc={continueDoc(docs)}
-      fresh={sortDocs(docs.filter((x) => x.openedAt === undefined && !x.finished), "added")[0]}
+      fresh={
+        sortDocs(
+          docs.filter((x) => x.openedAt === undefined && !x.finished),
+          "added",
+        )[0]
+      }
       noDocs={docs.length === 0}
       retention={d.retention}
       recent={recent}

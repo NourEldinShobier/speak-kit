@@ -97,8 +97,7 @@ describe("global shortcuts (the OS is simulated; a real key press cannot be sent
 describe("reading without a player card, and the tray", () => {
   const TEXT = "One short sentence here. Another short sentence here. A third short sentence here.";
   /** Every window of the app: none of them is the old mini player, and the audio page is never visible. */
-  const windows = (l: Launched) =>
-    l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => ({ url: w.webContents.getURL(), visible: w.isVisible() })));
+  const windows = (l: Launched) => l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => ({ url: w.webContents.getURL(), visible: w.isVisible() })));
 
   it("plays on a hidden audio page, pauses, resumes and steps through the tray and commands; finished goes away on its own", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_LATENCY_MS: "150" } });
@@ -278,7 +277,10 @@ describe("updates (electron-updater is replaced by a fake that reports a new ver
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await settings(l, "About");
-    await l.page.getByText(/does not update itself/).first().waitFor();
+    await l.page
+      .getByText(/does not update itself/)
+      .first()
+      .waitFor();
   });
 });
 

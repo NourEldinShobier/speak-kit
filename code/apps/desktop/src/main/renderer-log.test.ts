@@ -8,7 +8,10 @@ describe("createRendererLog", () => {
   const make = () => {
     const calls: unknown[][] = [];
     let t = 0;
-    const rl = createRendererLog(((...a: unknown[]) => void calls.push(a)) as never, createRateLimiter(20, 1000, () => t));
+    const rl = createRendererLog(
+      ((...a: unknown[]) => void calls.push(a)) as never,
+      createRateLimiter(20, 1000, () => t),
+    );
     return { rl, calls, at: (ms: number) => void (t = ms) };
   };
 

@@ -60,7 +60,9 @@ export function StatusCard({ s }: { s: DictationStatus }) {
         )}
         {(state === "ready" || state === "off") && <Toggle aria-label={t("dp.toggle")} checked={s.settings.enabled} disabled={!s.supported} onChange={(on) => void dictation.setEnabled(on)} />}
       </div>
-      {state === "ready" && <TextInput icon="microphone" frameClassName="dp-try" aria-label={t("dp.tryIt")} placeholder={t("dp.tryField", { key: shortcut })} value={tried} onChange={(e) => setTried(e.target.value)} />}
+      {state === "ready" && (
+        <TextInput icon="microphone" frameClassName="dp-try" aria-label={t("dp.tryIt")} placeholder={t("dp.tryField", { key: shortcut })} value={tried} onChange={(e) => setTried(e.target.value)} />
+      )}
     </div>
   );
 }

@@ -50,8 +50,7 @@ export const DE_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.about.updatesWin": "Updates kommen von GitHub Releases. Sie werden im Hintergrund geladen und nie ohne dein Zutun installiert.",
   "s.about.uninstall": "Deinstallation",
   "s.about.models": "Heruntergeladene Modelle",
-  "s.about.uninstallMac":
-    "Bevor du Speak Kit in den Papierkorb ziehst, nutze Datenschutz > Speicher freigeben. Andernfalls entferne ~/Library/Application Support/@speakkit/desktop selbst.",
+  "s.about.uninstallMac": "Bevor du Speak Kit in den Papierkorb ziehst, nutze Datenschutz > Speicher freigeben. Andernfalls entferne ~/Library/Application Support/@speakkit/desktop selbst.",
   "s.about.uninstallWin": "Beim Deinstallieren von Speak Kit werden die heruntergeladenen Modelle entfernt. Deine Bibliothek und deine Einstellungen bleiben im Datenordner.",
   "s.about.openLogs": "Protokollordner öffnen",
   "s.about.openModels": "Modellordner öffnen",
@@ -83,7 +82,6 @@ export const DE_SETTINGS: Record<keyof typeof SETTINGS, string> = {
   "s.store.measuring": "Wird gemessen...",
   "s.store.folder": "Modellordner",
   "s.store.delete": "Löschen",
-
 
   "s.keys.notSet": "Nicht festgelegt",
   "s.keys.resetTitle": "Alle Tastenkürzel zurücksetzen?",

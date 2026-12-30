@@ -34,7 +34,8 @@ describe("shell", () => {
     expect(await l.page.locator(".sk-main").evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe("1px");
     // Sidebar: Menu title, Reading and Dictation groups and Settings at the foot; no New reading, Recent, Modes or Browser.
     const nav = l.page.getByRole("navigation", { name: "Main" });
-    for (const n of ["Home", "Meetings", "Library", "Voices", "Dictation", "Vocabulary", "History", "Shortcuts", "Browser", "Privacy", "General"]) expect(await nav.getByRole("link", { name: n }).count()).toBe(1);
+    for (const n of ["Home", "Meetings", "Library", "Voices", "Dictation", "Vocabulary", "History", "Shortcuts", "Browser", "Privacy", "General"])
+      expect(await nav.getByRole("link", { name: n }).count()).toBe(1);
     for (const n of ["New reading", "Engines", "Modes"]) expect(await nav.getByText(n, { exact: true }).count()).toBe(0);
     expect(await nav.getByText("Recent").count()).toBe(0);
     // A ready engine shows nothing in the title bar; the bell lives there.
@@ -53,7 +54,11 @@ describe("shell", () => {
   it("under 900 px the toggle opens the menu over the panel; Escape closes it and returns focus", async () => {
     const l = await start({ config: DONE });
     await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.setContentSize(720, 800));
+    await l.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.getTitle() === "Speak Kit")!
+        .setContentSize(720, 800),
+    );
     await expect.poll(async () => (await box(l, ".sk-side")).width).toBe(56);
     const toggle = l.page.getByRole("button", { name: "Menu", exact: true });
     await toggle.click();
@@ -254,24 +259,34 @@ describe("tray and lifecycle", () => {
     const items = await hook<{ label: string; enabled: boolean; type: string }[]>("trayItems");
     // Dictation rows come and go with the OS and the dictation setting; the rest of the menu is fixed.
     const labels = items.filter((i) => i.type !== "separator").map((i) => i.label);
-    expect(labels.filter((n) => !/^(Dictation|Hold |Paste last|Copy recent|Pause all shortcuts|Speech model)/.test(n))).toEqual([
-      "Open Speak Kit",
-      "General",
-      "Check for updates",
-      "Quit Speak Kit",
-    ]);
+    expect(labels.filter((n) => !/^(Dictation|Hold |Paste last|Copy recent|Pause all shortcuts|Speech model)/.test(n))).toEqual(["Open Speak Kit", "General", "Check for updates", "Quit Speak Kit"]);
     expect(await hook<string>("trayState")).toMatch(/^asleep\|Speak Kit - Unloaded \(wakes on play\)$/);
 
     // Settings from the tray navigates, also while the window is hidden.
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.hide());
+    await l.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.getTitle() === "Speak Kit")!
+        .hide(),
+    );
     await hook("clickTray", "General");
     await l.page.getByRole("heading", { name: "General", level: 1 }).waitFor();
-    expect(await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.isVisible())).toBe(true);
+    expect(
+      await l.app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()
+          .find((w) => w.getTitle() === "Speak Kit")!
+          .isVisible(),
+      ),
+    ).toBe(true);
     // Nothing is recording or exporting: Quit asks nothing and ends the app and its server.
     const proc = l.app.process();
     await hook("clickTray", "Quit Speak Kit");
     await new Promise<void>((r) => (proc.exitCode !== null ? r() : proc.once("exit", () => r())));
-    expect(await l.page.getByRole("dialog").count().catch(() => 0)).toBe(0);
+    expect(
+      await l.page
+        .getByRole("dialog")
+        .count()
+        .catch(() => 0),
+    ).toBe(0);
     await expect(fetch(`http://127.0.0.1:${l.port}/v1/health`)).rejects.toThrow();
   });
 
@@ -279,14 +294,22 @@ describe("tray and lifecycle", () => {
     const first = await start({ config: DONE });
     await first.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await shown(first); // a close before the window was shown is ignored
-    await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.close());
+    await first.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.getTitle() === "Speak Kit")!
+        .close(),
+    );
     const visible = () => first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isVisible()));
     expect(await visible()).toBe(false);
     const second = await launch({ userData: first.userData, port: first.port, args: ["speakkit://pair"] }).catch(() => null);
     await expect.poll(visible, { timeout: 10_000 }).toBe(true);
     await first.page.getByRole("heading", { name: "Browser", exact: true, level: 1 }).waitFor();
     // An unknown link only focuses.
-    await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.hide());
+    await first.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.getTitle() === "Speak Kit")!
+        .hide(),
+    );
     await launch({ userData: first.userData, port: first.port, args: ["speakkit://evil"] }).catch(() => null);
     await expect.poll(visible, { timeout: 10_000 }).toBe(true);
     await second?.cleanup();
@@ -309,12 +332,20 @@ describe("tray and lifecycle", () => {
       });
     });
     const count = () => l.app.evaluate(() => (globalThis as any).__hits as number);
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.hide());
+    await l.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.getTitle() === "Speak Kit")!
+        .hide(),
+    );
     await new Promise((r) => setTimeout(r, 300));
     const a = await count();
     await new Promise((r) => setTimeout(r, 6500));
     expect(await count()).toBe(a);
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Speak Kit")!.show());
+    await l.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.getTitle() === "Speak Kit")!
+        .show(),
+    );
     await expect.poll(count, { timeout: 5000 }).toBeGreaterThan(a);
     expect(await l.page.evaluate(() => document.hidden)).toBe(false);
   }, 30_000);

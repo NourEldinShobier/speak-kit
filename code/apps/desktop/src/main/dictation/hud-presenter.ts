@@ -209,7 +209,14 @@ export class HudPresenter {
 }
 
 /** The presenter of a dictation service: what it shows comes from the dictation OS, the config, the last failure and the last insert. */
-export function createPresenter(h: { os(): DictationOs | undefined; cfg(): DictationConfig; failure: Failure; lastInsert(): InsertResult | undefined; speechReady(): boolean; why?(): ErrorContext }): HudPresenter {
+export function createPresenter(h: {
+  os(): DictationOs | undefined;
+  cfg(): DictationConfig;
+  failure: Failure;
+  lastInsert(): InsertResult | undefined;
+  speechReady(): boolean;
+  why?(): ErrorContext;
+}): HudPresenter {
   return new HudPresenter({
     hud: () => h.os()?.hud,
     hotkey: () => h.cfg().hotkey,

@@ -86,21 +86,21 @@ function PreviewRow({ voice, speed }: { voice: string; speed: number }) {
       label="Preview"
       description="Hear the voice at this speed."
       control={
-      <div className="op-preview">
-        <TextInput aria-label="Sample text" value={text} onChange={(e) => setText(e.target.value)} />
-        <Button
-          size="sm"
-          iconLeft="player-play"
-          disabled={!text.trim() || pv}
-          onClick={async () => {
-            setPv(true);
-            await previewVoice(voice, text.trim(), speed);
-            setTimeout(() => setPv(false), 600);
-          }}
-        >
-          Play sample
-        </Button>
-      </div>
+        <div className="op-preview">
+          <TextInput aria-label="Sample text" value={text} onChange={(e) => setText(e.target.value)} />
+          <Button
+            size="sm"
+            iconLeft="player-play"
+            disabled={!text.trim() || pv}
+            onClick={async () => {
+              setPv(true);
+              await previewVoice(voice, text.trim(), speed);
+              setTimeout(() => setPv(false), 600);
+            }}
+          >
+            Play sample
+          </Button>
+        </div>
       }
     />
   );

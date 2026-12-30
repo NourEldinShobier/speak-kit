@@ -73,7 +73,14 @@ async function closeTracks(handles: FileHandle[], paths: string[]): Promise<bool
     await h.close().catch(logFailed("meeting.track-close"));
   }
   // A failed write can leave one track longer, or half a sample: both are cut to the same whole samples.
-  const sizes = await Promise.all(paths.map((f) => stat(f).then((s) => s.size, () => -1)));
+  const sizes = await Promise.all(
+    paths.map((f) =>
+      stat(f).then(
+        (s) => s.size,
+        () => -1,
+      ),
+    ),
+  );
   const [short, long] = [Math.min(...sizes), Math.max(...sizes)];
   if (short < 0 || long - short > MAX_CUT_BYTES || (short === 0 && long > 0)) return false;
   for (const file of paths) await truncate(file, Math.floor(short / 2) * 2).catch(logFailed("meeting.track-cut"));
@@ -111,7 +118,12 @@ export function createMeetingStore(root: string): MeetingStore {
     if (!safeId(id)) return "no";
     const m = await read(id);
     // A mark that cannot be written (a full disk) is no reason to keep the files.
-    const marked = !m || (await writeManifest(id, { ...m, deleted: true }).then(() => true, () => false));
+    const marked =
+      !m ||
+      (await writeManifest(id, { ...m, deleted: true }).then(
+        () => true,
+        () => false,
+      ));
     try {
       for (const name of await readdir(folder(id))) if (name !== "meeting.json") await rm(path.join(folder(id), name), { recursive: true, force: true, maxRetries: 4 });
       await rm(folder(id), { recursive: true, force: true, maxRetries: 4 });
@@ -177,7 +189,7 @@ export function createMeetingStore(root: string): MeetingStore {
       let broken = false;
       const inOrder = inTurn();
       const writeAll = async (h: FileHandle, b: Buffer) => {
-        for (let at = 0; at < b.length; ) at += (await h.write(b, at)).bytesWritten;
+        for (let at = 0; at < b.length;) at += (await h.write(b, at)).bytesWritten;
       };
       /** False: the tracks were left as they are, because cutting them to one length would throw sound away. */
       const close = async (): Promise<boolean> => {
@@ -256,7 +268,11 @@ export function createMeetingStore(root: string): MeetingStore {
     remove: (id) => serial(() => remove(id)),
     async clean() {
       for (const id of await readdir(root).catch(() => [] as string[])) {
-        const marked = safeId(id) && (await readFile(manifestFile(id), "utf8").then((t) => (JSON.parse(t) as Manifest).deleted === true).catch(() => false));
+        const marked =
+          safeId(id) &&
+          (await readFile(manifestFile(id), "utf8")
+            .then((t) => (JSON.parse(t) as Manifest).deleted === true)
+            .catch(() => false));
         if (marked) await serial(() => remove(id));
       }
     },

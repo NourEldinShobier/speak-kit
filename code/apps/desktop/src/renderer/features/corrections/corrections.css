@@ -23,9 +23,24 @@
   font-size: 12px;
 }
 
-.corr-fix__label { display: grid; gap: var(--sp-2, 6px); color: var(--text-2); font-weight: 500; }
-.corr-fix__heard { margin: 0; padding: 10px 12px; border-radius: var(--radius-md, 8px); background: var(--surface-2); color: var(--text-2); font-weight: 400; }
-.corr-fix__more > summary { cursor: pointer; color: var(--text-2); }
+.corr-fix__label {
+  display: grid;
+  gap: var(--sp-2, 6px);
+  color: var(--text-2);
+  font-weight: 500;
+}
+.corr-fix__heard {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 400;
+}
+.corr-fix__more > summary {
+  cursor: pointer;
+  color: var(--text-2);
+}
 
 .corr-fix__learned {
   margin: 0;

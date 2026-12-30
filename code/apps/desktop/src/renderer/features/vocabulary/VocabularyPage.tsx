@@ -65,7 +65,23 @@ function Row({ term, t, onEdit, onDelete }: { term: Term; t: T; onEdit(): void; 
 }
 
 /** The words, the suggested fixes waiting for you, and the dialogs to add or delete. */
-function Words({ terms, update, dialog, setDialog, t, onImport, onError }: { onError(message: string): void; terms: Term[]; update(change: (current: Term[]) => Term[]): void; dialog: WordDialogState; setDialog(next: WordDialogState): void; t: T; onImport(): void }) {
+function Words({
+  terms,
+  update,
+  dialog,
+  setDialog,
+  t,
+  onImport,
+  onError,
+}: {
+  onError(message: string): void;
+  terms: Term[];
+  update(change: (current: Term[]) => Term[]): void;
+  dialog: WordDialogState;
+  setDialog(next: WordDialogState): void;
+  t: T;
+  onImport(): void;
+}) {
   const [query, setQuery] = useState("");
   // While the dialog closes it keeps the title and fields of the last open state, so it does not flash back to "Add".
   const shown = useRef(dialog);
@@ -88,44 +104,53 @@ function Words({ terms, update, dialog, setDialog, t, onImport, onError }: { onE
           </EmptyState>
         </div>
       ) : (
-      <>
-      {suggested.length > 0 && <Suggested terms={suggested} onTake={(id) => update((list) => acceptSuggestions(list, [id]))} onDrop={(id) => update((list) => removeTerm(list, id))} />}
-      <section className="lm-section">
-        <header className="lm-section__head">
-          <h3 className="lm-section__title">{t("vp.yourWords")}</h3>
-        </header>
-        <SearchRow terms={terms} t={t} query={query} onQuery={setQuery} onImport={onImport} onError={onError} />
-        {saved.length === 0 ? (
-          <div className="lm-card">
-            <EmptyState icon="book-2" title={t("vp.emptyTitle")}>
-              {t("vp.emptyHint")}
-              <div className="vocab-empty-acts">
-                <Button variant="primary" iconLeft="plus" onClick={() => setDialog({})}>
-                  {t("vp.add")}
-                </Button>
-                <Button iconLeft="upload" onClick={onImport}>
-                  {t("vp.import")}
-                </Button>
+        <>
+          {suggested.length > 0 && <Suggested terms={suggested} onTake={(id) => update((list) => acceptSuggestions(list, [id]))} onDrop={(id) => update((list) => removeTerm(list, id))} />}
+          <section className="lm-section">
+            <header className="lm-section__head">
+              <h3 className="lm-section__title">{t("vp.yourWords")}</h3>
+            </header>
+            <SearchRow terms={terms} t={t} query={query} onQuery={setQuery} onImport={onImport} onError={onError} />
+            {saved.length === 0 ? (
+              <div className="lm-card">
+                <EmptyState icon="book-2" title={t("vp.emptyTitle")}>
+                  {t("vp.emptyHint")}
+                  <div className="vocab-empty-acts">
+                    <Button variant="primary" iconLeft="plus" onClick={() => setDialog({})}>
+                      {t("vp.add")}
+                    </Button>
+                    <Button iconLeft="upload" onClick={onImport}>
+                      {t("vp.import")}
+                    </Button>
+                  </div>
+                </EmptyState>
               </div>
-            </EmptyState>
-          </div>
-        ) : (
-          <ul className="lm-card vocab-list" aria-label={t("vp.yourWords")}>
-            {saved
-              .filter((x) => x.word.toLowerCase().includes(query.trim().toLowerCase()))
-              .map((x) => (
-              <Row key={x.id} term={x} t={t} onEdit={() => setDialog({ term: x })} onDelete={() => setDeleting(x)} />
-            ))}
-          </ul>
-        )}
-      </section>
-      </>
+            ) : (
+              <ul className="lm-card vocab-list" aria-label={t("vp.yourWords")}>
+                {saved
+                  .filter((x) => x.word.toLowerCase().includes(query.trim().toLowerCase()))
+                  .map((x) => (
+                    <Row key={x.id} term={x} t={t} onEdit={() => setDialog({ term: x })} onDelete={() => setDeleting(x)} />
+                  ))}
+              </ul>
+            )}
+          </section>
+        </>
       )}
-      <WordDialog open={dialog !== null} onClose={() => setDialog(null)} terms={terms} editing={shown.current?.term} title={shown.current?.term ? undefined : t("vp.add")} onSave={(next) => update(() => next)} />
+      <WordDialog
+        open={dialog !== null}
+        onClose={() => setDialog(null)}
+        terms={terms}
+        editing={shown.current?.term}
+        title={shown.current?.term ? undefined : t("vp.add")}
+        onSave={(next) => update(() => next)}
+      />
       <Modal
         open={deleting !== null}
         onClose={() => setDeleting(null)}
-        title={t("vp.deleteTitle")} icon={<Icon name="trash" size={18} />} iconTone="red"
+        title={t("vp.deleteTitle")}
+        icon={<Icon name="trash" size={18} />}
+        iconTone="red"
         width={400}
         footer={
           <>

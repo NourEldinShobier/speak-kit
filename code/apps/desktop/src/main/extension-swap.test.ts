@@ -44,17 +44,19 @@ describe("compareVersions", () => {
 
 describe("syncExtension swap", () => {
   it("replaces an older folder, keeps pairing.json and leaves no sibling folders", async () => {
-    const src = path.join(root, "src"), dest = path.join(root, "d", "extension");
+    const src = path.join(root, "src"),
+      dest = path.join(root, "d", "extension");
     await put(src, { "manifest.json": manifest("0.8.0"), "new.js": "n" });
-    await put(dest, { "manifest.json": manifest("0.7.0"), "old.js": "o", "pairing.json": "{\"port\":1}" });
+    await put(dest, { "manifest.json": manifest("0.7.0"), "old.js": "o", "pairing.json": '{"port":1}' });
     expect(await syncExtension(src, dest)).toBe(true);
     expect((await readdir(dest)).sort()).toEqual(["manifest.json", "new.js", "pairing.json"]);
-    expect(await read(path.join(dest, "pairing.json"))).toBe("{\"port\":1}");
+    expect(await read(path.join(dest, "pairing.json"))).toBe('{"port":1}');
     expect((await readdir(path.dirname(dest))).sort()).toEqual(["extension"]);
   });
 
   it("keeps a newer folder when the app is older (no downgrade)", async () => {
-    const src = path.join(root, "src"), dest = path.join(root, "extension");
+    const src = path.join(root, "src"),
+      dest = path.join(root, "extension");
     await put(src, { "manifest.json": manifest("0.7.0") });
     await put(dest, { "manifest.json": manifest("0.9.0") });
     expect(await syncExtension(src, dest)).toBe(false);
@@ -62,7 +64,8 @@ describe("syncExtension swap", () => {
   });
 
   it("refuses a copy that does not read back as the bundled version and keeps the old folder", async () => {
-    const src = path.join(root, "src"), dest = path.join(root, "extension");
+    const src = path.join(root, "src"),
+      dest = path.join(root, "extension");
     await put(src, { "manifest.json": "{ broken" });
     await put(dest, { "manifest.json": manifest("0.7.0") });
     await expect(syncExtension(src, dest)).rejects.toMatchObject({ code: "no-source" });
@@ -70,7 +73,8 @@ describe("syncExtension swap", () => {
   });
 
   it("locked files: the first rename fails, the old folder stays whole, nothing is left beside it", async () => {
-    const src = path.join(root, "src"), dest = path.join(root, "extension");
+    const src = path.join(root, "src"),
+      dest = path.join(root, "extension");
     await put(src, { "manifest.json": manifest("0.8.0") });
     await put(dest, { "manifest.json": manifest("0.7.0"), "x.js": "x" });
     fail.rename = (from) => (from === dest ? "EBUSY" : null);
@@ -82,7 +86,8 @@ describe("syncExtension swap", () => {
   });
 
   it("rolls back when the second rename fails", async () => {
-    const src = path.join(root, "src"), dest = path.join(root, "extension");
+    const src = path.join(root, "src"),
+      dest = path.join(root, "extension");
     await put(src, { "manifest.json": manifest("0.8.0") });
     await put(dest, { "manifest.json": manifest("0.7.0") });
     fail.rename = (from) => (from.endsWith(".new") ? "EPERM" : null);
@@ -92,7 +97,8 @@ describe("syncExtension swap", () => {
   });
 
   it("interrupted swap (killed between the renames): the old folder comes back and the next sync finishes", async () => {
-    const src = path.join(root, "src"), dest = path.join(root, "extension");
+    const src = path.join(root, "src"),
+      dest = path.join(root, "extension");
     await put(src, { "manifest.json": manifest("0.8.0") });
     await put(`${dest}.old`, { "manifest.json": manifest("0.7.0"), "pairing.json": "{}" });
     await put(`${dest}.new`, { "manifest.json": manifest("0.8.0"), "half.js": "" });
@@ -108,7 +114,8 @@ describe("syncExtension swap", () => {
   it("two folders (stable and legacy) each get the same build independently", async () => {
     const src = path.join(root, "src");
     await put(src, { "manifest.json": manifest("0.8.0") });
-    const a = path.join(root, "a"), b = path.join(root, "b");
+    const a = path.join(root, "a"),
+      b = path.join(root, "b");
     await put(b, { "manifest.json": manifest("0.7.0") });
     expect(await Promise.all([syncExtension(src, a), syncExtension(src, b)])).toEqual([true, true]);
     expect(getOnDiskVersion()).toBeUndefined(); // only startExtensionFolder publishes it

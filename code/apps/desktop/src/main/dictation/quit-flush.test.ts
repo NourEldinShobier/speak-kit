@@ -32,7 +32,16 @@ describe("flushBeforeQuit", () => {
 
   it("still resumes when flush throws synchronously", async () => {
     const [resume, warn] = [vi.fn(), vi.fn()];
-    flushBeforeQuit({ preventDefault: vi.fn() }, { flush: () => { throw new Error("sync"); }, resume, warn });
+    flushBeforeQuit(
+      { preventDefault: vi.fn() },
+      {
+        flush: () => {
+          throw new Error("sync");
+        },
+        resume,
+        warn,
+      },
+    );
     await vi.waitFor(() => expect(resume).toHaveBeenCalledTimes(1));
     expect(warn).toHaveBeenCalled();
   });

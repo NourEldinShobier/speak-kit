@@ -25,7 +25,11 @@ api.onUi((e) => {
   else if (e.type === "player") player[e.op]();
 });
 
-bindMediaKeys(navigator.mediaSession, (c) => void api.reader(c), () => status);
+bindMediaKeys(
+  navigator.mediaSession,
+  (c) => void api.reader(c),
+  () => status,
+);
 api.onState((s) => {
   status = s.reader.status;
   anchor(status === "playing" || status === "preparing");

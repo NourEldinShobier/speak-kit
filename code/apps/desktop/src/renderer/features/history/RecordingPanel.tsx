@@ -153,13 +153,7 @@ function Again({ item, s, openDictation }: { item: HistoryItem; s: DictationStat
   return (
     <div className="dict-rec__again">
       <div className="dict-rec__again-row">
-        <Select
-          label={tr("rp.model")}
-          value={model}
-          onChange={(m) => setModel(m as DictationModelId)}
-          options={s.models.map((m) => ({ value: m.id, label: m.name }))}
-          disabled={running}
-        />
+        <Select label={tr("rp.model")} value={model} onChange={(m) => setModel(m as DictationModelId)} options={s.models.map((m) => ({ value: m.id, label: m.name }))} disabled={running} />
         <Select label={tr("rp.language")} value={language} onChange={(l) => setLanguage(l as DictationConfig["language"])} options={spoken} disabled={running} />
         {running ? (
           <>

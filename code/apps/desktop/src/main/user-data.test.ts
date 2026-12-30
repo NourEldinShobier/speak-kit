@@ -25,7 +25,7 @@ describe("modelsDirFor", () => {
   });
   it("the installed app and SPEAKKIT_MODELS_DIR are unchanged", () => {
     expect(modelsDirFor({ ...base, packaged: true })).toBe(path.join("d", "models"));
-    expect(modelsDirFor({ ...base, packaged: false, env: { SPEAKKIT_MODELS_DIR: "m" } })).toBe("m");  // dev.mjs isolated mode sets it: it wins over the installed folder // dev.mjs isolated mode sets it: it wins
+    expect(modelsDirFor({ ...base, packaged: false, env: { SPEAKKIT_MODELS_DIR: "m" } })).toBe("m"); // dev.mjs isolated mode sets it: it wins over the installed folder // dev.mjs isolated mode sets it: it wins
     expect(modelsDirFor({ ...base, packaged: true, env: { SPEAKKIT_MODELS_DIR: "m" } })).toBe("m");
   });
 });

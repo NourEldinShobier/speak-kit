@@ -5,7 +5,16 @@ import { trayPanelView } from "./tray-panel";
 import { placePanel } from "../main/tray-panel-place";
 
 const ctx = (dictation?: TrayContext["dictation"]): TrayContext =>
-  ({ health: null, serverError: null, reader: { status: "idle" }, update: { kind: "idle", checkedAtMs: null }, exportsRunning: 0, shortcuts: {}, platform: "win32", ...(dictation && { dictation }) }) as unknown as TrayContext;
+  ({
+    health: null,
+    serverError: null,
+    reader: { status: "idle" },
+    update: { kind: "idle", checkedAtMs: null },
+    exportsRunning: 0,
+    shortcuts: {},
+    platform: "win32",
+    ...(dictation && { dictation }),
+  }) as unknown as TrayContext;
 const job = (over: Partial<ExportView>): ExportView => ({ id: "1", name: "Why local-first matters.mp3", stage: "rendering", progress: 0.58, done: 1, total: 3, ...over });
 
 describe("trayPanelView", () => {

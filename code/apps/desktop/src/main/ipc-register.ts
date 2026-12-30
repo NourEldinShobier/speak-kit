@@ -18,9 +18,7 @@ type OnError = (name: string, error: AppError) => void;
 
 /** Default sink: the app log. Loaded lazily so importing the adapter does not pull electron-log. */
 function logFailure(name: string, error: AppError): void {
-  void import("./log")
-    .then((l) => l.logEvent("error", "ipc.error", { err: error.cause ?? error, ctx: { name, code: error.code } }))
-    .catch(() => console.error("ipc.error", name, error.code));
+  void import("./log").then((l) => l.logEvent("error", "ipc.error", { err: error.cause ?? error, ctx: { name, code: error.code } })).catch(() => console.error("ipc.error", name, error.code));
 }
 
 /** A plain throw keeps its message only as `cause` (it may hold paths or SQL), never on the wire. */

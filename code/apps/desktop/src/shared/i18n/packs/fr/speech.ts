@@ -37,7 +37,8 @@ export const FR_SPEECH: Record<keyof typeof SPEECH, string> = {
   "st.secAbout": "Environ {n} secondes",
   "st.secAboutMid": "environ {n} secondes",
   "st.speedBoth": "{gpu} avec une carte graphique, {cpu} avec le processeur seul",
-  "st.sample": "Mesuré par nos soins sur un petit échantillon : enregistrements en {en}, {de} et {ar}, sur {machine}. Un ordinateur à processeur ou carte plus lents est plus lent, et d'autres voix donneront d'autres résultats.",
+  "st.sample":
+    "Mesuré par nos soins sur un petit échantillon : enregistrements en {en}, {de} et {ar}, sur {machine}. Un ordinateur à processeur ou carte plus lents est plus lent, et d'autres voix donneront d'autres résultats.",
   "st.samplePart": "{n} en {lang} ({words} mots)",
   "st.listSep": ", ",
   "st.langsTwo": "{a} et {b}",
@@ -70,7 +71,8 @@ export const FR_SPEECH: Record<keyof typeof SPEECH, string> = {
   "st.devGpuName": "la carte graphique",
   "st.devCpu": "Fonctionne sur le processeur.",
   "st.devNone": "Rien n'est chargé pour le moment.",
-  "st.devMoved": "La carte graphique a manqué de mémoire, la reconnaissance est donc passée sur le processeur pendant l'inactivité. Une seule copie est en mémoire, et la carte n'est pas marquée comme défaillante.",
+  "st.devMoved":
+    "La carte graphique a manqué de mémoire, la reconnaissance est donc passée sur le processeur pendant l'inactivité. Une seule copie est en mémoire, et la carte n'est pas marquée comme défaillante.",
   "st.hwGpuDriver": "{gpu}, pilote {driver}",
   "st.hwNoGpu": "Aucune carte graphique trouvée",
   "st.hwThreads": "{n} threads de processeur",

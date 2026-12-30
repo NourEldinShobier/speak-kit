@@ -33,9 +33,7 @@ function VoiceRow({ v, selected, onSelect, onPreview }: { v: Voice; selected: bo
         <Avatar name={v.name} size={28} tone={selected ? "accent" : "purple"} aria-hidden />
         <span className="sk-voice__text">
           <b>{v.name}</b>
-          <span>
-            {voiceDesc(v)}
-          </span>
+          <span>{voiceDesc(v)}</span>
         </span>
         {selected ? <Icon name="check" size={16} className="sk-voice__check" /> : null}
       </button>

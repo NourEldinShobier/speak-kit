@@ -105,9 +105,23 @@ function Ready({ detail: d, props, reload }: { detail: Detail; props: Props; rel
   return (
     <div className="sk-page tr-page" ref={f.root}>
       <Back onBack={props.onBack} />
-      <Head detail={d} facts={`${factsOf(d, Date.now())}, ${props.settings?.model.name ?? ""}`} onChanged={reload} onDelete={() => props.onDelete({ id: d.id, title: d.title })} onCopy={copy} onExport={(kind) => void save(kind)} />
+      <Head
+        detail={d}
+        facts={`${factsOf(d, Date.now())}, ${props.settings?.model.name ?? ""}`}
+        onChanged={reload}
+        onDelete={() => props.onDelete({ id: d.id, title: d.title })}
+        onCopy={copy}
+        onExport={(kind) => void save(kind)}
+      />
       {saved?.ok === true ? (
-        <MeetingToast tone="ok" icon="circle-check" title={at("meet.saved", { folder: saved.folder })} body={saved.name} onClose={() => setSaved(null)} action={{ label: at("meet.showFolder"), onClick: () => void transcripts.showSaved() }} />
+        <MeetingToast
+          tone="ok"
+          icon="circle-check"
+          title={at("meet.saved", { folder: saved.folder })}
+          body={saved.name}
+          onClose={() => setSaved(null)}
+          action={{ label: at("meet.showFolder"), onClick: () => void transcripts.showSaved() }}
+        />
       ) : null}
       {saved?.ok === false ? <MeetingToast tone="red" icon="alert-circle" title={at("meet.saveFailed")} body={d.title} onClose={() => setSaved(null)} /> : null}
       {copied ? (

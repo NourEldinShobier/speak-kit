@@ -110,5 +110,12 @@ export const PAGE_REGISTRY: Record<MenuPage, ComponentType<PageProps>> = {
   "voice-chat": ({ s }) => later(<VoiceChatPage s={s} />),
   dictation: ({ dispatch }) => later(<DictationPage openHistory={() => dispatch({ type: "go", page: "history" })} />),
   vocabulary: () => later(<VocabularyPage />),
-  history: ({ dispatch }) => later(<HistoryPage openSettings={() => dispatch({ type: "go", page: "privacy" })} openDictation={() => dispatch({ type: "go", page: "dictation" })} openMeetings={() => dispatch({ type: "go", page: "meetings" })} />),
+  history: ({ dispatch }) =>
+    later(
+      <HistoryPage
+        openSettings={() => dispatch({ type: "go", page: "privacy" })}
+        openDictation={() => dispatch({ type: "go", page: "dictation" })}
+        openMeetings={() => dispatch({ type: "go", page: "meetings" })}
+      />,
+    ),
 };

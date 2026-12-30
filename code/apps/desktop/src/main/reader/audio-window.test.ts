@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const made = vi.hoisted(() => ({ options: [] as Record<string, unknown>[], sent: [] as unknown[][], destroyed: 0, onLoaded: undefined as undefined | ((w: unknown) => void), shown: 0, wins: [] as { closed?: () => void; load: (w: unknown) => void; destroyed: boolean; gone?: (...a: unknown[]) => void }[] }));
+const made = vi.hoisted(() => ({
+  options: [] as Record<string, unknown>[],
+  sent: [] as unknown[][],
+  destroyed: 0,
+  onLoaded: undefined as undefined | ((w: unknown) => void),
+  shown: 0,
+  wins: [] as { closed?: () => void; load: (w: unknown) => void; destroyed: boolean; gone?: (...a: unknown[]) => void }[],
+}));
 vi.mock("../renderer-page", () => ({ loadRenderer: vi.fn(async () => {}) }));
 vi.mock("../secure-window", () => ({
   createSecureWindow: (options: Record<string, unknown>, onLoaded: (w: unknown) => void) => {

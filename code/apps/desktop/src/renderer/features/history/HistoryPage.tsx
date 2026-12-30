@@ -87,7 +87,11 @@ export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: 
   const removed = useRef<string | null>(null);
   useEffect(() => {
     if (doomed.gone) document.querySelector<HTMLElement>(".hist-toast button")?.focus();
-    else if (removed.current) [...document.querySelectorAll<HTMLElement>("[data-row]")].find((el) => el.dataset.row === removed.current)?.querySelector("button")?.focus();
+    else if (removed.current)
+      [...document.querySelectorAll<HTMLElement>("[data-row]")]
+        .find((el) => el.dataset.row === removed.current)
+        ?.querySelector("button")
+        ?.focus();
     removed.current = doomed.gone;
   }, [doomed.gone]);
   const remove = (id: string) => {
@@ -101,28 +105,30 @@ export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: 
   return (
     <>
       {groups.map((g) => (
-    <section key={g.label} className="lm-section" onKeyDown={onArrowKeys("[data-hist-copy]")}>
-      <h3 className="lm-section__title">{g.label}</h3>
-      <div className="lm-card">
-        {g.items.filter((item) => item.id !== doomed.gone).map((item) => (
-          <Fragment key={item.id}>
-            <HistoryRow
-              item={item}
-              copied={copied === item.id}
-              open={open === item.id}
-              onToggle={() => setOpen((o) => (o === item.id ? null : item.id))}
-              onCopy={() => void copy(item.id)}
-              onFix={() => onFix(item)}
-              onDelete={() => remove(item.id)}
-              // Try again re-runs the last recording only, so only the newest entry can offer it.
-              onRetry={item.outcome === "failed" && item.id === items[0]?.id ? () => void dictation.retry() : undefined}
-              {...(picked && { selection: { checked: picked.has(item.id), toggle: () => toggle(item.id) } })}
-            />
-            {open === item.id && item.recording ? <RecordingPanel item={item} s={s} kept={expiryText(item.expiresInMs, "Kept for")} openDictation={openSettings} /> : null}
-          </Fragment>
-        ))}
-      </div>
-    </section>
+        <section key={g.label} className="lm-section" onKeyDown={onArrowKeys("[data-hist-copy]")}>
+          <h3 className="lm-section__title">{g.label}</h3>
+          <div className="lm-card">
+            {g.items
+              .filter((item) => item.id !== doomed.gone)
+              .map((item) => (
+                <Fragment key={item.id}>
+                  <HistoryRow
+                    item={item}
+                    copied={copied === item.id}
+                    open={open === item.id}
+                    onToggle={() => setOpen((o) => (o === item.id ? null : item.id))}
+                    onCopy={() => void copy(item.id)}
+                    onFix={() => onFix(item)}
+                    onDelete={() => remove(item.id)}
+                    // Try again re-runs the last recording only, so only the newest entry can offer it.
+                    onRetry={item.outcome === "failed" && item.id === items[0]?.id ? () => void dictation.retry() : undefined}
+                    {...(picked && { selection: { checked: picked.has(item.id), toggle: () => toggle(item.id) } })}
+                  />
+                  {open === item.id && item.recording ? <RecordingPanel item={item} s={s} kept={expiryText(item.expiresInMs, "Kept for")} openDictation={openSettings} /> : null}
+                </Fragment>
+              ))}
+          </div>
+        </section>
       ))}
       {doomed.gone && (
         <div className="lm-toast-slot">
@@ -197,7 +203,14 @@ function Entries(p: {
   onFix: (item: HistoryItem) => void;
 }) {
   if (p.s && p.total === 0) return <Empty s={p.s} tryIt={p.openSettings} />;
-  if (!p.s || !p.items) return <div className="lm-card hist-skeleton" aria-busy="true">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="lm-row hist-skeleton__row" />)}</div>;
+  if (!p.s || !p.items)
+    return (
+      <div className="lm-card hist-skeleton" aria-busy="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="lm-row hist-skeleton__row" />
+        ))}
+      </div>
+    );
   return (
     <>
       <Groups items={p.items} load={p.load} s={p.s} picked={p.sel.picked} toggle={p.sel.toggle} openSettings={p.openSettings} onFix={p.onFix} />

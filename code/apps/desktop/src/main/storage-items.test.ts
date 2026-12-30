@@ -10,7 +10,11 @@ const file = async (...p: string[]) => {
   await mkdir(path.join(dir, ...p.slice(0, -1)), { recursive: true });
   await writeFile(path.join(dir, ...p), "1234");
 };
-const exists = (...p: string[]) => stat(path.join(dir, ...p)).then(() => true, () => false);
+const exists = (...p: string[]) =>
+  stat(path.join(dir, ...p)).then(
+    () => true,
+    () => false,
+  );
 
 const model = (id: string, inUse = false) => ({ id, name: id, diskBytes: 10, inUse });
 

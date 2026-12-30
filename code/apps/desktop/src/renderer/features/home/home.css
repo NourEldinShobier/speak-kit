@@ -172,4 +172,6 @@
   scale: -1 1;
 }
 
-.home-hero h2[dir="auto"] { text-align: -webkit-match-parent; }
+.home-hero h2[dir="auto"] {
+  text-align: -webkit-match-parent;
+}

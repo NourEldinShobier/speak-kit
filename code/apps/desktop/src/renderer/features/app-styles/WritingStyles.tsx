@@ -114,7 +114,15 @@ export function AppStylesDialog({ s, onClose }: { s: DictationStatus; onClose():
         <Advanced s={s} />
       </div>
       {adding ? <AddAppDialog styles={appTones} groups={groups} initial={general} onClose={() => setAdding(false)} onAdd={(app, style) => edit((c) => withStyle(c, app, style))} /> : null}
-      {picking ? <StylePickDialog title={t("apps.styleFor", { name: picking.name })} value={picking.style} groups={groups} onClose={() => setPicking(null)} onPick={(id) => edit((c) => withStyle(c, picking.id, id))} /> : null}
+      {picking ? (
+        <StylePickDialog
+          title={t("apps.styleFor", { name: picking.name })}
+          value={picking.style}
+          groups={groups}
+          onClose={() => setPicking(null)}
+          onPick={(id) => edit((c) => withStyle(c, picking.id, id))}
+        />
+      ) : null}
       {removing ? (
         <RemoveDialog
           row={removing}

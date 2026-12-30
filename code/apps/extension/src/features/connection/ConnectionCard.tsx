@@ -80,8 +80,7 @@ function ConnStatus(p: StatusProps) {
       setLaunching(false);
     }
   };
-  if (p.st === "offline")
-    return <PinkBanner action={launching ? "Starting..." : undefined} onAction={launch} />;
+  if (p.st === "offline") return <PinkBanner action={launching ? "Starting..." : undefined} onAction={launch} />;
   return (
     <div className="op-conn" data-state={p.st}>
       <div className="op-conn-l">

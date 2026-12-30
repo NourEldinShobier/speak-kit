@@ -60,7 +60,13 @@ function setup() {
   const notify = vi.fn();
   const changed = vi.fn();
   const parent = vi.fn(() => null);
-  const ex = createExports(ctx, { notify } as unknown as ToastCenter, { parent, workerFile: new URL("file:///x/mp3-worker.js"), onChange: changed, runtime: makeRootRuntime({ config: {} as ConfigStore, log: { info() {}, warn() {}, error() {} }, exports: slot }), slot });
+  const ex = createExports(ctx, { notify } as unknown as ToastCenter, {
+    parent,
+    workerFile: new URL("file:///x/mp3-worker.js"),
+    onChange: changed,
+    runtime: makeRootRuntime({ config: {} as ConfigStore, log: { info() {}, warn() {}, error() {} }, exports: slot }),
+    slot,
+  });
   return { ctx, ex, notify, changed, parent };
 }
 const until = async (f: () => boolean) => {

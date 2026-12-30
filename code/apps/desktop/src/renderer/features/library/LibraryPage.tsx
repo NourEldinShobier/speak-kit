@@ -79,13 +79,7 @@ export function LibraryPage({ s, onOpen, onExport = () => {}, onOpenMeetings = (
         <MovedNotice page="library" onOpen={onOpenMeetings} />
         <ProblemsBanner problems={ui.problems} dispatch={dispatch} />
         {count >= FILTERS_FROM && <LibraryFilters ui={ui} dispatch={dispatch} />}
-        <LibraryBody
-          kind={kind}
-          ui={ui}
-          dispatch={dispatch}
-          pickFiles={actions.pickFiles}
-          list={{ docs: view.visible, speed, now, query: ui.query, hits, actionsFor }}
-        />
+        <LibraryBody kind={kind} ui={ui} dispatch={dispatch} pickFiles={actions.pickFiles} list={{ docs: view.visible, speed, now, query: ui.query, hits, actionsFor }} />
       </div>
       {ui.dragging > 0 && (
         <div className="lib-drop" data-testid="drop-overlay" aria-live="polite">
@@ -97,7 +91,13 @@ export function LibraryPage({ s, onOpen, onExport = () => {}, onOpenMeetings = (
       <Dialogs ui={ui} s={s} actions={actions} dispatch={dispatch} />
       {toast && (
         <div className="lm-toast-slot">
-          <Toast tone="success" {...(toast.title ? { title: toast.title } : {})} onClose={() => dispatch({ type: "toast", toast: null })} closeLabel={t("lib.dismiss")} action={toast.undo ? { label: t("lib.undo"), onClick: () => void actions.undo(toast.undo!) } : undefined}>
+          <Toast
+            tone="success"
+            {...(toast.title ? { title: toast.title } : {})}
+            onClose={() => dispatch({ type: "toast", toast: null })}
+            closeLabel={t("lib.dismiss")}
+            action={toast.undo ? { label: t("lib.undo"), onClick: () => void actions.undo(toast.undo!) } : undefined}
+          >
             {toast.text}
           </Toast>
         </div>

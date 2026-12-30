@@ -66,7 +66,9 @@ const env = {
   SPEAKKIT_PORT: String(port),
   SPEAKKIT_QUIET_NOTIFY: "1",
   // The main checkout's cache, so worktrees never download the models again.
-  ...(real ? { SPEAKKIT_MODELS_DIR: path.join(path.dirname(path.resolve(desktop, execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: desktop, encoding: "utf8" }).trim())), "code/.cache/models") } : { SPEAKKIT_ENGINE: "fake" }),
+  ...(real
+    ? { SPEAKKIT_MODELS_DIR: path.join(path.dirname(path.resolve(desktop, execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: desktop, encoding: "utf8" }).trim())), "code/.cache/models") }
+    : { SPEAKKIT_ENGINE: "fake" }),
 };
 delete env.ELECTRON_RUN_AS_NODE;
 

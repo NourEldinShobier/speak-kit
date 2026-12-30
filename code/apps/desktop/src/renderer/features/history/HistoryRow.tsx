@@ -115,7 +115,9 @@ export function HistoryRow({
         </p>
         <RowMeta item={item} label={label} open={open} onToggle={onToggle} />
         {/* The online service made the first version only; a later "Transcribe again" runs on this computer. */}
-        {item.online && (!item.version || item.version === item.versions?.[0]?.id) ? <p className="hist-row__meta">{t(item.online.failed ? "tidy.historyFailed" : "tidy.historyBy", { service: SERVICE_NAMES[item.online.service] })}</p> : null}
+        {item.online && (!item.version || item.version === item.versions?.[0]?.id) ? (
+          <p className="hist-row__meta">{t(item.online.failed ? "tidy.historyFailed" : "tidy.historyBy", { service: SERVICE_NAMES[item.online.service] })}</p>
+        ) : null}
       </div>
       <RowActions label={label} copied={copied} onCopy={onCopy} onFix={onFix} onDelete={onDelete} onRetry={onRetry} menu={menu} />
     </div>
