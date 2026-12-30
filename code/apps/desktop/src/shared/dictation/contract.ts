@@ -1,3 +1,4 @@
+import { REWRITE_PROVIDERS, REWRITE_WRITERS, type RewriteProviderId, type RewriteWriter } from "./settings";
 import type { Note } from "./sounds";
 import * as v from "valibot";
 import type { MicStatus } from "@speakkit/dictation";
@@ -108,6 +109,8 @@ export interface HistoryItem {
   model?: string;
   durationMs: number;
   rewrite?: RewriteOutcome;
+  /** Set when an online speech service was chosen for this take. */
+  online?: { service: "openai" | "groq"; failed?: true };
   /** The learned fixes that changed the text before it was inserted. */
   corrected?: { heard: string; correct: string }[];
   /** Milliseconds until the entry is removed; null when it is kept for ever. */
@@ -124,24 +127,53 @@ export interface HistoryItem {
   via?: { word: string; heard: string };
   /** Name of the speech model that heard it, and the language it was told (a label); absent for entries from before these were stored. */
   language?: string;
+  /** The same language as a code, for Transcribe again. */
+  languageCode?: string;
 }
 
 /** What the HUD page draws. */
 type HudBody =
   | { kind: "ready"; hotkey: string }
-  | { kind: "recording"; locked: boolean; startedAt: number; level: number; hotkey: string; /** Name of the key that cancels this recording, when one does. */ cancel?: string }
+  | {
+      kind: "recording";
+      locked: boolean;
+      startedAt: number;
+      level: number;
+      hotkey: string;
+      /** Name of the key that cancels this recording, when one does. */ cancel?: string;
+      /** Language code of a second-language recording: the pill shows it as a tag, and `hotkey` is the second key. */ language?: string;
+    }
   /** `loading` while the speech model is still being loaded; `skip` while the writer tidies the text: its button (and the key, when one is named) ends the wait and the text goes in as said. */
-  | { kind: "transcribing"; loading?: true; skip?: { label: string; id: HudAction; key?: string } }
+  /** `sending` while the recording goes to an online service: the pill reads "Sending to {service}" and its button cancels. */
+  | { kind: "transcribing"; loading?: true; skip?: { label: string; id: HudAction; key?: string }; sending?: { service: string; id: HudAction; key?: string } }
   | { kind: "pasted" }
   | { kind: "copied"; reason: "clipboard" | "elevated" | "secure-input" }
-  | { kind: "notice"; text: string; action?: { label: string; id: HudAction } }
-  | { kind: "error"; text: string; icon: "microphone-off" | "download" | "alert-triangle" | "shield-check" | "lock"; action?: { label: string; id: HudAction } };
+  /** `detail` is a second line under `text`; `icon` picks the leading circle (an info mark when absent). */
+  | { kind: "notice"; text: string; detail?: string; icon?: "cancelled" | "no-speech" | "microphone"; action?: { label: string; id: HudAction } }
+  /** With `detail`, `text` is the title and `detail` the next step. */
+  | { kind: "error"; text: string; detail?: string; icon: "microphone-off" | "download" | "alert-triangle" | "alert-circle" | "shield-check" | "lock"; action?: { label: string; id: HudAction } };
 
 /** `locale` is the language of the words around the pill; main adds it when it sends a view. */
-export type HudView = HudBody & { locale?: string };
+/** `online`: the text of this dictation goes to an online service, and the pill says so. */
+export type HudView = HudBody & { locale?: string; reduceMotion?: boolean; online?: true };
 
 /** What learning a mouse button ends with: the button pressed, or why none was. */
 export type ButtonLearn = { ok: true; id: string; label: string } | { ok: false; reason: "unavailable" | "timeout" | "cancelled" };
+
+export type RewriteKeyFailure = "no-key" | "refused" | "unreachable" | "no-model";
+export type RewriteKeyResult = { ok: true; model: string } | { ok: false; code: RewriteKeyFailure };
+export type RewriteSaveResult = RewriteKeyResult | { ok: false; code: "encryption-unavailable" | "save-failed" };
+/** The fixed sentence "Try it" sends to the service: made up, so nothing of the person's own leaves before the service is turned on. */
+export const TRY_SAMPLE = "um so can we can we move it to thursday";
+export type RewriteTryResult = { ok: true; text: string } | { ok: false };
+export type RewriteWriterResult = { ok: true } | { ok: false; code: "no-key" | "encryption-unavailable" };
+export interface RewriteProviderList {
+  providers: { id: RewriteProviderId; name: string; keyUrl: string; hasKey: boolean }[];
+  writer: RewriteWriter;
+  /** Who turns speech into text; a choice with no saved key reads as this computer. */
+  speech?: RewriteWriter;
+  canEncrypt: boolean;
+}
 
 export interface DictationBridge {
   status(): Promise<DictationStatus>;
@@ -183,7 +215,8 @@ export interface DictationBridge {
   /** Pause all shortcuts (true) or resume them. The returned status shows the state once keys are released. */
   setPaused(on: boolean): Promise<DictationStatus>;
   /** Types the last dictation into the window in front. */
-  pasteLast(): Promise<"pasted" | "copied" | "empty" | "failed">;
+  /** With an id, pastes that entry instead of the newest. */
+  pasteLast(id?: string): Promise<"pasted" | "copied" | "empty" | "failed">;
   /** Brings back the recording cancelled in the last minute. */
   undoCancel(): Promise<boolean>;
   /** Opens the operating system's sound input settings. */
@@ -193,6 +226,19 @@ export interface DictationBridge {
   /** Waits for the next press on a Logitech mouse button (up to 15 seconds) and returns it as a shortcut value. */
   learnButton(): Promise<ButtonLearn>;
   cancelLearnButton(): Promise<void>;
+  /** The online writers: which have a key, and which one is in use. No key ever comes back. */
+  rewriteProviders(): Promise<RewriteProviderList>;
+  /** Tries the typed key, or with none the saved one. */
+  rewriteTestKey(id: RewriteProviderId, key?: string): Promise<RewriteKeyResult>;
+  /** Saves the key only when the service accepts it. */
+  rewriteSaveKey(id: RewriteProviderId, key: string): Promise<RewriteSaveResult>;
+  rewriteRemoveKey(id: RewriteProviderId): Promise<RewriteProviderList>;
+  /** Refused for a service when this computer cannot encrypt or has no key for it. */
+  rewriteSetWriter(writer: RewriteWriter): Promise<RewriteWriterResult>;
+  /** The speech choice, set by "Turn on" (or back to this computer). Never changes tidying. */
+  speechSetWriter(writer: RewriteWriter): Promise<RewriteWriterResult>;
+  /** Tidies the sample sentence with the given key, or the saved one. */
+  rewriteTry(id: RewriteProviderId, key?: string): Promise<RewriteTryResult>;
   onStatus(cb: (s: DictationStatus) => void): () => void;
   /** HUD page and microphone window. */
   onHud(cb: (v: HudView) => void): () => void;
@@ -255,6 +301,8 @@ export type RecorderResult =
 
 const text = v.pipe(v.string(), v.maxLength(200));
 const id = v.pipe(v.string(), v.minLength(1), v.maxLength(64));
+const providerId = v.picklist(REWRITE_PROVIDERS);
+const apiKey = v.pipe(v.string(), v.maxLength(500));
 export const DICTATION_ARGS = {
   status: v.tuple([]),
   setEnabled: v.tuple([v.boolean()]),
@@ -270,7 +318,7 @@ export const DICTATION_ARGS = {
   micMeter: v.tuple([v.boolean()]),
   retry: v.tuple([]),
   setPaused: v.tuple([v.boolean()]),
-  pasteLast: v.tuple([]),
+  pasteLast: v.tuple([v.optional(id)]),
   undoCancel: v.tuple([]),
   openSoundSettings: v.tuple([]),
   historyRecent: v.tuple([v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(50))]),
@@ -286,6 +334,13 @@ export const DICTATION_ARGS = {
   openMicrophoneSettings: v.tuple([]),
   learnButton: v.tuple([]),
   cancelLearnButton: v.tuple([]),
+  rewriteProviders: v.tuple([]),
+  rewriteTestKey: v.tuple([providerId, v.optional(apiKey)]),
+  rewriteSaveKey: v.tuple([providerId, apiKey]),
+  rewriteRemoveKey: v.tuple([providerId]),
+  rewriteSetWriter: v.tuple([v.picklist(REWRITE_WRITERS)]),
+  speechSetWriter: v.tuple([v.picklist(REWRITE_WRITERS)]),
+  rewriteTry: v.tuple([providerId, v.optional(apiKey)]),
 } as const satisfies Record<DictationMethod, v.GenericSchema<unknown[]>>;
 
 export const HudActionSchema = v.picklist(HUD_ACTIONS);

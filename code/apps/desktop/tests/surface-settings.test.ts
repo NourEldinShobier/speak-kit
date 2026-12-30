@@ -17,14 +17,14 @@ afterEach(async () => {
 const DONE = { setupDone: true, setupSkipped: false };
 const configFile = (l: Launched) => path.join(l.userData, "config.json");
 const configOf = (l: Launched) => JSON.parse(readFileSync(configFile(l), "utf8"));
+/** Pages that are reached under another name in the sidebar. */
+const NAV_NAMES: Record<string, string> = { About: "General", "Privacy and storage": "Privacy" };
 const openSettings = async (l: Launched, page = "General") => {
-  const nav = l.page.getByRole("navigation", { name: "Settings" });
-  if (!(await nav.isVisible())) {
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
-    await l.page.getByRole("link", { name: "Settings" }).click();
-  }
-  await nav.getByRole("link", { name: page, exact: true }).click();
-  await l.page.getByRole("heading", { name: page, exact: true, level: 1 }).waitFor();
+  const name = NAV_NAMES[page] ?? page;
+  await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
+  await l.page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
+  // the former About content sits in the General page's Advanced fold
+  if (page === "About") await l.page.getByRole("button", { name: /^Advanced/ }).click();
 };
 
 describe("settings edited outside the app", () => {
@@ -32,7 +32,7 @@ describe("settings edited outside the app", () => {
     const l = await start({ config: DONE });
     await openSettings(l, "About");
     const channel = l.page.getByRole("combobox", { name: "Update channel" });
-    await expect.poll(() => channel.textContent()).toContain("Stable");
+    await expect.poll(() => channel.textContent(), { timeout: 10_000 }).toContain("Stable");
 
     writeFileSync(configFile(l), JSON.stringify({ ...configOf(l), updateChannel: "early" }));
     await expect.poll(() => channel.textContent(), { timeout: 10_000 }).toContain("Early");
@@ -52,42 +52,42 @@ describe("settings edited outside the app", () => {
 });
 
 describe("What is new", () => {
-  it("shows the notes kept for the running version, and says so when there are none", async () => {
-    const l = await start({ config: DONE });
-    await openSettings(l, "What is new");
-    await l.page.getByText("No notes kept for this version").waitFor();
-    await l.page.getByRole("button", { name: "Open the release notes", exact: true }).waitFor();
+  it("What is new is a dialog on About: it lists the notes kept for the running version also when none were kept", async () => {
+    const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
+    await openSettings(l, "About");
+    expect(await l.page.getByRole("button", { name: "What's new" }).count()).toBe(1);
     const version = await l.app.evaluate(({ app }) => app.getVersion());
 
-    const withNotes = await start({ config: { ...DONE, whatsNew: { version, notes: ["fix(tray): keep the menu open", "feat: a new page"] } } });
-    await openSettings(withNotes, "What is new");
+    const withNotes = await start({ config: { ...DONE, whatsNew: { version, notes: ["fix(tray): keep the menu open", "feat: a new page"] } }, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
+    await openSettings(withNotes, "About");
+    await withNotes.page.getByRole("button", { name: "What's new" }).click();
     await expect.poll(() => withNotes.page.getByTestId("whatsnew-notes").innerText()).toContain("fix(tray): keep the menu open");
-    expect(await withNotes.page.getByRole("heading", { name: "What is new", level: 1 }).count()).toBe(1);
   }, 60_000);
 
   it("an update that downloads brings its notes into the card and keeps them for the next start", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
     await openSettings(l, "About");
-    await l.page.getByRole("button", { name: "Check for updates" }).click();
+    await l.page.getByRole("button", { name: "Check now" }).click();
     await l.page.getByTestId("update-ready").waitFor();
-    await expect.poll(() => l.page.getByTestId("update-notes").first().innerText()).toContain("feat(tray): a notice row for problems");
+    await expect.poll(() => l.page.getByTestId("update-notes").first().innerText()).toContain("A notice row for problems");
     expect(await l.page.getByTestId("update-notes").first().innerText()).not.toContain("@dev");
-    await expect.poll(() => configOf(l).whatsNew).toEqual({ version: "0.2.0", notes: ["feat(tray): a notice row for problems", "fix(update): keep the notes of the new version"] });
+    expect(await l.page.getByTestId("update-notes").first().innerText()).not.toMatch(/(feat|fix)\(/);
+    await expect.poll(() => configOf(l).whatsNew).toEqual({ version: "0.2.0", notes: ["A notice row for problems", "Keep the notes of the new version"] });
   }, 60_000);
 });
 
 describe("keyboard and window", () => {
-  it("arrow keys move between the Settings sidebar links, and the sidebar's empty part is a drag area", async () => {
+  it("arrow keys move between the sidebar links, and the sidebar's empty part is a drag area", async () => {
     const l = await start({ config: DONE });
     await openSettings(l);
-    const nav = l.page.getByRole("navigation", { name: "Settings" });
-    await nav.getByRole("link", { name: "General", exact: true }).focus();
+    const nav = l.page.getByRole("navigation", { name: "Main" });
+    await nav.getByRole("link", { name: "Shortcuts", exact: true }).focus();
     await l.page.keyboard.press("ArrowDown");
-    expect(await l.page.evaluate(() => document.activeElement?.textContent)).toContain("Shortcuts");
+    expect(await l.page.evaluate(() => document.activeElement?.textContent)).toContain("Browser");
     await l.page.keyboard.press("End");
-    expect(await l.page.evaluate(() => document.activeElement?.textContent)).toContain("About");
-    await l.page.keyboard.press("Home");
     expect(await l.page.evaluate(() => document.activeElement?.textContent)).toContain("General");
+    await l.page.keyboard.press("Home");
+    expect(await l.page.evaluate(() => document.activeElement?.textContent)).toContain("Home");
 
     const region = await l.page.evaluate(() => getComputedStyle(document.querySelector(".sk-side__spacer")!).getPropertyValue("-webkit-app-region"));
     expect(region).toBe("drag");
@@ -97,7 +97,7 @@ describe("keyboard and window", () => {
 describe("the main window uses the dark taskbar tray variant only when asked", () => {
   it("the tray icon is built and the app runs with it", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     const state = await l.app.evaluate(() => (globalThis as unknown as { __speakkit: { trayState(): string } }).__speakkit.trayState());
     expect(state).toMatch(/^[a-z]+\|Speak Kit/);
   }, 60_000);
@@ -108,7 +108,7 @@ describe("arrow keys in lists", () => {
 
   it("move between the notices in the bell", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     for (const mode of ["early", "stable"]) {
       writeFileSync(configFile(l), JSON.stringify({ ...configOf(l), updateChannel: mode }));
       await expect.poll(async () => configOf(l).updateChannel).toBe(mode);

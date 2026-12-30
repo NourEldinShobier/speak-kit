@@ -106,15 +106,15 @@ test.describe("Open Speak Kit and the app not running", () => {
     await fakeProtocolHandler(ext);
     await app.stop();
     await expect(popup.locator(".pp")).toHaveAttribute("data-view", "offline", { timeout: 10_000 });
-    await popup.getByRole("button", { name: "Open Speak Kit" }).click();
+    await popup.getByRole("button", { name: "Open app" }).click();
     await expect(popup.getByRole("status")).toContainText("Starting Speak Kit", { timeout: 5000 });
     await expect(popup.getByRole("status")).toContainText("Speak Kit did not start", { timeout: 20_000 });
-    await expect(popup.getByRole("button", { name: "Open Speak Kit" })).toBeEnabled();
+    await expect(popup.getByRole("button", { name: "Open app" })).toBeEnabled();
     await app.start();
     await expect(popup.locator(".pp")).toHaveAttribute("data-view", "idle", { timeout: 15_000 });
   });
 
-  test("the in-page error dock: Open app starts the app, Retry then reads without reloading the page", async ({ ext, app }) => {
+  test("the in-page error dock: Open app starts the app, then reading goes ahead without reloading the page", async ({ ext, app }) => {
     test.setTimeout(90_000);
     ext.allowed.push(/ERR_CONNECTION_REFUSED|Failed to fetch/);
     await ext.pair(app);
@@ -127,6 +127,19 @@ test.describe("Open Speak Kit and the app not running", () => {
     await sk(page, "dock-open-app").click();
     await expect.poll(() => created(ext), { timeout: 8000 }).toContain("speakkit://launch");
     await app.start();
+    await ext.waitState("playing", 20_000);
+  });
+
+  test("the in-page error dock: Retry in the More menu reads once the app was started by hand", async ({ ext, app }) => {
+    ext.allowed.push(/ERR_CONNECTION_REFUSED|Failed to fetch/);
+    await ext.pair(app);
+    await ext.setSettings({ launcher: { enabled: false } });
+    const page = await ext.open("/article");
+    await app.stop();
+    await ext.bg({ t: "read-tab", tabId: await ext.tabId(page), mode: "page" });
+    await expect(sk(page, "dock-open-app")).toBeVisible({ timeout: 15_000 });
+    await app.start();
+    await sk(page, "dock-more").click();
     await sk(page, "dock-retry").click();
     await ext.waitState("playing", 20_000);
   });

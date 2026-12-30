@@ -17,16 +17,10 @@ const page = () =>
   );
 
 describe("VoicesPage", () => {
-  it("has a search box and no filter dropdown or detail dialog", () => {
+  it("has the three tabs and the search, off while the voices load", () => {
     const html = page();
-    expect(html).toContain('aria-label="Search voices"');
-    expect(html).not.toContain("Filter voices");
-    expect(html).not.toContain('role="dialog"');
-  });
-
-  it("points to the pronunciations below the voices, with no link to another page", () => {
-    const html = page();
-    expect(html).toContain("Words sound wrong when read aloud?");
-    expect(html).toContain("Fix a pronunciation");
+    for (const text of [">Voices<", ">Pronunciations<", ">Voice chat<", 'aria-label="Search voices"', "Getting your voices..."]) expect(html).toContain(text);
+    expect(html).toMatch(/<input[^>]*disabled/);
+    expect(html).not.toContain("Quality");
   });
 });

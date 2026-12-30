@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import type { ContentToBg, VoiceUp } from "@speakkit/protocol";
+import { VOICE_CHAT_PROVIDERS, type ContentToBg, type VoiceUp as ProtocolVoiceUp } from "@speakkit/protocol";
 import type { ExtraToBg } from "./internal";
 
 /**
@@ -48,6 +48,7 @@ export const inboundSchema = v.variant("t", [
   v.object({ t: v.literal("open-options"), section: v.optional(v.literal("voicechat")) }),
   v.object({ t: v.literal("hello"), url: v.pipe(v.string(), v.maxLength(4000)) }),
   v.object({ t: v.literal("dismiss"), on: v.boolean() }),
+  v.object({ t: v.literal("editing"), on: v.boolean() }),
   v.object({ t: v.literal("frame") }),
   v.object({ t: v.literal("get-health"), force: v.optional(v.boolean()) }),
   v.object({ t: v.literal("get-voices") }),
@@ -60,6 +61,7 @@ export const inboundSchema = v.variant("t", [
   v.object({ t: v.literal("preview-voice"), voice: id }),
   v.object({ t: v.literal("open-app") }),
   v.object({ t: v.literal("launch-app") }),
+  v.object({ t: v.literal("voice-provider") }),
   v.object({ t: v.literal("warm"), reason: v.optional(v.picklist(["popup", "hover", "selection", "dock", "options"])) }),
   v.object({ t: v.literal("reader"), tabId: v.optional(v.number()), open: v.boolean() }),
 ]);
@@ -78,10 +80,13 @@ const voicePage = v.object({
   text: v.pipe(v.string(), v.maxLength(1_000_000)),
   selection: v.optional(v.pipe(v.string(), v.maxLength(200_000))),
 });
+/** What the page sends on the voice port: the protocol set plus the extension-only deafen (mute Speak Kit's own voice, keep the mic). */
+export type VoiceUp = ProtocolVoiceUp | { t: "deafen"; on: boolean };
 const voiceUpSchema = v.variant("t", [
-  v.object({ t: v.literal("start"), page: voicePage }),
+  v.object({ t: v.literal("start"), page: voicePage, provider: v.exactOptional(v.picklist(VOICE_CHAT_PROVIDERS)) }),
   v.object({ t: v.literal("update"), page: voicePage }),
   v.object({ t: v.literal("mute"), on: v.boolean() }),
+  v.object({ t: v.literal("deafen"), on: v.boolean() }),
   v.object({ t: v.literal("keep-going") }),
   v.object({ t: v.literal("end") }),
 ]);

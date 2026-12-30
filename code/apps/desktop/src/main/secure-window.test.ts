@@ -10,6 +10,9 @@ const made = vi.hoisted(() => ({
   lastContents: undefined as { id: number } | undefined,
 }));
 
+vi.mock("./renderer-page", () => ({ devDir: () => undefined, shownName: (n: string) => n }));
+vi.mock("./icon", () => ({ appIcon: () => ({}) }));
+vi.mock("./test-env", () => ({ testEnv: () => ({ hideWindows: false }) }));
 vi.mock("electron", () => ({
   BrowserWindow: class {
     webContents = {

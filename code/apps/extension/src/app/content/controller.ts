@@ -1,8 +1,8 @@
 /// <reference types="chrome" />
-import { SETTINGS_KEY, type BgToContent, type ContentToBg, type PlayerCommand, type PlayerState, type ReadDoc, type SiteRule } from "@speakkit/protocol";
+import { SETTINGS_KEY, type BgToContent, type ContentToBg, type PlayerCommand, type PlayerState, type ReadDoc } from "@speakkit/protocol";
 import type { ReaderView } from "../../features/reader";
 import { defaultSettings, siteRule, type Settings } from "../../features/settings";
-import type { ExtraToBg, VoiceInfo } from "../../shared/internal";
+import type { ConnectingMessage, ExtraToBg, VoiceInfo } from "../../shared/internal";
 import type { UiModel } from "../../shared/ui-types";
 import type { Ctx, Current, Doc, ReadMode } from "./context";
 import { OPEN, reduceTabUi, type TabUi, type TabUiEvent } from "./dismiss";
@@ -15,6 +15,8 @@ import { defer, loadUi, type Deferred } from "./lazy";
 import { ACTIVE, asHello } from "./player-state";
 import { PlayerView } from "./player-view";
 import { ReaderSession } from "./reader-session";
+import { allowedSurfaces, wantsUi } from "./surfaces";
+import { showToast } from "./toast";
 import type { Ui } from "./ui";
 import { VoiceLink } from "./voice-link";
 
@@ -37,6 +39,10 @@ class Controller implements Ctx {
   /** The paragraph play buttons only appear once the user has started reading on this page load. */
   private engaged = false;
   private tabUi: TabUi = OPEN;
+  /** the user picked Read on the voice bar: the player stays up, also while idle */
+  private playerAsked = false;
+  /** waiting for the app to answer */
+  private connecting = false;
   private pageUrl = pageKey();
   /** A sub-frame holds text to read, highlights it and offers the selection bubble; the rest of the page UI, input handling and the handshake belong to the top frame. */
   readonly frame = window !== window.top;
@@ -157,6 +163,7 @@ class Controller implements Ctx {
     const st = this.state;
     this.voice.ifLoaded((v) => v.end());
     this.tabEvent({ t: "close", docId: st?.docId });
+    this.playerAsked = false;
     this.session.close();
     this.playback.stopHighlight();
     if (st) this.state = { ...st, status: "idle" };
@@ -187,36 +194,21 @@ class Controller implements Ctx {
     return siteRule(this.settings, location.href);
   }
 
-  /** Which surfaces the settings and the site rule allow. */
-  private surfaces(rule: SiteRule | undefined) {
-    const s = this.settings;
-    const off = rule === "hide-controls" || rule === "never-read" || this.dismissed;
-    if (this.frame) return { showDock: false, alwaysDock: false, launcher: null, showBubble: s.show.bubble && !off, showGutter: false };
-    return {
-      showDock: s.show.dock && !off,
-      alwaysDock: rule === "always-dock" && !this.dismissed,
-      launcher: s.launcher.enabled && !off ? s.launcher : null,
-      showBubble: s.show.bubble && !off,
-      showGutter: s.show.gutter && !off && this.engaged,
-    };
-  }
-
   model(): UiModel {
     const rule = this.rule();
     const st = rule === "never-read" || this.dismissed || this.frame ? null : this.state;
+    const surfaces = allowedSurfaces(this.settings, rule, { frame: this.frame, dismissed: this.dismissed, engaged: this.engaged });
     return {
       ...this.view.of(st),
-      ...this.surfaces(rule),
+      ...surfaces,
+      alwaysDock: surfaces.alwaysDock || (this.playerAsked && !this.dismissed && rule !== "never-read"),
+      connecting: this.connecting,
       dark: this.playback.dark,
       engineAsleep: this.wake.asleep && (st?.status ?? "idle") === "idle",
-      voiceOpen: this.voice.open,
+      voiceOpen: this.voice.open || this.voice.up,
       readerOpen: !!this.reader,
       dismissed: this.dismissed,
     };
-  }
-
-  private wantsUi(m: UiModel) {
-    return !!m.launcher || m.alwaysDock || m.showBubble || m.showGutter || (m.showDock && m.status !== "idle") || m.status === "error";
   }
 
   /** Create the UI on demand and push the current model. */
@@ -228,7 +220,7 @@ class Controller implements Ctx {
       return;
     }
     if (!this.ui) {
-      if (!this.wantsUi(m)) return;
+      if (!wantsUi(m)) return;
       this.ui = this.makeUi(m);
     } else this.ui.render(m);
     this.follow.sync();
@@ -274,8 +266,11 @@ class Controller implements Ctx {
     this.playback.onState(st);
   }
 
-  onMessage(msg: BgToContent) {
+  onMessage(msg: BgToContent | ConnectingMessage) {
     switch (msg.t) {
+      case "connecting":
+        this.setConnecting(msg.on);
+        break;
       case "state":
         this.onState(msg.state);
         break;
@@ -290,7 +285,7 @@ class Controller implements Ctx {
         });
         break;
       case "toast":
-        this.toast(msg);
+        if (!this.dismissed) showToast(this.ensureUi(), msg, (m) => this.post(m));
         break;
       case "dismissed":
         if (msg.on) this.closeLocal();
@@ -308,20 +303,19 @@ class Controller implements Ctx {
     }
   }
 
-  private toast(msg: Extract<BgToContent, { t: "toast" }>) {
-    if (this.dismissed) return;
-    const act = msg.action;
-    this.ensureUi().toast(
-      msg.message,
-      msg.kind ?? "ok",
-      act ? { label: msg.actionLabel ?? "View queue", run: () => this.post({ t: act === "open-sidepanel" ? "open-sidepanel" : "open-options" }) } : undefined,
-    );
-  }
-
   /** Reply to a background 'extract' request. */
   extractReply(mode: ReadMode) {
     this.restoreTab();
     return this.docsPart.extractReply(mode);
+  }
+  showPlayer() {
+    this.playerAsked = true;
+    this.refresh();
+  }
+  setConnecting(on: boolean) {
+    if (this.connecting === on) return;
+    this.connecting = on;
+    this.refresh();
   }
   openReader() {
     this.session.open();

@@ -1,7 +1,7 @@
 import { normalize, rank } from "./history-search";
 import type { RewriteOutcome } from "./modes/rewrite";
 import type { Retention } from "./settings";
-import type { Clock, HistoryStorage } from "./types";
+import type { Clock, HistoryStorage, OnlineSpeech } from "./types";
 import { matchTerms, type Term } from "./vocabulary/terms";
 
 /** One transcription of a recording. The first is what dictation made; more come from "Transcribe again". */
@@ -27,6 +27,8 @@ export interface HistoryEntry {
   durationMs: number;
   language?: string;
   model?: string;
+  /** Set when an online speech service was chosen for this take; `model` is what produced the text. */
+  online?: OnlineSpeech;
   /** Absent for a normal dictation. "raw": dictated with clean-up off. "printed": handed to a command and never pasted. "interrupted": the recording was cut short. */
   kind?: "raw" | "printed" | "interrupted" | "restored";
   /** Name shown for the program, from its file description; the executable name stands in when there is none. */

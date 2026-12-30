@@ -10,7 +10,7 @@ interface ReaderDeps {
   synth(req: { text: string; voice: string; speed: number }, signal: AbortSignal): Promise<PreviewAudio>;
   voice(): string;
   speed(): number;
-  /** State changed; every view (mini player, main window) renders from it. */
+  /** State changed; every view (tray, main window) renders from it. */
   emit(state: ReaderState): void;
   /** The audio side. `epoch` changes on every seek so late callbacks can be ignored. */
   player: {
@@ -39,6 +39,7 @@ export class ReaderController {
   #cursor = 0; // next sentence to synthesize
   #playing = -1; // sentence the player reported as started
   #paused = false;
+  #blocked = false;
   #finished = false;
   #error: DesktopError | null = null;
   #pumpEpoch = -1;
@@ -79,6 +80,16 @@ export class ReaderController {
     };
   }
 
+  /** While blocked (a meeting records the computer's sound) nothing plays: what is playing pauses, and nothing resumes or starts. */
+  block(on: boolean): void {
+    if (on) this.command({ type: "pause" });
+    this.#blocked = on;
+  }
+
+  get blocked(): boolean {
+    return this.#blocked;
+  }
+
   /** Starts a new reading, replacing any current one. Returns false when the text has nothing to say. */
   start(text: string, source: ReaderSource): boolean {
     const sentences = splitSentences(text);
@@ -105,6 +116,7 @@ export class ReaderController {
   }
 
   command(c: ReaderCommand): void {
+    if (this.#blocked && c.type !== "pause" && c.type !== "stop") return;
     const st = this.state.status;
     switch (c.type) {
       case "toggle":
@@ -123,8 +135,6 @@ export class ReaderController {
       case "stop":
         this.#reset();
         break;
-      case "keep-on-top":
-        return; // a window command, handled by the reading service
       case "replay":
       case "step":
       case "skip":

@@ -122,17 +122,6 @@
   white-space: nowrap;
   color: var(--text-secondary);
 }
-.sk-guide {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  padding: 12px 14px;
-  box-shadow: var(--shadow-card-ring);
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
-}
-
 /* The update card inside the title-bar popover: the text takes the full width and the buttons wrap below it. */
 .lm-popover .lm-banner {
   flex-wrap: wrap;

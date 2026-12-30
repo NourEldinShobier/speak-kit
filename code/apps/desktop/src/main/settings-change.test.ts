@@ -17,11 +17,19 @@ function rig(rejected?: { slot: "dictation"; with: "pasteLast" }, clash = false)
     resetShortcuts: async () => void calls.push(["resetShortcuts", null]),
     setLaunchAtLogin: async (on) => void calls.push(["login", on]),
     setVoiceChatVoice: (voice) => void calls.push(["voiceChat", voice]),
+    setVoiceChatProvider: (provider) => void calls.push(["voiceChatProvider", provider]),
   };
   return { calls, targets };
 }
 
 describe("applyChange", () => {
+  it("sets the voice chat provider, and refuses an unknown one", async () => {
+    const { calls, targets } = rig();
+    expect(await applyChange(targets, { voiceChatProvider: "gemini-live" })).toEqual({ ok: true });
+    expect((await applyChange(targets, { voiceChatProvider: "nobody" })).ok).toBe(false);
+    expect(calls).toEqual([["voiceChatProvider", "gemini-live"]]);
+  });
+
   it("stores dictation settings first, then app settings", async () => {
     const { calls, targets } = rig();
     expect(await applyChange(targets, { voice: "af_bella", "dictation.mode": "toggle" })).toEqual({ ok: true });

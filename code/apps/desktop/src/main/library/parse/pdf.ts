@@ -1,6 +1,7 @@
 import type { Block } from "../../../shared/library/contract";
 import { bodyHeight, pageBlocks, stripRunning, type PdfItem } from "./pdf-layout";
 import type { Parsed } from "../../../shared/library/text";
+import { ignore } from "../../../shared/ignore";
 
 /** Fewer characters per page than this on average: the PDF is scans without a text layer. */
 const MIN_CHARS_PER_PAGE = 25;
@@ -25,7 +26,7 @@ export async function pdfToParsed(bytes: Uint8Array): Promise<Parsed> {
     const body = bodyHeight(pages);
     const blocks: Block[] = stripRunning(pages.map((p, i) => pageBlocks(p, body, i + 1))).flat();
     const chars = blocks.reduce((n, b) => n + b.text.length, 0);
-    const info = (await doc.getMetadata().catch(() => null))?.info as { Title?: unknown } | undefined;
+    const info = (await doc.getMetadata().catch(ignore))?.info as { Title?: unknown } | undefined;
     const title = typeof info?.Title === "string" ? info.Title.trim() : "";
     return { title, blocks, pages: doc.numPages, needsOcr: chars < MIN_CHARS_PER_PAGE * doc.numPages };
   } finally {

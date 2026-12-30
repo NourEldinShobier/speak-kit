@@ -30,7 +30,7 @@ describe("deriveView right after the Listen click", () => {
 
   it("leaves the real playback state and errors in charge once the player has reported", () => {
     expect(deriveView(input({ starting: true, player: { ...idle, status: "playing" } }))).toBe("playing");
-    expect(deriveView(input({ starting: true, player: { ...idle, status: "error", error: { code: "page-unreadable", message: "x" } } }))).toBe("unreadable");
+    expect(deriveView(input({ starting: true, player: { ...idle, status: "error", error: { code: "page-unreadable", message: "x" } } }))).toBe("read-error");
   });
 
   it("does not hide a connection problem", () => {

@@ -9,5 +9,6 @@ body,
 }
 #root {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* without it the column grows to the pill, and the pill's max width never applies */
   place-items: center;
 }

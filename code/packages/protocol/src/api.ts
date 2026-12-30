@@ -13,6 +13,7 @@ import type { EngineId } from "./engines";
  *   POST /v1/engine/hold   -> body HoldRequest, 204; keeps a ready model loaded for at least `ms` more (0 clears). Sent while paused.
  *   GET  /v1/voice-chat/status      -> VoiceChatStatus (see voice-chat.ts)
  *   POST /v1/voice-chat/session     -> VoiceChatSession, or { code } (see voice-chat.ts)
+ *   POST /v1/voice-chat/connect     -> body VoiceChatConnect, VoiceChatConnected, or { code } (see voice-chat-app.ts)
  *   GET  /v1/engines                -> EngineList
  *   POST /v1/export                 -> body ExportRequest, 202 ExportJob; render sentences to one WAV
  *   GET  /v1/export/<id>            -> ExportJob (progress); GET /v1/export/<id>/audio streams the WAV; DELETE /v1/export/<id> cancels and removes it
@@ -30,6 +31,8 @@ export interface Health {
   app: "speakkit";
   version: string;
   apiVersion: 1;
+  /** Version of the extension the app keeps in its folder, when it keeps one; a running extension that is older reloads itself. */
+  extensionVersion?: string;
   engine: { id: EngineId; state: EngineState; progress?: number; detail?: string; /** epoch ms when an idle model will be unloaded, while state is ready */ idleUnloadAtMs?: number };
 }
 

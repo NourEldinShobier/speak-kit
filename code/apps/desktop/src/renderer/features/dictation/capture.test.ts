@@ -137,7 +137,7 @@ describe("clip buffer", () => {
 describe("microphone errors", () => {
   it.each([
     ["NotAllowedError", "mic-denied"],
-    ["SecurityError", "mic-denied"],
+    ["SecurityError", "mic-failed"],
     ["NotFoundError", "mic-missing"],
     ["OverconstrainedError", "mic-missing"],
     ["NotReadableError", "mic-busy"],

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { Button, Icon } from "@speakkit/ui";
-import { maskToken, usePort } from "../settings";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { Icon, Button, StatusPill } from "@speakkit/ui";
+import { maskToken, usePaired, usePort } from "../settings";
 import { send, type HealthResult } from "../../shared/client";
 import { ConnAlert } from "./ConnAlert";
+import { PinkBanner } from "./PinkBanner";
+import { usePairing } from "./auto-pair";
 import { engineText } from "./errors";
 import { connState } from "./hooks";
 import { LINKS, openUrl } from "../../shared/links";
@@ -17,20 +19,18 @@ interface Props {
 type ConnState = ReturnType<typeof connState>;
 type Connected = Extract<HealthResult, { ok: true }>;
 
-const STATUS_TEXT: Record<Exclude<ConnState, "ok">, { title: string; sub: string }> = {
-  token: { title: "Pairing token rejected", sub: "This browser's token doesn't match the app." },
-  offline: { title: "Speak Kit isn't running", sub: "Nothing is answering on this computer." },
-  checking: { title: "Checking connection", sub: "Looking for Speak Kit on this computer." },
+const STATUS_TEXT: Record<"token" | "checking", { title: string; sub: string; chip: string; tone: "neutral" | "orange" | "red" }> = {
+  token: { title: "Pairing token rejected", sub: "This browser's token doesn't match the app.", chip: "Not paired", tone: "red" },
+  checking: { title: "Checking connection", sub: "Looking for Speak Kit on this computer.", chip: "Checking", tone: "neutral" },
 };
 
 /** The text of the status line; `ok` is the health answer when connected. */
-function statusText(st: ConnState, ok: Connected | null): { title: string; sub: string } {
-  if (ok) return { title: `Connected to Speak Kit ${ok.health.version}`, sub: `${engineText(ok.health.engine.state, ok.health.engine.progress)} · answered in ${ok.ms} ms` };
-  return STATUS_TEXT[st === "ok" ? "checking" : st];
+function statusText(st: ConnState, ok: Connected | null) {
+  if (!ok) return STATUS_TEXT[st === "token" ? st : "checking"];
+  const { state, progress } = ok.health.engine;
+  const sub = state === "ready" ? "Paired with the app on this computer." : engineText(state, progress);
+  return { title: "Connected to Speak Kit", sub, chip: "Connected", tone: "green" as const };
 }
-
-const STATUS_ICON = { ok: "check", checking: "loader-2", offline: "x", token: "x" } as const;
-const STATUS_CLASS = { ok: "ok", checking: "", offline: "err", token: "err" } as const;
 
 /** The pairing step: the saved token shows masked; a pasted one is saved when the field is left or Enter is pressed, then the connection is tested. */
 function useTokenEditor({ token, setToken, test, rejected }: { token: string; setToken: (t: string) => void; test: () => Promise<void>; rejected: boolean }) {
@@ -60,57 +60,45 @@ interface StatusProps {
   refresh: () => Promise<HealthResult>;
 }
 
-function ConnActions({ st, ok, busy, onTest, refresh }: StatusProps) {
+function TestButton({ busy, onTest }: Pick<StatusProps, "busy" | "onTest">) {
+  return (
+    <Button size="sm" iconLeft="refresh" onClick={onTest} disabled={busy}>
+      {busy ? "Testing…" : "Test connection"}
+    </Button>
+  );
+}
+
+function ConnStatus(p: StatusProps) {
+  const { title, sub, chip, tone } = statusText(p.st, p.ok);
   const [launching, setLaunching] = useState(false);
   const launch = async () => {
     setLaunching(true);
     try {
       await send({ t: "launch-app" });
-      await refresh();
+      await p.refresh();
     } finally {
       setLaunching(false);
     }
   };
-  return (
-    <div className="op-conn-r">
-      <Button variant={ok ? "secondary" : "ghost"} iconLeft="refresh" onClick={onTest} disabled={busy}>
-        {busy ? "Testing…" : "Test connection"}
-      </Button>
-      {st === "offline" && (
-        <>
-          <Button iconLeft="download" onClick={() => openUrl(LINKS.download)}>
-            Download app
-          </Button>
-          <Button variant="primary" iconLeft="external-link" loading={launching} onClick={launch}>
-            Open Speak Kit
-          </Button>
-        </>
-      )}
-    </div>
-  );
-}
-
-function ConnStatus(p: StatusProps) {
-  const { title, sub } = statusText(p.st, p.ok);
+  if (p.st === "offline") return <PinkBanner action={launching ? "Starting..." : undefined} onAction={launch} />;
   return (
     <div className="op-conn" data-state={p.st}>
       <div className="op-conn-l">
-        <span className={`op-conn-ic ${STATUS_CLASS[p.st]}`}>
-          <Icon name={STATUS_ICON[p.st]} size={20} className={p.st === "checking" ? "lm-spin" : undefined} />
-        </span>
-        <div>
-          <div className="op-conn-t" role="status">
-            {title}
-          </div>
-          <div className="op-conn-s">{sub}</div>
+        <div className="op-conn-t" role="status">
+          {title}
         </div>
+        <div className="op-conn-s">{sub}</div>
       </div>
-      <ConnActions {...p} />
+      <div className="op-conn-r">
+        <StatusPill tone={tone}>{chip}</StatusPill>
+        <TestButton busy={p.busy} onTest={p.onTest} />
+      </div>
     </div>
   );
 }
 
 function TokenField({ token, rejected, editor }: { token: string; rejected: boolean; editor: ReturnType<typeof useTokenEditor> }) {
+  const paired = usePaired() && !!token;
   return (
     <div className="op-field">
       <label className="lm-field__label" htmlFor="token">
@@ -136,6 +124,7 @@ function TokenField({ token, rejected, editor }: { token: string; rejected: bool
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           />
         </div>
+        {paired && !rejected && <div className="lm-field__hint">Paired with the desktop app</div>}
         {rejected && <div className="lm-field__error">Token rejected. Copy a new one from Speak Kit &gt; Settings &gt; Browser integration.</div>}
       </div>
     </div>
@@ -143,8 +132,36 @@ function TokenField({ token, rejected, editor }: { token: string; rejected: bool
 }
 
 /** Options "Desktop app connection": status, test, open/download the app and the pairing token. */
+const PAIR_WHY = {
+  declined: "The desktop app declined the pairing request.",
+  "not-pairing": "Open Pair a browser in the desktop app, then check again.",
+  unavailable: "The desktop app did not answer. Enter the token below.",
+  "bad-reply": "The desktop app sent an unexpected reply. Enter the token below.",
+} as const;
+
+function OfflineDetails({ busy, onTest, ...alert }: ComponentProps<typeof ConnAlert> & { busy: boolean; onTest: () => Promise<void> }) {
+  return (
+    <details className="op-pair">
+      <summary>
+        <span>
+          Details<small>Connection refused on 127.0.0.1</small>
+        </span>
+        <Icon name="chevron-down" size={16} />
+      </summary>
+      <ConnAlert {...alert} />
+      <div className="op-conn-r">
+        <Button size="sm" iconLeft="download" onClick={() => openUrl(LINKS.download)}>
+          Download app
+        </Button>
+        <TestButton busy={busy} onTest={onTest} />
+      </div>
+    </details>
+  );
+}
+
 export function ConnectionCard({ health, refresh, token, setToken }: Props) {
   const st = connState(health);
+  const pairFail = usePairing(health, refresh);
   const port = usePort();
   const [busy, setBusy] = useState(false);
   const test = async () => {
@@ -158,12 +175,22 @@ export function ConnectionCard({ health, refresh, token, setToken }: Props) {
   const rejected = st === "token";
   const editor = useTokenEditor({ token, setToken, test, rejected });
   return (
-    <section className="lm-card op-card" aria-labelledby="conn-h">
-      <h2 id="conn-h">Desktop app connection</h2>
-      <ConnStatus st={st} ok={st === "ok" && health?.ok ? health : null} busy={busy} onTest={test} refresh={refresh} />
-      {(st === "offline" || st === "token") && <ConnAlert st={st} port={port} health={health} />}
-      <div className="op-pair">
-        <TokenField token={token} rejected={rejected} editor={editor} />
+    <section className="op-sec" aria-labelledby="conn-h">
+      <h2 id="conn-h">Connection</h2>
+      <div className="lm-card op-card">
+        <ConnStatus st={st} ok={st === "ok" && health?.ok ? health : null} busy={busy} onTest={test} refresh={refresh} />
+        {st === "token" && <ConnAlert st={st} port={port} health={health} />}
+        {st === "offline" && <OfflineDetails st={st} port={port} health={health} busy={busy} onTest={test} />}
+        {st !== "ok" && (
+          <details className="op-pair" open={rejected}>
+            <summary>
+              <span>Manual pairing</span>
+              <Icon name="chevron-down" size={16} />
+            </summary>
+            {pairFail && <p className="op-pair-why">{PAIR_WHY[pairFail]}</p>}
+            <TokenField token={token} rejected={rejected} editor={editor} />
+          </details>
+        )}
       </div>
     </section>
   );

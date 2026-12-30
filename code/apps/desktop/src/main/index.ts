@@ -1,8 +1,11 @@
-import { app, ipcMain, Menu, nativeTheme, safeStorage } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, nativeTheme, safeStorage } from "electron";
 import { mkdir } from "node:fs/promises";
+import { setSystemDialogSink } from "./system-dialogs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { channel, METHODS, type Activity, type AppState, type Method } from "../shared/ipc";
+import { userDataDir } from "./user-data";
+import { ExportSlot, makeRootRuntime } from "./effect";
+import { channel, METHODS, type AppState, type Method } from "../shared/ipc";
 import { ARGS } from "../shared/schemas";
 import { findDeepLink, handleDeepLink, type DeepLink } from "../shared/deeplink";
 import { IDLE_READER } from "../shared/reader";
@@ -18,30 +21,38 @@ import { createAppHandlers, type HandlerDeps } from "./handlers";
 import { watchSettings } from "./settings-watch";
 import { createNoticeCenter } from "./tray-notice";
 import { claimInstance, registerProtocol } from "./instance";
-import { isLaunchAtLogin, repairLoginItem, startsHidden } from "./login-item";
+import { isLaunchAtLogin, launchNeedsApproval, repairLoginItem, startsHidden } from "./login-item";
 import { registerValidatedIpc } from "./ipc-register";
 import { setupLibrary } from "./library";
-import { initLog } from "./log";
+import { watchCrashes } from "./crash-log";
+import { initLog, logEvent } from "./log";
+import { listenDevReload } from "./dev-state";
+import { loadState } from "./window-state";
+import { devDir, rendererUrl } from "./renderer-page";
+import { enableDevIcons } from "./icon";
 import { MainWindow } from "./main-window";
 import { emptyPairing } from "./pairing";
 import { watchPairingActivity, watchPower } from "./watchers";
 import { startPort } from "./ports";
 import { ServerApi } from "./server-api";
 import { settingsChangeDeps } from "./settings-deps";
-import { sttWorkerUrl, writerWorkerUrl } from "./dictation/service-support";
+import { sttWorkerUrl, writerWorkerUrl } from "./dictation";
 import { engineWorkerUrl, ServerRuntime } from "./server-lifecycle";
 import { testEnv, fakeMicSwitches } from "./test-env";
 import { createMicOwners } from "./mic-owners";
-import { KeyStore } from "./voice-chat/key-store";
-import { createVoiceChat } from "./voice-chat/service";
+import { keyStores, openAiKeyFile } from "./voice-chat/key-store";
+import { createVoiceParts } from "./voice-parts";
+import { resolveModelsDir } from "./startup-models";
+import { registerAppEvents } from "./app-events";
+import type { ActivityEntry } from "./context";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const test = testEnv();
 setProcessSpawner(utilityChannel);
 
 // Tests (and portable installs) isolate all state under one directory; this also scopes the single-instance lock.
-// Otherwise a fixed directory: a dev run and the installed app must share one userData, or each gets its own lock and two instances can run.
-app.setPath("userData", process.env.SPEAKKIT_USER_DATA ?? path.join(app.getPath("appData"), "@speakkit", "desktop"));
+// Otherwise a fixed directory per build: an unpackaged (dev) run has its own folder and never reads or writes the installed app's data.
+app.setPath("userData", userDataDir({ env: process.env, packaged: app.isPackaged, appData: app.getPath("appData") }));
 // The UI is plain CSS: skip the GPU process (about 100 MB private) and let Chromium rasterize in software.
 app.disableHardwareAcceleration();
 app.commandLine.appendSwitch("in-process-gpu");
@@ -51,12 +62,21 @@ fakeMicSwitches(test.fakeMic);
 const dataDir = app.getPath("userData");
 await mkdir(dataDir, { recursive: true });
 const log = initLog(dataDir);
-const modelsDir = process.env.SPEAKKIT_MODELS_DIR ?? path.join(dataDir, "models");
+watchCrashes(app);
+logEvent("info", "app.start", { ctx: { version: app.getVersion(), packaged: app.isPackaged, platform: process.platform, electron: process.versions.electron } });
+const modelsDir = await resolveModelsDir(dataDir);
 const logsDir = path.join(dataDir, "logs");
 
 const sttWorker = await sttWorkerUrl(here);
 const writerWorker = await writerWorkerUrl(here);
+const devData = devDir();
+if (devData) {
+  app.setAppUserModelId("app.speakkit.desktop.dev"); // its own taskbar group, apart from the installed app
+  enableDevIcons();
+}
+loadState(app.getPath("userData"));
 const store = await openConfig(dataDir);
+const openAiKey = await openAiKeyFile(dataDir);
 const config = store.config;
 
 const state: AppState = {
@@ -68,6 +88,7 @@ const state: AppState = {
   serverError: null,
   config,
   launchAtLogin: false,
+  launchNeedsApproval: false,
   onBattery: false,
   pairing: emptyPairing(),
   activity: [],
@@ -88,21 +109,26 @@ const trayNotices = createNoticeCenter(
   () => desktop?.refreshTray(),
   () => windowVisible(),
 );
-const addActivity = (kind: Activity["kind"], title: string, body: string) => {
-  state.activity = [{ id: nextActivityId++, atMs: Date.now(), kind, title, body }, ...state.activity].slice(0, 20);
+const addActivity = ({ kind, title, body, tag }: ActivityEntry) => {
+  const older = tag === undefined ? state.activity : state.activity.filter((a) => a.tag !== tag);
+  state.activity = [{ id: nextActivityId++, atMs: Date.now(), kind, title, body, ...(tag !== undefined && { tag }) }, ...older].slice(0, 20);
   trayNotices.report(kind, title);
 };
 
 const unreadable = (what: string, file: string) =>
-  addActivity("error", `${what} could not be read`, `Speak Kit started from defaults. The old file is kept as ${path.basename(file)} in ${path.dirname(file)}.`);
+  addActivity({ kind: "error", title: `${what} could not be read`, body: `Speak Kit started from defaults. The old file is kept as ${path.basename(file)} in ${path.dirname(file)}.` });
 if (store.recovered) unreadable("Settings", store.recovered);
-for (const n of droppedNotices(store.dropped)) addActivity("error", n.title, n.body);
+for (const n of droppedNotices(store.dropped)) addActivity({ kind: "error", title: n.title, body: n.body });
 
 const sinks = new Set<(s: AppState) => void>();
 const serverApi = new ServerApi(
   () => `http://127.0.0.1:${state.port}`,
   () => state.token,
 );
+setSystemDialogSink((dialog) => {
+  if (dialog.kind !== "model-repair-progress") mainWindow.show(); // progress must not pull the window forward on every tick
+  mainWindow.sendUi({ type: "system-dialog", dialog });
+});
 const mainWindow: MainWindow = new MainWindow(config, {
   onVisible: () => {
     trayNotices.clear();
@@ -112,24 +138,19 @@ const mainWindow: MainWindow = new MainWindow(config, {
   },
   onHidden: () => (runtime.stopPolling(), desktop?.onWindowHidden()),
   busy: () => desktop?.busy() ?? false,
+  busyDetail: () => desktop?.busyDetail() ?? { recording: false, exporting: false, meeting: false },
   trayMissing: () => desktop?.trayMissing() ?? false,
 });
 windowVisible = () => mainWindow.isVisible();
 const micOwners = createMicOwners();
-const keyStore = new KeyStore(path.join(dataDir, "voice-chat-key.bin"), safeStorage);
-const voiceChat = createVoiceChat({
-  store: keyStore,
-  config,
-  saveConfig: store.save,
-  log,
-  baseUrl: test.openaiBaseUrl,
-  // Dictation waits while a conversation in the browser holds the microphone.
-  ...micOwners.voiceChat(),
-});
+const stores = keyStores(dataDir, safeStorage, openAiKey);
+const { voiceChat, rewriteProviders } = createVoiceParts({ stores, config, saveConfig: store.save, log, openaiBaseUrl: test.openaiBaseUrl, micOwners });
+const exportSlot = new ExportSlot();
+const root = makeRootRuntime({ config: store, log, exports: exportSlot });
 const runtime: ServerRuntime = new ServerRuntime({
   state,
   config,
-  startPort: startPort(process.env),
+  startPort: startPort(process.env, app.isPackaged),
   dataDir,
   modelsDir,
   engineWorker: await engineWorkerUrl(here),
@@ -144,6 +165,7 @@ const runtime: ServerRuntime = new ServerRuntime({
 /** Many features publish in a burst (an engine event, an export tick, a settings change): the windows get one send per frame. */
 const sendState = frameBatch(() => {
   state.launchAtLogin = isLaunchAtLogin();
+  state.launchNeedsApproval = launchNeedsApproval();
   mainWindow.sendState(state);
   for (const sink of sinks) sink(state);
 });
@@ -169,8 +191,10 @@ function handlerDeps(): HandlerDeps {
     state,
     config,
     saveConfig: store.save,
+    patchStore: store.patch,
     publish,
     runtime,
+    downloads: root,
     mainWindow,
     api: serverApi,
     voiceChat,
@@ -189,6 +213,7 @@ function startDesktop() {
       state,
       config,
       saveConfig: store.save,
+      patchConfig: (p) => store.patch(p),
       publish,
       sinks,
       showWindow: () => mainWindow.show(),
@@ -200,15 +225,20 @@ function startDesktop() {
     },
     {
       parent: () => mainWindow.window,
+      exportRuntime: root,
+      exportSlot,
       distDir: here,
       requestQuit: () => {
+        if (!desktop?.busy()) return mainWindow.quit();
         mainWindow.show();
-        mainWindow.sendUi({ type: "confirm-quit" });
+        mainWindow.sendUi({ type: "confirm-quit", ...desktop.busyDetail() });
       },
       retryEngine: () => runtime.retry(),
       unloadEngine: async () => (await runtime.engine?.unload?.()) ?? false,
       test: test.hook,
       fakeUpdate: test.fakeUpdate,
+      fakeMeeting: test.fakeMeeting,
+      meetingPage: rendererUrl("meeting-recorder.html"),
       trayNotice: () => trayNotices.current(),
       dictation: {
         dataDir,
@@ -218,55 +248,30 @@ function startDesktop() {
         micOwner: micOwners.owner,
         micClaim: micOwners.claim,
         pageSite: () => runtime.page.current(),
-        readKey: () => keyStore.read(),
-        hasKey: () => keyStore.has(),
+        providers: rewriteProviders,
       },
       voiceChat,
     },
   );
 }
 
-const instance = await claimInstance(dataDir, process.argv, { saving: () => undefined, cleanup: () => Promise.all([desktop?.dispose(), runtime.shutdown()]) });
+const instance = await claimInstance(dataDir, process.argv, {
+  saving: () => undefined,
+  cleanup: async () => {
+    await desktop?.meetings.shutdown();
+    await Promise.all([desktop?.dispose(), runtime.shutdown()]);
+  },
+});
 if (!instance.mayRun) {
   app.quit();
 } else {
   instance.announce();
   registerProtocol();
-  app.on("second-instance", (...a) => {
-    const argv = a[1];
-    if (instance.onSecondLaunch(argv, a[3], () => mainWindow.quit())) return;
-    const link = findDeepLink(argv);
-    if (link) onDeepLink(link);
-    else mainWindow.show();
-  });
-  // macOS delivers speakkit:// links as open-url events, also at launch, before the app is ready.
-  let launchLink: DeepLink | null = null;
-  app.on("open-url", (e, url) => {
-    e.preventDefault();
-    const link = findDeepLink([url]);
-    if (!link) return;
-    if (app.isReady()) onDeepLink(link);
-    else launchLink = link;
-  });
-  // Dock icon clicked while the window is hidden to the menu bar (the activation at launch must not defeat --hidden).
-  let booted = false;
-  app.on("activate", () => booted && mainWindow.show());
-  app.on("before-quit", () => {
-    mainWindow.quitting = true;
-  });
-  app.on("window-all-closed", () => {
-    /* stay alive in the tray */
-  });
-  let cleaned = false;
-  app.on("will-quit", () => {
-    if (cleaned) return;
-    cleaned = true;
-    desktop?.dispose();
-    void runtime.shutdown();
-  });
+  const events = registerAppEvents({ instance, mainWindow, desktop: () => desktop, runtime, root, log, onDeepLink });
 
   app.whenReady().then(async () => {
     performance.mark("main:ready");
+    if (devDir()) listenDevReload(() => BrowserWindow.getAllWindows());
     const menu = appMenuTemplate(process.platform);
     Menu.setApplicationMenu(menu && Menu.buildFromTemplate(menu));
     nativeTheme.themeSource = "light"; // Speak Kit has no dark mode
@@ -301,9 +306,9 @@ if (!instance.mayRun) {
       };
 
     if (app.isPackaged) repairLoginItem(); // an update may have moved the program; the entry must start this copy
-    const boot = findDeepLink(process.argv) ?? launchLink;
+    const boot = findDeepLink(process.argv) ?? events.launchLink();
     mainWindow.create(startsHidden(config, process.argv, desktop.trayMissing()) && !boot);
-    booted = true;
+    events.booted();
     await runtime.start(test.token);
     performance.mark("server:listening");
     if (boot?.kind === "pair") mainWindow.sendUi({ type: "nav", page: "settings", sub: "browser" });

@@ -16,18 +16,28 @@
   --surface-raised: #ffffff;
   --surface-input: #ffffff;
   --surface-tray: #f4f4f4;
+  --chip-purple: #efe4fb;
   --surface-well: #f5f5f5;
+  --surface-dialog-foot: #fafafa;
   --stroke-divider: #ebebeb;
   --stroke-hairline: #f0f0f0;
   --stroke-control: #e5e5e5;
-  --stroke-field: #c3c6cc;
+  --stroke-field: #8a8d93;
+  --stroke-button: #d0d5dd;
+  --primary-edge: #2459e0;
+  --primary-hover: #2560eb;
+  --primary-pressed: #1f54d2;
+  --destructive-edge: #a61b1b;
+  --destructive-hover: #b72222;
+  --status-on: #1f9d55;
+  --focus-ring: 0 0 0 2px #fff, 0 0 0 4px #2d69fc;
   --stroke-focus-field: #171717;
   --fill-hover: rgb(0 0 0 / 0.04);
   --fill-pressed: rgb(0 0 0 / 0.07);
   --fill-selected: #f0f0f0;
   --fill-raised-hover: #f7f8fa;
   --fill-raised-press: #f0f0f0;
-  --track: #ececec;
+  --track: #e6e8ec;
   --kbd-fill: #ececec;
   --kbd-fill-on-cta: #3a3841;
   --text-primary: #1b2230;
@@ -39,11 +49,11 @@
   --text-on-highlight: #1e1f20;
   --icon: #667085;
   --icon-quiet: #737373;
-  --accent-default: #0069cc;
-  --accent-button: #201e25;
-  --accent-subtle: rgb(0 105 204 / 0.122);
-  --cta: #201e25;
-  --text-on-cta: #fafafa;
+  --accent-default: #2d69fc;
+  --accent-button: #2d69fc;
+  --accent-subtle: rgb(45 105 252 / 0.122);
+  --cta: #2d69fc;
+  --text-on-cta: #ffffff;
   --destructive: #c62828;
   --destructive-fill-hover: #fef2f2;
   --destructive-ring-hover: #f2b8b8;
@@ -66,10 +76,18 @@
   --chip-red: #ffe4e5;
   --chip-blue: #daeffe;
   --chip-gray: #f0f0f0;
+  /* Tinted containers (hero, banner, note, status card): the tint fill, a 1 px border in the same hue one step darker, and no shadow. */
+  --tint-blue: #eaf0ff;
+  --tint-blue-line: #d3e0ff;
+  --tint-sky-line: #bcdcf8; /* on --chip-blue */
+  --tint-green-line: #bce8cd; /* on --chip-green */
+  --tint-orange-line: #f8ddb0; /* on --chip-orange */
+  --tint-red-line: #f9d2ce; /* on --chip-red */
   --neutral: #d0d5dd;
   --divider-strong: #d0d0d0;
   --disabled-line: #d5d7db;
   --disabled-track: #ecedef;
+  --toggle-off: #8b93a5;
   --disabled-fill: #b7b9bf;
   --disabled-text: #a3a9b5;
   --disabled-seg: #9aa0ab;
@@ -82,14 +100,17 @@
 
 /* One radius per container level, inner = max(2, outer - inset). macOS values by default; on Windows (data-platform="win32" on the document root,
    or on the in-page container inside a shadow root) the panel is 8 and the tray, window and dialog 10 */
+:root {
+  --float-pad: 24px; /* transparent room around a float window's card; FLOAT_PAD in src/float.ts */
+}
 :root,
 :host {
   --radius-dialog: 16px;
-  --radius-panel: 14px;
-  --radius-tray: 14px;
+  --radius-panel: 12px;
+  --radius-tray: 15px;
   --radius-menu: 10px;
   --radius-window: 12px;
-  --radius-card: 8px;
+  --radius-card: 12px;
   --radius-control: 8px;
   --radius-track: 8px;
   --radius-item: 8px;
@@ -99,10 +120,10 @@
   --radius-bar: 2px;
   --radius-pill: 9999px;
   /* layout: title bar, inset of a panel from the window edge, page header and body padding, gap between page sections, card padding */
-  --bar-h: 36px;
-  --panel-inset: 4px;
+  --bar-h: 44px;
+  --panel-inset: 0px;
   --panel-inset-end: 8px;
-  --page-pad-top: 22px;
+  --page-pad-top: 26px;
   --page-pad-x: 28px;
   --page-pad-bottom: 24px;
   --page-gap: 16px;
@@ -110,12 +131,7 @@
   --card-pad-x: 16px;
 }
 [data-platform="win32"] {
-  --radius-dialog: 10px;
-  --radius-panel: 8px;
-  --radius-tray: 10px;
-  --radius-menu: 10px;
   --radius-window: 10px;
-  --radius-card: 8px;
 }
 
 /* Concentric inner radii: a fill that sits inside a rounded container has radius = container radius - (border + padding), at least --radius-xs.
@@ -123,31 +139,44 @@
 :root,
 :host,
 [data-platform] {
-  --radius-menu-item: 6px; /* menu rows: 6, selected row included */
+  --radius-menu-item: 6px;
   --radius-seg-opt: max(var(--radius-xs), calc(var(--radius-track) - 2px)); /* segmented track: 2px padding */
   --radius-palette-item: max(var(--radius-xs), calc(var(--radius-dialog) - 8px)); /* command palette: 8px list padding */
 }
 
 .lm {
   /* elevation: at most two layers, blur 12 px at most */
-  --shadow-card: 0 0 4px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.04);
-  --shadow-card-ring: 0 0 0 1px var(--stroke-control), 0 1px 2px rgb(0 0 0 / 0.06);
-  --shadow-control: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-card: 0 0 0 1px var(--stroke-divider), 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-card-ring: var(--shadow-card);
+  --shadow-control: 0 1px 2px rgb(0 0 0 / 0.08);
   /* floating cards (menu, select list, popover): the element has its own 1 px --stroke-control border, so the shadow is the drop only */
-  --shadow-menu: 0 2px 6px rgb(0 0 0 / 0.06);
-  --shadow-cta: 0 2px 4px rgb(0 0 0 / 0.1);
-  --shadow-tab: 0 1px 3px rgb(0 0 0 / 0.12);
+  --shadow-menu: 0 12px 32px rgb(0 0 0 / 0.16);
+  --shadow-cta: 0 1px 2px rgb(0 0 0 / 0.16), 0 2px 5px rgb(0 0 0 / 0.08);
+  --shadow-tab: 0 1px 3px rgb(0 0 0 / 0.06);
   /* the same card for a surface without a border (toast, in-page cards): the edge is the 1 px ring */
-  --shadow-popover: 0 0 0 1px var(--stroke-control), var(--shadow-menu);
-  --shadow-dialog: 0 0 0 1px rgb(0 0 0 / 0.1), 0 4px 12px rgb(0 0 0 / 0.07);
+  --shadow-popover: 0 0 0 1px var(--lm-ink-sm), var(--shadow-menu);
+  --shadow-dialog: 0 0 0 1px rgb(0 0 0 / 0.1), 0 6px 8px -4px rgb(0 0 0 / 0.1);
   --shadow-drawer: 0 0 0 1px rgb(0 0 0 / 0.1), -4px 0 12px rgb(0 0 0 / 0.07);
   --shadow-panel: var(--shadow-card);
+  /* Float v2: every floating surface (HUD, voice bar, toast, bubble, player, popover, card) has a real 1 px inside border and this one soft drop shadow */
+  --float-ring: var(--stroke-control);
+  --float-ring-dark: rgb(255 255 255 / 0.12);
+  --float-shadow: 0 2px 6px rgb(0 0 0 / 0.06);
+  --float-bar-h: 32px;
+  --float-player-h: 40px;
+  --float-radius: 8px;
+  --float-radius-card: 12px;
+  --float-inset-y: 4px;
+  --float-icon: 24px;
+  --float-icon-radius: 6px;
   /* motion: spring step responses as linear() easings, durations are settle times */
   --ease-spring: linear(0, 0.026, 0.092, 0.181, 0.282, 0.385, 0.484, 0.576, 0.659, 0.731, 0.792, 0.843, 0.885, 0.918, 0.943, 0.963, 0.977, 0.987, 0.994, 0.998, 1);
   --ease-layout: linear(0, 0.024, 0.084, 0.166, 0.259, 0.354, 0.447, 0.534, 0.614, 0.685, 0.747, 0.8, 0.845, 0.882, 0.913, 0.937, 0.957, 0.972, 0.984, 0.993, 1);
   --ease-soft: linear(0, 0.022, 0.076, 0.15, 0.235, 0.323, 0.41, 0.493, 0.57, 0.64, 0.702, 0.757, 0.805, 0.846, 0.882, 0.911, 0.936, 0.957, 0.974, 0.989, 1);
   --dur-snap: 130ms;
   --dur-ui: 190ms;
+  --ease-enter: cubic-bezier(0, 0, 0, 1);
+  --ease-leave: cubic-bezier(1, 0, 1, 1);
   --dur-layout: 260ms;
   --dur-morph: 330ms;
   --dur-gentle: 460ms;
@@ -173,9 +202,9 @@
   --lm-dur-spin: 800ms;
   --lm-dur-shimmer: 1200ms;
   /* focus ring: 1 px accent line inside the element, offset 2 px on the black button, switch, checkbox, radio */
-  --lm-ring: 1px;
+  --lm-ring: 2px;
   --lm-ring-offset: 2px;
-  --lm-ring-offset-drawn: -1px;
+  --lm-ring-offset-drawn: -2px;
   --lm-scrim: var(--scrim);
   font-family: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 13px;
@@ -195,11 +224,11 @@
 /* Reader "paper" theme: a warm sheet. */
 :root,
 :host {
-  --paper-bg: #f4ecd8;
-  --paper-fg: #2b2a28;
+  --paper-bg: #f8f3e8;
+  --paper-fg: #2b2a27;
   --paper-muted: #6b6557;
-  --paper-block: #ece1c4;
-  --paper-sentence: #e3d09b;
+  --paper-block: #efe8d6;
+  --paper-sentence: #ffe9a8;
   --paper-word: #f0b95a;
   --paper-line: #d9cfb4;
 }
@@ -263,7 +292,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .lm :is(button, a, input, textarea, select, summary, label, [role], [tabindex]):hover {
-    transition-duration: var(--dur-fade-in);
+    transition-duration: var(--dur-fade-out);
     transition-timing-function: ease-out;
   }
 }
@@ -275,13 +304,13 @@
   transition-duration: var(--dur-snap);
   transition-timing-function: var(--ease-spring);
 }
-/* Keyboard focus only: a 1 px accent line inside the element. The line always exists (transparent) so its colour can fade. */
+/* Keyboard focus only: a 2 px white gap and a 2 px accent ring. The line always exists (transparent) so its colour can fade. */
 .lm :focus:not(:focus-visible):not(.is-focus) {
   outline: none;
 }
 .lm :is(button, a, input, textarea, select, summary, [role="button"], [role="slider"], [role="tab"], [role="switch"]) {
   outline: var(--lm-ring) solid transparent;
-  outline-offset: -1px;
+  outline-offset: var(--lm-ring-offset);
 }
 .lm :is(button, a, input, textarea, select, summary, [role="button"], [role="slider"], [role="tab"], [role="switch"]):is(:focus-visible, .is-focus) {
   outline-color: var(--accent-default);
@@ -315,7 +344,6 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
   padding: 0 14px;
   margin: 0;
   border: 1px solid transparent;
@@ -333,10 +361,7 @@
   cursor: pointer;
   user-select: none;
   text-decoration: none;
-}
-.lm-btn:is(:disabled, .is-disabled) {
-  pointer-events: none;
-  opacity: 0.5;
+  height: 32px;
 }
 .lm-btn:is(:focus-visible, .is-focus) {
   border-color: var(--accent-default);
@@ -345,28 +370,30 @@
   pointer-events: none;
 }
 .lm-btn--primary {
-  border-width: 0;
-  padding: 0 15px;
+  border-color: var(--primary-edge);
+  background-clip: border-box;
   background: var(--cta);
   color: var(--text-on-cta);
+  font-weight: 600;
   box-shadow: var(--shadow-cta);
 }
 .lm-btn--primary:is(:focus-visible, .is-focus) {
-  border-color: transparent;
+  border-color: var(--primary-edge);
 }
 .lm-btn--primary:is(.is-hover) {
-  background: color-mix(in srgb, var(--cta) 90%, transparent);
+  background: var(--primary-hover);
 }
 @media (hover: hover) and (pointer: fine) {
   .lm-btn--primary:hover {
-    background: color-mix(in srgb, var(--cta) 90%, transparent);
+    background: var(--primary-hover);
   }
 }
 .lm-btn--primary:is(:active, .is-pressed) {
-  background: color-mix(in srgb, var(--cta) 80%, transparent);
+  background: var(--primary-pressed);
+  box-shadow: none;
 }
 .lm-btn--secondary {
-  border-color: var(--stroke-control);
+  border-color: var(--stroke-button);
   background: var(--surface-raised);
   color: var(--text-label-on-white);
   box-shadow: var(--shadow-control);
@@ -401,36 +428,28 @@
 .lm-btn--ghost:is(:active, .is-pressed) {
   background: var(--fill-pressed);
 }
-/* danger = destructive action: the secondary button (white, 1 px ring, soft shadow) with red text. There is no filled red button. */
+/* danger = destructive action: red fill, white label */
 .lm-btn--danger {
-  border-color: var(--stroke-control);
-  background: var(--surface-raised);
-  color: var(--destructive);
-  box-shadow: var(--shadow-control);
+  border-color: var(--destructive-edge);
+  background: var(--destructive);
+  color: var(--text-on-accent);
+  font-weight: 600;
+  box-shadow: var(--shadow-cta);
 }
 .lm-btn--danger:is(.is-hover) {
-  border-color: var(--destructive-ring-hover);
-  background: var(--destructive-fill-hover);
+  background: var(--destructive-hover);
 }
 @media (hover: hover) and (pointer: fine) {
   .lm-btn--danger:hover {
-    border-color: var(--destructive-ring-hover);
-    background: var(--destructive-fill-hover);
+    background: var(--destructive-hover);
   }
 }
 .lm-btn--danger:is(:active, .is-pressed) {
-  border-color: var(--destructive-ring-hover);
-  background: var(--destructive-fill-pressed);
+  background: var(--destructive-edge);
+  box-shadow: none;
 }
-/* focus: a 2 px solid red ring 2 px outside the button (5.6:1 on white; red at 40% was 1.97:1) */
-.lm .lm-btn--danger:is(:focus-visible, .is-focus) {
-  border-color: var(--stroke-control);
-  outline: 2px solid var(--destructive);
-  outline-offset: 2px;
-}
-.lm-btn--danger:is(:disabled, .is-disabled) {
-  opacity: 1;
-  color: color-mix(in srgb, var(--destructive) 40%, transparent);
+.lm-btn--danger .lm-icon {
+  color: var(--text-on-accent);
 }
 /* toggle button: selected = white card with stroke on the grey track, like a segmented item */
 .lm-btn--toggle {
@@ -452,36 +471,47 @@
 }
 .lm-btn--sm {
   height: 28px;
-  padding: 0 12px;
+  padding: 0 10px;
 }
 .lm-btn--xs {
-  height: 24px;
   gap: 4px;
   padding: 0 8px;
   border-radius: var(--radius-chip);
   font-size: 12px;
   line-height: 15px;
+  height: 24px;
 }
 .lm-btn--xl {
-  height: 40px;
   gap: 8px;
   padding: 0 18px;
   font-size: 14px;
   line-height: 17px;
   letter-spacing: 0;
+  height: 40px;
 }
 .lm-btn--icon {
-  width: 36px;
   padding: 0;
-}
-.lm-btn--icon.lm-btn--sm {
   width: 28px;
+  height: 28px;
 }
 .lm-btn--icon.lm-btn--xs {
   width: 24px;
+  height: 24px;
 }
 .lm-btn--icon.lm-btn--xl {
   width: 40px;
+  height: 40px;
+}
+.lm-btn--icon.lm-btn--del:not(.lm-btn--danger):not(.lm-btn--solid) {
+  color: var(--text-secondary);
+}
+.lm-btn--icon.lm-btn--del:not(.lm-btn--danger):not(.lm-btn--solid):is(.is-hover, :focus-visible) {
+  color: var(--destructive);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lm-btn--icon.lm-btn--del:not(.lm-btn--danger):not(.lm-btn--solid):hover {
+    color: var(--destructive);
+  }
 }
 .lm-btn--icon.lm-btn--round {
   width: 36px;
@@ -490,23 +520,14 @@
 .lm-btn--icon.lm-btn--xl.lm-btn--round {
   width: 40px;
 }
-.lm-btn--icon.lm-btn--solid {
-  background: var(--cta);
-  color: var(--text-on-cta);
+.lm-btn:is(:disabled, .is-disabled) {
+  pointer-events: none;
+  opacity: 0.5;
 }
 .lm-btn.is-loading {
   cursor: progress;
 }
 /* window-card action (notification card, tray): 28 px, 12.5 px text */
-.lx-btn-card {
-  height: 28px;
-  gap: 5px;
-  padding-block: 0;
-  padding-inline: 8px 10px;
-  font-size: 12.5px;
-  line-height: 15px;
-  letter-spacing: 0;
-}
 /* close button: ghost 24 px chip, 12 px glyph, 32 px hit area */
 .lm-close {
   position: relative;
@@ -573,17 +594,27 @@
   gap: 8px;
   height: 36px;
   padding: 4px 12px;
-  border: 1px solid var(--stroke-control);
+  border: 1px solid var(--stroke-button);
   border-radius: var(--radius-control);
   background: var(--surface-input);
   color: var(--icon);
   box-shadow: var(--shadow-control);
+  padding-inline: 12px 10px;
+}
+.lm-input__field,
+.lm-select__trigger {
+  font-weight: 500 !important;
+  font-size: 13px !important;
 }
 .lm-input:is(:focus-within, .is-focus) {
-  border-color: var(--stroke-focus-field);
-  box-shadow:
-    inset 0 0 0 1px var(--stroke-focus-field),
-    var(--shadow-control);
+  border-color: var(--accent-default);
+  box-shadow: var(--focus-ring);
+}
+/* A multi-line box takes the same focus as a single-line one; the doubled pseudo-class outranks the generic focus ring. */
+.lm textarea:is(:focus, .is-focus):is(:focus, .is-focus) {
+  outline-color: transparent;
+  border-color: var(--accent-default);
+  box-shadow: var(--focus-ring);
 }
 .lm-input--sm {
   height: 28px;
@@ -629,15 +660,14 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  width: 32px;
   height: 20px;
   padding: 2px;
   margin: 0;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--stroke-control);
-  box-shadow: inset 0 0 0 1px var(--stroke-field);
+  background: var(--toggle-off);
   cursor: pointer;
+  width: 36px;
 }
 .lm-toggle::after {
   content: "";
@@ -663,7 +693,10 @@
     background-color var(--dur-ui) var(--ease-spring);
 }
 .lm-toggle[aria-checked="true"] .lm-toggle__knob {
-  translate: 12px 0;
+  translate: 16px 0;
+}
+.lm-toggle[aria-checked="true"]:dir(rtl) .lm-toggle__knob {
+  translate: -16px 0;
 }
 .lm-toggle:is(:disabled, .is-disabled) {
   cursor: not-allowed;
@@ -711,10 +744,12 @@
   width: 16px;
   height: 16px;
   border: 1px solid var(--stroke-field);
-  border-radius: var(--radius-check);
   background: transparent;
   color: var(--text-on-cta);
   outline: var(--lm-ring) solid transparent;
+  border-width: 1.5px;
+  border-color: var(--stroke-field);
+  border-radius: 4px;
 }
 .lm-check__box::after {
   content: "";
@@ -884,10 +919,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 20px;
-  padding: 2px 8px;
   border: 1px solid var(--stroke-divider);
-  border-radius: var(--radius-pill);
   color: var(--text-primary);
   font:
     500 12px/16px "Inter Variable",
@@ -895,6 +927,11 @@
     system-ui,
     sans-serif;
   white-space: nowrap;
+  height: 20px;
+  padding: 2px 7px;
+  border-color: transparent;
+  border-radius: var(--radius-chip);
+  font-size: 11px;
 }
 /* badge: neutral grey pill (there is no blue badge) */
 .lm-badge {
@@ -915,51 +952,6 @@
   white-space: nowrap;
 }
 /* tag / code chip, count and tile */
-.lx-tag {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  max-width: 100%;
-  padding: 0 8px;
-  border-radius: var(--radius-chip);
-  background: var(--surface-well);
-  color: var(--text-secondary);
-  font:
-    400 12px/14px "JetBrains Mono Variable",
-    ui-monospace,
-    Consolas,
-    monospace;
-}
-.lx-count {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 2px 6px 0;
-  border-radius: var(--radius-pill);
-  background: var(--chip-gray);
-  color: var(--text-tertiary);
-  font-size: 12px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.lx-tile {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-item);
-  background: var(--surface-well);
-  color: var(--icon-quiet);
-}
-.lx-tile--amber {
-  background: var(--chip-orange);
-  color: var(--tag-orange);
-}
-.lx-tile--red {
-  background: var(--chip-red);
-  color: var(--tag-red);
-}
 /* ---------- kbd, avatar, favicon ---------- */
 
 /* key chip: solid grey, no border, 16 high; inside a dark primary button it is #3A3841 with white 11 px text, 18 high */
@@ -967,11 +959,7 @@
 .lm-kbd--sm {
   display: inline-flex;
   align-items: center;
-  height: 16px;
   padding: 0 6px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: var(--kbd-fill);
   color: var(--text-tertiary);
   font:
     500 12px/16px Inter,
@@ -979,13 +967,21 @@
     system-ui,
     sans-serif;
   white-space: nowrap;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid var(--stroke-control);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-control);
+  line-height: 18px;
 }
 .lm-btn--primary .lm-kbd {
   height: 18px;
-  background: var(--kbd-fill-on-cta);
   color: #fff;
   font-size: 11px;
   line-height: 18px;
+  border: 0;
+  background: var(--kbd-fill-on-cta);
+  box-shadow: none;
 }
 .lm-kbds {
   display: inline-flex;
@@ -1087,18 +1083,20 @@
   border-radius: var(--radius-menu);
   background: var(--surface-raised);
   color: var(--text-primary);
-  box-shadow: var(--shadow-menu);
   font-size: 14px;
   line-height: 20px;
+  gap: 1px;
+  border-color: transparent;
+  box-shadow:
+    0 0 0 1px var(--lm-ink-sm),
+    var(--shadow-menu);
+  border-width: 0;
 }
 .lm-menu__item {
   appearance: none;
   display: flex;
   align-items: center;
-  gap: 6px;
   width: 100%;
-  min-height: 28px;
-  padding: 4px 6px;
   margin: 0;
   border: 0;
   border-radius: var(--radius-menu-item);
@@ -1108,6 +1106,12 @@
   text-align: start;
   cursor: default;
   user-select: none;
+  gap: 8px;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
 }
 .lm-menu__item .lm-icon {
   color: var(--icon);
@@ -1160,7 +1164,7 @@
 .lm-menu--floating,
 .lm-popover--floating {
   z-index: 60;
-  animation: lm-pop var(--dur-layout) var(--ease-layout);
+  animation: lm-pop var(--dur-fade-in) var(--ease-enter);
 }
 .lm-popover--floating:focus,
 .lm-popover--floating:focus-visible {
@@ -1246,8 +1250,8 @@
   width: fit-content;
   height: 32px;
   padding: 2px;
-  border-radius: var(--radius-track);
   background: var(--track);
+  border-radius: 9px;
 }
 .lm-seg__opt {
   appearance: none;
@@ -1260,16 +1264,16 @@
   padding: 0 12px;
   margin: 0;
   border: 1px solid transparent;
-  border-radius: var(--radius-seg-opt);
   background: transparent;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 7px;
   font:
-    400 14px/20px "Inter Variable",
+    500 13px/16px "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
-  white-space: nowrap;
-  cursor: pointer;
 }
 .lm-seg__opt:is(.is-hover) {
   background: var(--fill-hover);
@@ -1304,17 +1308,6 @@
   line-height: 0;
   visibility: hidden;
   font-weight: 500;
-}
-.lm-seg--sm {
-  height: 28px;
-  gap: 0;
-  border-radius: var(--radius-control);
-}
-.lm-seg--sm .lm-seg__opt {
-  height: 24px;
-  padding: 0 10px;
-  font-size: 13px;
-  line-height: 16px;
 }
 .lm-seg--pill {
   border-radius: var(--radius-pill);
@@ -1356,7 +1349,7 @@
   height: 36px;
   padding: 4px 12px;
   margin: 0;
-  border: 1px solid var(--stroke-control);
+  border: 1px solid var(--stroke-button);
   border-radius: var(--radius-control);
   background: var(--surface-input);
   color: var(--text-primary);
@@ -1382,11 +1375,8 @@
   }
 }
 .lm-select__trigger:is(:focus-visible, .is-focus) {
-  border-color: var(--stroke-focus-field);
-  box-shadow:
-    inset 0 0 0 1px var(--stroke-focus-field),
-    var(--shadow-control);
-  outline-color: transparent;
+  border-color: var(--accent-default);
+  box-shadow: var(--focus-ring);
 }
 .lm-select.is-disabled .lm-select__trigger {
   background: color-mix(in srgb, var(--stroke-control) 50%, transparent);
@@ -1405,7 +1395,7 @@
   min-width: var(--radix-select-trigger-width, 100%);
   max-height: min(320px, var(--radix-select-content-available-height, 320px));
   overflow: auto;
-  animation: lm-pop var(--dur-layout) var(--ease-layout);
+  animation: lm-pop var(--dur-fade-in) var(--ease-enter);
 }
 /* the scrollbar is 3 px from the right edge: a 6 px bar whose thumb has a transparent 3 px end border */
 .lm-select__menu::-webkit-scrollbar {
@@ -1433,20 +1423,53 @@
 }
 /* ---------- toast / banner / tooltip ---------- */
 
-.lm-toast {
+.lm-float {
+  box-sizing: border-box;
+  border: 1px solid var(--float-ring);
+  border-radius: var(--float-radius);
+  background: var(--surface-card);
+  box-shadow: var(--float-shadow);
+}
+.lm-float--dark {
+  border-color: var(--float-ring-dark);
+}
+.lm-float--bar,
+.lm-float--player {
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 356px;
-  max-width: 100%;
-  min-height: 52px;
-  padding: 8px 14px;
-  border-radius: var(--radius-window);
-  background: var(--surface-card);
+  gap: 8px;
+  height: var(--float-bar-h);
+  /* 1 px border + 3 px = the 4 px inset above and below a 24 px control */
+  padding-block: calc(var(--float-inset-y) - 1px);
+  padding-inline: 4px;
+}
+.lm-float--player {
+  height: var(--float-player-h);
+  padding-block: calc((var(--float-player-h) - var(--float-icon)) / 2 - 1px);
+}
+.lm-float--card {
+  border-radius: var(--float-radius-card);
+}
+/* 24 x 24 icon button inside a float surface */
+.lm-float .lm-btn--xs {
+  border-radius: var(--float-icon-radius);
+}
+.lm-float .lm-btn--icon.lm-btn--xs {
+  width: var(--float-icon);
+  height: var(--float-icon);
+  padding: 0;
+  border-radius: var(--float-icon-radius);
+}
+.lm-toast {
+  height: auto; /* long messages wrap: the bar grows from 32 px, border and shadow follow */
+  min-height: var(--float-bar-h);
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding-inline: 10px 4px;
   color: var(--text-primary);
-  box-shadow: var(--shadow-popover);
   font:
-    500 13.5px/20px "Inter Variable",
+    500 13px/20px "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
@@ -1461,10 +1484,9 @@
 .lm-banner {
   --tone: var(--tag-blue);
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--radius-card);
+  border: 1px solid var(--tint-sky-line);
+  border-radius: var(--radius-card); /* same corner as every other card, not the 12 px float one */
+  box-shadow: none; /* a tinted banner has its own outline, no grey shadow */
   background: var(--chip-blue);
   color: var(--text-primary);
   font:
@@ -1472,19 +1494,32 @@
     Inter,
     system-ui,
     sans-serif;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  line-height: 18px;
 }
 .lm-banner--warning {
   --tone: var(--tag-orange);
+  border-color: var(--tint-orange-line);
   background: var(--chip-orange);
 }
 .lm-banner--error {
   --tone: var(--tag-red);
-  gap: 12px;
-  padding: 12px 16px;
+  border-color: var(--tint-red-line);
   background: var(--chip-red);
 }
 .lm-banner .lm-icon {
   color: var(--tone);
+}
+.lm-banner > .lm-icon {
+  box-sizing: content-box;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 5px;
+  border-radius: 7px;
+  background: #fff;
 }
 .lm-banner__body {
   display: flex;
@@ -1497,14 +1532,15 @@
   display: flex;
   flex: none;
   gap: 8px;
+  align-self: center;
 }
 .lm-banner__title {
   font-weight: 600;
 }
 .lm-banner__text {
   font-size: 12px;
-  line-height: 15px;
   color: var(--text-secondary);
+  line-height: 16px;
 }
 .lm-tip {
   position: relative;
@@ -1514,29 +1550,23 @@
 .lm-tooltip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   max-width: 320px;
-  padding: 6px 12px;
-  border-radius: var(--radius-chip);
-  background: var(--text-primary);
-  color: var(--surface-window);
+  white-space: nowrap;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #201e25;
+  color: #fff;
   font:
-    400 12px/16px "Inter Variable",
+    500 12px/16px "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
-  white-space: nowrap;
 }
 .lm-tooltip .lm-kbd {
   background: color-mix(in srgb, currentColor 18%, transparent);
   color: inherit;
-}
-.lm-tooltip__arrow {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--text-primary);
-  rotate: 45deg;
 }
 .lm-tip > .lm-tooltip {
   position: absolute;
@@ -1557,6 +1587,77 @@
     opacity: 1;
     transition: opacity 100ms ease-out;
   }
+}
+/* ---------- toast card ---------- */
+
+/* The app's one toast: 32 px tinted tile, title, one body line, one secondary button, close. */
+.lm-toast.lm-toast--card {
+  height: auto;
+  gap: 12px;
+  width: max-content;
+  min-width: min(360px, calc(100vw - 16px));
+  max-width: min(440px, calc(100vw - 16px));
+  padding: 10px 10px 10px 12px;
+  padding-inline: 12px 10px;
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+  color: var(--text-primary);
+  font:
+    400 12px/16px "Inter Variable",
+    Inter,
+    system-ui,
+    sans-serif;
+}
+.lm-toast__tile {
+  --tone: var(--text-secondary);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background: var(--surface-tray);
+  color: var(--tone);
+}
+.lm-toast .lm-toast__tile .lm-icon {
+  color: inherit;
+}
+.lm-toast--success .lm-toast__tile {
+  --tone: var(--tag-green);
+  background: var(--chip-green);
+}
+.lm-toast--error .lm-toast__tile {
+  --tone: var(--tag-red);
+  background: var(--chip-red);
+}
+.lm-toast--card .lm-toast__msg {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text-tertiary);
+}
+.lm-toast--card .lm-toast__msg b {
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 18px;
+}
+.lm-toast--warning .lm-toast__tile {
+  --tone: var(--tag-orange);
+  background: var(--chip-orange);
+}
+/* The one place a toast appears: bottom centre, 24 px up, and above the player bar while a reading is open. */
+.lm-toast-slot {
+  position: fixed;
+  z-index: 60;
+  inset-block-end: 24px;
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+}
+body:has(.rd-bar) .lm-toast-slot {
+  inset-block-end: 112px;
 }
 /* ---------- loading ---------- */
 
@@ -1734,7 +1835,14 @@
   flex-direction: column;
   border-radius: var(--radius-card);
   background: var(--surface-card);
-  box-shadow: var(--shadow-card-ring);
+  margin: 3px;
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 3px var(--surface-tray);
+}
+button.lm-card {
+  margin: 0;
+  box-shadow: var(--shadow-card);
 }
 /* The first and last row of a card follow its corners, so a hover fill never pokes out of them. */
 .lm-card > :first-child {
@@ -1746,7 +1854,12 @@
   border-end-end-radius: inherit;
 }
 .lm-card > .lm-row + .lm-row {
-  border-top: 1px solid var(--stroke-hairline);
+}
+.lm-card > * + .lm-row,
+.lm-card > * + .dp-quality,
+.lm-card > .dp-quality + *,
+.lm-card > * + :has(> .lm-row:first-child) {
+  border-top: 1px solid var(--stroke-divider);
 }
 .lm-row {
   display: flex;
@@ -1768,14 +1881,15 @@
 .lm-row.lm-row--control,
 .lm-row:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))) {
   align-items: center;
-  min-height: 68px;
-  padding-block: 16px;
   padding-inline: 16px;
+  min-height: 60px;
+  padding-block: 12px;
 }
 /* A control row after the first has a 1 px divider on top: 15 px padding plus the divider keeps the control 16 px from the row edge and the row 68 high. */
 .lm-card > .lm-row + .lm-row.lm-row--control,
-.lm-card > .lm-row + .lm-row:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))) {
-  padding-top: 15px;
+.lm-card > .lm-row + .lm-row:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))),
+.lm-card > * + * > .lm-row:first-child:has(.lm-row__control :is(.lm-input, .lm-select, .lm-seg, .lm-btn:not(.lm-btn--sm, .lm-btn--xs, .lm-btn--xl))) {
+  padding-top: 11px;
 }
 .lm-row__text {
   display: flex;
@@ -1874,17 +1988,20 @@ button.lm-listrow {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
   width: 384px;
   max-width: 100%;
-  padding: 16px;
+  /* a tall body scrolls inside the well; the title and footer stay on screen */
+  max-height: calc(100vh - 48px);
+  padding: 20px;
+  overflow: hidden;
+  border: 0;
   border-radius: var(--radius-dialog);
   background: var(--surface-raised);
   color: var(--text-primary);
   box-shadow: var(--shadow-dialog);
   font-size: 14px;
   line-height: 20px;
-  animation: lm-dialog-in var(--dur-layout) var(--ease-layout) backwards;
+  animation: lm-dialog-in var(--dur-fade-in) var(--ease-enter) backwards;
 }
 @keyframes lm-dialog-in {
   from {
@@ -1894,15 +2011,39 @@ button.lm-listrow {
 }
 .lm-dialog__head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 20px;
-  padding-inline-end: 24px;
+  flex: none;
+  align-items: flex-start;
+  gap: 12px;
+  /* room for the close box: 24 wide + 16 right inset */
+  padding-inline-end: 28px;
 }
 .lm-dialog__head > .lm-btn {
   position: absolute;
-  top: 10px;
-  inset-inline-end: 10px;
+  top: 18px; /* centred on the title's first line (20px + 10px - 12px) */
+  inset-inline-end: 16px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.lm-dialog__icon {
+  display: none;
+}
+.lm-dialog__well > * {
+  flex-shrink: 0;
+}
+.lm-dialog__well {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin: 16px -4px 0;
+  padding: 0 4px 4px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+.lm-dialog__text {
+  flex: 1;
+  min-width: 0;
 }
 .lm-dialog__title {
   margin: 0;
@@ -1913,13 +2054,26 @@ button.lm-listrow {
     sans-serif;
 }
 .lm-dialog__body {
-  color: var(--text-primary);
+  margin-top: 4px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+.lm-dialog__hint {
+  margin: 4px 0 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
 }
 .lm-dialog__foot {
   display: flex;
+  flex: none;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding-top: 6px;
+  margin-top: 16px;
+}
+.lm-dialog__foot > * {
+  height: 36px;
 }
 .lm-popover {
   display: flex;
@@ -1927,11 +2081,11 @@ button.lm-listrow {
   gap: 10px;
   width: 296px;
   padding: 12px;
-  border: 1px solid var(--stroke-control);
+  border: 1px solid transparent;
   border-radius: var(--radius-menu);
   background: var(--surface-raised);
   color: var(--text-primary);
-  box-shadow: var(--shadow-menu);
+  box-shadow: var(--shadow-popover);
   font:
     400 14px/20px "Inter Variable",
     Inter,
@@ -1952,10 +2106,10 @@ button.lm-listrow {
 }
 .lm-pop > .lm-popover {
   position: absolute;
-  z-index: 30;
+  z-index: 61; /* above the toast slot (60) */
   top: calc(100% + 6px);
   inset-inline-start: 0;
-  animation: lm-pop var(--dur-layout) var(--ease-layout);
+  animation: lm-pop var(--dur-fade-in) var(--ease-enter);
 }
 /* ---------- sidebar nav ---------- */
 
@@ -2015,10 +2169,10 @@ button.lm-listrow {
 .lm-nav__section {
   display: flex;
   justify-content: space-between;
-  padding: 16px 10px 6px;
+  padding: 14px 10px 4px;
   color: var(--text-tertiary);
   font:
-    600 11px/13px Inter,
+    600 12px/16px Inter,
     "Inter Variable",
     system-ui,
     sans-serif;
@@ -2043,9 +2197,9 @@ button.lm-listrow {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-tray);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
   background: var(--surface-well);
   color: var(--text-secondary);
 }
@@ -2332,6 +2486,7 @@ button.lm-listrow {
 @media (prefers-contrast: more) {
   .lm {
     --stroke-control: var(--text-secondary);
+    --float-ring: var(--text-secondary);
     --stroke-divider: var(--text-secondary);
     --text-tertiary: var(--text-secondary);
   }
@@ -2360,4 +2515,39 @@ button.lm-listrow {
 
 .lx-flip:dir(rtl) {
   transform: scaleX(-1);
+}
+
+/* Settings group: the card sits in a 3 px grey tray. A spread shadow gives a concentric outer radius (card 12 + 3 = 15). The margin keeps the tray inside the column. */
+.lm .lm-btn:focus-visible {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--accent-button);
+}
+/* key chip (design: the white Right Ctrl chip): 1 px border and the control shadow */
+/* status chips and badges are never full pills (N-DS1) */
+.lm-pill,
+.lm-badge {
+  border-radius: var(--radius-chip);
+}
+.lm-pill:is(.lm-pill--green, .lm-pill--orange, .lm-pill--red):not(:has(.lm-icon))::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* dropdown: as wide as its trigger, accent check at the far right, no fill on the current choice */
+.lm-select__menu .lm-menu__item > :not(.lm-menu__check):last-of-type {
+  margin-inline-end: auto;
+}
+.lm-select__menu .lm-menu__item .lm-menu__check {
+  margin-inline-start: auto;
+  color: var(--accent-default);
+}
+.lm-select__menu .lm-menu__item .lm-menu__check .lm-icon {
+  color: inherit;
+}
+.lm-select__menu .lm-menu__item[data-state="checked"]:not([data-highlighted], .is-hover) {
+  background: transparent;
 }

@@ -1,110 +1,255 @@
-/* The HUD pill: 40 high, dark, level bars and a timer while recording. The window is a little larger than the pill so its shadow is not cut off. */
-.hud[data-kind="pasted"] {
-  padding-inline: 12px;
-}
+/* The HUD pill: 48 high, fully round, 1px app button border, floating shadow. Bordered = clickable; a tinted circle with no border = state; plain grey text = quiet fact.
+   The window (640x80) is larger than the pill, 16px above and below, so the shadow is not cut off. */
 .hud {
+  --hud-h: 48px;
+  --hud-inset: 8px; /* round control to outer edge: top, bottom and end alike */
+  --hud-ctl: calc(var(--hud-h) - 2 * var(--hud-inset));
   display: flex;
   align-items: center;
-  gap: 10px;
-  block-size: 40px;
+  gap: 12px;
+  block-size: var(--hud-h);
   box-sizing: border-box;
-  padding-inline: 16px;
-  border-radius: 20px;
-  background: #201e25;
-  color: #fafafa;
-  font: 500 13px/16px var(--font-sans, Inter, system-ui, sans-serif);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.22);
+  padding-inline: 19px; /* + 1px ring = 20px for bare text */
+  border: 1px solid var(--stroke-button, #d0d5dd);
+  border-radius: calc(var(--hud-h) / 2);
+  background: var(--surface-card, #fff);
+  color: var(--text-primary, #1b2230);
+  font: 500 14px/20px var(--font-sans, Inter, system-ui, sans-serif);
+  letter-spacing: -0.01em;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 4px 12px rgb(0 0 0 / 0.16); /* reaches 16px below: the room an 80px window leaves */
   white-space: nowrap;
   user-select: none;
+  max-inline-size: calc(100% - 32px);
 }
-.hud b {
+/* Long translations: only the words give way, never the buttons, time or facts. */
+.hud > * {
+  flex: none;
+}
+.hud:has(> .hud__lead:first-child) {
+  padding-inline-start: calc(var(--hud-inset) - 1px);
+}
+.hud:has(> .hud__btn:last-child) {
+  padding-inline-end: calc(var(--hud-inset) - 1px);
+}
+
+.hud__lead {
+  display: grid;
+  place-items: center;
+  inline-size: var(--hud-ctl);
+  block-size: var(--hud-ctl);
+  border-radius: 50%;
+  background: #f2f4f7;
+  color: var(--text-secondary, #475467);
+}
+.hud__lead svg,
+.hud__lead .lm-spin {
+  inline-size: 18px;
+  block-size: 18px;
+}
+.hud__lead--live {
+  background: var(--tint-blue, #eaf0ff);
+  color: var(--cta, #2d69fc);
+}
+.hud__lead--ok {
+  background: var(--chip-green, #d5f3e0);
+  color: var(--tag-green, #17693d);
+}
+.hud__lead--error {
+  background: #fde8e8;
+  color: #b42318;
+}
+.hud .lm-spin {
+  color: var(--cta, #2d69fc);
+}
+
+/* One line, or title over caption inside the same 48px. */
+.hud > .hud__text {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.hud__title {
+  display: block;
   font-weight: 500;
 }
-.hud__hint {
-  color: #b8b8bd;
-  font-weight: 400;
+.hud__title:not(:only-child) {
+  line-height: 18px;
+}
+.hud__caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 12px;
-  line-height: 15px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-tertiary, #5f6a7d);
 }
-.hud__icon {
+/* A long sentence takes two 14/18 lines, never an ellipsis: cap the width, not the message. */
+.hud__title--wrap {
+  white-space: normal;
+  line-height: 18px;
+  max-inline-size: 360px;
+  text-wrap: balance;
+}
+/* One line: title plus a quiet fact (or the key on Ready), on one baseline. */
+.hud__line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.hud__fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.hud__fact svg {
   flex: none;
+  inline-size: 13px;
+  block-size: 13px;
 }
-.hud__icon--error {
-  color: #fda29b;
+.hud__line .hud__fact,
+.hud__key {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-tertiary, #5f6a7d);
 }
-.hud__dot {
-  flex: none;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: 4px;
-  background: #f97066;
+.hud__line .hud__fact {
+  align-items: baseline;
 }
+.hud__line .hud__fact svg {
+  align-self: center;
+}
+
+/* Live bars: still centred, 3px wide with 3px gaps, up to 24px high. */
 .hud__bars {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 3px;
-  block-size: 22px;
+  block-size: 24px;
 }
-.hud__bars i {
+.hud__bars i,
+.hud__wave i {
   inline-size: 3px;
   border-radius: 2px;
-  background: #fafafa;
+  background: var(--cta, #2d69fc);
   transition: block-size 80ms linear;
 }
+
+/* Recording stage: both layers share one cell, so the width is the same for the whole take. */
+.hud__stage {
+  display: grid;
+  align-items: center;
+  min-block-size: 24px;
+}
+.hud__stage > span {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hud__stage > .hud__how[data-off] {
+  opacity: 0;
+}
+.hud__stage > .hud__live {
+  inline-size: 0;
+  min-inline-size: 100%;
+}
+.hud__stage > .hud__live[data-off] {
+  visibility: hidden;
+}
+.hud__wave {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  column-gap: 3px;
+  block-size: 24px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+}
+.hud__wave b {
+  display: flex;
+  align-items: center;
+  block-size: 24px;
+}
 .hud__time {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-tertiary, #5f6a7d);
   font-variant-numeric: tabular-nums;
 }
-.hud__act {
-  all: unset;
-  box-sizing: border-box;
-  block-size: 26px;
-  padding-inline: 10px;
-  border-radius: 13px;
-  background: #fafafa;
-  color: #201e25;
-  font: 600 12px/26px var(--font-sans, Inter, system-ui, sans-serif);
-  cursor: pointer;
-}
-.hud__act:focus-visible {
-  outline: 2px solid #fda29b;
-  outline-offset: 2px;
-}
 
-/* The round cancel button at the right end of a recording pill; the pill's end padding equals the space above and below it (40 - 24) / 2. */
-.hud:has(.hud__close) {
-  padding-inline-end: 8px;
-}
-.hud__close {
+/* Buttons: the app's button look (1px edge, small shadow), fully round. */
+.hud__btn {
   all: unset;
-  flex: none;
   box-sizing: border-box;
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  inline-size: 24px;
-  block-size: 24px;
-  border-radius: 50%;
-  background: rgb(250 250 250 / 0.14);
-  color: #fafafa;
+  flex: none;
+  block-size: var(--hud-ctl);
+  min-inline-size: var(--hud-ctl);
+  padding-inline: 14px;
+  border: 1px solid var(--stroke-button, #d0d5dd);
+  border-radius: calc(var(--hud-ctl) / 2);
+  background: var(--surface-raised, #fff);
+  color: var(--text-label-on-white, #171717);
+  font: 500 13px/16px var(--font-sans, Inter, system-ui, sans-serif);
+  box-shadow: var(--shadow-control, 0 1px 2px rgb(0 0 0 / 0.08));
   cursor: pointer;
-  transition: background-color 120ms ease;
+}
+.hud__btn--primary {
+  border-color: var(--primary-edge, #1f54d2);
+  background: var(--cta, #2d69fc);
+  color: var(--text-on-cta, #fff);
+  font-weight: 600;
+  box-shadow: var(--shadow-cta, 0 1px 2px rgb(0 0 0 / 0.16));
+}
+.hud__btn--icon {
+  inline-size: var(--hud-ctl);
+  padding: 0;
+}
+.hud__btn--icon svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+.hud__btn:focus-visible {
+  outline: 2px solid var(--cta, #2d69fc);
+  outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .hud__close:hover {
-    background: rgb(250 250 250 / 0.28);
+  .hud__btn:hover {
+    background: var(--fill-raised-hover, #f9fafb);
   }
-}
-.hud__close:focus-visible {
-  outline: 2px solid #fda29b;
-  outline-offset: 2px;
+  .hud__btn--primary:hover {
+    background: var(--primary-hover, #2559d9);
+  }
 }
 
 /* Reduce motion (the system setting): the level bars jump instead of gliding and the spinner stands still. */
 @media (prefers-reduced-motion: reduce) {
   .hud__bars i,
-  .hud__close {
+  .hud__wave i {
     transition: none;
   }
   .hud .lm-spin {
     animation: none;
   }
+}
+
+/* Settings > Reduce motion: the same rules, forced on. */
+.hud[data-reduce-motion="1"] .hud__bars i,
+.hud[data-reduce-motion="1"] .hud__wave i {
+  transition: none;
+}
+.hud[data-reduce-motion="1"] .lm-spin {
+  animation: none;
 }

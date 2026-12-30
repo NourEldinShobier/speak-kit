@@ -34,6 +34,8 @@ export interface ServerOptions {
   port?: number;
   host?: string;
   version?: string;
+  /** Version of the extension folder on disk, asked on every health call. */
+  extensionVersion?: () => string | undefined;
   /** Overrides env SPEAKKIT_TOKEN and the persisted token file. */
   token?: string;
   /** Idle window in ms before the model is unloaded; 0 never. Overrides env SPEAKKIT_IDLE_MS and the engine's own setting. */
@@ -113,6 +115,7 @@ function createServices(opts: ServerOptions, plain: PlainOptions, env: Env): Ser
     exporter,
     queue,
     version: opts.version ?? "0.0.0",
+    extensionVersion: opts.extensionVersion,
     voiceChat: opts.voiceChat,
     automation: opts.automation,
     pageContext: opts.pageContext,

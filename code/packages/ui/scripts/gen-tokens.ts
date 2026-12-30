@@ -17,7 +17,7 @@ const block = (css: string, selector: string): Table => {
 
 /** The generated source of src/tokens.ts for a styles.css text. */
 export function renderTokens(css: string): string {
-  const light = block(css, ":root,\n:host");
+  const light = block(css.replace(/\r\n/g, "\n"), ":root,\n:host");
   const native = (t: Table) => `{ surfaceWindow: ${JSON.stringify(t["surface-window"]!)}, surfaceCard: ${JSON.stringify(t["surface-card"]!)}, textPrimary: ${JSON.stringify(t["text-primary"]!)} }`;
   return `// Generated from src/styles.css by scripts/gen-tokens.ts (pnpm --filter @speakkit/ui gen:tokens). Do not edit.
 /** Light colour tokens, keyed by custom property name without the leading dashes. For code that cannot read CSS variables (badges, native window colours, pages without styles.css). Speak Kit has no dark theme. */

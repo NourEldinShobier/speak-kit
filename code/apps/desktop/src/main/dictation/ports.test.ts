@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Clip, Recorder } from "@speakkit/dictation";
-import type { DictationOs, InsertOptions, InsertResult } from "./index";
+import type { DictationOs, InsertOptions, InsertResult } from "./os";
 import { createInserterPort, ReplayRecorder } from "./ports";
 
 function fakeOs(over: { fg?: object | null; password?: boolean; result?: InsertResult } = {}) {
@@ -57,6 +57,14 @@ describe("inserter port", () => {
     const plan = { paste: { method }, copy: { method, reason: "manual" }, type: { method } }[method];
     expect(await createInserterPort(os, () => undefined).insert({ text: "hi", plan: plan as never })).toEqual({ ok: true });
     expect(inserted).toEqual([{ text: "hi", options: { mode: method } }]);
+  });
+
+  it("asks the system to submit only when Enter was asked for", async () => {
+    const { os, inserted } = fakeOs();
+    const port = createInserterPort(os, () => undefined);
+    await port.insert({ text: "a", plan: { method: "type" }, enter: true });
+    await port.insert({ text: "b", plan: { method: "type" } });
+    expect(inserted.map((i) => i.options)).toEqual([{ mode: "type", submit: true }, { mode: "type" }]);
   });
 
   it("reports how the insert really ended, also when the system fell back to copying", async () => {

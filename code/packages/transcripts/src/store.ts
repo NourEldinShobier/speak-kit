@@ -1,9 +1,12 @@
 import path from "node:path";
 import type { Fs } from "./fs";
 import type { NotesRecord } from "./notes";
-import type { Entry, Segment } from "./types";
+import type { Entry, Segment, Speaker } from "./types";
 
-const VERSION = 1;
+/** 2 added `kind` on entries and `speaker` on segments. */
+const VERSION = 2;
+
+const TRACKS: readonly Speaker[] = ["you", "others"];
 
 export class StoreError extends Error {
   readonly code: "newer-version" | "unreadable" | "not-found";
@@ -24,8 +27,18 @@ export interface NewEntry extends Partial<Omit<Entry, "createdAt">> {
   title: string;
 }
 
+/** The text of a typed notes file; undefined when it is damaged. */
+function notesIn(raw: Uint8Array): string | undefined {
+  try {
+    const { text } = JSON.parse(new TextDecoder().decode(raw)) as { text?: unknown };
+    return typeof text === "string" ? text : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * The transcripts on disk: `manifest.json` (one row per transcript), `items/<id>.json` (the words) and `audio/<id>.wav`. Every write goes to a temporary file first
+ * The transcripts on disk:`manifest.json` (one row per transcript), `items/<id>.json` (the words) and `audio/<id>.wav`. Every write goes to a temporary file first
  * and is committed in memory only after it landed, so a failed write (disk full) leaves the store as it was. Writes run one at a time.
  */
 export class Store {
@@ -38,6 +51,8 @@ export class Store {
   recoveredFrom: string | undefined;
   /** The manifest exists but could not be read (locked, no permission): nothing is written so it is not replaced. */
   unreadable = false;
+  /** The manifest of an older version as it was read, until it has been copied aside. */
+  #old: { version: number; raw: Uint8Array } | undefined;
 
   constructor(o: StoreOptions) {
     this.#o = o;
@@ -64,9 +79,12 @@ export class Store {
       return;
     }
     this.newer = typeof parsed.version === "number" && parsed.version > VERSION;
+    const from = typeof parsed.version === "number" ? parsed.version : 1;
+    if (from < VERSION) this.#old = { version: from, raw };
     let changed = false;
     for (const e of parsed.entries as Entry[]) {
       if (!e || typeof e.id !== "string") continue;
+      e.kind ??= "file";
       // Work that was running when the app stopped is not lost: it waits to be resumed. A recording from a version that had the recorder cannot be resumed.
       if (e.status === "transcribing" || e.status === "queued") {
         e.status = "interrupted";
@@ -78,7 +96,8 @@ export class Store {
       }
       this.#entries.set(e.id, e);
     }
-    if (changed && !this.newer) await this.#commit(new Map(this.#entries));
+    // A disk that refuses this write leaves the old file as it was; the next start tries again.
+    if (changed && !this.newer) await this.#commit(new Map(this.#entries)).catch(() => {});
   }
 
   list(): Entry[] {
@@ -98,6 +117,12 @@ export class Store {
   async #commit(next: Map<string, Entry>): Promise<void> {
     if (this.unreadable) throw new StoreError("unreadable", "The list of transcripts could not be opened.");
     if (this.newer) throw new StoreError("newer-version", "This data was saved by a newer version of Speak Kit.");
+    // The older list is copied aside before it is first replaced; if the copy fails, nothing is written.
+    if (this.#old) {
+      const backup = this.#p(`manifest.v${this.#old.version}.json`);
+      if (!(await this.#o.fs.exists(backup))) await this.#o.fs.write(backup, this.#old.raw);
+      this.#old = undefined;
+    }
     await this.#o.fs.write(this.#p("manifest.json"), JSON.stringify({ version: VERSION, entries: [...next.values()] }));
     this.#entries = next;
   }
@@ -112,6 +137,7 @@ export class Store {
 
   async add(n: NewEntry): Promise<Entry> {
     const entry: Entry = {
+      kind: "file",
       durationSec: 0,
       language: "auto",
       model: "",
@@ -171,8 +197,56 @@ export class Store {
     }
   }
 
-  audioPath(id: string): string {
-    return this.#p("audio", `${id}.wav`);
+  /**
+   * Saves what the person typed in a meeting, next to the words. False when the meeting is gone: a late save must not leave a file behind. `early`: the row is added after.
+   */
+  async saveTypedNotes(id: string, text: string, early = false): Promise<boolean> {
+    return this.#serial(async () => {
+      if (this.newer || this.unreadable || !(early || this.#entries.has(id))) return false;
+      await this.#keepDamagedNotes(id);
+      await this.#o.fs.write(this.#typedFile(id), JSON.stringify({ text }));
+      return true;
+    });
+  }
+
+  /** The typed notes; undefined when none were ever saved, or the file is damaged. Rejects when the file is there and cannot be read: that is not "no notes". */
+  async typedNotes(id: string): Promise<string | undefined> {
+    const raw = await this.#o.fs.read(this.#typedFile(id));
+    return raw && notesIn(raw);
+  }
+
+  /** Meetings whose notes file was seen whole since the start: from then on only this store writes it. */
+  readonly #notesChecked = new Set<string>();
+
+  /** Before the first save over it, a damaged notes file is copied aside. A file that cannot be read stops the save. */
+  async #keepDamagedNotes(id: string): Promise<void> {
+    if (this.#notesChecked.has(id)) return;
+    const raw = await this.#o.fs.read(this.#typedFile(id));
+    if (raw?.length && notesIn(raw) === undefined) {
+      let n = 1;
+      while (await this.#o.fs.exists(this.#damagedFile(id, n))) n++;
+      await this.#o.fs.write(this.#damagedFile(id, n), raw);
+    }
+    this.#notesChecked.add(id);
+  }
+
+  #damagedFile = (id: string, n: number) => this.#p("items", `${id}.typed.bad-${n}.json`);
+
+  /** For an import that did not get as far as its row. */
+  dropTypedNotes(id: string): Promise<void> {
+    return this.#serial(() => this.#o.fs.remove(this.#typedFile(id)));
+  }
+
+  #typedFile = (id: string) => this.#p("items", `${id}.typed.json`);
+
+  /** A file's audio, or one track of a meeting. */
+  audioPath(id: string, track?: Speaker): string {
+    return this.#p("audio", track ? `${id}.${track}.pcm` : `${id}.wav`);
+  }
+
+  /** Every audio file a transcript can have. */
+  audioPaths(id: string): string[] {
+    return [this.audioPath(id), ...TRACKS.map((t) => this.audioPath(id, t))];
   }
 
   newId(): string {
@@ -203,8 +277,10 @@ export class Store {
   }
 
   async dropAudio(id: string): Promise<void> {
-    await this.#serial(() => this.#o.fs.remove(this.audioPath(id)));
-    if (this.#entries.has(id)) await this.update(id, { audioBytes: 0, audioRemovedAt: this.#o.now() });
+    await this.#serial(async () => {
+      for (const f of this.audioPaths(id)) await this.#o.fs.remove(f);
+    });
+    if (this.#entries.has(id)) await this.update(id, { audioBytes: 0, audioRemovedAt: this.#o.now(), audio: undefined, audioAskedAt: undefined });
   }
 
   /** Deletes the transcript, its words and its audio for good. The manifest row goes first: a crash in between leaves orphan files, never a row without data. */
@@ -214,7 +290,10 @@ export class Store {
     await this.#serial(async () => {
       await this.#o.fs.remove(this.#p("items", `${id}.json`));
       await this.#o.fs.remove(this.#p("items", `${id}.notes.json`));
-      await this.#o.fs.remove(this.audioPath(id));
+      await this.#o.fs.remove(this.#typedFile(id));
+      for (let n = 1; await this.#o.fs.exists(this.#damagedFile(id, n)); n++) await this.#o.fs.remove(this.#damagedFile(id, n));
+      this.#notesChecked.delete(id);
+      for (const f of this.audioPaths(id)) await this.#o.fs.remove(f);
       await this.#o.fs.remove(this.#p("audio", `${id}.raw`));
     });
   }

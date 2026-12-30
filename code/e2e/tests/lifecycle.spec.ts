@@ -29,17 +29,16 @@ test.describe("model lifecycle: warm", () => {
     expect(warms(app), "hover right after the popup is inside the 5 s window").toHaveLength(1);
   });
 
-  test("hovering the launcher warms once, hovering the Listen button in the pill adds nothing, a hover after the window warms again", async ({ ext, app }) => {
+  test("hovering the launcher warms once, hovering the Play button of the player it opens adds nothing, a hover after the window warms again", async ({ ext, app }) => {
     await ext.pair(app);
     const page = await ext.open("/article");
     await sk(page, "launcher-tab").hover();
     await expect.poll(() => warms(app).length).toBe(1);
-    await expect(sk(page, "launcher-pill")).toBeVisible();
-    await sk(page, "launcher-play").hover();
+    await sk(page, "launcher-tab").click();
+    await sk(page, "dock-play").hover();
     await page.waitForTimeout(500);
     expect(warms(app)).toHaveLength(1);
     await page.mouse.move(5, 5);
-    await expect(sk(page, "launcher-pill")).toHaveCount(0, { timeout: 5000 });
     await page.waitForTimeout(5200); // the 5 s debounce window has passed
     await sk(page, "launcher-tab").hover();
     await expect.poll(() => warms(app).length).toBe(2);

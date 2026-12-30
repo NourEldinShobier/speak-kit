@@ -297,7 +297,7 @@ describe("retention", () => {
     s.c.advance(23 * 86_400_000);
     expect(await t.sweep()).toEqual({ removed: 1, audioDropped: 0 });
     expect(t.list()).toEqual([]);
-    expect(t.storage()).toEqual({ audioBytes: 0, count: 0 });
+    expect(t.storage()).toEqual({ audioBytes: 0, count: 0, meetings: { audioBytes: 0, count: 0 } });
   });
 
   test("the sweep also runs when the store opens", async () => {
@@ -309,7 +309,7 @@ describe("retention", () => {
     const again = await s.make();
     await again.ready;
     expect(again.list()).toEqual([]);
-    expect(again.storage()).toEqual({ audioBytes: 0, count: 0 });
+    expect(again.storage()).toEqual({ audioBytes: 0, count: 0, meetings: { audioBytes: 0, count: 0 } });
   });
 
   test("a transcript left in the Trash by an earlier version is deleted at start", async () => {
@@ -341,7 +341,7 @@ describe("retention", () => {
     const t = await s.make();
     await failedImport(t, "a.wav");
     await failedImport(t, "b.wav");
-    expect(t.storage()).toEqual({ audioBytes: 2 * (44 + 160000), count: 2 });
+    expect(t.storage()).toEqual({ audioBytes: 2 * (44 + 160000), count: 2, meetings: { audioBytes: 0, count: 0 } });
   });
 });
 

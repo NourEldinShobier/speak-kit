@@ -1,4 +1,4 @@
-import { micStatus, type MicStatus } from "@speakkit/dictation";
+import { MAX_TAKE_MS, micStatus, type MicStatus } from "@speakkit/dictation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { micEventOf } from "../../../main/dictation/service-support";
 import type { RecorderCommand, RecorderEvent, RecorderMicConfig, RecorderResult } from "../../../shared/dictation/contract";
@@ -154,6 +154,18 @@ describe("microphone page", () => {
     expect(cardAfter(h.events)).toEqual({ kind: "back", label: "Blue Yeti" });
   });
 
+  it("asleep (released) the microphone is not reopened by a device change or an unplug, and the next configure opens it again", async () => {
+    await send({ op: "configure", meter: true, mic: mic() });
+    expect(b.live()).toBe(1);
+    await send({ op: "close" });
+    expect(b.live()).toBe(0);
+    b.plug();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(b.live()).toBe(0);
+    await send({ op: "configure", meter: true, mic: mic() });
+    expect(b.live()).toBe(1);
+  });
+
   it("a microphone that drops for under 200 ms in the middle of a recording is bridged with silence, and the take is not cut short", async () => {
     await send({ op: "start", prerollMs: 0, mic: mic() });
     b.sound(1600);
@@ -252,5 +264,27 @@ describe("microphone page", () => {
     b.failNextOpens(true);
     const r = await send({ op: "configure", meter: true, mic: mic({ keepMs: 0 }) });
     expect(r).toEqual({ ok: false, code: "mic-missing" });
+  });
+
+  it("keeps the word said just before the key, when the microphone is kept ready", async () => {
+    const b = browser();
+    await import("./recorder-main");
+    await send({ op: "configure", meter: false, mic: mic() });
+    b.sound(4_000, 0.25);
+    await send({ op: "start", prerollMs: 450, mic: mic() });
+    b.sound(1_600, 0.5);
+    const r = (await send({ op: "stop" })) as RecorderResult & { pcm: Float32Array };
+    expect(r.pcm.length).toBe(5_600);
+    expect(r.pcm[0]).toBe(0.25);
+  });
+
+  it("keeps every sample of a six minute recording", async () => {
+    const b = browser();
+    await import("./recorder-main");
+    await send({ op: "start", prerollMs: 0, mic: mic() });
+    for (let i = 0; i < 360; i++) b.sound(16_000);
+    const r = (await send({ op: "stop" })) as RecorderResult & { pcm: Float32Array };
+    expect(r.pcm.length).toBe(360 * 16_000);
+    expect(MAX_TAKE_MS).toBeGreaterThan(6 * 60_000);
   });
 });

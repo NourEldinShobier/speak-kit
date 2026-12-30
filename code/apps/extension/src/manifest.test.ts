@@ -19,4 +19,15 @@ describe("manifest", () => {
     const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
     expect(manifest.permissions).not.toContain("clipboardRead");
   });
+
+  it("keeps the pairing file out of web_accessible_resources: web pages must not read it", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
+    const listed = (manifest.web_accessible_resources ?? []).flatMap((w: { resources: string[] }) => w.resources);
+    expect(listed.filter((r: string) => /pairing|\*/.test(r))).toEqual([]);
+  });
+
+  it("pins the extension id with a public key", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
+    expect(manifest.key).toMatch(/^MII[A-Za-z0-9+/]+=*$/);
+  });
 });

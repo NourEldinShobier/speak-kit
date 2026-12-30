@@ -40,7 +40,8 @@ export function useTranscriptList(search: string, tick: number): ListState {
       transcripts.list(q ? { search: q } : {}).then(
         (r) => {
           if (mine !== latest.current) return;
-          setRows(r);
+          // Meetings have their own page; History lists imported files.
+          setRows(r.filter((x) => x.kind !== "meeting"));
           setError(false);
         },
         () => mine === latest.current && setError(true),

@@ -2,8 +2,8 @@
   "lint": {
     "code": {
       "max-params": 4,
-      "max-lines-per-function": 2,
-      "complexity": 1,
+      "max-lines-per-function": 0,
+      "complexity": 0,
       "no-nested-ternary": 2
     },
     "tests": {
@@ -18,7 +18,7 @@
     "sendSync": 0,
     "shortInterval": 0,
     "oxlintDisable": 0,
-    "swallowingCatch": 8,
+    "swallowingCatch": 0,
     "physicalCss": 0,
     "skipped": 0,
     "focused": 0,

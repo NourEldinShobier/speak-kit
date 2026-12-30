@@ -1,10 +1,13 @@
 import type { PlayerStatus } from "@speakkit/protocol";
-import { avatar, button, h, icon, iconButton, logo, menu, menuItem, progress } from "@speakkit/ui/vanilla";
+import type { IconName } from "@speakkit/ui";
+import { avatar, button, h, icon, iconButton, progress } from "@speakkit/ui/vanilla";
 import { errorText } from "../connection";
 import { above } from "../../shared/placement";
 import { speedLabel } from "../../shared/format";
+import { modeSwitch } from "../../shared/mode-switch";
 import type { Shell, UiHandlers, UiModel } from "../../shared/ui-types";
-import { ACTIVE, dockText, dockVisible, idleSubtitle, TOGGLE, WAKING_AFTER_MS } from "./dock-model";
+import { ACTIVE, dockSize, type DockSize, dockText, dockVisible, idleSubtitle, TOGGLE, WAKING_AFTER_MS } from "./dock-model";
+import { dockMenu } from "./dock-menu";
 import { speedPopover } from "./speed-popover";
 import { voicePopover } from "../voices";
 
@@ -24,6 +27,8 @@ export class Dock {
   private parts: { text?: HTMLElement; sub?: HTMLElement; speed?: HTMLElement; voice?: HTMLElement; av?: HTMLElement; bar?: { set(): void } } = {};
   private waking = 0;
   private preparingSince = 0;
+  private size: DockSize = "wide";
+  private watch: ResizeObserver | null = null;
 
   constructor(shell: Shell, hd: UiHandlers, m: UiModel) {
     this.shell = shell;
@@ -43,13 +48,19 @@ export class Dock {
     if (ACTIVE.includes(this.m.status)) this.hd.stop();
   }
 
+  /** The user asked for the player again: forget that it was closed. The next render shows it. */
+  reopen() {
+    this.dismissed = null;
+  }
+
   render(m: UiModel) {
     const prev = this.m;
     this.m = m;
     if (prev.status !== m.status && this.dismissed && this.dismissed !== m.status) this.dismissed = null;
     if (m.status === "preparing" && prev.status !== "preparing") this.preparingSince = performance.now();
     const visible = this.visible();
-    const key = visible ? `${m.status}|${m.error?.code ?? ""}|${m.dark}|${this.details}` : "";
+    this.size = dockSize(this.shell.width);
+    const key = visible ? `${m.status}|${m.error?.code ?? ""}|${m.dark}|${this.details}|${this.size}|${m.voiceOpen}|${m.connecting}` : "";
     if (key !== this.key) {
       this.key = key;
       this.build(visible);
@@ -59,6 +70,7 @@ export class Dock {
 
   destroy() {
     clearTimeout(this.waking);
+    this.watch?.disconnect();
     this.el?.remove();
     for (const e of this.extra) e.remove();
   }
@@ -71,10 +83,12 @@ export class Dock {
     this.extra = [];
     this.el = null;
     clearTimeout(this.waking);
+    this.watch?.disconnect();
+    this.watch = null;
   }
 
   private moreButton() {
-    const b = iconButton({ name: "dots-vertical", label: "More", size: 28, data: { sk: "dock-more" }, className: "sk-dock-more" });
+    const b = iconButton({ name: "dots-vertical", label: "More", size: 24, data: { sk: "dock-more" }, className: "sk-dock-more" });
     b.addEventListener("click", (e) => {
       e.stopPropagation();
       this.shell.togglePopover({ kind: "menu", anchor: b, build: () => this.menu(), place: above(() => this.el) });
@@ -83,63 +97,69 @@ export class Dock {
   }
 
   private menu(): HTMLElement {
-    const m = menu(
-      menuItem({
-        label: "Settings",
-        icon: "adjustments",
-        onSelect: () => {
-          this.shell.closePopover();
-          this.hd.openOptions();
-        },
-      }),
-      menuItem({
-        label: "Close",
-        icon: "x",
-        onSelect: () => {
-          this.shell.closePopover();
-          this.dismiss();
-        },
-      }),
-      menuItem({
-        label: "Hide for this tab",
-        icon: "x",
-        onSelect: () => {
-          this.shell.closePopover();
-          this.hd.closeTab();
-        },
-      }),
-      menuItem({
-        label: "Hide on this site",
-        icon: "eye-off",
-        onSelect: () => {
-          this.shell.closePopover();
-          this.hd.hideOnSite();
-        },
-      }),
-    );
-    m.classList.add("sk-menu");
-    m.querySelectorAll<HTMLElement>("button").forEach((b, i) => (b.dataset.sk = ["menu-settings", "menu-close", "menu-hide-tab", "menu-hide-site"][i]!));
-    return m;
+    return dockMenu({
+      m: this.m,
+      fold: this.size === "compact" && this.m.status !== "idle" && this.m.status !== "error",
+      shell: this.shell,
+      hd: this.hd,
+      voice: () => {
+        const anchor = this.el?.querySelector<HTMLElement>("[data-sk=dock-more]") ?? this.el!;
+        this.shell.togglePopover({ kind: "voice", anchor, build: () => this.voices(), place: above(() => this.el) });
+      },
+      details: () => {
+        this.details = !this.details;
+        this.build(this.visible());
+        this.patch();
+      },
+      dismiss: () => this.dismiss(),
+    });
   }
 
   private build(visible: boolean) {
     this.clear();
     if (!visible) return;
-    const d = h("div", { class: "sk-dock", "data-sk": "dock", "data-state": this.m.status, role: "region", "aria-label": "Speak Kit player" });
+    const d = h("div", { class: "sk-dock", "data-sk": "dock", "data-state": this.m.status, "data-size": this.size, role: "region", "aria-label": "Speak Kit player" });
     this.el = d;
+    // The shell width, not the viewport, picks the layout (wide / narrow / compact); a change rebuilds the row.
+    if (typeof ResizeObserver !== "undefined") {
+      this.watch = new ResizeObserver(() => {
+        // The dock wraps or changes height on its own; the reader padding follows it.
+        this.shell.root.style.setProperty("--sk-dock-h", `${d.offsetHeight}px`);
+        if (dockSize(this.shell.width) !== this.size) this.render(this.m);
+      });
+      this.watch.observe(this.shell.root);
+      this.watch.observe(d);
+    }
+    if (this.m.connecting) return this.buildConnecting(d);
     if (this.m.status === "error") return this.buildError(d);
     if (this.m.status === "idle") this.buildIdle(d);
     else this.buildReading(d);
   }
 
+  private modes() {
+    return modeSwitch("read", { read: () => {}, talk: () => this.hd.talk() }, { read: "dock-read", talk: "dock-talk" });
+  }
+
+  private buildConnecting(d: HTMLElement) {
+    d.dataset.state = "connecting";
+    d.setAttribute("role", "status");
+    d.append(
+      icon("loader-2", 24, "lm-spin sk-wait"),
+      h("div", { class: "sk-col" }, h("span", { class: "sk-msg" }, "Connecting to Speak Kit"), h("span", { class: "sk-sub" }, "This takes a few seconds")),
+    );
+    this.shell.root.append(d);
+  }
+
   private buildIdle(d: HTMLElement) {
     const sub = h("span", { class: "sk-sub" });
     this.parts.sub = sub;
-    const play = iconButton({ name: "player-play", label: "Read this page", data: { sk: "dock-play" }, className: "lm-btn--primary sk-play", round: true });
+    const play = iconButton({ name: "player-play", label: "Read this page", data: { sk: "dock-play" }, className: "lm-btn--primary sk-play" });
     play.classList.add("lm-btn--primary");
     play.addEventListener("click", () => this.hd.listen());
     play.addEventListener("pointerenter", () => this.hd.warm("dock"));
-    d.append(logo(28), h("div", { class: "sk-col" }, h("span", { class: "sk-msg" }, "Read this page"), sub), play, this.moreButton());
+    const reader = iconButton({ name: "book", label: "Reader view", size: 24, data: { sk: "dock-reader" }, onClick: () => this.hd.openReader() });
+    const close = iconButton({ name: "x", label: "Close", size: 24, data: { sk: "dock-close" }, onClick: () => this.hd.closeTab() });
+    d.append(this.modes(), h("div", { class: "sk-col sk-idle" }, h("span", { class: "sk-msg" }, "Read this page"), sub), play, reader, this.moreButton(), close);
     this.shell.root.append(d);
   }
 
@@ -149,23 +169,36 @@ export class Dock {
     const view = TOGGLE[m.status as keyof typeof TOGGLE];
     const loading = m.status === "preparing";
     const done = m.status === "finished";
-    const prev = iconButton({ name: "player-skip-back", label: "Previous paragraph", size: 28, data: { sk: "dock-prev" }, disabled: loading || done, onClick: () => this.hd.prevBlock() });
-    const next = iconButton({ name: "player-skip-forward", label: "Next paragraph", size: 28, data: { sk: "dock-next" }, disabled: loading || done, onClick: () => this.hd.nextBlock() });
+    const btn = (name: IconName, label: string, o: { sk: string; onClick: () => void; disabled?: boolean }) =>
+      iconButton({ name, label, size: 24, data: { sk: o.sk }, disabled: o.disabled ?? false, onClick: o.onClick });
+    const disabled = loading || done;
+    const prev = btn("player-skip-back", "Previous paragraph", { sk: "dock-prev", onClick: () => this.hd.prevBlock(), disabled });
+    const next = btn("player-skip-forward", "Next paragraph", { sk: "dock-next", onClick: () => this.hd.nextBlock(), disabled });
+    const back = btn("rewind-backward-10", "Back 10 seconds", { sk: "dock-back10", onClick: () => this.hd.skip(-10_000), disabled });
+    const fwd = btn("rewind-forward-10", "Forward 10 seconds", { sk: "dock-fwd10", onClick: () => this.hd.skip(10_000), disabled });
     const toggle = h(
       "button",
-      { type: "button", class: "lm-btn lm-btn--primary lm-btn--icon lm-btn--round sk-play", "aria-label": view.label, "data-sk": "dock-toggle", disabled: loading },
-      icon(view.icon, 18, loading ? "lm-spin" : undefined),
+      { type: "button", class: "lm-btn lm-btn--primary lm-btn--icon sk-play", "aria-label": view.label, "data-sk": "dock-toggle", disabled: loading },
+      icon(view.icon, 16, loading ? "lm-spin" : undefined),
     );
     toggle.addEventListener("click", () => (done ? this.hd.replay() : this.hd.toggle()));
     toggle.addEventListener("pointerenter", () => this.hd.warm("dock"));
     const text = h("span", { class: "sk-dock-text" });
     const bar = this.seekBar(!loading && !done);
     const mid = h("div", { class: "sk-dock-mid" }, text, bar.el);
-    const speed = this.speedButton();
-    const { voice, av, label } = this.voiceChip();
-    const close = iconButton({ name: "x", label: "Close for this tab", size: 28, data: { sk: "dock-close" }, onClick: () => this.hd.closeTab() });
-    d.append(prev, toggle, next, mid, speed, voice, this.moreButton(), close);
-    this.parts = { text, speed, voice: label, av, bar };
+    const stop = btn("player-stop", "Stop", { sk: "dock-stop", onClick: () => this.hd.stop() });
+    const close = btn("x", "Close", { sk: "dock-close", onClick: () => this.hd.closeTab() });
+    if (this.size === "compact") {
+      const speed = this.speedButton();
+      d.append(this.modes(), back, toggle, fwd, mid, speed, stop);
+      this.parts = { text, speed, bar };
+    } else {
+      const { voice, av, label } = this.voiceChip();
+      const speed = this.speedButton();
+      d.append(this.modes(), prev, toggle, next, back, fwd, mid, speed, voice, stop);
+      this.parts = { text, speed, voice: label, av, bar };
+    }
+    d.append(this.moreButton(), close);
     this.shell.root.append(d);
     // "Preparing" is quick when the model is loaded; after a moment it means the model is being woken up.
     if (loading) this.waking = window.setTimeout(() => this.patch(), WAKING_AFTER_MS);
@@ -214,39 +247,30 @@ export class Dock {
   private buildError(d: HTMLElement) {
     const m = this.m;
     const et = errorText(m.error?.code, m.error?.message);
-    const ic = icon("alert-circle", 18, "sk-err-ic");
-    d.append(logo(28), ic, h("span", { class: "sk-msg" }, et.title));
+    const ic = icon("alert-triangle", 18, "sk-err-ic");
+    d.append(ic, h("div", { class: "sk-col" }, h("span", { class: "sk-msg sk-err-title" }, et.title), ...(et.sub ? [h("span", { class: "sk-sub" }, et.sub)] : [])));
     const act = (a: { label: string; sk: string; run: () => void; primary?: boolean }) => {
       const b = button({ variant: a.primary ? "primary" : "secondary", size: "sm", label: a.label, onClick: a.run });
       b.dataset.sk = a.sk;
       return b;
     };
-    if (et.actions.includes("open-app")) d.append(act({ label: "Open app", sk: "dock-open-app", run: () => this.hd.openApp(), primary: true }));
+    const open = et.actions.includes("open-app");
+    if (open) d.append(act({ label: "Open app", sk: "dock-open-app", run: () => this.hd.openApp(), primary: true }));
     if (et.actions.includes("settings")) d.append(act({ label: "Settings", sk: "dock-settings", run: () => this.hd.openOptions(), primary: true }));
-    if (et.actions.includes("retry")) d.append(act({ label: "Retry", sk: "dock-retry", run: () => this.hd.retry() }));
-    d.append(this.moreButton());
-    d.classList.add("is-raised");
-    this.shell.root.append(d);
-    const det = button({
-      variant: "ghost",
-      size: "sm",
-      label: "Details",
-      iconRight: this.details ? "chevron-up" : "chevron-down",
-      onClick: () => {
-        this.details = !this.details;
-        this.key = "";
-        this.render(this.m);
-      },
-    });
-    det.classList.add("sk-details");
-    det.dataset.sk = "dock-details";
-    this.shell.root.append(det);
-    this.extra.push(det);
-    if (this.details) {
-      const t = h("div", { class: "sk-dtext", "data-sk": "dock-details-text" }, `${m.error?.code ?? "error"}: ${m.error?.message ?? "No further detail was reported."}`);
-      this.shell.root.append(t);
-      this.extra.push(t);
+    if (et.actions.includes("retry") && !open) {
+      const unreadable = m.error?.code === "page-unreadable";
+      d.append(act({ label: unreadable ? "Try again" : "Retry", sk: "dock-retry", run: () => this.hd.retry(), primary: !unreadable }));
     }
+    d.append(this.moreButton());
+    this.shell.root.append(d);
+    if (this.details) this.showDetails();
+  }
+
+  private showDetails() {
+    const { error } = this.m;
+    const t = h("div", { class: "sk-dtext", "data-sk": "dock-details-text" }, `${error?.code ?? "error"}: ${error?.message ?? "No further detail was reported."}`);
+    this.shell.root.append(t);
+    this.extra.push(t);
   }
 
   /** Thin progress bar (kit progress) with click and drag to seek. */

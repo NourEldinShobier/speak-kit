@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { launch, type Launched } from "./harness";
+import { launch, onMain, type Launched } from "./harness";
 
 const running: Launched[] = [];
 const start = async (dictation: object = {}) => {
   const l = await launch({ config: { setupDone: true, setupSkipped: false, dictation }, env: { SPEAKKIT_TEST: "1" } });
   running.push(l);
   await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dictation" }).click();
+  await l.page.getByRole("button", { name: /^More options/ }).click();
+  await l.page.locator(".lm-row", { hasText: "Developer" }).getByRole("button").click(); // the shortcuts sit under More options, Developer
   await l.page.getByRole("heading", { name: "Dictation shortcut" }).waitFor();
   return l;
 };
@@ -19,10 +21,10 @@ const saved = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "co
 const group = (l: Launched, name: string) => l.page.getByRole("group", { name });
 
 describe("Dictation shortcuts page", () => {
-  it("shows the default rows, and Restore default disabled", async () => {
+  it("shows the default rows, and no Restore default until a shortcut is changed", async () => {
     const l = await start();
     for (const t of ["Dictation shortcut", "Shortcut mode", "Paste last dictation"]) expect(await l.page.getByText(t, { exact: true }).first().isVisible()).toBe(true);
-    expect(await l.page.getByRole("button", { name: "Restore the default Dictation shortcut" }).isDisabled()).toBe(true);
+    expect(await l.page.getByRole("button", { name: "Restore default Dictation shortcut" }).count()).toBe(0);
   });
 
   it("records the Paste last shortcut and shows Saved only after it is written", async () => {
@@ -69,7 +71,7 @@ describe("Dictation shortcuts page", () => {
     await l.page.keyboard.up("ControlLeft");
     await l.page.getByText(/Saved\./).waitFor();
     expect(saved(l).pasteLastHotkey).toBe("ControlLeft+ShiftLeft+KeyV");
-    await l.page.getByRole("button", { name: "Restore the default Paste last dictation" }).click();
+    await l.page.getByRole("button", { name: "Restore default Paste last dictation" }).click();
     await l.page.waitForFunction(() => document.body.innerText.includes("Saved."));
     expect(saved(l).pasteLastHotkey).toBe("ControlLeft+AltLeft+KeyV");
   });
@@ -115,7 +117,7 @@ describe("Dictation shortcuts page", () => {
 
   it("holds its layout at 960 px: no horizontal scroll, and every button stays inside its row", async () => {
     const l = await start({ pasteLastHotkey: "AltRight" });
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(960, 680));
+    await onMain(l, (w) => w.setContentSize(960, 680));
     await l.page.waitForFunction(() => innerWidth === 960);
     expect(await l.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const overflow = await l.page.evaluate(
@@ -123,10 +125,10 @@ describe("Dictation shortcuts page", () => {
         [...document.querySelectorAll<HTMLElement>(".dict-hotkey .lm-btn")].filter((b) => {
           const row = b.closest(".lm-row")!.getBoundingClientRect();
           const r = b.getBoundingClientRect();
-          return r.right > row.right || r.left < row.left;
+          return r.width > 0 && (r.right > row.right || r.left < row.left);
         }).length,
     );
     expect(overflow).toBe(0);
-    expect((await l.page.getByRole("button", { name: "Change Dictation shortcut" }).boundingBox())!.height).toBe(36);
+    expect((await l.page.getByRole("button", { name: "Change Dictation shortcut" }).boundingBox())!.height).toBe(32);
   });
 });

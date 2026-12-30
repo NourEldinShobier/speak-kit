@@ -1,13 +1,13 @@
 import type { DesktopError } from "./errors";
 
-/** What the reader (mini player, palette) shares: state shape, commands, and text to sentences. */
+/** What the reader (media controls, tray, shortcuts) shares: state shape, commands, and text to sentences. */
 export type ReaderStatus = "idle" | "preparing" | "playing" | "paused" | "finished" | "error";
 export type ReaderSource = "selection" | "text";
 
 export interface ReaderState {
   status: ReaderStatus;
   source: ReaderSource | null;
-  /** First words of the text, for the mini player. */
+  /** First words of the text, for the media controls. */
   title: string;
   /** Index of the sentence playing (or preparing) and the count. */
   index: number;
@@ -22,16 +22,8 @@ export interface ReaderState {
 
 export const IDLE_READER: ReaderState = { status: "idle", source: null, title: "", index: 0, total: 0, elapsedMs: 0, totalMs: 0, next: null, error: null };
 
-/** Everything the mini player can ask for. */
-export type ReaderCommand =
-  | { type: "toggle" }
-  | { type: "pause" }
-  | { type: "resume" }
-  | { type: "stop" }
-  | { type: "replay" }
-  | { type: "step"; by: -1 | 1 }
-  | { type: "skip"; ms: -10_000 | 10_000 }
-  | { type: "keep-on-top"; on: boolean };
+/** Everything the shortcuts, the tray and the media controls can ask of the reading. */
+export type ReaderCommand = { type: "toggle" } | { type: "pause" } | { type: "resume" } | { type: "stop" } | { type: "replay" } | { type: "step"; by: -1 | 1 } | { type: "skip"; ms: -10_000 | 10_000 };
 
 /** Speaking speed for time estimates when a sentence has no audio yet (characters per second at 1x). */
 const CHARS_PER_SECOND = 15;
@@ -62,5 +54,3 @@ export const titleOf = (text: string) => {
   const t = text.trim().replace(/\s+/g, " ");
   return t.length > 60 ? `${t.slice(0, 59).trimEnd()}…` : t;
 };
-
-export { clock } from "@speakkit/protocol";

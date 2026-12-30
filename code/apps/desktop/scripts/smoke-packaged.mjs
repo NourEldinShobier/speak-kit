@@ -65,7 +65,10 @@ const env = {
   SPEAKKIT_USER_DATA: userData,
   SPEAKKIT_PORT: String(port),
   SPEAKKIT_QUIET_NOTIFY: "1",
-  ...(real ? { SPEAKKIT_MODELS_DIR: path.resolve(desktop, "../../.cache/models") } : { SPEAKKIT_ENGINE: "fake" }),
+  // The main checkout's cache, so worktrees never download the models again.
+  ...(real
+    ? { SPEAKKIT_MODELS_DIR: path.join(path.dirname(path.resolve(desktop, execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: desktop, encoding: "utf8" }).trim())), "code/.cache/models") }
+    : { SPEAKKIT_ENGINE: "fake" }),
 };
 delete env.ELECTRON_RUN_AS_NODE;
 
@@ -98,7 +101,7 @@ try {
     method: "POST",
     headers: { ...auth, "Content-Type": "application/json" },
     body: JSON.stringify({ sentences: ["Hello from the packaged app."], voice: voices?.default ?? "af_heart", speed: 1 }),
-  }).catch(() => null);
+  }).catch((e) => (console.error(`speak request failed: ${e}`), null));
   const bytes = speak?.ok ? (await speak.arrayBuffer()).byteLength : 0;
   check("speaks a sentence", bytes > (real ? 20_000 : 1_000), `${bytes} bytes in ${Date.now() - t0} ms${real ? " (real engine)" : ""}`);
 

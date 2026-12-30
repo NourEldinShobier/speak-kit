@@ -28,6 +28,8 @@ export interface TtsEngine {
   voices(): Voice[];
   /** Rejects with EngineNotReadyError unless ready; rejects with the signal's reason when aborted. */
   synthesize(text: string, opts: SynthOptions): Promise<Synthesized>;
+  /** Like synthesize, but yields each chunk as soon as it is ready so the player can start on the first. */
+  synthesizeStream?(text: string, opts: SynthOptions): AsyncGenerator<Synthesized>;
   close(): Promise<void>;
 
   // Lifecycle (additive, optional so minimal engines still satisfy the interface). See lifecycle.ts.

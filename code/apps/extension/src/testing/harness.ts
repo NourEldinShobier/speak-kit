@@ -74,7 +74,7 @@ export interface Session {
 
 export async function launch(): Promise<Session> {
   const { content: js, ui: uiJs } = await contentBundle();
-  const browser = await pw.chromium.launch({ headless: true });
+  const browser = await pw.chromium.launch({ channel: "chromium", headless: true });
   return {
     browser,
     close: () => browser.close(),

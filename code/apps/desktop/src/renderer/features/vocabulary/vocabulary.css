@@ -55,10 +55,15 @@
 }
 .vocab-row {
   display: grid;
-  grid-template-columns: minmax(96px, 200px) 1fr auto;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: 16px;
   min-block-size: 47px;
+}
+.vocab-row--suggest {
+  grid-template-columns: 32px minmax(0, 1fr) auto auto;
+  gap: 12px;
+  min-block-size: 56px;
 }
 .vocab-row__word {
   font-size: 13px;
@@ -295,7 +300,6 @@
     justify-content: flex-end;
   }
   .vocab-row {
-    grid-template-columns: minmax(80px, 130px) 1fr auto;
     gap: 12px;
   }
   .vocab-suggest {
@@ -304,4 +308,128 @@
   .vocab-suggest__meta {
     display: none;
   }
+}
+
+/* Word rows: word with its "Say:" line, a badge, a delete icon. */
+.vocab-row__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.vocab-row__main {
+  cursor: pointer;
+}
+.vocab-row__say {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 24px;
+}
+.vocab-badge {
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--surface-well);
+  color: var(--tag-green);
+  font-size: 12px;
+  line-height: 24px;
+}
+.vocab-badge--learned {
+  color: var(--tag-blue);
+}
+.vocab-empty-acts {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-block-start: 16px;
+}
+
+.vocab-add {
+  padding: 20px;
+}
+.vocab-add p {
+  margin: 0;
+}
+.vocab-add__row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+.vocab-add__say {
+  flex: 1;
+}
+.vocab-add .vocab-add__error {
+  margin-top: 8px;
+  color: var(--danger-default, #b42318);
+}
+
+/* Suggested words: one tinted strip of chips (N-DV2). */
+.vocab-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--tint-blue-line);
+  border-radius: 12px;
+  background: var(--tint-blue);
+  list-style: none;
+}
+.vocab-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 3px 3px 10px;
+  border-radius: 10px;
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+}
+.vocab-chip__heard {
+  color: var(--text-secondary);
+}
+/* the search row above the words: field, Import, Export (N-DV2) */
+.vocab-transfer .vocab-search {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--stroke-button);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
+  background: var(--surface-input);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.vocab-empty {
+  display: grid;
+  place-content: center;
+  min-block-size: 376px;
+}
+
+.vocab-row__tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-control);
+  background: var(--surface-well);
+  color: var(--text-secondary);
+}
+.lm div.lm-empty.vocab-empty-card {
+  margin: 3px;
+  border-radius: 12px;
+  background: var(--surface-card);
+  box-shadow:
+    0 0 0 1px var(--stroke-divider),
+    0 0 0 4px var(--surface-tray);
 }

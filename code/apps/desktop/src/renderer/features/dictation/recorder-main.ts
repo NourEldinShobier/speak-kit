@@ -51,6 +51,8 @@ let warm: ReturnType<typeof setTimeout> | undefined;
 let config: RecorderMicConfig = { saved: "", avoidBluetooth: true, keepMs: 0 };
 let reopenedForSilence = false;
 let meterOn = false;
+/** The computer is asleep (main sent "close"): nothing reopens the microphone, not even a device change, until the next configure or start. */
+let released = false;
 const silent = new Set<string>();
 
 const reopener = createReopener({
@@ -165,7 +167,7 @@ function onEnded(mic: Live): void {
   closeMic();
   if (buffer.recording) void ensureOpen().catch(() => reopener.run()); // reopen at once, so a short drop can be bridged
   // A microphone kept ready that vanished is reopened in the background; one released when idle is simply opened by the next press.
-  if (config.keepMs !== 0 || meterOn) reopener.run();
+  if ((config.keepMs !== 0 || meterOn) && !released) reopener.run();
 }
 
 function closeMic() {
@@ -207,6 +209,7 @@ const sameDevice = (a: RecorderMicConfig, b: RecorderMicConfig) => a.saved === b
 /** Applies new settings at once: another microphone choice reopens, and the microphone is open exactly while it is kept ready or the level meter is on. */
 async function configure(on: boolean, mic: RecorderMicConfig): Promise<RecorderResult> {
   const changed = !sameDevice(config, mic);
+  released = false;
   meterOn = on;
   config = mic;
   if (buffer.recording) return { ok: true }; // takes effect at the next start
@@ -231,6 +234,7 @@ async function configure(on: boolean, mic: RecorderMicConfig): Promise<RecorderR
 }
 
 async function start(prerollMs: number, mic: RecorderMicConfig): Promise<RecorderResult> {
+  released = false;
   clearTimeout(warm);
   config = mic;
   if (live && config.saved && live.deviceId !== config.saved) closeMic(); // the person picked another microphone
@@ -259,7 +263,7 @@ navigator.mediaDevices.addEventListener("devicechange", () => {
   silent.clear();
   reopenedForSilence = false;
   if (live && !buffer.recording) closeMic();
-  if ((config.keepMs !== 0 || meterOn) && !live) void tryOpen();
+  if ((config.keepMs !== 0 || meterOn) && !live && !released) void tryOpen();
 });
 
 let speakers: AudioContext | undefined;
@@ -299,6 +303,7 @@ dictation.recorder.onCommand((c: RecorderCommand) => {
       buffer.discard();
       if (live) cool();
     } else {
+      released = true;
       reopener.cancel();
       closeMic();
     }

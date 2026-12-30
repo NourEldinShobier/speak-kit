@@ -17,8 +17,7 @@
   align-items: center;
   gap: 8px;
   padding-block: 8px;
-  padding-inline: 16px 22px;
-  border-bottom: 1px solid var(--stroke-hairline);
+  padding-inline: 32px 22px;
 }
 .rd-top__icons {
   display: flex;
@@ -27,19 +26,15 @@
 }
 .rd-crumb {
   all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   cursor: pointer;
   font-weight: 500;
 }
 .rd-crumb:focus-visible {
   outline: 1px solid var(--accent-default);
   outline-offset: -1px;
-}
-.rd-source {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--chip-gray);
-  color: var(--text-secondary);
-  font-size: 12px;
 }
 .rd-spacer {
   flex: 1;
@@ -65,27 +60,45 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  overflow: auto;
+  overflow: hidden auto; /* the meta line's divider runs past the text column */
 }
 .rd-article {
   box-sizing: border-box;
   max-width: calc(var(--rd-width) + 48px);
-  margin: 0 auto;
-  padding: 40px 24px 96px;
+  margin: 0;
+  padding: 12px 32px 40px;
   font-family: var(--rd-font);
   font-size: var(--rd-size);
   line-height: var(--rd-line);
 }
 .rd-title {
   margin: 0 0 8px;
-  font-size: 2em;
+  overflow: hidden;
+  font-size: 1.5em;
   line-height: 1.2;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .rd-meta {
+  position: relative;
   margin: 0 0 24px;
+  padding-bottom: 16px;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 13px;
+}
+/* The divider starts at the text and reaches the panel's edge. */
+.rd-meta::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 100vw;
+  border-bottom: 1px solid var(--stroke-hairline);
+}
+/* Under a titled document the meta line sits inside the text, where paint containment would clip its divider. */
+.rd-text p.rd-meta {
+  content-visibility: visible;
 }
 .rd-text p,
 .rd-text blockquote,
@@ -126,10 +139,10 @@
   background: var(--accent-subtle);
 }
 ::highlight(sk-sentence) {
-  background-color: color-mix(in srgb, var(--tag-yellow) 28%, transparent);
+  background-color: color-mix(in srgb, #2f5bff 14%, transparent);
 }
 ::highlight(sk-word) {
-  background-color: color-mix(in srgb, var(--tag-yellow) 75%, transparent);
+  background-color: color-mix(in srgb, #2f5bff 34%, transparent);
   color: var(--text-primary);
 }
 ::highlight(sk-find) {
@@ -241,9 +254,10 @@
   display: flex;
   gap: 6px;
   padding: 6px;
-  border-radius: var(--radius-card);
+  border: 1px solid var(--float-ring);
+  border-radius: var(--float-radius-card);
   background: var(--surface-card);
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--float-shadow);
   transform: translateX(-50%);
 }
 /* the look comes from the shared primary Button; only the position is local */
@@ -262,10 +276,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
+  min-height: var(--float-bar-h);
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--float-ring);
+  border-radius: var(--float-radius);
   background: var(--surface-card);
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--float-shadow);
 }
 .rd-outline {
   width: 280px;
@@ -274,6 +291,23 @@
   padding: 12px;
   border-inline-start: 1px solid var(--stroke-hairline);
   background: var(--surface-card);
+}
+/* Narrow window: a sheet over the panel, from under the title bar to its foot, so the text keeps its width. */
+@media (max-width: 999px) {
+  .rd-outline {
+    position: fixed;
+    inset-block: 44px 8px;
+    inset-inline-end: 8px;
+    z-index: 61; /* above the toast slot */
+    box-sizing: border-box;
+    border-radius: var(--radius-card);
+    border-inline-start: 0;
+    box-shadow: var(--shadow-popover);
+  }
+}
+.rd-article--titled .rd-text > [data-block="0"] {
+  margin: 0 0 8px;
+  font-size: 1.5em;
 }
 .rd-outline__head {
   display: flex;
@@ -334,9 +368,10 @@
   align-items: center;
   gap: 8px;
   padding: 28px 32px;
-  border-radius: var(--radius-window);
+  border: 1px solid var(--float-ring);
+  border-radius: var(--float-radius-card);
   background: var(--surface-card);
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--float-shadow);
 }
 .rd-finished h2 {
   margin: 0;

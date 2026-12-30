@@ -203,6 +203,14 @@ function ModelsSection({ v, run, state }: { v: SpeechModelsView; run: Run; state
   );
 }
 
+/** The performance rows on their own, for the fold on General. */
+export function PerformanceSection() {
+  const { view: v, failed, set } = useSpeechModels();
+  const { run } = useRunner(set);
+  if (!v) return <Loading failed={failed} retry={() => run(() => models.view().then(set))} />;
+  return <Performance v={v} run={run} />;
+}
+
 /** Speech models: the model cards, performance and disk space. */
 export function SpeechModelsSection() {
   const { view: v, failed, set } = useSpeechModels();

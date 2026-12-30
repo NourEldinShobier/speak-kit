@@ -1,14 +1,20 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { LOCALES as _L } from "./index";
-import { MENU, SETTINGS_NAV } from "../../renderer/routes";
+import { allItems, MENU } from "../../renderer/routes";
 import { EN } from "./en";
 import { PACK_EN } from "./pack";
 import "./packs/shell";
+import "./packs/tidying";
 import "./packs/voices";
 import "./packs/settings";
 import "./packs/main";
 import "./packs/export";
+import "./packs/dictpages";
 import "./packs/library";
+import "./packs/apps";
+import "./packs/home";
+import "./packs/speech";
+import "./packs/meetings";
 import { directionOf, languageOptions, listOf, loadLocale, LOCALES, NATIVE_NAMES, resolveLocale, TABLES, translate, translateOr, type StringKey } from "./index";
 
 beforeAll(() => Promise.all(LOCALES.map(loadLocale)));
@@ -29,8 +35,8 @@ describe("string tables", () => {
     expect(keys.filter((k) => placeholders(table(l)[k] ?? "").join() !== placeholders(ALL[k]!).join())).toEqual([]);
   });
 
-  it("has a name for every menu group and page and every settings group and section", () => {
-    const wanted = [...MENU.flatMap((g) => [`group.${g.group}`, ...g.items.map((i) => `page.${i.page}`)]), ...SETTINGS_NAV.flatMap((g) => [`group.${g.group}`, ...g.items.map((i) => `sub.${i.id}`)])];
+  it("has a name for every menu group and page", () => {
+    const wanted = [...MENU.flatMap((g) => (g.group ? [`group.${g.group}`] : [])), ...allItems().map((i) => `page.${i.page}`)];
     expect(wanted.filter((k) => !(k in EN))).toEqual([]);
   });
 

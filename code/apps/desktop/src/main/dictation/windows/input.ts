@@ -62,9 +62,16 @@ async function focusWindow(w: Win32, hwnd: string): Promise<boolean> {
   return false;
 }
 
-export function createInput(w: Win32, fg: Foreground): InputPort {
-  const event = (flags: number, vk: number, scan: number): KeyInput => ({ type: 1, u: { ki: { wVk: vk, wScan: scan, dwFlags: flags, time: 0, dwExtraInfo: OWN_INPUT_MARKER } } });
+const event = (flags: number, vk: number, scan: number): KeyInput => ({ type: 1, u: { ki: { wVk: vk, wScan: scan, dwFlags: flags, time: 0, dwExtraInfo: OWN_INPUT_MARKER } } });
 
+// Shift+Enter: a chat box that sends on Enter takes it as a new line, and an editor takes it as one too.
+const lineBreak = (): KeyInput[] => [event(0, VK.leftShift, 0), event(0, VK_RETURN, 0), event(KEYUP, VK_RETURN, 0), event(KEYUP, VK.leftShift, 0)];
+const unicode = (text: string): KeyInput[] =>
+  [...text.replaceAll("\r\n", "\n")].flatMap((ch) =>
+    ch === "\n" ? lineBreak() : Array.from({ length: ch.length }, (_, i) => ch.charCodeAt(i)).flatMap((unit) => [event(UNICODE, 0, unit), event(UNICODE | KEYUP, 0, unit)]),
+  );
+
+export function createInput(w: Win32, fg: Foreground): InputPort {
   /** Scan codes from the focused window's layout: Chromium and terminals match physical keys, and a key without a scan code arrives as a raw control character there. */
   const press = (presses: Press[]): KeyInput[] => {
     const h = w.foregroundWindow();
@@ -85,13 +92,6 @@ export function createInput(w: Win32, fg: Foreground): InputPort {
     return false;
   };
 
-  // Shift+Enter: a chat box that sends on Enter takes it as a new line, and an editor takes it as one too.
-  const lineBreak = (): KeyInput[] => [event(0, VK.leftShift, 0), event(0, VK_RETURN, 0), event(KEYUP, VK_RETURN, 0), event(KEYUP, VK.leftShift, 0)];
-  const unicode = (text: string): KeyInput[] =>
-    [...text.replaceAll("\r\n", "\n")].flatMap((ch) =>
-      ch === "\n" ? lineBreak() : Array.from({ length: ch.length }, (_, i) => ch.charCodeAt(i)).flatMap((unit) => [event(UNICODE, 0, unit), event(UNICODE | KEYUP, 0, unit)]),
-    );
-
   return {
     foreground: () => fg.info(),
     passwordFocused: () => fg.passwordFocused(),
@@ -105,6 +105,13 @@ export function createInput(w: Win32, fg: Foreground): InputPort {
       const main = insert ? { vk: VK_INSERT, extended: true } : { vk: VK.v };
       return sendAll([...ctrl, ...shift, { ...main, up: false }, { ...main, up: true }, ...ups]);
     },
+    // A held Ctrl (it can be the dictation key) would make this Ctrl+Enter, which means something else in many programs.
+    pressEnter: () =>
+      !w.keyIsDown(0x11) &&
+      sendAll([
+        { vk: VK_RETURN, up: false },
+        { vk: VK_RETURN, up: true },
+      ]),
     focus: (hwnd) => focusWindow(w, hwnd),
     async type(text, stopped) {
       for (const piece of typePieces(text)) {

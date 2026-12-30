@@ -92,7 +92,7 @@ function OptionsBody({ s, st, dispatch }: Pick<ViewProps, "s" | "st" | "dispatch
       </label>
       <FolderField st={st} dispatch={dispatch} />
       <p className="sk-modal-text" data-testid="export-estimate">
-        {t("export.estimate", { size: formatBytes(estimateBytes(text, s.config.speed, format, kbps)), speed: s.config.speed.toFixed(2) })}
+        {t("export.estimate", { size: formatBytes(estimateBytes(text, s.config.speed, { format, kbps })), speed: s.config.speed.toFixed(2) })}
       </p>
     </div>
   );
@@ -103,7 +103,6 @@ export function optionsView(p: ViewProps) {
   const footer = (
     <>
       <Button onClick={p.onClose}>{p.t("common.cancel")}</Button>
-      <span style={{ flex: 1 }} />
       <Button variant="primary" iconLeft="download" disabled={!text.trim() || !name.trim()} onClick={() => p.start()}>
         {p.t("export.export")}
       </Button>
@@ -125,7 +124,6 @@ export function existsView(p: Pick<ViewProps, "dispatch" | "start" | "t"> & { ta
   const footer = (
     <>
       <Button onClick={rename}>{p.t("export.anotherName")}</Button>
-      <span style={{ flex: 1 }} />
       <Button onClick={() => p.start("keep-both")}>{p.t("export.keepBoth")}</Button>
       <Button variant="danger" onClick={() => p.start("replace")}>
         {p.t("export.replace")}

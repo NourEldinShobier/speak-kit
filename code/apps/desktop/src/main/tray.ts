@@ -1,31 +1,22 @@
-import { Menu, Tray, type MenuItemConstructorOptions } from "electron";
+import { Menu, Tray, type MenuItemConstructorOptions, type Rectangle } from "electron";
 import { trayIconState, trayIconVariant, trayMenuModel, trayTooltipFor, type TrayAction, type TrayContext, type TrayItem } from "../shared/tray";
 import { trayIcon } from "./icon";
+import { shownName } from "./renderer-page";
 
 type TrayHandlers = Record<TrayAction, () => void>;
 
 type MenuModel = TrayItem[];
-type ModelRows = Extract<MenuModel[number], { type: "models" }>["rows"];
-
-const submenuOf = (rows: ModelRows, run: TrayHandlers, switchTo: (id: string) => void): MenuItemConstructorOptions[] =>
-  rows.map((r): MenuItemConstructorOptions => {
-    if (r.type === "header") return { label: r.label, enabled: false };
-    if (r.type === "model") return { label: r.label, type: "radio", checked: r.checked, enabled: r.enabled, click: () => switchTo(r.id) };
-    return { label: r.label, click: () => run[r.action]() };
-  });
 
 interface TemplateArgs {
   items: MenuModel;
   run: TrayHandlers;
   mac: boolean;
-  switchTo: (id: string) => void;
 }
 
-function menuTemplate({ items, run, mac, switchTo }: TemplateArgs): MenuItemConstructorOptions[] {
+function menuTemplate({ items, run, mac }: TemplateArgs): MenuItemConstructorOptions[] {
   return items.map((i): MenuItemConstructorOptions => {
     if (i.type === "separator") return { type: "separator" };
-    if (i.type === "submenu") return { label: i.label, submenu: menuTemplate({ items: i.items, run, mac, switchTo }) };
-    if (i.type === "models") return { label: i.label, submenu: submenuOf(i.rows, run, switchTo) };
+    if (i.type === "submenu") return { label: i.label, submenu: menuTemplate({ items: i.items, run, mac }) };
     return {
       label: i.label,
       enabled: i.enabled,
@@ -36,10 +27,10 @@ function menuTemplate({ items, run, mac, switchTo }: TemplateArgs): MenuItemCons
   });
 }
 
-function nativeTray(run: TrayHandlers, mac: boolean, menu: () => Menu | null): Tray | null {
+function nativeTray(onClick: (bounds: Rectangle) => void, mac: boolean, menu: () => Menu | null): Tray | null {
   try {
     const t = new Tray(trayIcon("asleep"));
-    t.on("click", () => run.open());
+    t.on("click", (_e, bounds) => onClick(bounds));
     // macOS opens a context menu on the normal click, which would hide the window: show it on right click only.
     if (mac) t.on("right-click", () => menu() && t.popUpContextMenu(menu()!));
     return t;
@@ -49,15 +40,15 @@ function nativeTray(run: TrayHandlers, mac: boolean, menu: () => Menu | null): T
 }
 
 /**
- * The tray icon, its short native menu (right click) and the main window (left click). Icon, tooltip and menu are rebuilt
+ * The tray icon, its short native menu (right click) and `onClick` (left click: the tray panel; the main window when none is given). Icon, tooltip and menu are rebuilt
  * only when what they show has changed.
  */
-export function createTray(context: () => TrayContext, run: TrayHandlers, switchTo: (id: string) => void = () => {}) {
+export function createTray(context: () => TrayContext, run: TrayHandlers, onClick: (bounds: Rectangle) => void = () => run.open()) {
   const mac = process.platform === "darwin";
   let menu: Menu | null = null;
   let [shown, summary] = ["", ""];
   /** The system may refuse to create the icon (no notification area, a broken shell): the app goes on without it and says so through `failed`. */
-  let tray = nativeTray(run, mac, () => menu);
+  let tray = nativeTray(onClick, mac, () => menu);
   const failed = tray === null;
   const refresh = () => {
     if (!tray) return;
@@ -65,13 +56,16 @@ export function createTray(context: () => TrayContext, run: TrayHandlers, switch
     const [icon, dark] = [trayIconState(c), trayIconVariant(c) === "dark"];
     const tip = trayTooltipFor(c);
     const items = trayMenuModel(c);
-    const key = JSON.stringify([icon, dark, tip, items]);
+    // The tooltip carries a running time while a meeting records: it changes alone, so an open menu is not replaced every second.
+    if (summary !== `${icon}|${tip}`) {
+      summary = `${icon}|${tip}`;
+      tray.setToolTip(shownName(tip));
+    }
+    const key = JSON.stringify([icon, dark, items]);
     if (key === shown) return;
     shown = key;
-    summary = `${icon}|${tip}`;
     tray.setImage(trayIcon(icon, dark));
-    tray.setToolTip(tip);
-    const template = menuTemplate({ items, run, mac, switchTo });
+    const template = menuTemplate({ items, run, mac });
     menu = Menu.buildFromTemplate(template);
     if (!mac) tray.setContextMenu(menu);
   };

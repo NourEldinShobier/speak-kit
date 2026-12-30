@@ -51,3 +51,28 @@ describe("testEnv openaiBaseUrl", () => {
     expect(testEnv().openaiBaseUrl).toBeUndefined();
   });
 });
+
+describe("testEnv devUrl", () => {
+  it("is read by a source checkout", () => {
+    vi.stubEnv("SPEAKKIT_DEV_URL", "http://localhost:5273");
+    expect(testEnv().devUrl).toBe("http://localhost:5273");
+  });
+
+  it("is ignored by a packaged build", () => {
+    app.isPackaged = true;
+    vi.stubEnv("SPEAKKIT_DEV_URL", "http://localhost:5273");
+    expect(testEnv().devUrl).toBeUndefined();
+  });
+});
+
+describe("testEnv hideWindows", () => {
+  it("is on when the harness asks, off with SHOW_TEST_WINDOWS or in a packaged build", () => {
+    vi.stubEnv("SPEAKKIT_HIDE_WINDOWS", "1");
+    expect(testEnv().hideWindows).toBe(true);
+    vi.stubEnv("SHOW_TEST_WINDOWS", "1");
+    expect(testEnv().hideWindows).toBe(false);
+    vi.stubEnv("SHOW_TEST_WINDOWS", "");
+    app.isPackaged = true;
+    expect(testEnv().hideWindows).toBe(false);
+  });
+});

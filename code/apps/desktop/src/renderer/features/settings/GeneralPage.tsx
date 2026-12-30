@@ -1,47 +1,111 @@
-import { Select, SettingRow, SettingsSection, Toggle } from "@speakkit/ui";
+import { Banner, Button, Select, SettingRow, SettingsSection, Toggle } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
-import type { Config } from "../../../shared/schemas";
 import { languageOptions } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
-import { Page } from "../../ui";
+import { api, Page } from "../../ui";
 import { change, changeSystem } from "../../change";
+import { UpdateCard } from "../../UpdateCard";
+import { WhatsNew } from "../about";
+import { MoveToApplications } from "../dictation";
+import { PerformanceSection } from "../engines";
+import { Advanced } from "./Advanced";
 import { rowAttr } from "./focus";
+import "./pages.css";
+
+const UPDATE_STATE = { idle: "general.upToDate", available: "general.updateAvailable", manual: "general.updateAvailable" } as const;
+
+type ToggleRowProps = { row: ReturnType<typeof rowAttr>; label: string; hint: string; checked: boolean; onChange: (v: boolean) => void };
+
+function ToggleRow({ row, label, hint, checked, onChange }: ToggleRowProps) {
+  return <SettingRow {...row} label={label} description={hint} control={<Toggle aria-label={label} checked={checked} onChange={onChange} />} />;
+}
 
 function Startup({ s }: { s: AppState }) {
   const { t } = useT();
+  const c = s.config;
+  const win = s.platform === "win32";
   return (
-    <SettingsSection title={t("general.startup")}>
-      <SettingRow
-        {...rowAttr("general/launch")}
-        label={t("general.launch")}
-        description={t("general.launchHint")}
-        control={<Toggle aria-label={t("general.launch")} checked={s.launchAtLogin} onChange={(v) => changeSystem({ launchAtLogin: v })} />}
+    <SettingsSection title={t("general.startup")} className="sk-general-first">
+      <ToggleRow
+        row={rowAttr("general/launch")}
+        label={t(win ? "general.launchWin" : "general.launch")}
+        hint={t("general.launchHint")}
+        checked={s.launchAtLogin}
+        onChange={(v) => changeSystem({ launchAtLogin: v })}
       />
+      {s.launchNeedsApproval && (
+        <Banner tone="warning" role="status">
+          {t("general.needsApproval")} <Button onClick={() => void api.openSystemSettings("login-items")}>{t("general.openLoginItems")}</Button>
+        </Banner>
+      )}
+      <ToggleRow row={rowAttr("general/tray")} label={t("general.startTray")} hint={t("general.startTrayHint")} checked={c.startInTray} onChange={(v) => change({ startInTray: v })} />
     </SettingsSection>
   );
 }
 
-function Appearance({ c }: { c: Config }) {
+function Help({ s }: { s: AppState }) {
   const { t } = useT();
+  const u = s.update.kind;
   return (
-    <SettingsSection title={t("general.appearance")}>
+    <SettingsSection title={t("general.help")}>
       <SettingRow
-        {...rowAttr("general/language")}
+        {...rowAttr("general/setup")}
         className="lm-row--control"
-        label={t("general.language")}
-        description={t("general.languageHint")}
-        control={<Select label={t("general.language")} value={c.language} onChange={(v) => change({ language: v as Config["language"] })} options={languageOptions(t("general.languageSystem"))} />}
+        label={t("general.runSetup")}
+        description={t("general.runSetupHint")}
+        control={<Button onClick={() => change({ setupDone: false, setupSkipped: false, setupStep: 0 })}>{t("general.runSetupButton")}</Button>}
+      />
+      <SettingRow
+        {...rowAttr("about/notes")}
+        className="lm-row--control"
+        label={t("general.version", { v: s.version })}
+        description={u in UPDATE_STATE ? t(UPDATE_STATE[u as keyof typeof UPDATE_STATE]) : undefined}
+        control={<WhatsNew s={s} />}
       />
     </SettingsSection>
   );
 }
 
-export function GeneralPage({ s }: { s: AppState }) {
+export function GeneralPage({ s, children }: { s: AppState; children?: React.ReactNode }) {
   const { t } = useT();
+  const c = s.config;
+  const win = s.platform === "win32";
+  const u = s.update.kind;
   return (
     <Page title={t("general.title")} lead={t("general.lead")}>
+      {(u === "ready" || u === "available" || u === "manual" || u === "error") && (
+        <div {...rowAttr("about/updates")} data-testid="update-section">
+          <UpdateCard s={s} />
+        </div>
+      )}
+      <MoveToApplications />
       <Startup s={s} />
-      <Appearance c={s.config} />
+      <SettingsSection title={t("general.comfort")}>
+        <SettingRow
+          {...rowAttr("general/language")}
+          className="lm-row--control"
+          label={t("general.language")}
+          description={t("general.languageHint")}
+          control={
+            <Select
+              label={t("general.language")}
+              value={c.language}
+              onChange={(v) => change({ language: v as typeof c.language })}
+              options={languageOptions(t(win ? "general.languageWin" : "general.languageSystem"))}
+            />
+          }
+        />
+        <ToggleRow row={rowAttr("general/dnd")} label={t("general.dnd")} hint={t("general.dndHint")} checked={c.doNotDisturb} onChange={(v) => change({ doNotDisturb: v })} />
+        <ToggleRow row={rowAttr("general/motion")} label={t("general.reduceMotion")} hint={t("general.reduceMotionHint")} checked={c.reduceMotion} onChange={(v) => change({ reduceMotion: v })} />
+      </SettingsSection>
+      <Help s={s} />
+      <div className="sk-general-fold">
+        <Advanced page="general" subtitle={t("general.advancedHint")}>
+          <PerformanceSection />
+          {children}
+        </Advanced>
+      </div>
     </Page>
   );
 }

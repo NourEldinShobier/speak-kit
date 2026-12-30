@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { findMatches, type Detail } from "@speakkit/transcripts/pure";
 import { Banner, Button, EmptyState, Icon, Skeleton } from "@speakkit/ui";
+import type { Saved } from "../../../shared/meetings/contract";
 import type { Push, SettingsView } from "../../../shared/transcripts/contract";
 import { transcripts } from "./api";
+import { at } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
+import "../../../shared/i18n/packs/meetings";
+import { MeetingToast } from "../meetings";
 import { dateText, lengthText } from "./model";
 import { ChapterList, SummaryCard } from "./TranscriptNotes";
 import { Find, Head, Lines, PAGE } from "./TranscriptParts";
@@ -37,12 +42,12 @@ function useDetail(id: string, tick: number): { loaded: Loaded; reload(): void }
 
 function factsOf(d: Detail, now: number): string {
   const when = dateText(d.createdAt, now).replace("Today, ", "today at ").replace("Yesterday, ", "yesterday at ");
-  return [`Imported ${d.sourceName ?? "audio file"}`, when, lengthText(d.durationSec)].join(", ");
+  return [at("trs.factImported", { name: d.sourceName ?? at("trs.audioFile") }), when, lengthText(d.durationSec)].join(", ");
 }
 
 const unfinishedTitle = (d: Detail): string => {
-  if (d.status === "failed") return "Transcription stopped";
-  return d.status === "transcribing" || d.status === "queued" ? "Still transcribing" : "Transcription is not finished";
+  if (d.status === "failed") return at("trs.stopped");
+  return at(d.status === "transcribing" || d.status === "queued" ? "trs.still" : "trs.notFinished");
 };
 
 function Placeholder({ back, children }: { back: ReactNode; children: ReactNode }) {
@@ -77,10 +82,42 @@ function Words({ detail: d, unfinished, children }: { detail: Detail; unfinished
   if (d.segments.length > 0) return <>{children}</>;
   return (
     <div className="lm-card">
-      <EmptyState icon="microphone" title={unfinished ? "Nothing transcribed yet" : "No speech was found"}>
-        {unfinished ? "The words appear here as they are ready." : "The audio had no speech in it, or it was too quiet to hear."}
+      <EmptyState icon="microphone" title={at(unfinished ? "trs.nothingYet" : "trs.noSpeech")}>
+        {at(unfinished ? "trs.appear" : "trs.noSpeechBody")}
       </EmptyState>
     </div>
+  );
+}
+
+/** What the last copy or export answered. */
+function Notices({ saved, title, copied, onSaved, onCopied }: { saved: Saved | null; title: string; copied: boolean; onSaved(): void; onCopied(): void }) {
+  return (
+    <>
+      {saved?.ok === true ? (
+        <MeetingToast
+          tone="ok"
+          icon="circle-check"
+          title={at("meet.saved", { folder: saved.folder })}
+          body={saved.name}
+          onClose={onSaved}
+          action={{ label: at("meet.showFolder"), onClick: () => void transcripts.showSaved() }}
+        />
+      ) : null}
+      {saved?.ok === false ? <MeetingToast tone="red" icon="alert-circle" title={at("meet.saveFailed")} body={title} onClose={onSaved} /> : null}
+      {copied ? (
+        <Banner
+          tone="info"
+          icon="circle-check"
+          action={
+            <Button size="sm" variant="ghost" onClick={onCopied}>
+              {at("dp.dismiss")}
+            </Button>
+          }
+        >
+          {at("trs.copied")}
+        </Banner>
+      ) : null}
+    </>
   );
 }
 
@@ -88,27 +125,30 @@ function Ready({ detail: d, props, reload }: { detail: Detail; props: Props; rel
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState(false);
   const f = useFinder(d, query);
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const copy = () => void transcripts.copyText(d.id, { from: 0, to: Number.MAX_SAFE_INTEGER }).then((ok) => ok && setCopied(true));
+  const save = async (kind: "txt" | "md") => {
+    setSaved(null);
+    const result = await transcripts.saveTranscript(d.id, kind).catch((): Saved => ({ ok: false, canceled: false }));
+    if (result.ok || !result.canceled) setSaved(result);
+    f.root.current?.querySelector<HTMLElement>("[data-export]")?.focus();
+  };
   const unfinished = d.status !== "done";
   return (
     <div className="sk-page tr-page" ref={f.root}>
       <Back onBack={props.onBack} />
-      <Head detail={d} facts={`${factsOf(d, Date.now())}, ${props.settings?.model.name ?? ""}`} onChanged={reload} onDelete={() => props.onDelete({ id: d.id, title: d.title })} />
-      {copied ? (
-        <Banner
-          tone="info"
-          icon="circle-check"
-          action={
-            <Button size="sm" variant="ghost" onClick={() => setCopied(false)}>
-              Dismiss
-            </Button>
-          }
-        >
-          Copied to the clipboard.
-        </Banner>
-      ) : null}
+      <Head
+        detail={d}
+        facts={`${factsOf(d, Date.now())}, ${props.settings?.model.name ?? ""}`}
+        onChanged={reload}
+        onDelete={() => props.onDelete({ id: d.id, title: d.title })}
+        onCopy={copy}
+        onExport={(kind) => void save(kind)}
+      />
+      <Notices saved={saved} title={d.title} copied={copied} onSaved={() => setSaved(null)} onCopied={() => setCopied(false)} />
       {unfinished ? (
         <Banner tone={d.status === "failed" ? "error" : "info"} title={unfinishedTitle(d)}>
-          {d.status === "failed" ? (d.failure?.message ?? "It failed.") : "What is below is what has been transcribed so far."}
+          {d.status === "failed" ? (d.failure?.message ?? at("trs.itFailed")) : at("trs.soFar")}
         </Banner>
       ) : null}
       <SummaryCard detail={d} reload={reload} />
@@ -117,14 +157,14 @@ function Ready({ detail: d, props, reload }: { detail: Detail; props: Props; rel
       <Words detail={d} unfinished={unfinished}>
         <Lines detail={d} query={query} matches={f.matches} current={f.current} limit={f.limit} setLimit={f.setLimit} />
       </Words>
-      <p className="tr-foot">Transcribed on this computer. Deleting removes the transcript for good.</p>
+      <p className="tr-foot">{at("trs.footNote")}</p>
     </div>
   );
 }
 
 const Back = ({ onBack }: { onBack(): void }) => (
   <button type="button" className="tr-back" onClick={onBack}>
-    <Icon name="arrow-left" size={12} /> Transcripts
+    <Icon name="arrow-left" size={16} /> {at("x.tabTranscripts")}
   </button>
 );
 
@@ -137,7 +177,7 @@ export function TranscriptView(props: Props) {
     return (
       <Placeholder back={back}>
         <div className="lm-card">
-          <EmptyState icon="alert-triangle" title="This transcript could not be loaded" primary={{ label: "Try again", onClick: reload }} />
+          <EmptyState icon="alert-triangle" title={at("trs.loadError")} primary={{ label: at("dp.tryAgain"), onClick: reload }} />
         </div>
       </Placeholder>
     );
@@ -146,8 +186,8 @@ export function TranscriptView(props: Props) {
     return (
       <Placeholder back={back}>
         <div className="lm-card">
-          <EmptyState icon="file-text" title="This transcript is gone" primary={{ label: "Back to the list", onClick: props.onBack }}>
-            It was deleted, or removed after its retention period.
+          <EmptyState icon="file-text" title={at("trs.goneTitle")} primary={{ label: at("trs.backList"), onClick: props.onBack }}>
+            {at("trs.goneBody")}
           </EmptyState>
         </div>
       </Placeholder>
@@ -155,7 +195,7 @@ export function TranscriptView(props: Props) {
   }
   return (
     <Placeholder back={back}>
-      <div aria-busy="true" aria-label="Loading the transcript">
+      <div aria-busy="true" aria-label={at("trs.loadingOne")}>
         <Skeleton lines={[30, 100, 100, 70]} />
       </div>
     </Placeholder>

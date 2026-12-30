@@ -1,6 +1,6 @@
 /**
  * Errors that cross from main to the renderer: a closed code plus its arguments, never English text. The renderer owns the
- * wording (renderer/error-text.ts has one entry per code). Not for the HTTP wire: those errors use ERROR_CODES in
+ * wording (shared/error-text.ts has one entry per code). Not for the HTTP wire: those errors use ERROR_CODES in
  * the protocol package.
  */
 
@@ -57,6 +57,27 @@ export interface ErrorArgs {
   "update-checksum": undefined;
   "update-interrupted": undefined;
   "update-failed": { detail: string };
+  /** A model download needs more room than the drive has (K3). */
+  "disk-full": { model: string; needBytes: number; freeBytes: number };
+  /** The folder chosen for the models cannot be used: a dev run on the installed app's models, a folder that cannot be written, or one with too little room. */
+  "models-folder-invalid": { reason: "read-only" | "not-writable" | "no-space"; needBytes: number; freeBytes: number };
+  /** A downloaded model file does not match its checksum (K4). */
+  "model-checksum": { model: string };
+  /** The system blocks the microphone for the app (K6). */
+  "mic-blocked": undefined;
+  /** The browser chosen for the extension install is not one of the detected ones. */
+  "browser-not-found": undefined;
+  "browser-open-failed": { name: string };
+  /** The IPC call came from a window the app did not create. */
+  "ipc-untrusted": undefined;
+  /** The IPC arguments failed validation; `issue` is the first valibot message (never the values). */
+  "ipc-invalid-args": { method: string; issue: string | null };
+  /** A settings change failed validation; nothing was stored. */
+  "settings-invalid": { issue: string | null };
+  /** config.json was written by a newer app: it is kept as it is and not changed. */
+  "settings-newer": { version: number };
+  /** config.json could not be written; the settings in use are back to what they were. */
+  "settings-write-failed": { detail: string };
 }
 
 export type DesktopErrorCode = keyof ErrorArgs;
@@ -70,21 +91,28 @@ const PREFIX = "speakkit-error:";
 const IPC_PREFIX = /^Error invoking remote method '[^']+': (Error: )?/;
 
 /**
- * Throwable form of a DesktopError. ipcRenderer.invoke keeps only the message of a rejection, so the message is the prefix plus
- * the JSON of the error; `toDesktopError` reads it back on the renderer side.
+ * The one tagged error of the app: `_tag` for exhaustive matching, `code`/`args` for the renderer (which owns the wording),
+ * `cause` for logs only. ipcRenderer.invoke keeps only the message of a rejection, so the message is the prefix plus the
+ * JSON of {code, args}; `cause` never crosses the wire. `toDesktopError` reads it back on the renderer side.
  */
-export class DesktopFault extends Error {
+export class AppError extends Error {
+  readonly _tag = "AppError";
   readonly error: DesktopError;
-  constructor(error: DesktopError) {
-    super(`${PREFIX}${JSON.stringify(error)}`);
-    this.name = "DesktopFault";
+  readonly code: DesktopErrorCode;
+  constructor(error: DesktopError, options?: { cause?: unknown }) {
+    super(`${PREFIX}${JSON.stringify(error)}`, options);
+    this.name = "AppError";
     this.error = error;
+    this.code = error.code;
   }
 }
 
-/** Whatever was thrown, as a DesktopError: a DesktopFault (also after an IPC hop) keeps its code, anything else becomes `unexpected`. */
+/** Old name, kept so ImportError/ServerError and the throw sites keep compiling; rename them to AppError in their own milestones. */
+export { AppError as DesktopFault };
+
+/** Whatever was thrown, as a DesktopError: an AppError (also after an IPC hop) keeps its code, anything else becomes `unexpected`. */
 export function toDesktopError(e: unknown): DesktopError {
-  if (e instanceof DesktopFault) return e.error;
+  if (e instanceof AppError) return e.error;
   const message = e instanceof Error ? e.message : String(e);
   const at = message.indexOf(PREFIX);
   if (at >= 0) {

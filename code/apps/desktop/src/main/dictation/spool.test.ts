@@ -178,3 +178,16 @@ describe("spool", () => {
     expect(JSON.parse(await readFile(path.join(dir, `${id}.json`), "utf8")).tries).toBe(MAX_TRIES);
   });
 });
+
+describe("spool: the language of a take", () => {
+  it("is recovered with the audio, and a take written without one still recovers", async () => {
+    const first = spool();
+    const german = await first.begin(16_000, 1, "de");
+    await first.append(german, second(0.5));
+    const plain = await first.begin(16_000, 2);
+    await first.append(plain, second(0.5));
+    const got = await spool().recover();
+    expect(got.map((t) => t.clip.language)).toEqual(["de", undefined]);
+    expect(got[1]!.clip).not.toHaveProperty("language");
+  });
+});

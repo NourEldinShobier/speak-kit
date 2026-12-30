@@ -7,7 +7,7 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   "page-unreadable": "Speak Kit found no text it can read on this page. Text in embedded frames it cannot reach is not available.",
   "file-access": "Allow access to file URLs for Speak Kit in the extension details to read local files.",
   "synthesis-failed": "Speech synthesis failed.",
-  "version-mismatch": "The Speak Kit app and extension versions do not match. Update both.",
+  "version-mismatch": "The Speak Kit app and extension versions do not match. The extension updates itself when the app is newer; otherwise install the latest app.",
   "invalid-request": "The Speak Kit app could not understand the request. Update the extension and the app.",
   forbidden: "The Speak Kit app refused the request from this browser.",
   busy: "Speak Kit is busy reading something else. Try again in a moment.",
@@ -15,20 +15,20 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
 };
 
 /** Title and offered actions of the in-page error dock. */
-export const errorText = (code?: ErrorCode, message?: string): { title: string; actions: ("open-app" | "retry" | "settings")[] } => {
+export const errorText = (code?: ErrorCode, message?: string): { title: string; sub?: string; actions: ("open-app" | "retry" | "settings")[] } => {
   switch (code) {
     case "app-not-running":
-      return { title: "Speak Kit isn't running", actions: ["open-app", "retry"] };
+      return { title: "Speak Kit isn't running", sub: "Open the app. This connects by itself.", actions: ["open-app", "retry"] };
     case "token-rejected":
-      return { title: "Speak Kit needs to be paired", actions: ["settings", "retry"] };
+      return { title: "Speak Kit needs to be paired", sub: "Open Settings to pair with the app again.", actions: ["settings", "retry"] };
     case "engine-not-ready":
-      return { title: "Voice engine is still loading", actions: ["retry"] };
+      return { title: "Voice engine is still loading", sub: "Retry in a moment.", actions: ["retry"] };
     case "page-unreadable":
-      return { title: "Speak Kit can't read this page", actions: [] };
+      return { title: "Speak Kit could not read this page", sub: "Reload the page, then try again.", actions: ["retry"] };
     case "file-access":
-      return { title: "Allow file access for Speak Kit", actions: ["settings"] };
+      return { title: "Allow file access for Speak Kit", sub: "Turn it on in the extension details.", actions: ["settings"] };
     default:
-      return { title: message || "Something went wrong", actions: ["retry"] };
+      return { title: message || "Something went wrong", sub: "Reading is paused. Retry to carry on.", actions: ["retry"] };
   }
 };
 

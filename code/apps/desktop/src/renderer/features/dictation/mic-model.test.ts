@@ -20,6 +20,18 @@ describe("micLine", () => {
     expect(micLine({ kind: "busy" }, true).link).toBe(false);
   });
 
+  it("off: one listed input (names hidden) is no problem, none is a finding, not counted yet is neutral", () => {
+    const none = { kind: "none" } as const;
+    expect(micLine(none, true, { inputs: 1 })).toMatchObject({ problem: false, link: false });
+    expect(micLine(none, true, { inputs: 0 })).toMatchObject({ text: "No microphone found", problem: true });
+    expect(micLine(none, true, {})).toMatchObject({ problem: false });
+  });
+
+  it("on: the recorder's state decides, labelled device or none", () => {
+    expect(micLine({ kind: "ready", label: "USB mic" }, true)).toMatchObject({ text: "Using USB mic", problem: false });
+    expect(micLine({ kind: "none" }, true)).toMatchObject({ text: "No microphone found", problem: true });
+  });
+
   it("has plain wording for every other state", () => {
     expect(micLine({ kind: "none" }, true).text).toBe("No microphone found");
     expect(micLine({ kind: "built-in-off" }, true).text).toContain("lid closed");

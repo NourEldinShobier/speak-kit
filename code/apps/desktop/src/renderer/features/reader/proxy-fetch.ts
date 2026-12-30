@@ -1,6 +1,6 @@
 import { PROXY_PATHS, type LibraryBridge, type ProxyRequest } from "../../../shared/library/contract";
 import { toDesktopError } from "../../../shared/errors";
-import { errorText } from "../../error-text";
+import { errorText } from "../../../shared/error-text";
 
 type Bridge = Pick<LibraryBridge, "proxyOpen" | "proxyCancel" | "onProxyChunk">;
 type Path = (typeof PROXY_PATHS)[number];

@@ -142,7 +142,7 @@ export function PlayerBar(p: BarProps) {
       </div>
       <div className="rd-bar__right">
         <Popover side="top" align="end" width={300} title="Speed" trigger={pillTrigger(`${p.speed}x`, `Speed ${p.speed}x`)}>
-          <div className="rd-pop">
+          <div className="rd-pop rd-pop--speed">
             <SpeedControls speed={p.speed} onSpeed={p.onSpeed} />
           </div>
         </Popover>

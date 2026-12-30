@@ -15,8 +15,15 @@ export { StatusPill, Citation, Chip, Badge, Kbd, Avatar, Favicon, Skeleton, Load
 export type { Tone, StatusPillProps, CitationProps, AvatarProps, ProgressBarProps, ToastTone, ToastProps, BannerProps } from "./react/display";
 export { Menu, MenuItem, MenuSeparator, MenuGroupLabel, DropdownMenu, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel } from "./react/menu";
 export type { MenuProps, MenuItemProps, DropdownMenuProps, DropdownMenuItemProps } from "./react/menu";
-export { Select, PopoverSurface, Popover, Dialog, Modal } from "./react/overlay";
-export type { SelectOption, SelectProps, PopoverProps, DialogProps, ModalProps } from "./react/overlay";
+export { FLOAT_PAD } from "./float";
+export { Float } from "./react/float";
+export type { FloatProps } from "./react/float";
+export { Select, PopoverSurface, Popover } from "./react/overlay";
+/** Gives Radix selects, toggle groups and tabs the reading direction. */
+export { Direction } from "radix-ui";
+export type { SelectOption, SelectProps, PopoverProps } from "./react/overlay";
+export { Dialog, Modal, openerOf } from "./react/dialog";
+export type { DialogProps, ModalProps } from "./react/dialog";
 export { Tabs, Segmented, SidebarNav, NavItem, NavSection, Stepper } from "./react/nav";
 export type { TabItem, TabsProps, SegmentedItem, SegmentedProps, NavItemProps, StepperProps } from "./react/nav";
 export { SettingRow, SettingsSection, ListRow, EmptyState, SourceCard, Composer } from "./react/settings";

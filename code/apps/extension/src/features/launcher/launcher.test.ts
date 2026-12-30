@@ -66,92 +66,20 @@ beforeEach(() => {
   calls = [];
 });
 
-describe("edge tab and pill", () => {
-  test("an idle launcher rests as a tab at the saved height; the pill opens on click and Listen reads the page", () => {
+describe("resting tab", () => {
+  test("an idle launcher rests as a focusable tab at the saved height; click only opens the player", () => {
     setup();
-    expect($("[data-sk=launcher-tab]")!.className).toBe("sk-tab");
-    expect($("[data-sk=launcher-tab]")!.style.top).toBe("360px");
+    const tab = $("[data-sk=launcher-tab]")!;
+    expect([tab.className, tab.style.top, tab.getAttribute("role"), tab.getAttribute("aria-label")]).toEqual(["sk-tab", "360px", "button", "Open the player"]);
     expect($("[data-sk=launcher-pill]")).toBeNull();
-    click($("[data-sk=launcher-tab]"));
-    expect($("[data-sk=launcher-tab]")).toBeNull();
-    expect($("[data-sk=launcher-play]")!.getAttribute("aria-label")).toBe("Listen to this page");
-    click($("[data-sk=launcher-play]"));
-    expect(calls).toEqual(["listen"]);
-  });
-
-  test("an idle tab is a focusable button with a name", () => {
-    setup();
-    const tab = $("[data-sk=launcher-tab]")!;
-    expect([tab.getAttribute("role"), tab.getAttribute("tabindex"), tab.getAttribute("aria-label")]).toEqual(["button", "0", "Open Speak Kit controls"]);
-  });
-
-  test("while reading the tab is only a progress rail, centred on the viewport height, and the pill shows time left, speed and Stop", () => {
-    const reading = model({ status: "playing", elapsedMs: 30_000, totalMs: 120_000, speed: 1.5 });
-    setup(reading);
-    const tab = $("[data-sk=launcher-tab]")!;
-    expect(tab.className).toBe("sk-tab is-reading");
-    expect(tab.querySelector("button")).toBeNull();
-    expect(tab.style.top).toBe("312px");
-    expect($(".sk-rail i")!.style.height).toBe("25%");
-    expect([tab.getAttribute("role"), tab.getAttribute("tabindex"), tab.getAttribute("aria-label")]).toEqual(["button", "0", "Open reading controls"]);
     click(tab);
-    expect($("[data-sk=launcher-pill]")!.getAttribute("data-state")).toBe("playing");
-    expect($(".sk-time")!.textContent).toBe("1:30");
-    expect($("[data-sk=launcher-speed]")!.textContent).toBe("1.5x");
-    expect($(".sk-vrail i")!.style.height).toBe("25%");
-    click($("[data-sk=launcher-stop]"));
-    click($("[data-sk=launcher-fwd]"));
-    expect(calls).toEqual(["stop", "skip 10000"]);
+    expect(calls).toEqual(["openPlayer"]);
   });
 
-  test("the open pill is centred on the viewport height within 1 px, idle and reading, whatever height the tab was saved at", () => {
-    Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => 361 });
-    for (const m of [model({ launcher: { ...settingsLauncher, y: 0.9 } }), model({ status: "playing", totalMs: 1000, launcher: { ...settingsLauncher, y: 0.1 } })]) {
-      setup(m);
-      click($("[data-sk=launcher-tab]"));
-      const pill = $("[data-sk=launcher-pill]")!;
-      expect(Math.abs(parseFloat(pill.style.top) + pill.offsetHeight / 2 - 720 / 2)).toBeLessThanOrEqual(1);
-      launcher.destroy();
-      host.remove();
-    }
-    delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight;
-  });
-
-  test("the reading rail ignores the saved height and Enter on it opens the pill with Pause focused", () => {
-    setup(model({ status: "paused", elapsedMs: 10_000, totalMs: 100_000, launcher: { ...settingsLauncher, y: 0.9 } }));
-    const tab = $("[data-sk=launcher-tab]")!;
-    expect(tab.style.top).toBe("312px");
-    tab.dispatchEvent(Object.assign(new Event("keydown", { bubbles: true }), { key: "Enter" }));
+  test("while reading, the tab goes away and the bottom player is the reading UI", () => {
+    setup(model({ status: "playing" }));
     expect($("[data-sk=launcher-tab]")).toBeNull();
-    expect($("[data-sk=launcher-play]")!.getAttribute("aria-label")).toBe("Resume");
-  });
-
-  test("focus stays on the same control when the pill is rebuilt for a new state", () => {
-    // linkedom has no focus model: track the last focused element and drop it once it leaves the page.
-    const focusLog: Element[] = [];
-    Object.defineProperty(document, "activeElement", { configurable: true, get: () => focusLog.findLast((e) => e.isConnected) ?? null });
-    Object.defineProperty(HTMLElement.prototype, "focus", {
-      configurable: true,
-      value() {
-        focusLog.push(this);
-      },
-    });
-    setup();
-    click($("[data-sk=launcher-tab]"));
-    $("[data-sk=launcher-speed]")!.focus();
-    launcher.render(model({ status: "playing", totalMs: 100_000, elapsedMs: 10_000 }));
-    expect($("[data-sk=launcher-pill]")!.getAttribute("data-state")).toBe("playing");
-    expect(document.activeElement?.getAttribute("data-sk")).toBe("launcher-speed");
-    $("[data-sk=launcher-play]")!.focus();
-    launcher.render(model({ status: "paused", totalMs: 100_000, elapsedMs: 10_000 }));
-    expect(document.activeElement?.getAttribute("data-sk")).toBe("launcher-play");
-  });
-
-  test("progress and speed update in place on a new model", () => {
-    setup(model({ status: "playing", totalMs: 100_000, elapsedMs: 0 }));
-    click($("[data-sk=launcher-tab]"));
-    launcher.render(model({ status: "playing", totalMs: 100_000, elapsedMs: 50_000, speed: 2 }));
-    expect([$(".sk-time")!.textContent, $("[data-sk=launcher-speed]")!.getAttribute("aria-label"), $(".sk-vrail i")!.style.height]).toEqual(["0:50", "Speed 2x", "50%"]);
+    expect($("[data-sk=launcher-pill]")).toBeNull();
   });
 
   test("a launcher turned off by a site rule leaves nothing in the page", () => {
@@ -162,6 +90,18 @@ describe("edge tab and pill", () => {
 
 describe("selection bubble", () => {
   const rect = { left: 400, top: 300, right: 500, bottom: 320, width: 100, height: 20 } as DOMRect;
+
+  test("holds Listen, voice, speed and copy in that order, with their names", () => {
+    setup();
+    launcher.showBubble(rect);
+    const parts = [...$("[data-sk=bubble]")!.querySelectorAll<HTMLElement>("button")].map((b) => [b.dataset.sk, b.getAttribute("aria-label"), b.textContent]);
+    expect(parts).toEqual([
+      ["bubble-listen", "Listen to selection", "Listen"],
+      ["bubble-voice", "Voice Heart", "Heart"],
+      ["bubble-settings", "Speed 1.2x", "1.2x"],
+      ["bubble-copy", "Copy selection", ""],
+    ]);
+  });
 
   test("Listen reads the selection and closes the bubble; copy reports Copied", () => {
     setup();

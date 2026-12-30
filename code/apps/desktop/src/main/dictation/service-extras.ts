@@ -1,3 +1,4 @@
+import { emitSystemDialog } from "../system-dialogs";
 import { powerSaveBlocker } from "electron";
 import type { Dictation, DictationState } from "@speakkit/dictation";
 import { soundFor, tonesFor } from "../../shared/dictation/sounds";
@@ -8,7 +9,7 @@ import { createSleepBlock } from "./sleep-block";
 import type { RecorderHost } from "./recorder";
 import type { Failure } from "./service-actions";
 import type { HudPresenter } from "./hud-presenter";
-import type { DictationOs } from "./index";
+import type { DictationOs } from "./os";
 import { restoreTakes } from "./restore-takes";
 import type { Spool } from "./spool";
 import type { SpooledRecorder } from "./spooled-recorder";
@@ -39,7 +40,7 @@ export function createRecovery(h: { spool: { spool: Spool; spooled: SpooledRecor
 
 /** Escape is taken from the program in front only when it cancels something: a toggled or locked recording, a rewrite that can be skipped, or typing that is going in (a paste cannot be stopped, so Escape stays with the app). */
 export const cancelGrab = (s: DictationState, typing: boolean): boolean =>
-  (s.status === "recording" && s.mode === "toggle") || s.status === "locked" || (s.status === "transcribing" && !!s.rewriting) || (s.status === "pasting" && typing);
+  (s.status === "recording" && s.mode === "toggle") || s.status === "locked" || (s.status === "transcribing" && (!!s.rewriting || !!s.online)) || (s.status === "pasting" && typing);
 
 /** What a change of the dictation state sets off outside the pill: a tone, the cancel key's grab, and the last failure the page keeps. */
 export function onStateChange(h: {
@@ -60,6 +61,7 @@ export function onStateChange(h: {
   h.hotkeys?.setCancelGrab(cancelGrab(next, h.typing));
   if (next.status === "error") {
     failure.error = next.code;
+    if (next.code === "mic-denied") emitSystemDialog({ kind: "mic-blocked" });
     failure.last = { code: next.code, at: h.now, ...(next.owner && { owner: next.owner }) };
   } else if (next.status === "idle" && (next.notice?.kind === "inserted" || next.notice?.kind === "copied")) failure.last = undefined;
 }

@@ -4,7 +4,7 @@
  * Does not contain behaviour beyond encoding, decoding, validating and formatting; transport and storage live in the consumers.
  * The exported names are pinned by src/surface.test.ts; a wire change needs an API_VERSION decision first.
  */
-export { API_VERSION, APP_ID, DEFAULT_PORT, DEFAULT_VOICE, FRAMES_CONTENT_TYPE, LOOPBACK_HOST, MAX_SPEED, MIN_SPEED, SAMPLE_RATE } from "./constants";
+export { API_VERSION, APP_ID, DEFAULT_PORT, DEFAULT_VOICE, DEV_PORT, FRAMES_CONTENT_TYPE, LOOPBACK_HOST, MAX_SPEED, MIN_SPEED, SAMPLE_RATE } from "./constants";
 export { ERROR_CODES } from "./api";
 export type { EngineState, ErrorCode, Health, HoldRequest, SpeakRequest, Voice, VoiceList } from "./api";
 export { FrameDecoder, encodeFrame, floatToInt16 } from "./frames";

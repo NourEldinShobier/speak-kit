@@ -8,8 +8,12 @@ const DEFAULTS = {
   enabled: false,
   hotkey: process.platform === "darwin" ? "AltRight" : "ControlRight",
   mode: "hold",
+  mouseMode: "toggle",
   pasteLastHotkey: "ControlLeft+AltLeft+KeyV",
   learnHotkey: "",
+  secondLanguageHotkey: "",
+  secondLanguage: "",
+  pressEnter: false,
   cancelKey: "Escape",
   language: "en",
   model: "large-v3-turbo-q5_0",
@@ -25,8 +29,10 @@ const DEFAULTS = {
   cleanup: CLEANUP,
   modes: [],
   rewrite: { enabled: false },
-  rewriteWriter: "openai",
+  rewriteWriter: "local",
+  speechWriter: "local",
   rewriteDefault: "off",
+  appTones: {},
   styles: [],
   keepRecordings: false,
   smartSpacing: false,
@@ -272,11 +278,11 @@ describe("vocabulary, modes and rewrite in the config", () => {
     expect(v.parse(DictationConfigSchema, { rewrite: { enabled: true, deadlineMs: "slow" } }).rewrite).toEqual({ enabled: true });
   });
 
-  it("chooses the writer of the rewrite pass: OpenAI unless saved otherwise, and a file saved before the choice existed keeps working", () => {
+  it("chooses the writer of the rewrite pass: this computer unless saved otherwise, so nothing leaves it without a choice", () => {
     const saved = { rewrite: { enabled: true, deadlineMs: 6000 } };
-    expect(v.parse(DictationConfigSchema, saved)).toMatchObject({ rewrite: { enabled: true }, rewriteWriter: "openai", rewriteDefault: "off" });
-    expect(v.parse(DictationConfigSchema, { ...saved, rewriteWriter: "local" }).rewriteWriter).toBe("local");
-    expect(v.parse(DictationConfigSchema, { ...saved, rewriteWriter: "gpt" }).rewriteWriter).toBe("openai");
+    expect(v.parse(DictationConfigSchema, saved)).toMatchObject({ rewrite: { enabled: true }, rewriteWriter: "local", rewriteDefault: "off" });
+    expect(v.parse(DictationConfigSchema, { ...saved, rewriteWriter: "groq" }).rewriteWriter).toBe("groq");
+    expect(v.parse(DictationConfigSchema, { ...saved, rewriteWriter: "gpt" }).rewriteWriter).toBe("local");
     expect(v.safeParse(DictationPatchSchema, { rewriteWriter: "local" }).success).toBe(true);
     expect(v.safeParse(DictationPatchSchema, { rewriteWriter: "gpt" }).success).toBe(false);
   });
@@ -451,5 +457,20 @@ describe("mouse button shortcuts", () => {
   it("lets the settings page patch a mouse button, and not as the cancel key", () => {
     expect(v.safeParse(DictationPatchSchema, { hotkey: "logi:0x00c3" }).success).toBe(true);
     expect(v.safeParse(DictationPatchSchema, { cancelKey: "logi:0x00c3" }).success).toBe(false);
+  });
+});
+
+describe("mouseMode", () => {
+  it("a config without it toggles, a bad value falls back, a valid one is kept", () => {
+    expect(parseConfig({ dictation: { enabled: true } }).dictation.mouseMode).toBe("toggle");
+    expect(parseConfig({ dictation: { mouseMode: "sideways" } }).dictation.mouseMode).toBe("toggle");
+    expect(parseConfig({ dictation: { mouseMode: "hold" } }).dictation.mouseMode).toBe("hold");
+  });
+});
+
+describe("per-app styles stored as tones", () => {
+  it("become the styles they stood for, and newer style ids stay", () => {
+    const appTones = { slack: "casual", code: "neutral", winword: "formal", outlook: "email", notion: "u-abc123" };
+    expect(v.parse(DictationConfigSchema, { appTones }).appTones).toEqual({ slack: "message", code: "tidy", winword: "formal", outlook: "email", notion: "u-abc123" });
   });
 });

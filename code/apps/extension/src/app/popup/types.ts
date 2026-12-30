@@ -21,7 +21,9 @@ export interface PopupModel {
   /** keyboard commands as Chrome has them assigned: name to shortcut */
   shortcuts: Record<string, string | undefined>;
   /** state of the "Open SpeakKit" deep link */
-  launch: "idle" | "starting" | "failed";
+  launch: "idle" | "starting" | "failed" | "checking" | "unchanged";
+  /** the automatic update of the extension gave up: the app has a newer build and a reload did not bring it in */
+  updateFailed: boolean;
   /** the in-page UI is closed in this tab (its close button) */
   hidden: boolean;
 }
@@ -30,6 +32,8 @@ export interface PopupActions {
   listenPage(): void;
   listenSelection(): void;
   readerView(): void;
+  /** start a conversation about the page (or end the open one) */
+  talk(): void;
   toggle(): void;
   stop(): void;
   replay(): void;

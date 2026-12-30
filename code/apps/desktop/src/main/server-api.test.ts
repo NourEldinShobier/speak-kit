@@ -40,7 +40,7 @@ describe("ServerApi", () => {
 
   it("turns the server's error body into a ServerError with status, code and the server's detail", async () => {
     const { api } = await stub((_r, _b, res) => json(res, 404, { error: { code: "not-found", message: "no such endpoint" } }));
-    await expect(api.voices()).rejects.toMatchObject({ status: 404, code: "not-found", error: { code: "server-error", args: { status: 404, detail: "no such endpoint" } } });
+    await expect(api.voices()).rejects.toMatchObject({ status: 404, serverCode: "not-found", error: { code: "server-error", args: { status: 404, detail: "no such endpoint" } } });
     await expect(api.voices()).rejects.toBeInstanceOf(ServerError);
   });
 
@@ -48,7 +48,7 @@ describe("ServerApi", () => {
     const { api } = await stub((_r, _b, res) => {
       res.writeHead(502).end("bad gateway");
     });
-    await expect(api.voices()).rejects.toMatchObject({ status: 502, code: "internal", error: { code: "server-error", args: { status: 502, detail: null } } });
+    await expect(api.voices()).rejects.toMatchObject({ status: 502, serverCode: "internal", error: { code: "server-error", args: { status: 502, detail: null } } });
   });
 
   it("rejects an answer of the wrong shape instead of passing it on", async () => {

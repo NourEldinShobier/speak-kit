@@ -88,7 +88,7 @@ describe("SidePanelApp", () => {
     await click(byLabel(m.root, "Pause"));
     await click(byLabel(m.root, "Next paragraph"));
     await click(byLabel(m.root, "Back 10 seconds"));
-    await click(byLabel(m.root, "Play Second article now"));
+    await click([...m.root.querySelectorAll(".sp-item")].find((b) => b.textContent!.startsWith("Play now: Second article")) ?? null);
     await click(byLabel(m.root, "Remove Second article"));
     await click(m.root.querySelector(".sk-link"));
     expect(commands()).toEqual([
@@ -128,7 +128,7 @@ describe("SidePanelApp", () => {
     await m.unmount();
   });
 
-  test("Add this page on an empty panel reads the active tab into the queue", async () => {
+  test("Listen to this page on an empty panel reads the active tab into the queue", async () => {
     const idle = { status: "idle", sentenceIndex: 0, sentenceCount: 0, elapsedMs: 0, totalMs: 0, speed: 1.2, voice: "af_heart", queueLength: 0 };
     (globalThis as { chrome: { runtime: { sendMessage: (m: Record<string, unknown>) => Promise<unknown> } } }).chrome.runtime.sendMessage = async (m) => {
       sent.push(m);
@@ -136,7 +136,7 @@ describe("SidePanelApp", () => {
     };
     const m = await mount(<SidePanelApp />);
     await flush();
-    await click([...m.root.querySelectorAll("button")].find((b) => text(b) === "Add this page") ?? null);
+    await click([...m.root.querySelectorAll("button")].find((b) => text(b) === "Listen to this page") ?? null);
     await flush();
     expect(sent.find((s) => s.t === "read-tab")).toEqual({ t: "read-tab", tabId: 9, mode: "page", queue: true });
     await m.unmount();

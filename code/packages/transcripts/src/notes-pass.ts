@@ -7,6 +7,7 @@ import type { Entry, Failure } from "./types";
 
 const OFF: Failure = { code: "notes", message: "Notes are off. Turn on writing notes in the Transcripts settings, then write them again. The transcript is unchanged." };
 const NOTHING: Failure = { code: "notes", message: "There is nothing to write notes from: no words were heard." };
+const MEETING: Failure = { code: "notes", message: "Notes are not written for meetings: they hold other people's words." };
 const THREW: Failure = { code: "notes", message: "The notes could not be written. The transcript is unchanged." };
 
 const failureOf = (r: SummariseResult | undefined): Failure | undefined => {
@@ -33,6 +34,8 @@ export function notesRunner({ d, quit, reindex, store, settle, writing, failure 
   return async (id) => {
     const summarise = d.notes?.();
     const e = store.get(id);
+    // Refused here, not only hidden in the window: the writer is a remote service.
+    if (e?.kind === "meeting") return { ok: false, failure: MEETING };
     if (!summarise) return { ok: false, failure: OFF };
     if (e?.status !== "done" || writing.has(id)) return { ok: false, failure: failures.failed() };
     const segments = await store.segments(id);

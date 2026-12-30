@@ -5,7 +5,10 @@ import { library } from "./api";
 /** The readings (null until the first load) and when they were loaded, which "Today" labels are relative to. */
 export function useDocs() {
   const [state, setState] = useState<{ docs: DocMeta[] | null; now: number }>({ docs: null, now: Date.now() });
-  const refresh = useCallback(async () => setState({ docs: await library.list(), now: Date.now() }), []);
+  const refresh = useCallback(async () => {
+    const docs = await library.list();
+    setState({ docs, now: Date.now() });
+  }, []);
   useEffect(() => {
     void refresh();
   }, [refresh]);

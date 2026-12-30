@@ -2,12 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Modal, Select, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import type { Config } from "../../../shared/schemas";
-import { api, Page, useVisible } from "../../ui";
-import { UpdateCard } from "../../UpdateCard";
-import { Advanced } from "./Advanced";
+import { api, useVisible } from "../../ui";
+import { UpdateHero } from "../about";
 import { rowAttr } from "./focus";
 import { change } from "../../change";
-import { NetworkTable } from "./PrivacyPage";
 import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
 
@@ -86,56 +84,33 @@ function Versions({ s }: { s: AppState }) {
   );
 }
 
-/** Run setup again: downloaded models and settings stay, the first-run steps are shown again from the model step. */
-function SetupSection() {
-  const { t } = useT();
+/** Check for updates and reporting a problem, in one card. */
+function HelpCard({ s }: { s: AppState }) {
+  const { t, locale } = useT();
+  const u = s.update;
   return (
-    <SettingsSection title={t("s.about.setup")} description={t("s.about.setupLead")}>
+    <div className="lm-card">
+      {u.kind === "idle" && (
+        <div {...rowAttr("about/updates")} data-testid="update-section">
+          <SettingRow
+            className="lm-row--control"
+            label={t("update.check")}
+            description={u.checkedAtMs ? t("s.about.lastChecked", { when: new Date(u.checkedAtMs).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }) }) : t("update.background")}
+            control={<Button onClick={() => void api.updateAction("check")}>{t("s.about.checkNow")}</Button>}
+          />
+        </div>
+      )}
       <SettingRow
         className="lm-row--control"
-        label={t("s.about.runSetup")}
-        description={t("s.about.runSetupHint")}
-        control={
-          <Button aria-label={t("s.about.runSetup")} onClick={() => void change({ setupDone: false, setupSkipped: false, setupStep: 1 })}>
-            {t("s.about.runSetup")}
-          </Button>
-        }
-      />
-    </SettingsSection>
-  );
-}
-
-function Support() {
-  const { t } = useT();
-  return (
-    <SettingsSection title={t("s.about.support")}>
-      <SettingRow
         label={t("s.about.report")}
         description={t("s.about.reportHint")}
         control={
-          <div className="sk-row-actions">
-            <Button iconLeft="external-link" onClick={() => api.openExternal("issues")}>
-              {t("s.about.openIssue")}
-            </Button>
-            <Button iconLeft="shield-check" onClick={() => api.openExternal("security")}>
-              {t("s.about.reportSecurity")}
-            </Button>
-          </div>
+          <Button iconLeft="external-link" onClick={() => api.openExternal("issues")}>
+            {t("s.about.openIssue")}
+          </Button>
         }
       />
-    </SettingsSection>
-  );
-}
-
-function UpdatesSection({ s }: { s: AppState }) {
-  const { t } = useT();
-  return (
-    <SettingsSection title={t("s.about.updates")} description={t(s.platform === "darwin" ? "s.about.updatesMac" : "s.about.updatesWin")}>
-      <div {...rowAttr("about/updates")} className="sk-pad" data-testid="update-section">
-        <UpdateCard s={s} />
-      </div>
-      <Channel s={s} />
-    </SettingsSection>
+    </div>
   );
 }
 
@@ -178,66 +153,81 @@ function LogTail() {
   );
 }
 
-/** The Advanced fold: the models and log folders, and the log as it grows. */
-function AdvancedFold() {
+/** The buttons that open the models and log folders. */
+function Folders() {
   const { t } = useT();
   return (
-    <Advanced page="about" subtitle={t("s.about.advancedLead")} count={3}>
-      <SettingsSection title={t("s.about.folders")}>
+    <SettingsSection title={t("s.about.folders")}>
+      <SettingRow
+        {...rowAttr("about/models-folder")}
+        label={t("s.store.folder")}
+        control={
+          <Button iconLeft="folder" onClick={() => api.openPath("models")}>
+            {t("s.about.openModels")}
+          </Button>
+        }
+      />
+      <SettingRow
+        {...rowAttr("about/log-folder")}
+        label={t("s.about.logFolder")}
+        description={t("s.about.logFolderHint")}
+        control={
+          <Button iconLeft="folder" onClick={() => api.openPath("logs")}>
+            {t("s.about.openLogs")}
+          </Button>
+        }
+      />
+    </SettingsSection>
+  );
+}
+
+/** A portable copy or a source checkout never updates itself, and the General page has no card that would say so. */
+const updatesNote = (s: AppState) => {
+  const mac = s.platform === "darwin";
+  if (s.update.kind === "unsupported") return mac ? "update.unsupportedMac" : "update.unsupported";
+  return mac ? "s.about.updatesMac" : "s.about.updatesWin";
+};
+
+/** Behind General's Advanced fold: versions, update channel, uninstalling, security reports, the folders and the log as it grows. */
+function Details({ s }: { s: AppState }) {
+  const { t } = useT();
+  return (
+    <>
+      <Versions s={s} />
+      <SettingsSection title={t("s.about.updates")} description={t(updatesNote(s))}>
+        <Channel s={s} />
+      </SettingsSection>
+      <SettingsSection title={t("s.about.uninstall")}>
+        <SettingRow label={t("s.about.models")} description={t(s.platform === "darwin" ? "s.about.uninstallMac" : "s.about.uninstallWin")} />
+      </SettingsSection>
+      <SettingsSection title={t("s.about.support")}>
         <SettingRow
-          {...rowAttr("about/models-folder")}
-          label={t("s.store.folder")}
+          className="lm-row--control"
+          label={t("s.about.reportSecurity")}
           control={
-            <Button iconLeft="folder" onClick={() => api.openPath("models")}>
-              {t("s.about.openModels")}
-            </Button>
-          }
-        />
-        <SettingRow
-          {...rowAttr("about/log-folder")}
-          label={t("s.about.logFolder")}
-          description={t("s.about.logFolderHint")}
-          control={
-            <Button iconLeft="folder" onClick={() => api.openPath("logs")}>
-              {t("s.about.openLogs")}
+            <Button iconLeft="shield-check" onClick={() => api.openExternal("security")}>
+              {t("s.about.reportSecurity")}
             </Button>
           }
         />
       </SettingsSection>
+      <Folders />
       <SettingsSection title={t("s.about.log")}>
         <div {...rowAttr("about/log")} className="sk-pad">
           <LogTail />
         </div>
       </SettingsSection>
-    </Advanced>
+    </>
   );
 }
 
-export function AboutPage({ s }: { s: AppState }) {
-  const { t } = useT();
+export function AboutContent({ s }: { s: AppState }) {
   return (
-    <Page
-      title={t("s.about.title")}
-      lead={t("s.about.lead")}
-      action={
-        <Button iconLeft="external-link" onClick={() => api.openExternal("release-notes")}>
-          {t("s.about.releaseNotes")}
-        </Button>
-      }
-    >
-      <Versions s={s} />
-      <SetupSection />
-      <UpdatesSection s={s} />
-      <SettingsSection title={t("s.about.network")} description={t("s.about.networkLead")}>
-        <div {...rowAttr("about/network")} className="sk-pad">
-          <NetworkTable />
-        </div>
-      </SettingsSection>
-      <SettingsSection title={t("s.about.uninstall")}>
-        <SettingRow label={t("s.about.models")} description={t(s.platform === "darwin" ? "s.about.uninstallMac" : "s.about.uninstallWin")} />
-      </SettingsSection>
-      <Support />
-      <AdvancedFold />
-    </Page>
+    <>
+      {/* The hero only while something is moving; the other states are on the General page itself. */}
+      {["checking", "downloading", "restarting"].includes(s.update.kind) ? <UpdateHero s={s} embedded /> : null}
+      <HelpCard s={s} />
+      <Details s={s} />
+    </>
   );
 }

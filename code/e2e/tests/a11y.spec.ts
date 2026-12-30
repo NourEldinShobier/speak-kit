@@ -35,7 +35,7 @@ test.describe("popup: every state is accessible and fits", () => {
     const pdf = await ext.open("/paper.pdf");
     popup = await ext.popup(pdf);
     await expect(view(popup)).toHaveAttribute("data-view", "pdf");
-    await expect(popup.getByRole("button", { name: "Paste text in the app" })).toBeVisible();
+    await expect(popup.getByRole("button", { name: "Open Speak Kit" })).toBeVisible();
     await audit(popup, "popup pdf");
     await popup.close();
 
@@ -176,15 +176,18 @@ test.describe("in-page UI", () => {
   for (const dark of [false, true]) {
     const mode = dark ? "dark page" : "light page";
 
-    test(`launcher tab and pill, ${mode}`, async ({ ext, app }) => {
+    test(`launcher tab, ${mode}`, async ({ ext, app }) => {
       const page = await pageUi(ext, app, "/article", dark);
       const tab = sk(page, "launcher-tab");
       await expect(tab).toBeVisible({ timeout: 8000 });
       expect(await axeViolations(page, "speakkit-ui"), "axe: launcher tab").toEqual([]);
       await tab.hover();
-      await expect(sk(page, "launcher-pill")).toBeVisible();
-      expect(await axeViolations(page, "speakkit-ui"), "axe: launcher pill").toEqual([]);
-      expect(await layoutIssues(page, "speakkit-ui"), "layout: launcher pill").toEqual([]);
+      expect(await axeViolations(page, "speakkit-ui"), "axe: launcher tab, hovered").toEqual([]);
+      expect(await layoutIssues(page, "speakkit-ui"), "layout: launcher tab").toEqual([]);
+      await tab.click();
+      await expect(sk(page, "dock-play")).toBeVisible();
+      expect(await axeViolations(page, "speakkit-ui"), "axe: player opened from the tab").toEqual([]);
+      expect(await layoutIssues(page, "speakkit-ui"), "layout: player opened from the tab").toEqual([]);
     });
 
     test(`bubble, gutter and toast, ${mode}`, async ({ ext, app }) => {

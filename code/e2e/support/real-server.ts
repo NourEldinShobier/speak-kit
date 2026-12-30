@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -15,7 +15,8 @@ export async function startReal(o: { warm?: boolean; env?: Record<string, string
       SPEAKKIT_PORT: "0",
       SPEAKKIT_ENGINE: "kokoro",
       SPEAKKIT_DATA_DIR: mkdtempSync(join(tmpdir(), "speakkit-real-")),
-      SPEAKKIT_MODELS_DIR: join(code, ".cache/models"),
+      // The main checkout's cache, so worktrees never download the models again.
+      SPEAKKIT_MODELS_DIR: join(dirname(resolve(code, execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: code, encoding: "utf8" }).trim())), "code/.cache/models"),
       ...o.env,
     },
     stdio: ["ignore", "pipe", "pipe"],

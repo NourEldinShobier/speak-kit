@@ -38,7 +38,7 @@ function SwatchRow({ title, desc, list, value, onPick, label }: { title: string;
           <label className={`op-sw ${idx < 0 ? "sel" : ""}`}>
             <span className="ring">
               <span className="dot custom" style={idx < 0 ? { background: value } : undefined}>
-                <Icon name={idx < 0 ? "check" : "plus"} size={14} />
+                <Icon name={idx < 0 ? "check" : "plus"} size={16} />
               </span>
             </span>
             <span>Custom</span>
@@ -72,6 +72,7 @@ export function HighlightSection({ s, upd, saved }: SectionProps) {
   return (
     <>
       <PageHead title="Highlighting" desc="How the sentence and the current word are marked while Speak Kit reads." saved={saved} onReset={() => set(defaultSettings().highlight)} />
+      <StyleCard H={H} set={set} />
       <Card id="prev-h">
         <div className="op-prev-h">
           <h2 id="prev-h">Preview</h2>
@@ -96,7 +97,6 @@ export function HighlightSection({ s, upd, saved }: SectionProps) {
           Lately that answer has started to wobble.
         </p>
       </Card>
-      <StyleCard H={H} set={set} />
     </>
   );
 }

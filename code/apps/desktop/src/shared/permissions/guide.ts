@@ -1,4 +1,4 @@
-import type { PermissionId, PermissionState } from "./channels";
+import { DEVICE_STATES, type PermissionId, type PermissionState } from "./channels";
 
 /** What each feature needs before it works. Dictation needs the key tap and the paste keys. */
 export const FEATURE_PERMISSIONS = {
@@ -22,11 +22,11 @@ export interface Guide {
 }
 
 export const FEATURES = Object.keys(FEATURE_PERMISSIONS) as PermissionFeature[];
-const ready = (s: PermissionState) => s === "granted" || s === "not-needed";
+const ready = (s: PermissionState) => s === "granted" || s === "not-needed" || DEVICE_STATES.includes(s);
 
 const actionFor = (state: PermissionState): GuideAction => {
   if (ready(state)) return "none";
-  if (state === "not-determined") return "request";
+  if (state === "not-asked") return "request";
   return "open-settings";
 };
 

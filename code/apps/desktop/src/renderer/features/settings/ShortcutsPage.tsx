@@ -1,15 +1,23 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Banner, Button, Kbd, SettingRow, SettingsSection } from "@speakkit/ui";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Banner, Button, Kbd, Modal, SettingRow } from "@speakkit/ui";
 import type { AppState } from "../../../shared/ipc";
 import type { DesktopError } from "../../../shared/errors";
-import { errorText } from "../../error-text";
-import { recordKey, resetText, showAccelerator, SHORTCUT_IDS, type ShortcutId } from "../../../shared/shortcuts";
+import { errorText } from "../../../shared/error-text";
+import { recordKey, showAccelerator, SHORTCUT_IDS, type ShortcutId } from "../../../shared/shortcuts";
 import { useT, type Translator } from "../../i18n";
 import { api, Page } from "../../ui";
 import { resetShortcuts } from "../../change";
+import { useDictation } from "../dictation-bridge";
+import { KeyboardMap } from "./AccessibilityPage";
+import { rowAttr } from "./focus";
+import "../../../shared/i18n/packs/settings";
+import "./pages.css";
+
+// The key recorders and their styles come with the Dictation code, loaded on first use.
+const DictationKeyRows = lazy(() => import("../dictation").then((m) => ({ default: m.DictationKeyRows })));
 
 const Keys = ({ accelerator, platform, scope }: { accelerator: string; platform: string; scope: "app" | "global" }) => (
-  <span className="sk-keys">
+  <span className="sk-keys" dir="ltr">
     {showAccelerator(accelerator, platform, scope)
       .split("+")
       .map((k) => (
@@ -75,26 +83,33 @@ interface RowProps {
   onUse: (accelerator: string) => void;
 }
 
+/** What the row shows for its keys: the recording hint, the keys, or "not set". */
+function Binding({ s, id, recording }: Pick<RowProps, "s" | "id" | "recording">) {
+  const { t } = useT();
+  if (recording)
+    return (
+      <span className="sk-rec" role="status" data-testid="recording">
+        {t("shortcuts.pressNew")} <Kbd small>Esc</Kbd> {t("shortcuts.toCancel")}
+      </span>
+    );
+  if (!s.shortcuts.bindings[id]) return <span className="sk-unset">{t("s.keys.notSet")}</span>;
+  return <Keys accelerator={s.shortcuts.bindings[id]} platform={s.platform} scope="global" />;
+}
+
 function ShortcutRow({ s, id, recording, problem, onChange, onUse }: RowProps) {
   const { t } = useT();
   const name = t(`shortcut.${id}.title`);
   return (
-    <div data-shortcut={id}>
+    <div data-shortcut={id} {...rowAttr(`shortcuts/${id}`)}>
       <SettingRow
         className="lm-row--control"
         label={name}
         description={t(`shortcut.${id}.description`)}
         control={
           <div className="sk-row-actions">
-            {recording ? (
-              <span className="sk-rec" role="status" data-testid="recording">
-                {t("shortcuts.pressNew")} <Kbd small>Esc</Kbd> {t("shortcuts.toCancel")}
-              </span>
-            ) : (
-              <Keys accelerator={s.shortcuts.bindings[id]} platform={s.platform} scope="global" />
-            )}
+            <Binding s={s} id={id} recording={recording} />
             <Button aria-label={t("shortcuts.changeLabel", { name })} onClick={onChange}>
-              {recording ? t("shortcuts.cancel") : t("shortcuts.change")}
+              {recording ? t("shortcuts.cancel") : t(s.shortcuts.bindings[id] ? "shortcuts.change" : "shortcuts.set")}
             </Button>
           </div>
         }
@@ -114,9 +129,8 @@ function ShortcutRow({ s, id, recording, problem, onChange, onUse }: RowProps) {
   );
 }
 
-/** Settings > Shortcuts: global Ctrl+Alt keys with a recorder; a clash is named and offers one alternative, never a silent override. */
-export function ShortcutsPage({ s }: { s: AppState }) {
-  const { t } = useT();
+/** Which shortcut is being recorded, and what the last try answered. */
+function useShortcutRecording(platform: AppState["platform"]) {
   const [recording, setRecording] = useState<ShortcutId | null>(null);
   const [attempt, setAttempt] = useState<Problem | null>(null);
 
@@ -132,15 +146,58 @@ export function ShortcutsPage({ s }: { s: AppState }) {
     }),
     [apply],
   );
-  useRecorder(recording, recorder, s.platform);
+  useRecorder(recording, recorder, platform);
   const toggle = (id: ShortcutId) => {
     if (recording !== id) setAttempt(null);
     setRecording(recording === id ? null : id);
   };
+  return { recording, attempt, apply, toggle };
+}
 
+function ResetDialog({ open, onClose }: { open: boolean; onClose(): void }) {
+  const { t } = useT();
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("s.keys.resetTitle")}
+      width={400}
+      footer={
+        <>
+          <Button data-autofocus onClick={onClose}>
+            {t("shortcuts.cancel")}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              onClose();
+              void resetShortcuts();
+            }}
+          >
+            {t("shortcuts.resetAll")}
+          </Button>
+        </>
+      }
+    >
+      <p>{t("s.keys.resetBody")}</p>
+    </Modal>
+  );
+}
+
+/** Settings > Shortcuts: global Ctrl+Alt keys with a recorder; a clash is named and offers one alternative, never a silent override. */
+export function ShortcutsPage({ s }: { s: AppState }) {
+  const { t } = useT();
+  const { recording, attempt, apply, toggle } = useShortcutRecording(s.platform);
+  const dictation = useDictation();
+  const [asking, setAsking] = useState(false);
   return (
     <Page title={t("shortcuts.title")} lead={t("shortcuts.lead")}>
-      <SettingsSection title={t("shortcuts.global")}>
+      <div className="lm-card">
+        {dictation && (
+          <Suspense fallback={null}>
+            <DictationKeyRows s={dictation} />
+          </Suspense>
+        )}
         {SHORTCUT_IDS.map((id) => (
           <ShortcutRow
             key={id}
@@ -154,14 +211,13 @@ export function ShortcutsPage({ s }: { s: AppState }) {
         ))}
         <SettingRow
           className="lm-row--control"
-          label={t("shortcuts.resetAll")}
-          description={t("shortcuts.resetHint", { keys: resetText(s.platform, t("shortcuts.and")) })}
-          control={<Button onClick={() => void resetShortcuts()}>{t("shortcuts.reset")}</Button>}
+          label={t("s.keys.resetLabel")}
+          description={t("s.keys.resetHint")}
+          control={<Button onClick={() => setAsking(true)}>{t("shortcuts.resetAll")}</Button>}
         />
-      </SettingsSection>
-      <SettingsSection title={t("shortcuts.inApp")}>
-        <SettingRow label={t("shortcuts.search")} control={<Keys accelerator="Ctrl+K" platform={s.platform} scope="app" />} />
-      </SettingsSection>
+      </div>
+      <KeyboardMap />
+      <ResetDialog open={asking} onClose={() => setAsking(false)} />
     </Page>
   );
 }

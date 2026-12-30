@@ -14,6 +14,7 @@ export interface Services {
   exporter: ExportManager;
   queue: StreamQueue;
   version: string;
+  extensionVersion: (() => string | undefined) | undefined;
   /** Absent when the host app has no voice chat. */
   voiceChat: VoiceChatService | undefined;
   /** Absent when the host app lends no reader; the automation routes answer "unsupported". */

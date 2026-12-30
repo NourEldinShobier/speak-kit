@@ -3,7 +3,7 @@ import { Banner, Button } from "@speakkit/ui";
 import type { HealthResult } from "../../shared/client";
 
 const ALERT_TEXT = {
-  offline: "Open Speak Kit and this page reconnects by itself. If it doesn't, download the app first.",
+  offline: "Open the app. This connects by itself.",
   token: "Speak Kit rejected the pairing token saved in this browser. Paste a new token below.",
 };
 

@@ -4,7 +4,7 @@ import { createHotkeys, type HotkeyLayout, type SwitchableHotkeys } from "./hotk
 import { ShortcutControls } from "./shortcut-controls";
 import type { HotkeyHandlers, HotkeySource } from "./types";
 
-const LAYOUT: HotkeyLayout = { hotkey: "ControlLeft+AltLeft+Space", pasteLast: "", learn: "", cancelKey: "Escape" };
+const LAYOUT: HotkeyLayout = { hotkey: "ControlLeft+AltLeft+Space", pasteLast: "", learn: "", second: "", cancelKey: "Escape" };
 
 function rig() {
   let handlers: HotkeyHandlers | undefined;

@@ -1,7 +1,6 @@
-import { Dialog as RDialog, Popover as RPopover, Select as RSelect } from "radix-ui";
-import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
+import { Popover as RPopover, Select as RSelect } from "radix-ui";
+import { useState, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
 import type { IconName } from "../icons";
-import { IconButton } from "./controls";
 import { cx, Icon } from "./shared";
 
 /* Select, popover and dialog. Behaviour (focus, keyboard, dismissal, positioning) comes from Radix primitives; the markup keeps the lm- classes. Floating content renders inline (no portal) so it inherits the `.lm` theme variables, which also works inside a shadow root. */
@@ -93,6 +92,10 @@ export interface PopoverProps {
   onOpenChange?: (open: boolean) => void;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
+  /** Gap to the trigger in px (default 6). */
+  sideOffset?: number;
+  /** Shift along the aligned edge in px; with align "end" a negative value moves towards the end. */
+  alignOffset?: number;
   /** Width of the surface in px (default 320). */
   width?: number;
   className?: string;
@@ -101,7 +104,21 @@ export interface PopoverProps {
 }
 
 /** Click-to-open panel next to the trigger on Radix Popover: Escape and outside click close it, focus returns to the trigger. */
-export function Popover({ trigger, title, children, defaultOpen = false, open, onOpenChange, side = "bottom", align = "start", width, className, hideTitle }: PopoverProps) {
+export function Popover({
+  trigger,
+  title,
+  children,
+  defaultOpen = false,
+  open,
+  onOpenChange,
+  side = "bottom",
+  align = "start",
+  sideOffset = 6,
+  alignOffset = 0,
+  width,
+  className,
+  hideTitle,
+}: PopoverProps) {
   const [inner, setInner] = useState(defaultOpen);
   const isOpen = open ?? inner;
   return (
@@ -113,81 +130,11 @@ export function Popover({ trigger, title, children, defaultOpen = false, open, o
       }}
     >
       <RPopover.Trigger asChild>{trigger({ onClick: () => {}, "aria-expanded": isOpen, "aria-haspopup": "dialog" })}</RPopover.Trigger>
-      <RPopover.Content asChild side={side} align={align} sideOffset={6} collisionPadding={8}>
+      <RPopover.Content asChild side={side} align={align} sideOffset={sideOffset} alignOffset={alignOffset} collisionPadding={8}>
         <PopoverSurface aria-label={title} title={hideTitle ? undefined : title} className={cx("lm-popover--floating", className)} style={width ? { width } : undefined}>
           {children}
         </PopoverSurface>
       </RPopover.Content>
     </RPopover.Root>
-  );
-}
-
-export interface DialogProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
-  title: string;
-  footer?: ReactNode;
-  width?: number;
-  onClose?: () => void;
-  titleId?: string;
-}
-
-/** The dialog surface (no scrim, no focus handling); Modal adds those. */
-export function Dialog({ title, footer, width, onClose, titleId, children, className, style, ...rest }: DialogProps) {
-  return (
-    <div className={cx("lm-dialog", className)} style={{ width, ...style }} role="dialog" aria-modal="true" aria-labelledby={titleId} {...rest}>
-      <div className="lm-dialog__head">
-        <h2 id={titleId} className="lm-dialog__title">
-          {title}
-        </h2>
-        {onClose ? <IconButton name="x" label="Close" size={24} onClick={onClose} /> : null}
-      </div>
-      <div className="lm-dialog__body">{children}</div>
-      {footer ? <div className="lm-dialog__foot">{footer}</div> : null}
-    </div>
-  );
-}
-
-export interface ModalProps extends Omit<DialogProps, "titleId" | "onClose"> {
-  open: boolean;
-  onClose: () => void;
-}
-
-/** Scrim + dialog on Radix Dialog: focus moves in (to the element marked data-autofocus, else the first control), Tab is trapped, Escape and scrim click close, focus returns to the opener. */
-export function Modal({ open, onClose, title, footer, width, children, className, style }: ModalProps) {
-  // Radix returns focus only to a Dialog.Trigger; this modal is opened from state, so remember the opener.
-  const opener = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    if (open) opener.current = document.activeElement as HTMLElement | null;
-  }, [open]);
-  return (
-    <RDialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
-      <RDialog.Overlay className="lm-scrim">
-        <RDialog.Content
-          aria-describedby={undefined}
-          // The safe action carries data-autofocus and takes the initial focus instead of the close button; the ring still shows for keyboard focus only.
-          onOpenAutoFocus={(e) => {
-            const safe = e.currentTarget instanceof HTMLElement ? e.currentTarget.querySelector<HTMLElement>("[data-autofocus]") : null;
-            if (!safe) return;
-            e.preventDefault();
-            // the ring is for keyboard focus only: keep it off when the dialog was opened with the mouse
-            safe.focus({ focusVisible: opener.current?.matches(":focus-visible") ?? false } as FocusOptions);
-          }}
-          onCloseAutoFocus={(e) => {
-            e.preventDefault();
-            opener.current?.focus?.();
-          }}
-          className={cx("lm-dialog", className)}
-          style={{ width, ...style }}
-        >
-          <div className="lm-dialog__head">
-            <RDialog.Title className="lm-dialog__title">{title}</RDialog.Title>
-            <RDialog.Close asChild>
-              <IconButton name="x" label="Close" size={24} />
-            </RDialog.Close>
-          </div>
-          <div className="lm-dialog__body">{children}</div>
-          {footer ? <div className="lm-dialog__foot">{footer}</div> : null}
-        </RDialog.Content>
-      </RDialog.Overlay>
-    </RDialog.Root>
   );
 }

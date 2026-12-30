@@ -10,7 +10,7 @@ const SPOKEN: Record<VoiceView["phase"], string> = {
   reconnecting: "Reconnecting",
   "idle-warning": "Still there?",
   "cost-warning": "Cost limit reached",
-  ended: "Conversation ended",
+  ended: "Ended",
 };
 
 /** The usage line of an ended conversation, e.g. "about $0.12 - 4 min"; empty when nothing was billed or a problem ended it. */
@@ -29,7 +29,7 @@ export function pillText(v: VoiceView, problem?: VoiceProblem): string {
     reconnecting: `Reconnecting, ${v.attempt ?? 1} of 5`,
     "idle-warning": `Still there? ${v.secondsLeft ?? 30} s`,
     "cost-warning": "Cost limit reached. Ending soon",
-    ended: v.usage?.capped ? "Cost limit reached. Conversation ended" : "Conversation ended",
+    ended: v.usage?.capped ? "Cost limit reached. Ended" : "Ended",
   };
   return lines[v.phase] ?? "";
 }

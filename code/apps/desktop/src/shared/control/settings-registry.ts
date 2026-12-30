@@ -1,8 +1,8 @@
-import { VOICE_CHAT_VOICES } from "@speakkit/protocol";
+import { VOICE_CHAT_PROVIDERS, VOICE_CHAT_VOICES } from "@speakkit/protocol";
 import * as v from "valibot";
 import { DictationPatchSchema, type DictationPatch } from "../dictation/settings";
 import { ConfigPatchSchema, type ConfigPatch } from "../schemas";
-import { SHORTCUT_IDS, checkAccelerator, normalize, type ShortcutId } from "../shortcuts";
+import { DEFAULT_SHORTCUTS, SHORTCUT_IDS, checkAccelerator, normalize, type ShortcutId } from "../shortcuts";
 import { EnginesPatchSchema } from "../speech-models/config";
 import { TranscriptsPatchSchema } from "../transcripts/settings";
 
@@ -10,9 +10,9 @@ import { TranscriptsPatchSchema } from "../transcripts/settings";
 export const AREA_SCHEMAS = { transcripts: TranscriptsPatchSchema, engines: EnginesPatchSchema } as const;
 export type AreaName = keyof typeof AREA_SCHEMAS;
 
-/** Settings that have their own owner and are not part of `ConfigPatch`: the login item and the voice chat voice. */
-export const SYSTEM_KEYS = ["launchAtLogin", "voiceChatVoice"] as const;
-const SystemSchema = v.partial(v.strictObject({ launchAtLogin: v.boolean(), voiceChatVoice: v.picklist(VOICE_CHAT_VOICES) }));
+/** Settings that have their own owner and are not part of `ConfigPatch`: the login item, and the voice and provider of voice chat. */
+export const SYSTEM_KEYS = ["launchAtLogin", "voiceChatVoice", "voiceChatProvider"] as const;
+const SystemSchema = v.partial(v.strictObject({ launchAtLogin: v.boolean(), voiceChatVoice: v.picklist(VOICE_CHAT_VOICES), voiceChatProvider: v.picklist(VOICE_CHAT_PROVIDERS) }));
 export type SystemPatch = v.InferOutput<typeof SystemSchema>;
 
 export type AreaPatches = { [A in AreaName]?: Record<string, unknown> };
@@ -84,6 +84,10 @@ function validateShortcuts(given: Bag): { ok: true; shortcuts: Partial<Record<Sh
   const shortcuts: Partial<Record<ShortcutId, string>> = {};
   for (const [id, accelerator] of Object.entries(given)) {
     if (!(SHORTCUT_IDS as readonly string[]).includes(id)) return { ok: false, message: `shortcuts.${id}: not a shortcut.` };
+    if (accelerator === "" && DEFAULT_SHORTCUTS[id as ShortcutId] === "") {
+      shortcuts[id as ShortcutId] = "";
+      continue;
+    }
     if (typeof accelerator !== "string" || checkAccelerator(accelerator) !== null) return { ok: false, message: `shortcuts.${id}: not a usable shortcut.` };
     shortcuts[id as ShortcutId] = normalize(accelerator)!;
   }

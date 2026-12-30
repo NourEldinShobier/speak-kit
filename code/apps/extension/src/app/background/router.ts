@@ -1,8 +1,9 @@
 import { toInfo } from "../../features/voices";
+import { ignore } from "../../shared/ignore";
 import { openUrl } from "../../shared/links";
 import { inboundSchema, type Inbound } from "../../shared/schemas";
 import type { WorkerFailure } from "../../shared/internal";
-import { engine, getHealthResult, health, startApp } from "./connection";
+import { engine, getHealthResult, health, net, startApp } from "./connection";
 import { runPlayerCommand } from "./player";
 import { activeTabId, startRead, toggleReader } from "./reading";
 import { sendOffscreenIfOpen } from "./offscreen";
@@ -86,6 +87,12 @@ const handlers: { [T in Inbound["t"]]: Handler<T> } = {
     }
     return OK;
   },
+  editing: async (msg, sender) => {
+    const tabId = sender.tab?.id;
+    if (tabId === undefined) return { ok: false };
+    await patchTab(tabId, { editing: msg.on });
+    return OK;
+  },
   "open-options": async (msg) => {
     if (msg.section) await openUrl(chrome.runtime.getURL(`options.html#${msg.section}`));
     else await chrome.runtime.openOptionsPage();
@@ -107,8 +114,16 @@ const handlers: { [T in Inbound["t"]]: Handler<T> } = {
   },
   preview,
   "preview-voice": preview,
-  "open-app": () => startApp(),
-  "launch-app": () => startApp(),
+  "open-app": startApp,
+  "launch-app": startApp,
+  // The page asks before it says where the voice goes, and reads the answer itself (nothing when the app cannot be reached).
+  "voice-provider": async () => {
+    const init = { headers: { Authorization: `Bearer ${await net.token()}` } };
+    return net
+      .fetch(`http://127.0.0.1:${await net.port()}/v1/voice-chat/status`, init)
+      .then((r) => r.json())
+      .catch(ignore);
+  },
   warm: () => {
     void engine.warm();
     return OK;

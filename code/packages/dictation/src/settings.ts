@@ -18,8 +18,15 @@ export interface Settings {
    * "double-tap": only a double-tap starts a (locked) recording. "tap-or-hold": a long hold dictates until release, a short tap toggles.
    */
   mode: Mode;
+  /** How a learned mouse button ("logi:" shortcut) behaves: "toggle" click to start, click again to stop; "hold" talk while held. Keys follow `mode`. */
+  mouseMode: "toggle" | "hold";
   /** Types the last dictation again; "" is unset. Handled by the app, which owns the key hook. */
   pasteLastKey: string;
+  /** A second shortcut that dictates in `secondLanguage`; "" is unset. */
+  secondKey: string;
+  secondLanguage: string;
+  /** Press Enter after a new dictation was inserted. */
+  pressEnter: boolean;
   /** "auto", "keyboard" (the language of the keyboard layout in the window in front) or a language code such as "en", "de", "ar". */
   language: string;
   /** Other audio is being ducked, so the recorder must not capture the moments before the press. */
@@ -49,6 +56,8 @@ export interface Settings {
   rewrite: { enabled: boolean };
   /** The style for apps that are in no mode, or "off" to leave their text as said. A mode with its own rewrite choice ignores it. */
   rewriteDefault: string;
+  /** Tone per program (name without .exe) or site host; applies to apps in no mode. */
+  appTones: Record<string, string>;
   /** The rewrite styles the person wrote, next to the built-in ones. */
   styles: CustomStyle[];
   /** Adds a space before the text when the character before the caret is a letter, digit or closing punctuation. */
@@ -61,7 +70,11 @@ export const defaultSettings: Readonly<Settings> = {
   hotkey: "ControlRight",
   cancelKey: "Escape",
   mode: "hold",
+  mouseMode: "toggle",
   pasteLastKey: "",
+  secondKey: "",
+  secondLanguage: "",
+  pressEnter: false,
   language: "auto",
   duck: false,
   skipPauses: false,
@@ -81,6 +94,7 @@ export const defaultSettings: Readonly<Settings> = {
   modes: [],
   rewrite: { enabled: false },
   rewriteDefault: "off",
+  appTones: {},
   styles: [],
   smartSpacing: false,
   keepRecordings: false,

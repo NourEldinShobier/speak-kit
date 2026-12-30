@@ -60,8 +60,15 @@ test.describe("popup playback", () => {
     await expect.poll(async () => (await ext.state()).sentenceIndex - s0).toBeGreaterThanOrEqual(4);
     const s1 = await ext.state();
     expect(s1.sentenceIndex - s0).toBeLessThanOrEqual(8);
+    const before = await ext.state();
     await popup.getByRole("button", { name: "Back 10 seconds" }).click();
-    await expect.poll(async () => (await ext.state()).sentenceIndex).toBeLessThan(s1.sentenceIndex - 3);
+    // The jump is measured in time, from the position at the click: the audio runs on meanwhile, so the sentence it lands on differs from run to run.
+    let landed = before;
+    await expect.poll(async () => (landed = await ext.state()).sentenceIndex, { intervals: [20] }).toBeLessThan(before.sentenceIndex);
+    const off = landed.elapsedMs - (before.elapsedMs - 10_000);
+    expect(off).toBeGreaterThan(-1500);
+    expect(off).toBeLessThan(2500);
+    expect(before.sentenceIndex - landed.sentenceIndex).toBeGreaterThanOrEqual(3);
     // Every seek re-requests from the target sentence.
     expect(app.engine.calls.at(-1)!.text).toMatch(/^P\d+S\d/);
   });

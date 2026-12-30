@@ -4,12 +4,13 @@ import { ignore } from "../../shared/ignore";
 import type { FromOffscreen, WorkerFailure } from "../../shared/internal";
 import { parseInbound } from "../../shared/schemas";
 import { onCommand } from "./commands";
-import { clearHealth } from "./connection";
+import { clearHealth, connect } from "./connection";
 import { menuLog, menusStale, onMenuClick, rebuildMenus } from "./menus";
 import { watchFrontPage } from "./page";
 import { OFFSCREEN_URL } from "./offscreen";
 import { handleOffscreen, reconcilePlayer } from "./player";
 import { KNOWN_TYPES, routeSafely } from "./router";
+import { reinjectContent } from "./self-update";
 import { sendToPages, sendToTab } from "./state";
 import { onTabRemoved, onTabReplaced, onTabUpdated } from "./tab-events";
 import { onVoiceFromOffscreen, onVoicePort } from "./voice";
@@ -51,13 +52,16 @@ if (__TEST__)
     },
   });
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async (details) => {
+  if (details.reason === "update") void reinjectContent();
   await migrateStoredSettings();
   await rebuildMenus();
+  void connect(); // pair right after the install, before the first use
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(ignore);
 });
 chrome.runtime.onStartup.addListener(() => {
   void rebuildMenus();
+  void connect();
 });
 
 chrome.storage.onChanged.addListener(async (changes, area) => {

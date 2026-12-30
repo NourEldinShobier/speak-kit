@@ -4,8 +4,8 @@ import { at } from "./i18n";
 import "./i18n/packs/main";
 
 export type PillTone = "green" | "blue" | "orange" | "red" | "neutral";
-/** normal (ready), working (download, load, reading, export), asleep (unloaded), error, paused (reading paused), attention (an update waits for you). */
-export type TrayState = "normal" | "working" | "asleep" | "error" | "paused" | "attention";
+/** recording (a meeting), normal (ready), working (download, load, reading, export), asleep (unloaded), error, paused (reading paused), attention (an update waits for you). */
+export type TrayState = "recording" | "normal" | "working" | "asleep" | "error" | "paused" | "attention";
 
 interface EngineView {
   key: "starting" | "missing" | "downloading" | "unloaded" | "loading" | "ready" | "error";

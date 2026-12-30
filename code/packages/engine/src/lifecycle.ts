@@ -2,6 +2,9 @@ import { freemem } from "node:os";
 import type { EngineState, Voice } from "@speakkit/protocol";
 import { EngineNotReadyError, StatusEmitter, type EngineStatus, type SynthOptions, type Synthesized, type TtsEngine } from "./types";
 
+/** For a promise whose failure is already reported elsewhere (the engine status). */
+const ignore = (): void => undefined;
+
 export interface LifecycleOptions {
   /** Idle window before a ready model is unloaded. 0 = never. Default 5 min. */
   idleUnloadMs?: number;
@@ -81,6 +84,10 @@ export abstract class LifecycleEngine implements TtsEngine {
   /** Must be safe to call when nothing is loaded. */
   protected abstract doUnload(): Promise<void>;
   protected abstract doSynthesize(text: string, opts: SynthOptions): Promise<Synthesized>;
+  /** Chunks as they are ready (the first one early); engines that cannot stream yield the whole result. */
+  protected async *doSynthesizeStream(text: string, opts: SynthOptions): AsyncGenerator<Synthesized> {
+    yield await this.doSynthesize(text, opts);
+  }
   abstract voices(): Voice[];
 
   status(): EngineStatus {
@@ -143,7 +150,7 @@ export abstract class LifecycleEngine implements TtsEngine {
   warm(): void {
     const st = this.#em.status.state;
     if (st === "ready") return this.#touch();
-    if (st === "unloaded" || (st === "error" && !this.#tripped)) this.start().catch(() => {}); // a failed start shows as the error state
+    if (st === "unloaded" || (st === "error" && !this.#tripped)) this.start().catch(ignore); // a failed start shows as the error state
   }
 
   hold(ms: number): void {
@@ -237,7 +244,7 @@ export abstract class LifecycleEngine implements TtsEngine {
   }
 
   async release(): Promise<void> {
-    await this.#loading?.catch(() => {}); // a failed load is reported through the status; release only waits for it to end
+    await this.#loading?.catch(ignore); // a failed load is reported through the status; release only waits for it to end
     for (let i = 0; this.#busy() && i < 400; i++) await new Promise((r) => setTimeout(r, 25));
     await this.unload();
   }
@@ -263,6 +270,18 @@ export abstract class LifecycleEngine implements TtsEngine {
     try {
       await this.#ensureReady(opts.signal);
       return await this.doSynthesize(text, opts);
+    } finally {
+      this.#inflight--;
+      this.#touch();
+    }
+  }
+
+  async *synthesizeStream(text: string, opts: SynthOptions): AsyncGenerator<Synthesized> {
+    this.#inflight++;
+    this.#reschedule();
+    try {
+      await this.#ensureReady(opts.signal);
+      yield* this.doSynthesizeStream(text, opts);
     } finally {
       this.#inflight--;
       this.#touch();

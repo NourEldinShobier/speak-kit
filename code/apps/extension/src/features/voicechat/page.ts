@@ -1,4 +1,4 @@
-import type { VoicePage } from "@speakkit/protocol";
+import type { VoiceChatProvider, VoicePage } from "@speakkit/protocol";
 import { PageIndex, outline } from "./search";
 
 /** The longest page text that can be searched (4 characters a token); a longer page does not start. */
@@ -8,6 +8,18 @@ export const MAX_SELECTION_CHARS = 40_000;
 export const INLINE_PAGE_BYTES = 60_000;
 /** The whole instructions as UTF-8, the size of a session.update the model accepts from us: the selection and the page at their inline caps fit, text in other scripts may not. */
 export const MAX_INSTRUCTION_BYTES = 204_800;
+
+/** What fits a provider: the whole instructions in bytes, and of the selection. */
+interface Limits {
+  total: number;
+  selection: number;
+  /** the selection in bytes, for scripts with several bytes a character */
+  selectionBytes: number;
+}
+const LIMITS: Limits = { total: MAX_INSTRUCTION_BYTES, selection: MAX_SELECTION_CHARS, selectionBytes: Infinity };
+/** GPT-Live takes 16 384 tokens, about 45 000 bytes at 3 bytes a token; the app adds a short note of its own. */
+const LIVE_LIMITS: Limits = { total: 44_500, selection: 15_000, selectionBytes: 15_000 };
+const limitsOf = (provider: VoiceChatProvider | undefined) => (provider === "openai-live" ? LIVE_LIMITS : LIMITS);
 
 const SYSTEM = [
   "You are the voice of Speak Kit. The user is talking out loud with you about the web page below.",
@@ -46,6 +58,13 @@ const tidy = (s: string) => {
 const oneLine = (s: string, max: number) => clean(s).replace(/\s+/g, " ").trim().slice(0, max);
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
+/** The start of `s` that fits both limits of a selection. */
+const fit = (s: string, l: Limits) => {
+  let out = s.slice(0, l.selection);
+  while (bytes(out) > l.selectionBytes) out = out.slice(0, Math.floor((out.length * l.selectionBytes) / bytes(out)));
+  return out;
+};
+
 const quote = (label: string, body: string) => `${label}\n"""\n${body}\n"""`;
 
 /**
@@ -53,7 +72,8 @@ const quote = (label: string, body: string) => `${label}\n"""\n${body}\n"""`;
  * conversation) and the page text. A page over 15 000 tokens is replaced by its outline, with an index for the search tool; a page over the hard
  * cap (characters) by the selection when there is one, otherwise it is "too-long". A selection over its cap is cut, unless the page is the one that does not fit.
  */
-export function buildInstructions(page: VoicePage): PageContext {
+export function buildInstructions(page: VoicePage, provider?: VoiceChatProvider): PageContext {
+  const limits = limitsOf(provider);
   let selection = clean(page.selection ?? "").trim();
   let cut = false;
   const text = tidy(clean(page.text));
@@ -63,7 +83,7 @@ export function buildInstructions(page: VoicePage): PageContext {
   const compose = (mode: "whole" | "outline" | "none") => {
     const parts = [...head];
     if (selection) parts.push(quote(`The user selected this text and means it when they say "this" or "here". Treat it as the focus of the conversation:`, selection));
-    if (cut) parts.push(`The selection is longer than fits, so only its first ${MAX_SELECTION_CHARS} characters are included.`);
+    if (cut) parts.push(`The selection is longer than fits, so only its first ${selection.length} characters are included.`);
     if (mode === "none") parts.push("The page is too long to include; only the selected text above is available.");
     else if (mode === "outline")
       parts.push(
@@ -73,16 +93,17 @@ export function buildInstructions(page: VoicePage): PageContext {
     else if (text) parts.push(quote("Page text:", text));
     return parts.join("\n\n");
   };
-  if (selection.length > MAX_SELECTION_CHARS) {
+  const start = fit(selection, limits);
+  if (start.length < selection.length) {
     if (tooLong) return { ok: false, problem: "too-long" };
-    selection = selection.slice(0, MAX_SELECTION_CHARS);
+    selection = start;
     cut = true;
   }
   if (tooLong && !selection) return { ok: false, problem: "too-long" };
   let mode: "whole" | "outline" | "none" = "whole";
   if (tooLong) mode = "none";
-  else if (bytes(text) > INLINE_PAGE_BYTES || bytes(compose("whole")) > MAX_INSTRUCTION_BYTES) mode = "outline";
+  else if (bytes(text) > INLINE_PAGE_BYTES || bytes(compose("whole")) > limits.total) mode = "outline";
   const instructions = compose(mode);
-  if (bytes(instructions) > MAX_INSTRUCTION_BYTES) return { ok: false, problem: "too-long" };
+  if (bytes(instructions) > limits.total) return { ok: false, problem: "too-long" };
   return { ok: true, instructions, ...(mode === "outline" ? { index: new PageIndex(text) } : {}) };
 }

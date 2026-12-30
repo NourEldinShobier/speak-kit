@@ -11,12 +11,11 @@ function rule(selector: string): string {
 
 describe("moving the window", () => {
   it("the title bar and the non-interactive parts of the sidebar are drag areas", () => {
-    for (const s of [".sk-title", ".sk-side__spacer", ".sk-side__head"]) expect(rule(s), s).toContain("-webkit-app-region: drag");
+    for (const s of [".sk-title", ".sk-side__spacer"]) expect(rule(s), s).toContain("-webkit-app-region: drag");
   });
 
-  it("buttons and fields in a drag area stay clickable", () => {
+  it("buttons and fields in the title bar stay clickable", () => {
     expect(rule(".sk-title button,\n.sk-title a,\n.sk-title input,\n.sk-title .lm-pill")).toContain("no-drag");
-    expect(rule(".sk-side__head button,\n.sk-side__head input")).toContain("no-drag");
   });
 
   it("the nav list itself is not a drag area, so its links keep working", () => {

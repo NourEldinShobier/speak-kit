@@ -1,5 +1,6 @@
 import type { VoiceProblem, VoiceView } from "@speakkit/protocol";
 import { button, h, icon } from "@speakkit/ui/vanilla";
+import { modeSwitch } from "../../shared/mode-switch";
 import type { Shell } from "../../shared/ui-types";
 import { PROBLEMS, type PillAction } from "./errors";
 import { announcement, dotLevel, pillText, usageLine } from "./pill-text";
@@ -8,7 +9,15 @@ import { COLS, COLS_NARROW, ROWS, gridPattern } from "./grid";
 /** What the pill's buttons ask for. */
 export interface PillHandlers {
   mute(on: boolean): void;
+  /** mute or unmute the voice of Speak Kit itself (the headphones button) */
+  deafen?(on: boolean): void;
+  /** the current deafen state, owned by the page controller */
+  deafened?(): boolean;
   end(): void;
+  /** the Read side of the switch: leave the conversation for the player */
+  read?(): void;
+  /** the Talk side on a finished or failed bar: start again */
+  talk?(): void;
   /** the action button of a notice, or "keep-going" / "talk-again" */
   act(action: PillAction | "keep-going" | "talk-again"): void;
 }
@@ -16,9 +25,9 @@ export interface PillHandlers {
 const NARROW_PX = 400;
 const NOTICE_PHASES = new Set<VoiceView["phase"]>(["listening", "idle", "thinking", "speaking"]);
 const TICK_MS = 100;
-/** How long "Conversation ended" stays. Problems stay until the user acts. */
-const ENDED_MS = 8000;
-/** The voice pill at the top centre of the page: mute, a 15 x 4 dot grid and the end button; error and notice pills take its place. */
+/** How long the "Ended" note stays. Problems stay until the user acts. */
+const ENDED_MS = 3000;
+/** The voice bar at the bottom centre of the page: mute, a 15 x 4 dot grid and the end button; error and notice pills take its place. */
 export class VoicePill {
   private el: HTMLElement | null = null;
   /** The one live region of the pill: it outlives every rebuild of the pill, so a screen reader hears each change ("Conversation ended", an error, "Reconnecting", "Still there?"). */
@@ -26,6 +35,7 @@ export class VoicePill {
   private dots: HTMLElement[] = [];
   private tones: number[] = [];
   private mute: HTMLButtonElement | null = null;
+  private deaf: HTMLButtonElement | null = null;
   private hint: HTMLElement | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
   private endedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -41,7 +51,18 @@ export class VoicePill {
     this.shell = shell;
     this.hd = hd;
     shell.root.append(this.live);
+    document.addEventListener("keydown", this.onKey, true);
   }
+
+  /** Esc and Alt+Shift+V end voice mode while a bar is up. */
+  private readonly onKey = (e: KeyboardEvent) => {
+    if (!this.el || this.view.phase === "ended" || e.isComposing) return; // IME composition keeps its own Esc
+    if (e.key === "Escape" || (e.altKey && e.shiftKey && e.code === "KeyV")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.hd.end();
+    }
+  };
 
   private get cols() {
     return this.shell.width < NARROW_PX ? COLS_NARROW : COLS;
@@ -85,6 +106,7 @@ export class VoicePill {
   }
 
   destroy() {
+    document.removeEventListener("keydown", this.onKey, true);
     clearInterval(this.timer);
     clearTimeout(this.endedTimer);
     this.el?.remove();
@@ -97,22 +119,45 @@ export class VoicePill {
     this.key = key;
     const hadFocus = !!this.el && (this.shell.root.getRootNode() as ShadowRoot).activeElement?.closest(".sk-vp") === this.el;
     const el = h("div", { class: "sk-vp", "data-sk": "voice-pill" });
+    const modes = modeSwitch("talk", { read: () => this.hd.read?.(), talk: () => {} }, { read: "voice-read", talk: "voice-talk" });
+    // The switch leaves its pressed side without a handler; on a finished or failed bar, Talk is how to start again.
+    if (problem || this.view.phase === "ended") modes.lastElementChild!.addEventListener("click", () => this.hd.talk?.());
+    el.append(modes);
     if (key.startsWith("grid")) this.buildGrid(el);
     else this.buildNotice(el, problem);
     this.el?.replaceWith(el);
     if (!this.el) this.shell.root.append(el);
     this.el = el;
-    if (hadFocus) el.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    if (hadFocus) el.querySelector<HTMLElement>(":scope > button:not([disabled])")?.focus({ preventScroll: true });
   }
 
   private endButton(label: string) {
-    const b = h("button", { type: "button", class: "sk-vp-end", "aria-label": label, "data-sk": "voice-end" }, h("span"));
+    const b = h("button", { type: "button", class: "sk-vp-end", "aria-label": label, title: "End voice mode \u00b7 Esc", "data-sk": "voice-end" }, icon("x", 16));
     b.addEventListener("click", () => this.hd.end());
     return b;
   }
 
   private buildGrid(el: HTMLElement) {
     const cols = this.cols;
+    if (this.hd.deafen) {
+      this.deaf = h(
+        "button",
+        {
+          type: "button",
+          class: "lm-btn lm-btn--icon lm-btn--ghost sk-vp-mute",
+          "aria-label": "Mute the Speak Kit voice",
+          "aria-pressed": String(this.hd.deafened?.() ?? false),
+          "data-sk": "voice-deafen",
+        },
+        icon("headphones", 16),
+      );
+      this.deaf.addEventListener("click", () => {
+        const on = this.deaf?.getAttribute("aria-pressed") !== "true";
+        this.deaf?.setAttribute("aria-pressed", String(on));
+        this.deaf?.classList.toggle("is-muted", on);
+        this.hd.deafen?.(on);
+      });
+    }
     el.classList.toggle("is-narrow", cols === COLS_NARROW);
     this.mute = h(
       "button",
@@ -123,7 +168,7 @@ export class VoicePill {
     this.dots = Array.from({ length: ROWS * cols }, () => h("i"));
     this.tones = this.dots.map(() => -1);
     const grid = h("div", { class: "sk-vp-grid", "aria-hidden": "true", "data-sk": "voice-grid", style: `--cols:${cols}` }, ...this.dots);
-    el.append(this.mute, grid, this.endButton("End conversation"));
+    el.append(...(this.deaf ? [this.mute, this.deaf] : [this.mute]), grid, this.endButton("End voice mode"));
     clearInterval(this.timer);
     this.timer = this.still.matches ? undefined : setInterval(() => this.step(), TICK_MS);
   }
@@ -142,11 +187,15 @@ export class VoicePill {
     if (p) el.append(tag(button({ variant: "primary", size: "sm", label: p.label, onClick: act(p.action) }), "voice-action"));
     else if (v.phase === "idle-warning")
       el.append(
-        tag(button({ variant: "primary", size: "sm", label: "Keep going", onClick: act("keep-going") }), "voice-action"),
-        tag(button({ variant: "secondary", size: "sm", label: "End", onClick: () => this.hd.end() }), "voice-end"),
+        h(
+          "div",
+          { class: "sk-vp-ask" },
+          h("span", {}, "No answer ends the conversation."),
+          tag(button({ variant: "primary", size: "sm", label: "Keep going", onClick: act("keep-going") }), "voice-action"),
+          tag(button({ variant: "secondary", size: "sm", label: "End", onClick: () => this.hd.end() }), "voice-end-ask"),
+        ),
       );
-    else if (v.phase === "ended") el.append(tag(button({ variant: "primary", size: "sm", label: "Talk again", onClick: act("talk-again") }), "voice-action"));
-    if (p || (v.phase !== "ended" && v.phase !== "idle-warning")) el.append(this.endButton("End conversation"));
+    if (p || v.phase !== "ended") el.append(this.endButton("End voice mode"));
   }
 
   private patch(problem: VoiceProblem | undefined) {

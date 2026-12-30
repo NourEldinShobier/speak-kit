@@ -13,13 +13,15 @@ export interface TabInfo {
   alive: boolean;
   /** Sub-frames of the page whose content script has started (their frame ids), newest last. */
   frames: number[];
+  /** A compose box in the page has focus; the extension does not restart meanwhile. Cleared by a navigation. */
+  editing: boolean;
   /** Counts navigations; an asynchronous start that began in an earlier one must not play. */
   epoch: number;
 }
 
 /** Frames remembered per tab; a page with more (ads, widgets) keeps the newest. */
 export const MAX_FRAMES = 16;
-const FRESH: TabInfo = { dismissed: false, alive: false, frames: [], epoch: 0 };
+const FRESH: TabInfo = { dismissed: false, alive: false, frames: [], editing: false, epoch: 0 };
 const key = (tabId: number) => `speakkit.tab.${tabId}`;
 /** Writes to one tab queue behind each other, so two patches made in a row both land. */
 const writes = new Map<number, Promise<unknown>>();

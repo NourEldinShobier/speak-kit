@@ -32,6 +32,8 @@ interface Deps {
   blocked?(): string | undefined;
   /** A model switch (by hand, from the tray or by a rule) is running: a download that finishes meanwhile must not load or choose its model over it. */
   switching?(): boolean;
+  /** A download failed with a DownloadError (the disk-full and checksum dialogs hang on this). */
+  failed?(id: string, e: DownloadError): void;
 }
 
 /**
@@ -167,7 +169,10 @@ export class ModelManager {
     } catch (e) {
       if (!this.#cancelled) {
         this.error = e instanceof Error ? e.message : String(e);
-        if (e instanceof DownloadError) this.failure = { id, error: e };
+        if (e instanceof DownloadError) {
+          this.failure = { id, error: e };
+          this.#d.failed?.(id, e);
+        }
       }
       await this.refresh();
     } finally {

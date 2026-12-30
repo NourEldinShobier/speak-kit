@@ -32,6 +32,7 @@ export {
   type SttLanguage,
 } from "./languages";
 export { DownloadError, hostOf, type DownloadAdvice, type DownloadFailureKind } from "./download-error";
+export { ModelsReadOnlyError, assertModelsWritable, canonical, isModelsReadOnly, setModelsReadOnly } from "./read-only";
 export { downloadModel, modelPresent, type DownloadOptions } from "./download";
 export { Transfers, type TransferInfo, type TransferRun } from "./transfers";
 export {

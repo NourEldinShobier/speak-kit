@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useHealth } from "../../features/connection";
+import { useHealth, useUpdateGaveUp } from "../../features/connection";
 import { usePlayerState } from "../../features/player";
 import { useQueue } from "../../features/queue";
 import { useCommands, useSettings, useToken } from "../../features/settings";
@@ -31,13 +31,14 @@ export function PopupApp() {
   const queue = useQueue(player);
   const commands = useCommands();
   const voices = useVoices(!!health && health.ok);
+  const updateFailed = useUpdateGaveUp(health);
   const [launch, setLaunch] = useState<PopupModel["launch"]>("idle");
   const [starting, setStarting] = useStarting();
 
   // The popup opening is the earliest hint that the user may press play: load the model now.
   useEffect(() => warm("popup"), []);
 
-  const model = buildModel({ player, token, health, settings, tab, queue, commands, voices, launch, starting });
+  const model = buildModel({ player, token, health, settings, tab, queue, commands, voices, launch, starting, updateFailed });
   const actions = usePopupActions({ tabId: tab.id, elapsedMs: player?.elapsedMs ?? 0, next: queue?.items[0], speed: settings.speed, update, refresh, setToken, setStarting, setLaunch });
 
   if (!tokenReady || health === null) return <div className="lm pp pp-wait" aria-busy="true" />;

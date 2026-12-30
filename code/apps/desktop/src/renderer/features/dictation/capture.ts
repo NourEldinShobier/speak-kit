@@ -116,7 +116,6 @@ function join(parts: readonly Float32Array[], length: number): Float32Array {
 export function micCode(error: unknown): "mic-denied" | "mic-missing" | "mic-busy" | "mic-failed" {
   switch ((error as { name?: string } | null)?.name) {
     case "NotAllowedError":
-    case "SecurityError":
       return "mic-denied";
     case "NotFoundError":
     case "OverconstrainedError":

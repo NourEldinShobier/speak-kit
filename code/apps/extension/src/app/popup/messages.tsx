@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
-import type { PopupView } from "../../features/connection";
+import { Button, IconButton } from "@speakkit/ui";
+import { ERROR_TEXT, PinkBanner, type PopupView } from "../../features/connection";
+import { isMacBrowser } from "../../shared/links";
 import { Foot, Msg, type MsgProps } from "./parts";
 import type { PopupActions, PopupModel } from "./types";
 
 /** The views that replace the whole body with one message and its actions. */
-type MessageView = "install" | "offline" | "token" | "version" | "pdf" | "unreadable" | "fileurl" | "engine-missing";
+type MessageView = "install" | "token" | "version" | "pdf" | "unreadable" | "fileurl" | "engine-missing";
 
 interface Footer {
   left?: string | undefined;
@@ -22,19 +24,12 @@ const MESSAGES: Record<MessageView, (m: PopupModel, a: PopupActions) => MessageS
   install: (_m, a) => ({
     icon: "download",
     title: "Install Speak Kit to listen",
-    body: "Speak Kit reads pages aloud with a voice that runs on this computer.",
-    primary: { label: "Download Speak Kit for Windows", onClick: a.download },
+    // No Mac build is published yet: say so and point at the download page instead of a Windows installer.
+    body: isMacBrowser() ? "Speak Kit for Mac is not published yet. The download page shows when it is ready." : "Speak Kit reads pages aloud with a voice that runs on this computer.",
+    primary: { label: isMacBrowser() ? "Open the download page" : "Download Speak Kit for Windows", onClick: a.download },
     secondary: { label: "I already installed it", onClick: a.recheck },
-    footer: { left: "Free. Works offline.", right: "Learn more", onRight: a.learn },
-  }),
-  offline: (m, a) => ({
-    icon: "power",
-    title: "Speak Kit isn't running",
-    body: "Open the Speak Kit app and this popup connects.",
-    primary: { label: m.launch === "starting" ? "Starting..." : "Open Speak Kit", onClick: a.openApp },
-    secondary: { label: "Download the app", onClick: a.download },
     launchNote: true,
-    footer: { right: "Troubleshooting", onRight: a.help },
+    footer: { left: "Free. Works offline.", right: "Learn more", onRight: a.learn },
   }),
   token: (_m, a) => ({
     icon: "link",
@@ -48,37 +43,38 @@ const MESSAGES: Record<MessageView, (m: PopupModel, a: PopupActions) => MessageS
   version: (_m, a) => ({
     icon: "refresh",
     title: "Speak Kit needs an update",
-    body: "App and extension versions differ. Install the latest of both.",
+    body: "The extension updates itself when the app is newer. If this stays, install the latest app.",
     primary: { label: "Download the latest app", onClick: a.download },
     secondary: { label: "Check again", onClick: a.recheck },
+    launchNote: true,
     footer: { right: "Troubleshooting", onRight: a.help },
   }),
   pdf: (_m, a) => ({
     icon: "file-text",
-    title: "Chrome's PDF viewer can't be read",
-    body: "Extensions cannot read the PDF viewer. Copy the text and paste it in the app.",
-    primary: { label: "Paste text in the app", onClick: a.openApp },
+    title: "PDFs open in Chrome's viewer",
+    body: "Extensions can't read it. Open the file in Speak Kit or paste its text there.",
+    primary: { label: "Open Speak Kit", onClick: a.openApp },
     launchNote: true,
   }),
   unreadable: (_m, a) => ({
     icon: "lock-off",
-    title: "Can't read this page",
-    body: "Chrome blocks extensions on its own pages. Open a website or paste text in the app.",
-    primary: { label: "Paste text in the app", onClick: a.openApp },
+    title: "This page can't be read",
+    body: "Chrome doesn't let extensions read its own pages. Paste the text in Speak Kit instead.",
+    primary: { label: "Open Speak Kit", onClick: a.openApp },
     launchNote: true,
   }),
   fileurl: (_m, a) => ({
     icon: "file-text",
-    title: "Allow access to file URLs",
-    body: "Turn on “Allow access to file URLs” in the extension settings.",
+    title: "This file needs permission",
+    body: "Turn on “Allow access to file URLs” in the extension settings, then reload the page.",
     primary: { label: "Open extension settings", onClick: a.extSettings },
     secondary: { label: "Paste text in the app", onClick: a.openApp },
     launchNote: true,
   }),
-  "engine-missing": (_m, a) => ({
+  "engine-missing": (m, a) => ({
     icon: "alert-triangle",
-    title: "The voice engine isn't ready",
-    body: "The Kokoro voice model is missing or failed. Open the app to repair it.",
+    title: m.engine === "missing" ? "No voice installed yet" : "The voice engine didn't start",
+    body: m.engine === "missing" ? "Open Speak Kit to download the voice. It runs on this computer." : "Open Speak Kit to repair it, or try again.",
     primary: { label: "Open Speak Kit", onClick: a.openApp },
     secondary: { label: "Check again", onClick: a.recheck },
     launchNote: true,
@@ -88,22 +84,61 @@ const MESSAGES: Record<MessageView, (m: PopupModel, a: PopupActions) => MessageS
 const LAUNCH_NOTE: Record<Exclude<PopupModel["launch"], "idle">, string> = {
   starting: "Starting Speak Kit...",
   failed: "Speak Kit did not start. Open it from the Start menu, or download it first.",
+  checking: "Checking...",
+  unchanged: "Speak Kit has not heard from the app yet. Start Speak Kit, open this extension's options page once, then try again.",
 };
 
 function LaunchNote({ launch }: { launch: PopupModel["launch"] }) {
   if (launch === "idle") return null;
   return (
     <p className="pp-launch" role="status">
-      {LAUNCH_NOTE[launch]}
+      {launch === "failed" && isMacBrowser() ? "Speak Kit did not start. Open it from Launchpad or the Applications folder." : LAUNCH_NOTE[launch]}
     </p>
   );
 }
 
 const isMessageView = (view: PopupView): view is MessageView => view in MESSAGES;
 
+/** App not running and failed reading: the pink banner over the resting transport. */
+function bannerFor(m: PopupModel, a: PopupActions): { body: ReactNode; foot: ReactNode } | null {
+  if (m.view !== "offline" && m.view !== "read-error") return null;
+  const offline = m.view === "offline";
+  const code = m.player?.error?.code;
+  const unread = !code || code === "page-unreadable";
+  return {
+    body: (
+      <>
+        {offline ? (
+          <PinkBanner action={m.launch === "starting" ? "Starting..." : "Open app"} onAction={a.openApp} />
+        ) : (
+          <PinkBanner
+            title={unread ? "Speak Kit could not read this page" : "Reading stopped"}
+            body={unread ? "Reload the page, then try again." : ERROR_TEXT[code]}
+            action="Try again"
+            variant="secondary"
+            onAction={a.listenPage}
+          />
+        )}
+        {offline && <LaunchNote launch={m.launch} />}
+        {offline && (
+          <Button variant="ghost" size="sm" onClick={a.download}>
+            Download the app
+          </Button>
+        )}
+        <div className="pp-transport">
+          <IconButton name="rewind-backward-10" label="Back 10 seconds" disabled />
+          <IconButton name="player-play" label="Play" disabled />
+          <IconButton name="rewind-forward-10" label="Forward 10 seconds" disabled />
+        </div>
+      </>
+    ),
+    foot: offline ? <Foot right="Troubleshooting" onRight={a.help} /> : <Foot onRight={a.openApp} />,
+  };
+}
+
 /** The body and footer for a message view; null for the views that show the player. */
 export function messageFor(m: PopupModel, a: PopupActions): { body: ReactNode; foot: ReactNode } | null {
-  if (!isMessageView(m.view)) return null;
+  if (!isMessageView(m.view)) return bannerFor(m, a);
   const { launchNote, footer, ...msg } = MESSAGES[m.view](m, a);
   return {
     body: <Msg {...msg} note={launchNote ? <LaunchNote launch={m.launch} /> : undefined} />,

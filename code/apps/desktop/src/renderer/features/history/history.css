@@ -1,0 +1,125 @@
+/* One line down to 720 px; only the selection buttons may wrap. */
+.dict-hist .dict-hist__bar {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.dict-hist .dict-hist__bar[data-selecting] {
+  flex-wrap: wrap;
+}
+.dict-hist .dict-hist__bar > .lm-field {
+  flex: 1;
+  min-inline-size: 0;
+}
+.dict-hist .dict-hist__tools {
+  min-inline-size: 0;
+  align-items: center;
+}
+.dict-hist .dict-hist__tools .lm-btn--icon {
+  width: 36px;
+  height: 36px;
+}
+.hist-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-block-size: 48px;
+  padding-block: 8px;
+}
+.hist-row__tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 7px;
+  background: var(--accent-subtle);
+  color: var(--tag-blue);
+}
+.hist-row[data-recovered] .hist-row__tile {
+  color: var(--tag-orange);
+}
+.hist-row__body {
+  flex: 1;
+  min-inline-size: 0;
+}
+.hist-row__text {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: -webkit-match-parent; /* dir=auto orders the string; the page direction aligns it */
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hist-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.hist-row__badge {
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--surface-well);
+  color: var(--tag-orange);
+  font-size: 12px;
+}
+.hist-row__acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.hist-act {
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 28px;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hist-act:hover {
+    background: var(--surface-well);
+  }
+}
+.hist-act--fix {
+  background: var(--accent-subtle);
+  color: var(--accent-default);
+}
+.hist-row__tile[data-tone="green"] {
+  background: var(--chip-green);
+  color: var(--tag-green);
+}
+.hist-row__tile[data-tone="purple"] {
+  background: var(--chip-purple, var(--chip-blue));
+  color: var(--tag-purple);
+}
+
+.hist-row__tile {
+  background: var(--surface-well);
+  color: var(--text-secondary);
+}
+.hist-skeleton__row {
+  min-block-size: 56px;
+}
+.hist-skeleton__row::before {
+  content: "";
+  inline-size: 60%;
+  block-size: 12px;
+  border-radius: 6px;
+  background: var(--surface-well);
+}
+.hist-error .lm-empty__tile {
+  background: #ffe4e5;
+  color: #a61b1b;
+}

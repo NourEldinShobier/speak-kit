@@ -318,11 +318,11 @@ describe("release notes", () => {
     });
     await up.check();
     u.emit("update-available", { version: "0.4.0", releaseNotes: "* fix(tray): keep the menu open by @dev in #9\n* feat: new page by @dev in #10" });
-    expect(up.state).toEqual({ kind: "available", version: "0.4.0", notes: ["fix(tray): keep the menu open", "feat: new page"] });
+    expect(up.state).toEqual({ kind: "available", version: "0.4.0", notes: ["Keep the menu open", "New page"] });
     await up.download();
     u.emit("update-downloaded", { version: "0.4.0" });
-    expect(up.state).toEqual({ kind: "ready", version: "0.4.0", onQuit: false, notes: ["fix(tray): keep the menu open", "feat: new page"] });
-    expect(notes).toEqual([["fix(tray): keep the menu open", "feat: new page"]]);
+    expect(up.state).toEqual({ kind: "ready", version: "0.4.0", onQuit: false, notes: ["Keep the menu open", "New page"] });
+    expect(notes).toEqual([["Keep the menu open", "New page"]]);
   });
 
   it("are left out of the state when the release has none", async () => {
@@ -341,6 +341,6 @@ describe("release notes", () => {
   it("are read from the body of the GitHub release", async () => {
     const body = { tag_name: "v0.9.0", html_url: `${RELEASES_PAGE}tag/v0.9.0`, body: "## What's Changed\n* fix: a thing by @x in #1\n**Full Changelog**: https://x" };
     const f = (async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch;
-    expect((await githubLatestRelease(f)).notes).toEqual(["fix: a thing"]);
+    expect((await githubLatestRelease(f)).notes).toEqual(["A thing"]);
   });
 });

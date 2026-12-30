@@ -15,6 +15,9 @@ function memFs() {
     remove: async (f) => void files.delete(norm(f)),
     rename: async (a, b) => (files.set(norm(b), files.get(norm(a))!), void files.delete(norm(a))),
     exists: async (f) => files.has(norm(f)),
+    copy: async (a, b) => void files.set(norm(b), files.get(norm(a))!),
+    readAt: async (f, from, length) => files.get(norm(f))?.slice(from, from + length),
+    size: async (f) => files.get(norm(f))?.length,
   };
   return { fs };
 }
@@ -63,8 +66,8 @@ function setup(over: { stt?: Partial<Stt>; busy?: () => boolean; config?: object
     dictationBusy: over.busy ?? (() => false),
     ...(over.notes && { notes: over.notes }),
     files: files2,
-    dialog: { pickFile: async () => pick },
-    shell: { trash: async (f) => void recycled.push(f) },
+    dialog: { pickFile: async () => pick, pickSave: async () => undefined },
+    shell: { trash: async (f) => void recycled.push(f), reveal: () => {} },
     clipboard: { writeText: (t) => void clip.push(t) },
     push: (p) => void pushes.push(p),
     sleep: () => new Promise((r) => setTimeout(r, 0)),
@@ -175,7 +178,7 @@ describe("transcripts service", () => {
     expect(await h.settings()).toEqual({
       config: { language: "auto", notes: false },
       model: { name: "Whisper Large v3 Turbo", installed: true },
-      storage: { count: 0, audioBytes: 0 },
+      storage: { count: 0, audioBytes: 0, meetings: { count: 0, audioBytes: 0 } },
       notice: { newer: false },
       supported: true,
     });

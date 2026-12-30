@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { importVocabulary, type Term } from "@speakkit/dictation";
-import { checkDraft, cleanupRows, filterTerms, importView, promptSummary, savedTerms, seenText, suggestedTerms, termNotes, wordCount } from "./model";
+import { checkDraft, cleanupRows, importView, savedTerms, suggestedTerms } from "./model";
 
+const say = (k: string, p?: Record<string, string | number>) => (p ? `${k}:${Object.values(p).join(",")}` : k);
 const t = (id: string, word: string, soundsLike: string[] = []): Term => ({ id, word, soundsLike });
 
 describe("add word dialog", () => {
@@ -51,56 +52,10 @@ describe("add word dialog", () => {
 
 describe("list", () => {
   const terms = [t("a", "Kubernetes", ["cooper netties"]), t("b", "Grafana", ["gruh fan ah"])];
-  it("filters by word or sounds-like, ignoring case", () => {
-    expect(filterTerms(terms, "GRAF").map((x) => x.id)).toEqual(["b"]);
-    expect(filterTerms(terms, "netties").map((x) => x.id)).toEqual(["a"]);
-    expect(filterTerms(terms, "  ").length).toBe(2);
-    expect(filterTerms(terms, "zzz")).toEqual([]);
-  });
-  it("shows the count against 500", () => expect(wordCount(42)).toBe("42 of 500 words"));
-
-  it("keeps suggestions out of the words and says how often one was seen", () => {
+  it("keeps suggestions out of the words", () => {
     const suggestion = { ...t("s", "Claude Code", ["cloud code"]), suggested: true, learned: { heard: "cloud code", count: 1, createdAt: 1 } };
     expect(savedTerms([...terms, suggestion]).map((x) => x.id)).toEqual(["a", "b"]);
     expect(suggestedTerms([...terms, suggestion]).map((x) => x.id)).toEqual(["s"]);
-    expect(seenText(suggestion)).toBe("Seen once");
-    expect(seenText({ learned: { heard: "x", count: 3, createdAt: 1 } })).toBe("Seen 3 times");
-  });
-
-  it("notes where a word applies and the options that are set", () => {
-    expect(termNotes(t("a", "Kubernetes"))).toEqual([]);
-    expect(termNotes({ ...t("a", "Kubernetes"), app: "code", matchCase: true })).toEqual(["Only in code.exe", "Matches capitals"]);
-    expect(termNotes({ ...t("a", "me@example.com", ["me at example dot com"]) })).toEqual(["Not sent to the speech model"]);
-    expect(termNotes({ ...t("a", "um", ["er"]), remove: true })).toEqual(["Removes the phrase"]);
-  });
-});
-
-describe("speech model prompt card", () => {
-  const terms = Array.from({ length: 60 }, (_, i) => t(`i${i}`, `Longword${i}`));
-
-  it("says how many words and characters the model reads and that the rest still work", () => {
-    const s = promptSummary(terms, { model: "large-v3-turbo-q5_0", on: true, modelName: "Whisper" });
-    expect(s.state).toBe("on");
-    expect(s.line).toMatch(/^\d+ of 60 words read by the model, \d+ of 500 characters\.$/);
-    expect(s.plan.included).toBeLessThan(60);
-    expect(s.note).toBe(`The other ${s.plan.dropped} still work: they are fixed after the model has heard you.`);
-  });
-
-  it("is off when the switch is off, empty with no words, and has no note when everything fits", () => {
-    expect(promptSummary(terms, { model: "large-v3-turbo-q5_0", on: false, modelName: "W" }).state).toBe("off");
-    expect(promptSummary([], { model: "large-v3-turbo-q5_0", on: true, modelName: "W" }).state).toBe("empty");
-    expect(promptSummary([t("a", "One")], { model: "large-v3-turbo-q5_0", on: true, modelName: "W" })).toMatchObject({ line: "1 of 1 word read by the model, 3 of 500 characters." });
-    expect(promptSummary([t("a", "One")], { model: "large-v3-turbo-q5_0", on: true, modelName: "W" }).note).toBeUndefined();
-  });
-
-  it("is not used by a model that cannot read it, and says nothing is blocked", () => {
-    const s = promptSummary(terms, { model: "parakeet-tdt-0.6b-v3-q4_0", on: true, modelName: "Parakeet v3" });
-    expect(s).toMatchObject({ state: "unsupported", note: 'Parakeet v3 cannot read a word list. Words you gave a "Heard as" spelling still work, and nothing is blocked.' });
-  });
-
-  it("counts only the words the model is told, not entries that are only swapped", () => {
-    const list = [t("a", "Grafana"), t("b", "me@example.com", ["me at example dot com"]), { ...t("c", "um"), remove: true }];
-    expect(promptSummary(list, { model: "large-v3-turbo-q5_0", on: true, modelName: "W" }).line).toBe("1 of 1 word read by the model, 7 of 500 characters.");
   });
 });
 
@@ -132,25 +87,31 @@ describe("import result wording", () => {
 
   it("counts what was added and what was skipped, listing the lines", () => {
     const r = importVocabulary(base, `New\nGrafana\n${"y".repeat(201)}\n`, "txt");
-    const v = importView(r, "words.txt");
-    expect(v).toMatchObject({ title: "Import finished", failed: false });
-    expect(v.body).toEqual(["1 entry was added.", "1 duplicate and 1 entry that is too long were skipped."]);
+    const v = importView(r, "words.txt", say);
+    expect(v).toMatchObject({ title: "vp.impDone", failed: false });
+    expect(v.body).toEqual(["vp.impAdded:1", "vp.impDup:1", "vp.impLong:1"]);
     expect(v.skipped).toEqual([
-      { line: "Grafana", why: "already in the list" },
-      { line: "y".repeat(201), why: "too long" },
+      { line: "Grafana", why: "vp.whyDuplicate" },
+      { line: "y".repeat(201), why: "vp.whyLong" },
     ]);
   });
 
-  it("uses the singular for one duplicate and nothing extra when nothing was skipped", () => {
-    expect(importView(importVocabulary(base, "Grafana", "txt"), "f").body[1]).toBe("1 duplicate was skipped.");
-    expect(importView(importVocabulary(base, "Other", "txt"), "f").body).toEqual(["1 entry was added."]);
-    expect(importView(importVocabulary(base, "Other\nMore", "txt"), "f").body).toEqual(["2 entries were added."]);
+  it("merges into the existing words: keeps them, adds the new ones, drops duplicates ignoring case", () => {
+    const r = importVocabulary(base, "Nginx\ngrafana\nKubernetes", "txt");
+    expect(r.vocabulary.terms.map((x) => x.word).sort()).toEqual(["Grafana", "Kubernetes", "Nginx"]);
+
+    expect(r.added).toBe(2);
+    expect(r.duplicates).toBe(1);
+  });
+
+  it("adds nothing extra when nothing was skipped", () => {
+    expect(importView(importVocabulary(base, "Other\nMore", "txt"), "f", say).body).toEqual(["vp.impAdded:2"]);
   });
 
   it("imports an old export with replacements as words heard as the replaced phrase", () => {
     const old = JSON.stringify({ version: 1, terms: [], replacements: [{ from: "cloud code", to: "Claude Code" }] });
     const r = importVocabulary(base, old, "json");
-    expect(importView(r, "old.json").body).toEqual(["1 entry was added."]);
+    expect(importView(r, "old.json", say).body).toEqual(["vp.impAdded:1"]);
     expect(r.vocabulary.terms.map((x) => [x.word, x.soundsLike])).toEqual([
       ["Grafana", []],
       ["Claude Code", ["cloud code"]],
@@ -158,7 +119,7 @@ describe("import result wording", () => {
   });
 
   it("explains a file that cannot be read or comes from a newer version", () => {
-    expect(importView(importVocabulary(base, "{", "json"), "bad.json")).toMatchObject({ failed: true, body: ["bad.json is not a file Speak Kit can read. Nothing was added."] });
-    expect(importView(importVocabulary(base, '{"version":9}', "json"), "n.json").body[0]).toContain("newer Speak Kit");
+    expect(importView(importVocabulary(base, "{", "json"), "bad.json", say)).toMatchObject({ failed: true, body: ["vp.impUnreadable:bad.json"] });
+    expect(importView(importVocabulary(base, '{"version":9}', "json"), "n.json", say).body[0]).toBe("vp.impNewer:n.json");
   });
 });

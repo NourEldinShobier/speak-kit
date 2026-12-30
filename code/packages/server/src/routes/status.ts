@@ -8,14 +8,16 @@ export const statusRoutes: Route[] = [
     method: "GET",
     path: "/v1/health",
     auth: false,
-    handle: ({ res }, { engines, version }) => {
+    handle: ({ res }, { engines, version, extensionVersion }) => {
       const engine = engines.active;
+      const onDisk = extensionVersion?.();
       const s = engine.status();
       const unloadAt = s.state === "ready" ? engine.idleUnloadAtMs?.() : undefined;
       const health: Health = {
         app: APP_ID,
         version,
         apiVersion: API_VERSION,
+        ...(onDisk && { extensionVersion: onDisk }),
         engine: {
           id: engines.activeId,
           state: s.state,

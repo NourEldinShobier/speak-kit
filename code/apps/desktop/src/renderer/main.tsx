@@ -5,11 +5,14 @@ import "./shell.css";
 import "./pages.css";
 import "./overlays.css";
 import "./setup.css";
+import "./about.css";
 import "./system.css";
 import { App } from "./App";
+import { installLogForwarding, reportBoundary } from "./log-forward";
 
+installLogForwarding();
 createRoot(document.getElementById("root")!).render(
-  <ErrorBoundary>
+  <ErrorBoundary onError={reportBoundary}>
     <App />
   </ErrorBoundary>,
 );

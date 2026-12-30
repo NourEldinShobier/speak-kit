@@ -7,6 +7,8 @@ export interface SpooledRecorder extends Recorder {
   chunk(pcm: Float32Array): void;
   /** A take has been dealt with: its copy on disk goes when it is done, and stays when it is not. */
   settled(clip: Clip, done: boolean): void;
+  /** Marks a sealed take as cancelled, which no restart brings back, or takes the mark off again. */
+  held(clip: Clip, cancelled: boolean): void;
   /** A take found on disk after a stop: settling this clip removes that take. */
   adopt(clip: Clip, id: string): void;
 }
@@ -24,11 +26,10 @@ export function createSpooledRecorder(
   const { rate, now = Date.now, enabled = () => true } = o;
   let current: Promise<string> | undefined;
   const ids = new WeakMap<Clip, Promise<string>>();
-  const quietly = <T>(p: Promise<T>) => p.catch(ignore);
   return {
     async start(req) {
       const r = await inner.start(req);
-      if (r.ok && enabled()) current = spool.begin(rate, now());
+      if (r.ok && enabled()) current = spool.begin(rate, now(), req.language);
       return r;
     },
     async stop(opts) {
@@ -56,12 +57,23 @@ export function createSpooledRecorder(
       const take = current;
       if (take) void quietly(take.then((id) => spool.append(id, pcm)));
     },
-    adopt: (clip, id) => void ids.set(clip, Promise.resolve(id)),
-    settled(clip, done) {
-      const take = ids.get(clip);
-      if (!take || !done) return;
-      ids.delete(clip);
-      void quietly(take.then((id) => spool.finish(id)));
-    },
+    ...takeMarks(spool, ids),
   };
 }
+
+const quietly = <T>(p: Promise<T>) => p.catch(ignore);
+
+/** What the dictation says about a take after the recording ended. */
+const takeMarks = (spool: Spool, ids: WeakMap<Clip, Promise<string>>): Pick<SpooledRecorder, "adopt" | "held" | "settled"> => ({
+  adopt: (clip, id) => void ids.set(clip, Promise.resolve(id)),
+  held(clip, cancelled) {
+    const take = ids.get(clip);
+    if (take) void quietly(take.then((id) => spool.seal(id, cancelled ? "cancelled" : "pending")));
+  },
+  settled(clip, done) {
+    const take = ids.get(clip);
+    if (!take || !done) return;
+    ids.delete(clip);
+    void quietly(take.then((id) => spool.finish(id)));
+  },
+});

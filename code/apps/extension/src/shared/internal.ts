@@ -1,4 +1,4 @@
-import type { ErrorCode, PlayerCommand, PlayerState, SentenceStart, VoiceDown, VoiceUp } from "@speakkit/protocol";
+import type { ErrorCode, PlayerCommand, PlayerState, SentenceStart, VoiceDown } from "@speakkit/protocol";
 import type { PlayerConfig, QueueItem } from "@speakkit/player";
 
 export type { PlayerConfig, QueueItem };
@@ -6,6 +6,7 @@ export type { PlayerConfig, QueueItem };
 /** Messages between the service worker and the offscreen player, plus extra worker requests beyond protocol/messages.ts. */
 
 /** A voice chat command for the voice session in the offscreen document: what the page asked, or the result of the microphone window. */
+import type { VoiceUp } from "./schemas";
 export type VoiceCommand = VoiceUp | { t: "mic"; ok: boolean };
 
 /** The port the voice document holds open to the worker: its heartbeat keeps the worker awake, and a closed port tells the document the worker is gone. */
@@ -45,11 +46,14 @@ export type ExtraToBg =
   /** sent by the content script dock */
   | { t: "preview-voice"; voice: string }
   | { t: "open-app" }
+  | { t: "voice-provider" } // reply VoiceChatStatus as the app sent it, or { ok: false }
   | { t: "launch-app" } // reply { ok, via } : opens the speakkit:// deep link (see features/connection/launch.ts)
   /** load the model ahead of the click; the worker debounces and ignores failures */
   | { t: "warm"; reason?: "popup" | "hover" | "selection" | "dock" | "options" | undefined }
   /** open or close the reader view of a tab (default: the active tab) */
-  | { t: "reader"; tabId?: number | undefined; open: boolean };
+  | { t: "reader"; tabId?: number | undefined; open: boolean }
+  /** a compose box in the page has focus (or lost it): the extension does not restart while one is open */
+  | { t: "editing"; on: boolean };
 
 /** Popup to a tab's content script: bring the in-page UI back after its close button. Whether it is closed, the popup reads from the content script's slot (see useTab). */
 export type TabUiMessage = { t: "tab-ui" };
@@ -57,12 +61,15 @@ export type TabUiMessage = { t: "tab-ui" };
 export interface VoiceInfo {
   id: string;
   name: string;
-  /** "US English" / "UK English" */
+  /** "US English, woman" / "British English, man" */
   desc: string;
   quality: string;
   gender?: "female" | "male";
   lang?: "en-US" | "en-GB";
 }
+
+/** Sent to the reading tab while the worker waits for the app to answer. */
+export type ConnectingMessage = { t: "connecting"; on: boolean };
 
 /** Broadcast by the worker to extension pages (in addition to BgToContent state / sentence-start). */
 export type ExtraBroadcast = { t: "queue"; queue: QueueItem[] };

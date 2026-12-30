@@ -54,7 +54,7 @@ describe("shortcuts page", () => {
     const t = text(base);
     for (const s of ["Dictation shortcut", "Right Ctrl", "Shortcut mode", "Hold or double-tap", "Paste last dictation", "Learn correction"]) expect(t).toContain(s);
     for (const s of ["Hold time", "Dictate without processing", "How Hold or double-tap works"]) expect(t).not.toContain(s);
-    expect(buttonOf(html, "Restore the default Dictation shortcut")).toContain("disabled");
+    expect(html).not.toContain("Restore default Dictation shortcut");
     expect(t).toContain("Hold the key to talk. Let go to insert the text.");
     expect(t).not.toContain("Second shortcut");
     expect(t).toContain("Mouse button");
@@ -62,7 +62,7 @@ describe("shortcuts page", () => {
 
   it("gives every control an accessible name", () => {
     const html = renderToStaticMarkup(<ShortcutsSections s={base} />);
-    for (const name of ["Change Dictation shortcut", "Change Paste last dictation", "Add shortcut: Learn correction"]) expect(html).toContain(`aria-label="${name}"`);
+    for (const name of ["Change Dictation shortcut", "Change Paste last dictation", "Set: Learn correction"]) expect(html).toContain(`aria-label="${name}"`);
   });
 
   it("offers the Learn correction shortcut as not set, with the one-read promise, and shows it once set", () => {
@@ -75,14 +75,14 @@ describe("shortcuts page", () => {
 
   it("lets the Learn correction shortcut be cleared again with Restore default", () => {
     const unset = renderToStaticMarkup(<ShortcutsSections s={base} />);
-    expect(unset).not.toContain("Restore the default Learn correction");
+    expect(unset).not.toContain("Restore default Learn correction");
     const set = renderToStaticMarkup(<ShortcutsSections s={withSettings({ learnHotkey: "ControlLeft+AltLeft+KeyL" })} />);
-    expect(buttonOf(set, "Restore the default Learn correction")).not.toContain("disabled");
+    expect(buttonOf(set, "Restore default Learn correction")).not.toContain("disabled");
   });
 
   it("enables Restore default once Paste last is changed", () => {
     const html = renderToStaticMarkup(<ShortcutsSections s={withSettings({ pasteLastHotkey: "ControlLeft+ShiftLeft+KeyV" })} />);
-    expect(buttonOf(html, "Restore the default Paste last dictation")).not.toContain("disabled");
+    expect(buttonOf(html, "Restore default Paste last dictation")).not.toContain("disabled");
   });
 
   it("words the mode that is selected, and the amber banner says a clashing shortcut was cleared", () => {

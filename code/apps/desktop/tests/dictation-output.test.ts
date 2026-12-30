@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { launch, type Launched } from "./harness";
+import { launch, onMain, type Launched } from "./harness";
 
 const running: Launched[] = [];
 const start = async (dictation: object = {}) => {
   const l = await launch({ config: { setupDone: true, setupSkipped: false, dictation }, env: { SPEAKKIT_TEST: "1" } });
   running.push(l);
   await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dictation" }).click();
+  await l.page.getByRole("button", { name: /^More options/ }).click(); // sounds, output and the rest sit under More options
+  await l.page.getByRole("button", { name: "Open", exact: true }).click(); // under Developer
   await l.page.getByRole("heading", { name: "Dictation shortcut" }).waitFor();
   return l;
 };
@@ -46,7 +48,7 @@ describe("Dictation output settings page", () => {
   it("saves what happens to other audio, and the speakers-only switch appears only when something is done", async () => {
     const l = await start();
     expect(await l.page.getByRole("switch", { name: "Only for speakers" }).count()).toBe(0);
-    await l.page.getByRole("combobox", { name: "Other audio while dictating" }).click();
+    await l.page.getByRole("combobox", { name: "Lower other sound" }).click();
     await l.page.getByRole("option", { name: "Lower the volume" }).click();
     await until(() => saved(l).duckAudio === "lower");
     const only = l.page.getByRole("switch", { name: "Only for speakers" });
@@ -65,7 +67,7 @@ describe("Dictation output settings page", () => {
 
   it("keeps the layout inside a 960 px window with the new cards", async () => {
     const l = await start();
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(960, 800));
+    await onMain(l, (w) => w.setContentSize(960, 800));
     const overflow = await l.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });

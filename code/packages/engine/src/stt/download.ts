@@ -5,6 +5,7 @@ import { dirname } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 import type { ModelFile } from "./catalog";
+import { assertModelsWritable } from "./read-only";
 import { checksumFailure, httpFailure, incompleteFailure, toDownloadError, worthAnotherHost } from "./download-error";
 
 export interface DownloadOptions {
@@ -101,6 +102,7 @@ async function transfer({ url, f, part }: { url: string; f: ModelFile; part: str
  */
 export async function downloadModel(f: ModelFile, dest: string, o: DownloadOptions = {}): Promise<void> {
   if (await modelPresent(dest, f)) return o.onProgress?.(1);
+  await assertModelsWritable(dest);
   await mkdir(dirname(dest), { recursive: true });
   const part = `${dest}.part`;
   let have = await size(part);
@@ -126,9 +128,10 @@ export async function downloadModel(f: ModelFile, dest: string, o: DownloadOptio
 
   const got = await size(part);
   if (got !== f.bytes) throw incompleteFailure(f, got, f.bytes);
-  if ((await sha256Of(part)) !== f.sha256) {
+  const actual = await sha256Of(part);
+  if (actual !== f.sha256) {
     await rm(part, { force: true });
-    throw checksumFailure(f.file, f.url);
+    throw checksumFailure(f.file, f.url, actual);
   }
   await rename(part, dest);
 }

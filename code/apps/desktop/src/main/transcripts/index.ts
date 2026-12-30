@@ -1,7 +1,7 @@
 import type { Summarise } from "@speakkit/transcripts";
 import { app, ipcMain, type BrowserWindow } from "electron";
 import type { Ctx } from "../context";
-import type { DictationService } from "../dictation/service";
+import type { DictationService } from "../dictation";
 import { TRANSCRIPTS_EVENT, TRANSCRIPTS_METHODS, transcriptsChannel, type TranscriptsMethod } from "../../shared/transcripts/channels";
 import { TRANSCRIPTS_ARGS } from "../../shared/transcripts/contract";
 import { registerValidatedIpc } from "../ipc-register";
@@ -18,6 +18,8 @@ export interface TranscriptsOptions {
   notes?(): Summarise | undefined;
   /** The test hook is on: the file chooser is replaced by what the test sets. */
   test: boolean;
+  /** Something in the store changed. */
+  onChanged?(): void;
 }
 
 export interface TranscriptsFeature extends TranscriptsService {
@@ -43,6 +45,7 @@ export function setupTranscripts(ctx: Ctx, o: TranscriptsOptions): TranscriptsFe
     dialog: dialogs(o.test, sw),
     ...systemPorts(o.test, sw),
     push: (p) => {
+      o.onChanged?.();
       const c = o.parent()?.webContents;
       if (c && !c.isDestroyed()) c.send(TRANSCRIPTS_EVENT, p);
     },

@@ -1,7 +1,7 @@
 import { Badge, Button, Icon, ProgressBar } from "@speakkit/ui";
 import type { ModelCard } from "../../../shared/speech-models/contract";
 import { models } from "./api";
-import { accuracyPercent, accuracyText, FAILURE_BUTTONS, failureText, languagesText, memoryText, recommendedText, sizeText, speedPercent, speedText, transferText } from "../../speech-text";
+import { accuracyPercent, accuracyText, failureButton, failureText, languagesText, memoryText, recommendedText, sizeText, speedPercent, speedText, transferText } from "../../speech-text";
 
 const TAGLINES: Record<string, string> = { Accurate: "Accurate", Fast: "Fast", Tiny: "Smallest", Basic: "Basic", Balanced: "Balanced", English: "English only", Yours: "Added by you, not tested" };
 export const tagline = (c: ModelCard): string => TAGLINES[c.tag] ?? c.tag;
@@ -159,7 +159,7 @@ function FailureNote({ card: c, busy, run, onFailureAdvice }: Props) {
       <p>{failureText(c)}</p>
       <div className="sk-model__actions">
         <Button variant="primary" disabled={busy} onClick={() => (retry ? run(() => models.download(c.id)) : onFailureAdvice(f.advice, c))}>
-          {FAILURE_BUTTONS[f.advice] ?? "Try again"}
+          {failureButton(f.advice)}
         </Button>
         {!retry && (
           <Button disabled={busy} onClick={() => run(() => models.download(c.id))}>

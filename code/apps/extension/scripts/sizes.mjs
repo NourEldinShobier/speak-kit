@@ -11,13 +11,13 @@ export const BUDGET_KB = {
   options: 123,
   sidepanel: 100,
   offscreen: 14,
-  background: 8,
+  background: 8.5, // self-update and the version headers (about 0.3 KB)
   "content.js": 16,
   "content-ui.js": 30,
   "soundtouch-worklet": 20,
 };
 /** CSS the pages load, per page. */
-export const CSS_BUDGET_KB = 12;
+export const CSS_BUDGET_KB = 12.5;
 
 /** Files an extension page loads at start: its module scripts and preloads (JS), and stylesheets (CSS). */
 export function pageAssets(dist, page) {

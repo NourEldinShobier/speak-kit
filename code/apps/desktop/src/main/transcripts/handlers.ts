@@ -2,6 +2,7 @@ import { plainText, type Detail, type Transcripts } from "@speakkit/transcripts"
 import type { Picked, Push, SettingsView, TranscriptsBridge } from "../../shared/transcripts/contract";
 import type { TranscriptsConfig, TranscriptsPatch } from "../../shared/transcripts/settings";
 import { decodeFile, inspectFile } from "./decode";
+import { createTranscriptFiles } from "./export-files";
 import type { TranscriptsPorts } from "./service";
 
 export type Handlers = Omit<TranscriptsBridge, "onPush" | "pathOf" | "decoder">;
@@ -18,7 +19,7 @@ export interface HandlerEnv {
 type Part<K extends keyof Handlers> = Pick<Handlers, K>;
 
 /** Looking at transcripts and changing what is in the list. */
-function listing({ ready }: HandlerEnv): Part<"list" | "get" | "cancel" | "resume" | "writeNotes" | "rename" | "remove" | "deleteAudio" | "deleteAllAudio"> {
+function listing({ ready }: HandlerEnv): Part<"list" | "get" | "cancel" | "resume" | "writeNotes" | "rename" | "remove" | "removeAll" | "deleteAudio" | "keepAudio" | "deleteAllAudio"> {
   return {
     list: async (q) => (await ready).list(q ?? {}),
     get: async (id): Promise<Detail | null> => (await (await ready).get(id)) ?? null,
@@ -27,7 +28,9 @@ function listing({ ready }: HandlerEnv): Part<"list" | "get" | "cancel" | "resum
     writeNotes: async (id) => (await ready).writeNotes(id),
     rename: async (id, title) => (await ready).rename(id, title),
     remove: async (id) => (await ready).remove(id),
+    removeAll: async () => (await ready).removeAllFiles(),
     deleteAudio: async (id) => (await ready).dropAudio(id),
+    keepAudio: async (id, keep) => (await ready).keepAudio(id, keep),
     deleteAllAudio: async () => (await ready).dropAllAudio(),
   };
 }
@@ -50,8 +53,11 @@ function importing({ ready, ports: p }: HandlerEnv): Part<"pickFile" | "checkFil
 }
 
 /** Copy section. */
-function exporting({ ready, ports: p }: HandlerEnv): Part<"copyText"> {
+function exporting({ ready, ports: p }: HandlerEnv): Part<"copyText" | "saveTranscript" | "showSaved"> {
+  const files = createTranscriptFiles(ready, { pickSave: p.dialog.pickSave, reveal: p.shell.reveal });
   return {
+    saveTranscript: files.saveTranscript,
+    showSaved: async () => files.showSaved(),
     copyText: async (id, range) => {
       const d = await (await ready).get(id);
       const segments = d?.segments.filter((s) => s.start >= range.from && s.start < range.to);

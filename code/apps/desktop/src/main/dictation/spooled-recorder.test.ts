@@ -160,3 +160,15 @@ describe("spooled recorder", () => {
     expect(rig().rec.speaking?.()).toBe(true);
   });
 });
+
+describe("spooled recorder: the language of a take", () => {
+  it("is written with the take when it begins", async () => {
+    const begun: (string | undefined)[] = [];
+    const spool = { begin: async (_rate: number, _at: number, language?: string) => (begun.push(language), "t") } as unknown as Spool;
+    const mic: Recorder = { start: async () => ({ ok: true }), stop: async () => clip(), discard: async () => {} };
+    const rec = createSpooledRecorder(mic, spool, { rate: 16_000 });
+    await rec.start({ prerollMs: 0, language: "de" });
+    await rec.start({ prerollMs: 0 });
+    expect(begun).toEqual(["de", undefined]);
+  });
+});

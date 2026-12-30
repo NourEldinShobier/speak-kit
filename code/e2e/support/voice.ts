@@ -1,11 +1,11 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { Readable } from "node:stream";
 import type { Page } from "@playwright/test";
-import type { VoiceChatErrorCode } from "@speakkit/protocol";
+import type { VoiceChatErrorCode, VoiceChatProvider } from "@speakkit/protocol";
 
 /**
  * Stand-ins for the two servers a voice conversation talks to:
- *  - FakeVoiceApp: the Speak Kit app on loopback (health, pairing check, /v1/voice-chat/status and /session), which mints client secrets;
+ *  - FakeVoiceApp: the Speak Kit app on loopback (health, pairing check, /v1/voice-chat/status, /session and /connect), which mints client secrets or hands an offer to the peer;
  *  - FakeOpenAi: api.openai.com's /v1/realtime/calls. The SDP answer comes from a real RTCPeerConnection in a browser page ("the peer"), so the
  *    extension's WebRTC connection, data channel and audio are real; the test scripts what the model says through the peer's data channel.
  */
@@ -37,6 +37,12 @@ export class FakeVoiceApp {
   /** What POST /v1/voice-chat/session answers: a session, or one of the app's error codes. */
   mode: "ok" | VoiceChatErrorCode = "ok";
   hasKey = true;
+  /** The model chosen in the app; undefined is an app from before there was a choice. */
+  provider: VoiceChatProvider | undefined;
+  /** Answers the offers of POST /v1/voice-chat/connect (the peer page). */
+  answer: ((sdp: string) => Promise<string>) | undefined;
+  /** The bodies of POST /v1/voice-chat/connect, in order. */
+  readonly connects: { provider: string; sdp: string; instructions: string; search: boolean }[] = [];
   voice = "marin";
   /** Client secrets handed out, in order. */
   readonly secrets: string[] = [];
@@ -64,12 +70,20 @@ export class FakeVoiceApp {
     if (path === "/v1/auth/check") return void res.writeHead(204).end();
     if (path === "/v1/voice-chat/status") {
       this.auth.push(req.headers.authorization);
-      return json(res, 200, { hasKey: this.hasKey });
+      return json(res, 200, { hasKey: this.hasKey, ...(this.provider ? { provider: this.provider } : {}) });
     }
     if (path === "/v1/voice-chat/session" && req.method === "POST") {
       await read(req);
       this.auth.push(req.headers.authorization);
       return this.mint(res);
+    }
+    if (path === "/v1/voice-chat/connect" && req.method === "POST") {
+      const body = JSON.parse(await read(req)) as FakeVoiceApp["connects"][number];
+      this.auth.push(req.headers.authorization);
+      if (this.mode !== "ok") return json(res, STATUS[this.mode] ?? 503, { code: this.mode });
+      if (body.provider !== this.provider) return json(res, 409, { code: "provider-changed" });
+      this.connects.push(body);
+      return json(res, 200, { provider: body.provider, sdp: await this.answer!(body.sdp) });
     }
     return this.forward(req, res);
   }
@@ -78,7 +92,12 @@ export class FakeVoiceApp {
     if (this.mode !== "ok") return json(res, STATUS[this.mode] ?? 503, { code: this.mode });
     const secret = `ek_e2e_${this.secrets.length + 1}_${Math.random().toString(16).slice(2, 10)}`;
     this.secrets.push(secret);
-    return json(res, 200, { clientSecret: secret, expiresAt: Math.floor(Date.now() / 1000) + 600, model: "gpt-realtime-2.1", voice: this.voice });
+    return json(res, 200, {
+      clientSecret: secret,
+      expiresAt: Math.floor(Date.now() / 1000) + 600,
+      model: this.provider === "openai-realtime-mini" ? "gpt-realtime-2.1-mini" : "gpt-realtime-2.1",
+      voice: this.voice,
+    });
   }
 
   /** Everything else goes to the real app. */
@@ -103,6 +122,7 @@ export class FakeVoiceApp {
 
 export interface PeerEvent {
   type: string;
+  event_type?: string;
   item?: { id?: string; type?: string; role?: string; call_id?: string; output?: string; content?: { type?: string; text?: string; image_url?: string }[] };
   item_id?: string;
   session?: {
@@ -178,8 +198,7 @@ export class FakeOpenAi {
         return json(res, this.failWith.status, { error: { code: this.failWith.code, message: `rejected ${bearer}` } });
       }
       if (!this.secrets.includes(bearer)) return json(res, 401, { error: { code: "invalid_api_key", message: "bad secret" } });
-      const answer = await this.peer.evaluate((sdp) => (window as unknown as { peer: { answer(s: string): Promise<string> } }).peer.answer(sdp), offer);
-      return void res.writeHead(201, { ...cors, "Content-Type": "application/sdp" }).end(answer);
+      return void res.writeHead(201, { ...cors, "Content-Type": "application/sdp" }).end(await this.answer(offer));
     });
     this.port = await listen(this.srv);
     return this;
@@ -189,6 +208,10 @@ export class FakeOpenAi {
   }
   stop = () => stopServer(this.srv);
 
+  /** The SDP answer of the peer page to an offer. */
+  answer = (offer: string) => this.peer.evaluate((sdp) => (window as unknown as { peer: { answer(s: string): Promise<string> } }).peer.answer(sdp), offer);
+  /** The data channel is open: the model can say it is ready. */
+  open = () => this.peer.evaluate(() => (window as unknown as { peer: { dc: RTCDataChannel | null } }).peer.dc?.readyState === "open");
   /** The data channel messages the extension sent. */
   received = () => this.peer.evaluate(() => (window as unknown as { peer: { received: PeerEvent[] } }).peer.received);
   send = (ev: object) => this.peer.evaluate((e) => (window as unknown as { peer: { send(e: object): void } }).peer.send(e), ev);

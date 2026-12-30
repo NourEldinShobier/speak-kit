@@ -48,7 +48,7 @@ export interface ExportTarget {
 }
 
 /** Characters Windows rejects in a file name, and control characters. */
-const isIllegal = (c: string) => '\\/:*?"<>|'.includes(c) || c < " ";
+export const isIllegal = (c: string) => '\\/:*?"<>|'.includes(c) || c < " ";
 /** A file name Windows accepts, without extension. */
 export function safeFileName(raw: string): string {
   const n = [...raw]
@@ -63,7 +63,7 @@ export function safeFileName(raw: string): string {
 }
 
 /** File size before rendering, from the text: 16-bit mono WAV at 24 kHz or the MP3 bitrate. */
-export function estimateBytes(text: string, speed: number, format: ExportPrefs["format"], kbps: number): number {
+export function estimateBytes(text: string, speed: number, { format, kbps }: { format: ExportPrefs["format"]; kbps: number }): number {
   const sec = estimateMs(text, speed) / 1000;
   return Math.round(format === "wav" ? sec * 24000 * 2 + 44 : (sec * kbps * 1000) / 8);
 }

@@ -1,65 +1,58 @@
-import type { Dispatch } from "react";
-import { Banner, Button, DropdownMenu, DropdownMenuItem, TextInput } from "@speakkit/ui";
-import type { TFn } from "../../../shared/i18n";
+import { useEffect, type Dispatch } from "react";
+import { Banner, Button, DropdownMenu, DropdownMenuItem } from "@speakkit/ui";
 import { useT } from "../../i18n";
-import { span } from "./model";
-import type { LibraryAction, LibraryView } from "./page-model";
+import type { LibraryAction } from "./page-model";
 
 function AddMenu({ dispatch, pickFiles }: { dispatch: Dispatch<LibraryAction>; pickFiles(): void }) {
   const { t } = useT();
   return (
     <DropdownMenu
+      className="lib-addmenu"
       trigger={
         <Button variant="primary" iconLeft="plus">
           {t("lib.add")}
         </Button>
       }
     >
-      <DropdownMenuItem icon="file-import" onSelect={pickFiles}>
+      <DropdownMenuItem icon="file-import" shortcut="Ctrl O" onSelect={pickFiles}>
         {t("lib.chooseFiles")}
       </DropdownMenuItem>
-      <DropdownMenuItem icon="clipboard" onSelect={() => dispatch({ type: "dialog", dialog: { kind: "paste" } })}>
+      <DropdownMenuItem icon="clipboard" shortcut="Ctrl N" onSelect={() => dispatch({ type: "dialog", dialog: { kind: "paste" } })}>
         {t("lib.pasteText")}
       </DropdownMenuItem>
-      <DropdownMenuItem icon="link" onSelect={() => dispatch({ type: "dialog", dialog: { kind: "url" } })}>
+      <DropdownMenuItem icon="world" onSelect={() => dispatch({ type: "dialog", dialog: { kind: "url" } })}>
         {t("lib.fromUrl")}
       </DropdownMenuItem>
     </DropdownMenu>
   );
 }
 
-function summary(loaded: boolean, view: LibraryView, t: TFn): string {
-  if (!loaded) return " ";
-  const count = t("lib.readings", { n: view.all.length });
-  return view.all.length ? t("lib.summary", { count, span: span(view.totalMs, t) }) : count;
-}
-
 interface HeadProps {
-  loaded: boolean;
-  view: LibraryView;
-  query: string;
+  /** Readings; null while loading. */
+  count: number | null;
   dispatch: Dispatch<LibraryAction>;
   pickFiles(): void;
 }
 
-export function LibraryHead({ loaded, view, query, dispatch, pickFiles }: HeadProps) {
+export function LibraryHead({ count, dispatch, pickFiles }: HeadProps) {
   const { t } = useT();
+  useEffect(() => {
+    const onPress = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !["KeyO", "KeyN"].includes(e.code)) return;
+      e.preventDefault();
+      if (e.code === "KeyO") pickFiles();
+      else dispatch({ type: "dialog", dialog: { kind: "paste" } });
+    };
+    window.addEventListener("keydown", onPress);
+    return () => window.removeEventListener("keydown", onPress);
+  }, [dispatch, pickFiles]);
   return (
     <header className="lib-head">
       <div>
         <h1>{t("lib.title")}</h1>
-        <p>{summary(loaded, view, t)}</p>
+        <p>{count ? t("lib.items", { n: count }) : " "}</p>
       </div>
       <div className="lib-head__actions">
-        <TextInput
-          icon="search"
-          size="md"
-          aria-label={t("lib.search")}
-          placeholder={t("lib.search")}
-          value={query}
-          onChange={(e) => dispatch({ type: "query", query: e.target.value })}
-          className="lib-search"
-        />
         <AddMenu dispatch={dispatch} pickFiles={pickFiles} />
       </div>
     </header>

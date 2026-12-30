@@ -2,8 +2,8 @@ import { access } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Health } from "@speakkit/protocol";
-import type { DownloadsReport } from "../shared/app-data";
 import { toDesktopError } from "../shared/errors";
+import { toNull } from "../shared/ignore";
 import { createServer, type AutomationHost, type StreamsHost, type VoiceChatService } from "@speakkit/server";
 import { FakeEngine, KokoroEngine, type TtsEngine } from "@speakkit/engine";
 import type { AppState } from "../shared/ipc";
@@ -12,8 +12,8 @@ import type { Config } from "../shared/schemas";
 import { lateAutomation, lateStreams } from "./automation";
 import { createActivePage } from "./page-context";
 import type { Logger } from "./context";
-import { removeDownloads } from "./downloads";
 import { listenWithFallback } from "./ports";
+import { getOnDiskVersion } from "./extension-disk";
 import type { ServerApi } from "./server-api";
 
 type Srv = Awaited<ReturnType<typeof listenWithFallback<ReturnType<typeof createServer>>>>["server"];
@@ -61,7 +61,6 @@ export class ServerRuntime {
   #server: Srv | null = null;
   #engine: TtsEngine | null = null; // outlives token/port changes; recreated on retry
   #firstEngine = true;
-  #keepMissing = false; // after the person deleted the models, do not fetch them again until asked
   #unsubEngine: (() => void) | null = null;
   #lastEngineState: EngineState | undefined;
   #healthTimer: NodeJS.Timeout | undefined;
@@ -91,9 +90,8 @@ export class ServerRuntime {
     this.#firstEngine = false;
     this.#lastEngineState = engine.status().state;
     this.#unsubEngine = engine.onStatus(() => void this.#onEngineEvent());
-    // The model loads at startup. A model that is missing is fetched only after setup, and not after the person deleted the models.
-    const refetch = this.#d.config.setupDone && !this.#keepMissing;
-    this.#keepMissing = false;
+    // The model loads at startup. A model that is missing is fetched only after setup.
+    const refetch = this.#d.config.setupDone;
     if (engine.status().state !== "missing" || refetch) this.startEngine();
     return engine;
   }
@@ -120,6 +118,7 @@ export class ServerRuntime {
           dataDir,
           port,
           version: state.version,
+          extensionVersion: getOnDiskVersion,
           voiceChat: this.#d.voiceChat,
           pageContext: this.page,
           automation: this.automation.host,
@@ -146,26 +145,11 @@ export class ServerRuntime {
   /** Drops the engine and starts over (Retry after an error). */
   async retry(): Promise<AppState> {
     await this.stop();
-    await this.#engine?.close().catch(() => {}); // the engine is replaced anyway; a failed close leaves nothing to keep
+    await this.#engine?.close().catch((e) => this.#d.log.warn("engine close failed", e instanceof Error ? e.message : e)); // the engine is replaced anyway; the failure is only logged
     this.#engine = null;
     await this.start(this.#d.state.token || undefined);
     this.startEngine();
     return this.#d.publish();
-  }
-
-  /**
-   * Settings > Storage > Delete downloaded models: stops the server and the engine (its files are open while it runs), deletes the
-   * downloads, then starts again with the engine in the "missing" state. The library and settings stay.
-   */
-  async removeDownloads(): Promise<DownloadsReport> {
-    await this.stop();
-    await this.#engine?.close().catch((e) => this.#d.log.warn("engine close failed", e instanceof Error ? e.message : e));
-    this.#engine = null;
-    const report = await removeDownloads(this.#d.dataDir, this.#d.modelsDir);
-    this.#keepMissing = true;
-    await this.start(this.#d.state.token || undefined);
-    this.#d.publish();
-    return report;
   }
 
   async shutdown(): Promise<void> {
@@ -176,7 +160,7 @@ export class ServerRuntime {
   /** Health is fetched on engine events and, while the window is visible, on a timer; never polled while hidden. */
   async refreshHealth(): Promise<void> {
     const { state, api } = this.#d;
-    const health = state.port ? await api.health(AbortSignal.timeout(2000)).catch(() => null) : null; // null: server busy or stopped
+    const health = state.port ? await api.health(AbortSignal.timeout(2000)).catch(toNull) : null; // null: server busy or stopped
     if (JSON.stringify(health) !== JSON.stringify(state.health)) {
       state.health = health;
       this.#d.publish();

@@ -1,0 +1,177 @@
+/* one white card on a 3 px tray, as in the Library */
+.home-tray {
+  padding: 3px;
+  border-radius: var(--radius-tray, 15px);
+  background: var(--surface-tray);
+}
+.home-card {
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+}
+.home-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 16px;
+}
+.home-hero h2,
+.home-hero p,
+.home-empty h2,
+.home-empty p {
+  margin: 0;
+}
+.home-hero h2,
+.home-empty h2 {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 20px;
+}
+.home-hero__tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 10px;
+  background: var(--accent-subtle);
+  color: var(--accent-default);
+}
+.home-hero__body {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-inline-size: 0;
+}
+.home-kicker,
+.home-hero__meta,
+.home-progress {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.home-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.home-progress progress {
+  appearance: none;
+  flex: 0 1 240px;
+  min-inline-size: 0;
+  block-size: 4px;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--track);
+}
+.home-progress progress::-webkit-progress-bar {
+  background: var(--track);
+}
+.home-progress progress::-webkit-progress-value {
+  background: var(--accent-default);
+}
+.home-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 36px 24px;
+  text-align: center;
+}
+.home-empty p {
+  color: var(--text-secondary);
+}
+.home-title {
+  margin-block: 0 12px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.home-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+.home-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 56px;
+  padding-inline: 13px 12px;
+}
+.home-row + .home-row {
+  border-block-start: 1px solid var(--shadow-card-ring-color, #ebebeb);
+}
+.home-row__body {
+  flex: 1;
+  min-inline-size: 0;
+}
+.home-row p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-row__title {
+  text-align: -webkit-match-parent;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.home-row__sub {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.home-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+}
+.home-tile[data-tone="accent"] {
+  background: var(--accent-subtle);
+  color: var(--accent-default);
+}
+.home-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 13px 5px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--accent-default);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.home-link:focus-visible {
+  outline: 2px solid var(--accent-default);
+  outline-offset: 2px;
+}
+[dir="rtl"] .home-link svg {
+  scale: -1 1;
+}
+
+.home-hero h2[dir="auto"] {
+  text-align: -webkit-match-parent;
+}

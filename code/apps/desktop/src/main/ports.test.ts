@@ -35,5 +35,7 @@ describe("startPort", () => {
     expect(startPort({ SPEAKKIT_PORT: "48123" })).toBe(48123);
     expect(startPort({ SPEAKKIT_PORT: "" })).toBe(47615);
     expect(startPort({ SPEAKKIT_PORT: "abc" })).toBe(47615);
+    expect(startPort({}, false)).toBe(47625); // an unpackaged run launched without dev.mjs must not take the installed app's port
+    expect(startPort({ SPEAKKIT_PORT: "48123" }, false)).toBe(48123);
   });
 });

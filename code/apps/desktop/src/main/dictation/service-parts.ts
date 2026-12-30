@@ -3,14 +3,13 @@ import type { DictationConfig } from "../../shared/dictation/settings";
 import type { SwitchableHotkeys } from "./hotkey-source";
 import type { HudPresenter } from "./hud-presenter";
 import { createActions, type Failure } from "./service-actions";
-import type { DictationOs } from "./index";
+import type { DictationOs } from "./os";
 import { CorrectionLearner } from "./learn-correction";
 import { selectionPort } from "./learn-window";
 
 export type { Failure };
 import { HistoryFacade } from "./history-facade";
 import { HistoryApi, type FilePickers } from "./history-api";
-import type { DictationServiceOptions } from "./service-options";
 import type { Stt } from "./stt";
 import { ShortcutControls } from "./shortcut-controls";
 
@@ -38,7 +37,7 @@ export interface PartsHost {
   /** The history was cleared: audio kept for a crash goes too. */
   cleared?(): void;
   /** Where the saved-key question and the test hook are answered. */
-  key: Pick<DictationServiceOptions, "hasKey" | "test">;
+  key: { test: boolean; hasKey(): Promise<boolean> };
 }
 
 /** The pieces of the service that are not the dictation itself: pause and paste last, the history, and the buttons that act on the last dictation. */

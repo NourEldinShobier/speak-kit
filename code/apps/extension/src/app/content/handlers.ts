@@ -62,10 +62,27 @@ const voiceHandlers = (c: Ctx): Handlers<"setVoice" | "previewVoice" | "voices">
 
 /** Opening the app, the options page and the side panel. */
 const links = (c: Ctx): Handlers<"openApp" | "openOptions" | "openSidepanel"> => ({
-  openApp: () => c.post({ t: "open-app" }),
+  openApp: () => {
+    c.setConnecting(true);
+    // the reply arrives once the app answers or gives up: then the failed reading goes ahead by itself
+    c.post({ t: "open-app" }, (r) => {
+      c.setConnecting(false);
+      if ((r as { ok?: boolean } | undefined)?.ok && c.lastDoc && c.state?.status === "error") c.cmd({ cmd: "play", doc: c.lastDoc });
+    });
+  },
   openOptions: () => c.post({ t: "open-options" }),
   openSidepanel: () => c.post({ t: "open-sidepanel" }),
 });
+
+/** Copies text; calls onFail when the page denies clipboard access or has none, so the user is told instead of seeing nothing happen. */
+export async function copyText(text: string, onFail: () => void): Promise<void> {
+  try {
+    if (!navigator.clipboard) throw new Error("no clipboard");
+    await navigator.clipboard.writeText(text);
+  } catch {
+    onFail();
+  }
+}
 
 /** Starting a reading: the page, the selection, from a paragraph, again. */
 const reading = (c: Ctx, docs: Docs): Handlers<"listen" | "readSelection" | "copySelection" | "readFromHere" | "retry" | "replay"> => ({
@@ -73,7 +90,7 @@ const reading = (c: Ctx, docs: Docs): Handlers<"listen" | "readSelection" | "cop
   readSelection: () => docs.play("selection"),
   copySelection: () => {
     const t = getSelection()?.toString() ?? "";
-    if (t) void navigator.clipboard?.writeText(t).catch(() => {}); // the page denied clipboard access; nothing to copy to
+    if (t) void copyText(t, () => c.ensureUi().toast("Couldn't copy: this page blocked clipboard access", "err"));
   },
   readFromHere: (el) => docs.play("from-here", el),
   retry: () => {
@@ -114,6 +131,10 @@ export function makeHandlers(c: Ctx, p: Parts): UiHandlers {
     ...links(c),
     ...reading(c, p.docs),
     ...site(c),
+    openPlayer: () => {
+      c.ui?.reopenDock();
+      c.showPlayer();
+    },
     backToCurrent: () => p.follow.back(),
     warm: (reason) => c.warm(reason),
     openReader: () => p.reader.open(),

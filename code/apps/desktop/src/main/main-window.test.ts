@@ -6,6 +6,8 @@ const h = vi.hoisted(() => ({
   opts: undefined as Record<string, unknown> | undefined,
   bg: [] as string[],
   overlay: [] as number[],
+  mins: [] as [number, number][],
+  sent: [] as unknown[],
 }));
 vi.mock("electron", () => ({
   app: {
@@ -19,6 +21,7 @@ vi.mock("./secure-window", () => ({
     {
       on: (name: string, fn: (e: { preventDefault(): void }) => void) => void (h.on[name] = fn),
       once: () => {},
+      webContents: { on: () => {}, send: (_: string, e: unknown) => void h.sent.push(e) },
       loadFile: () => {},
       hide: () => {},
       show: () => {},
@@ -28,7 +31,7 @@ vi.mock("./secure-window", () => ({
       isVisible: () => true,
       setTitleBarOverlay: (o: { height: number }) => h.overlay.push(o.height),
       setBackgroundColor: (c: string) => h.bg.push(c),
-      setMinimumSize: () => {},
+      setMinimumSize: (a: number, b: number) => void h.mins.push([a, b]),
       setResizable: () => {},
       setContentSize: () => {},
       center: () => {},
@@ -107,16 +110,26 @@ describe("MainWindow close without a tray icon", () => {
 });
 
 describe("MainWindow bar height and background", () => {
-  it("the app window has a 38 px title bar on the window grey", () => {
+  it("the app window has a 44 px title bar on the window grey", () => {
     h.bg.length = h.overlay.length = 0;
     make().create(false);
-    expect([h.opts?.["backgroundColor"], h.bg, h.overlay]).toEqual(["#grey", ["#grey"], [38]]);
+    expect([h.opts?.["backgroundColor"], h.bg, h.overlay]).toEqual(["#grey", ["#grey"], [44]]);
   });
 
   it("the setup window has a 32 px title bar on white", () => {
     h.bg.length = h.overlay.length = 0;
     make(false).create(false);
     expect([h.opts?.["backgroundColor"], h.bg, h.overlay]).toEqual(["#white", ["#white"], [32]]);
+  });
+
+  it("the overlay returns to the shell's 44 px once setup is done", () => {
+    h.overlay.length = 0;
+    const cfg = { setupDone: false } as Config;
+    const w = new MainWindow(cfg, { onVisible: () => {}, onHidden: () => {}, busy: () => false, trayMissing: () => false });
+    w.create(false);
+    cfg.setupDone = true;
+    w.applyMode();
+    expect(h.overlay).toEqual([32, 44]);
   });
 });
 
@@ -125,5 +138,29 @@ describe("MainWindow dragging", () => {
     make().create(false);
     expect(typeof h.on["will-move"]).toBe("function");
     expect(typeof h.on["moved"]).toBe("function");
+  });
+});
+
+describe("MainWindow minimum size", () => {
+  it("after setup the window shrinks to 720x520, setup stays 960x660", () => {
+    h.mins.length = 0;
+    make(true).create(false);
+    make(false).create(false);
+    expect(h.mins).toEqual([
+      [720, 520],
+      [960, 660],
+    ]);
+  });
+});
+
+describe("MainWindow UI events", () => {
+  it("keeps an event until the renderer listens, then delivers it", () => {
+    h.sent.length = 0;
+    const w = make();
+    w.create(false);
+    w.sendUi({ type: "record-meeting" });
+    expect(h.sent).toEqual([]);
+    w.uiReady();
+    expect(h.sent).toEqual([{ type: "record-meeting" }]);
   });
 });

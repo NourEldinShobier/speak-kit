@@ -1,95 +1,100 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Button, SettingRow, SettingsSection } from "@speakkit/ui";
+import { Button, Select, SettingRow, SettingsSection } from "@speakkit/ui";
 import type { StorageInfo } from "../../../shared/ipc";
-import { api, cleanError, formatBytes, Page } from "../../ui";
-import { DeleteDownloadsDialog, type DeletePhase } from "./DeleteDownloadsDialog";
+import type { StorageItem } from "../../../shared/storage-items";
+import { api, formatBytes } from "../../ui";
+import { patchDictation, useDictation } from "../dictation-bridge";
+import { RETENTION_OPTIONS } from "../dictation";
+import { rowAttr } from "./focus";
+import { storageParts, storageTotal } from "./page-model";
+import { FreeSpaceDialog } from "./FreeSpaceDialog";
+import "../../../shared/i18n/packs/meetings";
 import "../../../shared/i18n/packs/settings";
 import { useT } from "../../i18n";
-import type { Translator } from "../../i18n";
 
 // Transcript settings load with the transcripts feature, which is rarely needed.
 const TranscriptSettings = lazy(() => import("../transcripts").then((m) => ({ default: m.TranscriptSettings })));
 
-const share = (n: number, total: number) => (total ? `${(n / total) * 100}%` : "0%");
-
-function usageRows(st: StorageInfo, t: Translator["t"]): [string, number, string][] {
-  return [
-    [t("s.store.voice"), st.modelsBytes, "var(--tag-blue)"],
-    [t("s.store.ocr"), st.cacheBytes, "var(--tag-yellow)"],
-    [t("s.store.logs"), st.logsBytes, "var(--tag-orange)"],
-    [t("s.store.other"), st.otherBytes, "var(--tag-purple)"],
-  ];
+function useStorage() {
+  const [info, setInfo] = useState<StorageInfo | null>(null);
+  const [items, setItems] = useState<StorageItem[]>([]);
+  const load = useCallback(() => {
+    void api.storage().then(setInfo, () => {});
+    void api.storageItems().then(setItems, () => {});
+  }, []);
+  useEffect(() => load(), [load]);
+  return { info, items, load };
 }
 
-function useDeleteFlow(reload: () => void) {
-  const [phase, setPhase] = useState<DeletePhase>({ step: "closed" });
-  const remove = () => {
-    setPhase({ step: "working" });
-    api
-      .deleteDownloads()
-      .then(
-        (report) => setPhase({ step: "done", report }),
-        (e) => setPhase({ step: "failed", message: cleanError(e) }),
-      )
-      .finally(reload);
-  };
-  return { phase, setPhase, remove };
-}
+/** Number and unit isolated as left to right, so right-to-left text does not turn "4.1 GB" into "GB 4.1". */
+const sizeLtr = (bytes: number) => `\u2066${formatBytes(bytes)}\u2069`;
 
-function UsageRows({ rows, total }: { rows: [string, number, string][]; total: number }) {
+function KeepRow() {
+  const { t } = useT();
+  const retention = useDictation()?.settings.retention ?? "7d";
   return (
-    <>
-      <div className="sk-pad" data-testid="storage-bar">
-        <div className="sk-bar">
-          {rows.map(([k, n]) => (
-            <i key={k} style={{ width: share(n, total) }} />
-          ))}
-        </div>
-      </div>
-      {rows.map(([k, n, color]) => (
-        <SettingRow
-          key={k}
-          label={
-            <>
-              <span className="sk-sw" style={{ background: color }} />
-              {k}
-            </>
-          }
-          control={<span>{formatBytes(n)}</span>}
-        />
-      ))}
-    </>
+    <SettingRow
+      className="lm-row--control"
+      label={t("s.privacy.keep")}
+      description={t("s.privacy.keepHint")}
+      control={<Select label={t("s.privacy.keep")} value={retention} onChange={(r) => void patchDictation({ retention: r as typeof retention })} options={RETENTION_OPTIONS} />}
+    />
   );
 }
 
-export function StoragePage() {
+/** Meeting audio has its own line: it is not counted in "used", and only the Meetings page deletes it. */
+function MeetingAudioRow({ onOpen }: { onOpen(): void }) {
   const { t } = useT();
-  const [st, setSt] = useState<StorageInfo | null>(null);
-  const load = useCallback(() => api.storage().then(setSt, () => {}), []);
-  useEffect(() => void load(), [load]);
-  const { phase, setPhase, remove } = useDeleteFlow(load);
-  const total = st ? st.modelsBytes + st.cacheBytes + st.logsBytes + st.otherBytes : 0;
-  const rows = st ? usageRows(st, t) : [];
+  const [bytes, setBytes] = useState<number | null>(null);
+  useEffect(() => {
+    const load = () =>
+      void window.speakkitTranscripts?.settings().then(
+        (v) => setBytes(v.storage.meetings.audioBytes),
+        () => {},
+      );
+    load();
+    return window.speakkitTranscripts?.onPush(load);
+  }, []);
   return (
-    <Page title={t("s.store.title")} lead={st ? t("s.store.lead", { size: formatBytes(total) }) : t("s.store.measuring")}>
-      <SettingsSection title={t("s.store.folder")} description={st?.modelsDir}>
-        <UsageRows rows={rows} total={total} />
+    <SettingRow
+      className="lm-row--control"
+      label={bytes === null ? t("s.store.measuring") : t("meet.audioRow", { size: sizeLtr(bytes) })}
+      description={t("meet.audioRowSub")}
+      control={
+        <Button size="sm" onClick={onOpen}>
+          {t("meet.openMeetings")}
+        </Button>
+      }
+    />
+  );
+}
+
+/** The "Stored on this computer" part of Privacy: history retention, what is used, the button that frees it, meeting audio, and the transcript settings. */
+export function StorageSection({ onOpenMeetings }: { onOpenMeetings(): void }) {
+  const { t } = useT();
+  const { info, items, load } = useStorage();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <SettingsSection title={t("s.privacy.stored")}>
+        <KeepRow />
         <SettingRow
+          {...rowAttr("storage/models")}
           className="lm-row--control"
-          label={t("s.store.deleteModels")}
-          description={t("s.store.deleteHint")}
+          label={info ? t("s.store.used", { size: sizeLtr(storageTotal(info)) }) : t("s.store.measuring")}
+          description={info ? t("s.store.parts", storageParts(info, items, sizeLtr)) : undefined}
           control={
-            <Button variant="danger" iconLeft="trash" disabled={!st} onClick={() => setPhase({ step: "confirm" })}>
-              {t("s.store.delete")}
+            <Button disabled={!info} onClick={() => setOpen(true)}>
+              {t("s.store.free")}
             </Button>
           }
         />
-        <SettingRow label={t("s.store.speechModels")} description={t("s.store.speechModelsHint")} />
+        <MeetingAudioRow onOpen={onOpenMeetings} />
       </SettingsSection>
       <Suspense fallback={null}>
         <TranscriptSettings />
       </Suspense>
-      {st ? <DeleteDownloadsDialog phase={phase} storage={st} onConfirm={remove} onClose={() => setPhase({ step: "closed" })} /> : null}
-    </Page>
+      <FreeSpaceDialog open={open} onClose={() => setOpen(false)} onChanged={load} />
+    </>
   );
 }

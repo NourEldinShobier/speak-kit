@@ -22,9 +22,12 @@ const test = base.extend<{ vc: Fx }>({
     const peer = await ext.ctx.newPage();
     await peer.goto(ext.fx.url("/peer"));
     const ai = await new FakeOpenAi(peer, app.secrets).start();
+    app.answer = ai.answer;
     await ext.pair(app);
     await ext.voiceTest({ base: ai.base });
     await ext.sw.evaluate(() => chrome.storage.local.set({ "speakkit.voiceConsent": true }));
+    // Talk lives on the player, which is on screen before anything is read only under the "always show dock" site rule.
+    await ext.setSettings({ sites: { [new URL(ext.fx.url("/")).hostname]: "always-dock" } });
     await use({ ext, app, ai });
     await ai.stop();
     await app.stop();
@@ -41,10 +44,9 @@ const dots = (page: Page, tone: number) => sk(page, "voice-grid").locator(`i.t${
 const phase = (page: Page, p: string) => expect(pill(page)).toHaveAttribute("data-phase", p);
 const says = (page: Page, text: string) => expect(sk(page, "voice-text")).toHaveText(text);
 
-/** The launcher's Talk button, the way a user reaches it: hover the edge tab, press the mic under play. */
+/** Talk, the way a user reaches it: the Read | Talk switch on the player. */
 async function talk(page: Page) {
-  if (!(await sk(page, "launcher-talk").count())) await sk(page, "launcher-tab").hover();
-  await sk(page, "launcher-talk").click();
+  await sk(page, "dock-talk").click();
 }
 async function connected(page: Page) {
   await talk(page);
@@ -67,10 +69,10 @@ test.describe("starting a conversation", () => {
     await talk(page);
     const card = sk(page, "voice-consent");
     await expect(card).toBeVisible();
-    await expect(card).toContainText("Your voice and the page text go to your provider, OpenAI");
-    await expect(card).toContainText("The page address (without its query) is included");
-    await expect(card).toContainText("sent again if the connection is restored");
-    await expect(card).toContainText("OpenAI bills conversations to your account");
+    await expect(card).toContainText("Your voice and the page text go to OpenAI. You need an OpenAI API key");
+    await expect(card).toContainText("The page address is sent too, without the part after the question mark");
+    await expect(card).toContainText("If the connection drops, the page text is sent again");
+    await expect(card).toContainText("OpenAI bills you");
     await shot(card, "consent-card");
     await sk(page, "voice-consent-start").click();
     await expect(pill(page)).toBeVisible();
@@ -90,9 +92,8 @@ test.describe("starting a conversation", () => {
     const html = await page.evaluate(() => document.documentElement.outerHTML);
     expect([html.includes(app.token), html.includes(app.secrets[0]!)]).toEqual([false, false]);
 
-    // the card is not shown a second time, and the launcher's Talk button is filled while the conversation is open
-    await sk(page, "launcher-tab").hover();
-    await expect(sk(page, "launcher-talk")).toHaveAttribute("aria-pressed", "true");
+    // the card is not shown a second time, and the voice bar's Talk segment is pressed while the conversation is open
+    await expect(sk(page, "voice-talk")).toHaveAttribute("aria-pressed", "true");
   });
 
   test("the model gets the page address without its query and fragment", async ({ vc: { ext, ai } }) => {
@@ -134,7 +135,7 @@ test.describe("starting a conversation", () => {
     await ext.cmd("voice-chat", page);
     await phase(page, "idle");
     await ext.cmd("voice-chat", page);
-    await says(page, "Conversation ended");
+    await says(page, "Ended");
   });
 
   test("one live region outside the pill announces every change; the buttons are labelled", async ({ vc: { ext, ai } }) => {
@@ -145,14 +146,14 @@ test.describe("starting a conversation", () => {
     await expect(live).toHaveText("Ready. Say something.");
     await expect(pill(page).locator("[data-sk=voice-live]")).toHaveCount(0);
     await expect(sk(page, "voice-mute")).toHaveAttribute("aria-label", "Mute microphone");
-    await expect(sk(page, "voice-end")).toHaveAttribute("aria-label", "End conversation");
+    await expect(sk(page, "voice-end")).toHaveAttribute("aria-label", "End voice mode");
     const region = await live.elementHandle();
     await ext.voiceTest({ retry: "1500" });
     await ai.drop(); // the pill is rebuilt as the reconnecting notice, and the same region says so
     await expect(live).toHaveText(/^Reconnecting/);
     await phase(page, "idle");
     await sk(page, "voice-end").click();
-    await expect(live).toHaveText("Conversation ended");
+    await expect(live).toHaveText("Ended");
     expect(await live.elementHandle().then((h) => h!.evaluate((a, b) => a === b, region))).toBe(true);
   });
 });
@@ -229,15 +230,16 @@ test.describe("states", () => {
     await page.setViewportSize({ width: 380, height: 700 });
     await connected(page);
     await expect(sk(page, "voice-grid").locator("i")).toHaveCount(36);
-    expect((await pill(page).boundingBox())?.width).toBe(156);
+    expect((await pill(page).boundingBox())?.width).toBe(302);
     await shot(pill(page), "pill-narrow");
   });
 
-  test("the pill sits 12 px under the top edge, centred, 206 x 44", async ({ vc: { ext } }) => {
+  test("the voice bar sits 24 px above the bottom edge, centred, 52 px high", async ({ vc: { ext } }) => {
     const page = await ext.open("/article");
     await connected(page);
     const box = (await pill(page).boundingBox())!;
-    expect([box.y, box.width, box.height]).toEqual([12, 206, 44]);
+    const view = await page.evaluate(() => innerHeight);
+    expect([view - box.y - box.height, box.height]).toEqual([24, 52]);
     expect(Math.abs(box.x + box.width / 2 - 550)).toBeLessThan(1);
   });
 });
@@ -248,10 +250,10 @@ test.describe("ending", () => {
     await connected(page);
     expect(await ext.offscreenCount()).toBe(1);
     await sk(page, "voice-end").click();
-    await says(page, "Conversation ended");
+    await says(page, "Ended");
     await shot(pill(page), "pill-ended");
     await closed(ext);
-    await sk(page, "voice-action").click();
+    await sk(page, "voice-talk").click(); // Talk again
     await phase(page, "idle");
     expect(app.secrets).toHaveLength(2); // a new client secret for every conversation
   });
@@ -273,7 +275,7 @@ test.describe("ending", () => {
     await connected(first);
     const second = await ext.open("/short");
     await connected(second);
-    await says(first, "Conversation ended");
+    await says(first, "Ended");
     expect(await ext.offscreenCount()).toBe(1);
     ext.resetCdp();
     await expect.poll(() => ext.off<number | undefined>("window.__speakkitVoice?.tab()")).toBe(await ext.tabId(second));
@@ -285,7 +287,7 @@ test.describe("ending", () => {
     const page = await ext.open("/article");
     await connected(page);
     await ext.bg({ t: "read-tab", tabId: await ext.tabId(page), mode: "page" });
-    await says(page, "Conversation ended");
+    await says(page, "Ended");
     ext.resetCdp();
     await ext.waitState("playing");
 
@@ -293,7 +295,7 @@ test.describe("ending", () => {
     await phase(page, "idle");
     await expect.poll(async () => (await ext.bgState()).status).toBe("paused");
     await ext.bg({ t: "player", command: { cmd: "resume" } });
-    await says(page, "Conversation ended");
+    await says(page, "Ended");
     ext.resetCdp(); // the player's document was replaced twice
     await ext.waitState("playing");
   });
@@ -376,7 +378,7 @@ test.describe("problems", () => {
     const page = await ext.open("/article");
     await talk(page);
     await says(page, "Speak Kit isn't running");
-    await expect(sk(page, "voice-action")).toHaveText("Open Speak Kit");
+    await expect(sk(page, "voice-action")).toHaveText("Open app");
   });
 
   test("a page with no text cannot be read", async ({ vc: { ext } }) => {
@@ -493,10 +495,10 @@ test.describe("token saving", () => {
     await says(page, "Cost limit reached. Ending soon");
     await phase(page, "cost-warning");
     await shot(pill(page), "pill-cost-warning");
-    await expect(sk(page, "voice-text")).toHaveText("Cost limit reached. Conversation ended", { timeout: 10_000 });
+    await expect(sk(page, "voice-text")).toHaveText("Cost limit reached. Ended", { timeout: 10_000 });
     await expect(sk(page, "voice-usage")).toContainText("about $0.04");
     await shot(pill(page), "pill-ended-capped");
-    await expect(sk(page, "voice-action")).toHaveText("Talk again");
+    await expect(sk(page, "voice-talk")).toHaveText("Talk");
     await closed(ext);
   });
 
@@ -504,14 +506,14 @@ test.describe("token saving", () => {
     const page = await ext.open("/article");
     await connected(page);
     await sk(page, "voice-end").click();
-    await says(page, "Conversation ended");
+    await says(page, "Ended");
     await expect(sk(page, "voice-usage")).toHaveCount(0);
-    await sk(page, "voice-action").click(); // Talk again
+    await sk(page, "voice-talk").click(); // Talk again
     await phase(page, "idle");
     await ai.send({ type: "response.done", response: { output: [{ type: "message" }], usage: { input_token_details: { audio_tokens: 1000 } } } });
     await expect.poll(async () => (await ai.received()).length).toBeGreaterThan(0);
     await sk(page, "voice-end").click();
-    await says(page, "Conversation ended");
+    await says(page, "Ended");
     await expect(sk(page, "voice-usage")).toContainText(/^about \$0\.03 · \d+ s$/);
     await shot(pill(page), "pill-ended-usage");
   });
@@ -532,7 +534,7 @@ test.describe("while talking", () => {
     await phase(page, "idle");
     await says(page, "Still there? 4 s");
     await expect(sk(page, "voice-end")).toBeVisible();
-    await says(page, "Conversation ended");
+    await says(page, "Ended");
     await closed(ext);
   });
 
@@ -559,11 +561,11 @@ test.describe("while talking", () => {
       await ai.send({ type: "response.done" });
       await page.waitForTimeout(400);
     }
-    await says(page, "Conversation ended");
-    await expect(sk(page, "voice-action")).toHaveText("Talk again");
+    await says(page, "Ended");
+    await expect(sk(page, "voice-talk")).toHaveText("Talk");
     await closed(ext);
     await ext.voiceTest({ idle: null });
-    await sk(page, "voice-action").click();
+    await sk(page, "voice-talk").click(); // Talk again
     await phase(page, "idle");
     expect(app.secrets).toHaveLength(2);
   });
@@ -691,7 +693,7 @@ test.describe("the service worker", () => {
     await connected(page);
     expect(await ext.offscreenCount()).toBe(1);
     await killWorker(ext, page);
-    await says(page, "Conversation ended");
+    await says(page, "Ended");
     // The worker is a new instance now (ext.sw is the dead one): ask the live one. The document closed itself with the microphone and the connection.
     const documents = () =>
       ext.ctx
@@ -699,10 +701,79 @@ test.describe("the service worker", () => {
         ?.evaluate(async () => (await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] })).length)
         .catch(() => -1);
     await expect.poll(documents, { timeout: 15_000 }).toBe(0);
-    await sk(page, "voice-action").click(); // Talk again: a new conversation starts on the restarted worker
+    await sk(page, "voice-talk").click(); // Talk again: a new conversation starts on the restarted worker
     await phase(page, "idle");
     ext.resetCdp();
     expect(await ext.off<number>("window.__speakkitVoice.micLive()")).toBeGreaterThan(0);
+  });
+});
+
+test.describe("other models", () => {
+  const ready = { "gemini-live": { event_type: "interaction.connected" }, "openai-live": { type: "session.started" } } as const;
+  for (const provider of ["gemini-live", "openai-live"] as const) {
+    test(`${provider}: the app opens the session, sound says who speaks, another page opens a new one, and End says goodbye`, async ({ vc: { ext, app, ai } }) => {
+      app.provider = provider;
+      await ext.sw.evaluate(() => chrome.storage.local.set({ "speakkit.voiceConsent.google": true }));
+      const page = await ext.open("/article");
+      const greet = async () => {
+        await expect.poll(ai.open).toBe(true);
+        await ai.send(ready[provider]);
+      };
+      await talk(page);
+      await greet();
+      await phase(page, "idle");
+      expect([app.secrets.length, ai.calls.length, app.connects.length]).toEqual([0, 0, 1]);
+      expect(app.connects[0]).toMatchObject({ provider, search: false, instructions: expect.stringContaining("P3S1 the quiet harbor wakes") });
+
+      if (provider === "gemini-live") {
+        await ai.send({ event_type: "output.transcript.start", transcript_id: "t1", source: "user" });
+        await ai.send({ event_type: "output.transcript.delta", transcript_id: "t1", text: "wh" });
+      } else await ai.send({ type: "session.input_transcript.delta" });
+      await phase(page, "listening");
+      await phase(page, "thinking");
+      await ai.speak(1);
+      await phase(page, "speaking");
+      await ai.speak(0);
+      await phase(page, "idle");
+
+      await page.evaluate(() => {
+        const p = document.createElement("p");
+        p.textContent = `NEWCONTENT ${"fresh words arrive on the page. ".repeat(80)}`;
+        document.querySelector("article")!.append(p);
+      });
+      await says(page, "Page changed");
+      await sk(page, "voice-action").click();
+      await expect.poll(() => app.connects.length).toBe(2);
+      await greet();
+      await phase(page, "idle");
+      expect(app.connects[1]).toMatchObject({ provider, instructions: expect.stringContaining("NEWCONTENT") });
+
+      await sk(page, "voice-end").click();
+      await says(page, "Ended");
+      await closed(ext);
+      const goodbye = provider === "gemini-live" ? "interaction.cancel" : "session.close";
+      await expect.poll(async () => (await ai.received()).filter((e) => (e.event_type ?? e.type) === goodbye).length).toBe(2); // the first page's session and the last one
+    });
+  }
+
+  test("someone who agreed for OpenAI is asked again for Google, and No sends nothing", async ({ vc: { ext, app } }) => {
+    app.provider = "gemini-live";
+    const page = await ext.open("/article");
+    await talk(page);
+    const card = sk(page, "voice-consent");
+    await expect(card).toContainText("Talk about this page with Google");
+    await expect(card).toContainText("On Google's free plan");
+    await shot(card, "consent-card-google");
+    await sk(page, "voice-consent-later").click();
+    await expect(card).toHaveCount(0);
+    expect(app.connects).toEqual([]);
+  });
+
+  test("the mini model uses the same agreement as the other OpenAI models", async ({ vc: { ext, app, ai } }) => {
+    app.provider = "openai-realtime-mini";
+    const page = await ext.open("/article");
+    await connected(page);
+    expect((await lastUpdate(ai))?.instructions).toContain("P3S1");
   });
 });
 

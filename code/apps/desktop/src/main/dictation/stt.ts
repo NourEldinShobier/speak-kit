@@ -1,4 +1,4 @@
-import { padTail, supportsPrompt, trailingPadMs, type Clip, type Transcriber, type TranscribeResult } from "@speakkit/dictation";
+import { supportsPrompt, trailingPadMs, type Clip, type Transcriber, type TranscribeResult } from "@speakkit/dictation";
 import { EngineNotReadyError, FEATURED_STT_MODELS, STT_MODELS, resolveLanguage, type SttLanguage, type SttModel, type SttModelId, type TransferInfo, type Transcript } from "@speakkit/engine";
 import type { DictationModelId, ModelView } from "../../shared/dictation/contract";
 
@@ -62,8 +62,9 @@ export function modelViews(models: readonly SttModel[], selected: DictationModel
   });
 }
 
-const to16 = (pcm: Float32Array): Int16Array => {
-  const out = new Int16Array(pcm.length);
+/** Float to 16-bit in one pass with the silent tail already in the buffer: no padded Float32 copy first. */
+const to16 = (pcm: Float32Array, extra = 0): Int16Array => {
+  const out = new Int16Array(pcm.length + Math.max(0, extra));
   for (let i = 0; i < pcm.length; i++) out[i] = Math.round(Math.max(-1, Math.min(1, pcm[i]!)) * 32767);
   return out;
 };
@@ -148,8 +149,7 @@ export async function heard(
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(new Error("transcription timed out")), deadlineMs(clip.pcm.length / clip.sampleRate));
   try {
-    const pcm = padTail(clip.pcm, clip.sampleRate, trailingPadMs(id));
-    const t = await stt.transcribe(to16(pcm), lang, { signal: stop.signal, ...(sent && { prompt: sent }) });
+    const t = await stt.transcribe(to16(clip.pcm, Math.round((clip.sampleRate * trailingPadMs(id)) / 1000)), lang, { signal: stop.signal, ...(sent && { prompt: sent }) });
     return { ok: true, text: t.speech ? t.text.trim() : "", model: id, ...(lang !== "auto" && { language: lang }) };
   } catch (e) {
     if (stop.signal.aborted) await restart(stt, id);

@@ -14,7 +14,7 @@ const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("PermissionGuide", () => {
   it("lists what is open with a button per step, naming the permission for screen readers", () => {
-    const h = html(status({ "input-monitoring": "denied", accessibility: "not-determined" }));
+    const h = html(status({ "input-monitoring": "denied", accessibility: "not-asked" }));
     expect(text(h)).toContain("1 of 3 allowed");
     expect(text(h)).toContain("Input Monitoring To notice the hotkey in any app. Blocked.");
     expect(h).toContain('aria-label="Open settings Input Monitoring"');

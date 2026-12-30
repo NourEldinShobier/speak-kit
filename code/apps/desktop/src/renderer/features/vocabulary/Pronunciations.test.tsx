@@ -32,15 +32,15 @@ async function mount(readAs: Pronunciation[]) {
 describe("the pronunciations on the Voices page", () => {
   it("lists how the reader says each written form, with the voice used for samples", async () => {
     const d = await mount([{ id: "p1", written: "GIF", spoken: "jiff" }]);
-    expect(d.querySelector("#vocab-read")?.textContent).toBe("Pronunciations");
     expect(d.querySelector('[data-testid="pron-count"]')?.textContent).toBe("1 of 200 entries");
     expect(d.querySelector("[data-pron=p1]")?.textContent).toContain("GIFjiff");
     expect(d.body.textContent).toContain("Sample voice: Heart");
   });
 
-  it("offers to add the first pronunciation when there are none, and the reader test below", async () => {
+  it("shows the add form and the empty state when there are none", async () => {
     const d = await mount([]);
     expect(d.body.textContent).toContain("No pronunciations yet");
-    expect(d.querySelector('[data-testid="spoken-wording"]')?.textContent).toBe("The GIF was deployed with kubectl.");
+    expect(d.body.textContent).toContain("Say it like");
+    expect(d.querySelector('[data-testid="spoken-wording"]')).toBeNull();
   });
 });

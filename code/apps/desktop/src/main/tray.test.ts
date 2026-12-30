@@ -52,6 +52,7 @@ vi.mock("electron", () => ({
   },
 }));
 vi.mock("./icon", () => ({ trayIcon: (state: string) => `icon:${state}` }));
+vi.mock("./renderer-page", () => ({ shownName: (n: string) => n }));
 
 import { createTray } from "./tray";
 
@@ -69,10 +70,9 @@ const reading = (status: ReaderState["status"]): ReaderState => ({ ...IDLE_READE
 
 function setup(initial: TrayContext = base()) {
   let context = initial;
-  const run = Object.fromEntries(["open", "pause", "resume", "stop", "wake", "restart-engine", "settings", "check-updates", "restart-update", "quit"].map((a) => [a, vi.fn()])) as never as Record<
-    string,
-    ReturnType<typeof vi.fn>
-  >;
+  const run = Object.fromEntries(
+    ["open", "pause", "resume", "stop", "wake", "restart-engine", "cancel-export", "settings", "check-updates", "restart-update", "quit"].map((a) => [a, vi.fn()]),
+  ) as never as Record<string, ReturnType<typeof vi.fn>>;
   const tray = createTray(() => context, run as never);
   return { tray, run, fake: mocks.state.trays.at(-1)!, set: (c: TrayContext) => (context = c) };
 }
@@ -90,7 +90,7 @@ describe("tray wiring", () => {
     expect(t.fake.tip).toMatch(/^Speak Kit - Ready/);
     expect(t.tray.summary()).toBe(`normal|${t.fake.tip}`);
     expect(t.tray.summary().startsWith("normal|")).toBe(true);
-    expect(labels(t)).toEqual(["Open Speak Kit", "Settings", "Check for updates", "Quit Speak Kit"]);
+    expect(labels(t)).toEqual(["Open Speak Kit", "General", "Check for updates", "Quit Speak Kit"]);
   });
 
   it("turns a menu row with a hint into a native item whose accelerator is shown but not registered", () => {
@@ -114,11 +114,17 @@ describe("tray wiring", () => {
 
   it("clicking an item runs the handler of its action", () => {
     const t = setup();
-    (t.fake.menu!.items.find((i) => i.label === "Settings")!.click as () => void)();
+    (t.fake.menu!.items.find((i) => i.label === "General")!.click as () => void)();
     (t.fake.menu!.items.find((i) => i.label === "Quit Speak Kit")!.click as () => void)();
     expect(t.run.settings).toHaveBeenCalledTimes(1);
     expect(t.run.quit).toHaveBeenCalledTimes(1);
     expect(t.run.open).not.toHaveBeenCalled();
+  });
+
+  it("Cancel export shows while an export runs and its click runs the cancel-export handler", () => {
+    const t = setup(base({ exportsRunning: 1 }));
+    (t.fake.menu!.items.find((i) => i.label === "Cancel export")!.click as () => void)();
+    expect(t.run["cancel-export"]).toHaveBeenCalledTimes(1);
   });
 
   it("refresh follows reading state: working icon with the position, Pause and Stop appear, Resume when paused", () => {
@@ -138,7 +144,7 @@ describe("tray wiring", () => {
   it("shows the update row that matches the update state", () => {
     const t = setup(base({ update: { kind: "ready", version: "0.3.0" } as never }));
     expect(t.fake.image).toBe("icon:attention");
-    expect(labels(t)).toContain("Restart to update to 0.3.0");
+    expect(labels(t)).toContain("Restart to update");
   });
 
   it("rebuilds the native menu only when something it shows changed", () => {

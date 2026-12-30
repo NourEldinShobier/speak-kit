@@ -1,5 +1,6 @@
 // Builds the production extension and packs it as the zip the Chrome Web Store and Edge Add-ons take, then prints the checks the stores run.
-// Usage: node scripts/pack-store.mjs [--no-build] [--dir <built extension>] [--out <zip>]   (from apps/extension; exit code 1 when a check fails)
+// Usage: node scripts/pack-store.mjs [--no-build] [--dir <built extension>] [--out <zip>] [--keep-key]   (from apps/extension; exit code 1 when a check fails)
+// The manifest "key" is removed from the packed copy unless --keep-key is given.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -69,7 +70,20 @@ export function checkPackage(dir) {
   const hooks = hits(code, /__TEST__|speakkit\.idleclose|testing\/entry/);
   check("no test hooks", hooks.length === 0, hooks.join(", "));
   check("no test or source files", ![...names].some((n) => /\.(test|spec)\.|\.tsx?$/.test(n)), [...names].filter((n) => /\.(test|spec)\.|\.tsx?$/.test(n)).join(", "));
+  const secrets = [...names].filter((n) => /(^|\/)(pairing\.json|\.env[^/]*|.*\.(pem|key)|.*secret.*)$/i.test(n));
+  check("no pairing, key or secret files", secrets.length === 0, secrets.join(", "));
+  check('no manifest "key" (the store mints its own id)', !("key" in m), "run without --keep-key");
   return results;
+}
+
+/** The store item gets its own key; an upload whose manifest `key` differs is refused. Returns true when the field was removed. */
+export function stripManifestKey(dir) {
+  const p = join(dir, "manifest.json");
+  const m = JSON.parse(readFileSync(p, "utf8"));
+  if (!("key" in m)) return false;
+  delete m.key;
+  writeFileSync(p, `${JSON.stringify(m, null, 2)}\n`);
+  return true;
 }
 
 /** Removes trailing sourceMappingURL comments (a vendored file may point at a map that is not shipped). Returns the files changed. */
@@ -143,6 +157,8 @@ function main() {
     if (r.status) process.exit(r.status);
   }
   const stripped = stripSourceMapComments(dir);
+  const keyRemoved = has("--keep-key") ? false : stripManifestKey(dir);
+  if (keyRemoved) console.log('removed "key" from the packed manifest.json (the source manifest is unchanged)');
   const results = checkPackage(dir);
   const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
   const out = resolve(has("--out") ? arg("--out") : join(root, "dist-store", `speakkit-extension-${manifest.version}.zip`));

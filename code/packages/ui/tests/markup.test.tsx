@@ -33,11 +33,11 @@ describe("Button", () => {
 });
 
 describe("IconButton", () => {
-  test("is named by aria-label and uses 12px icons at 24", () => {
+  test("is named by aria-label and uses 16px icons at 24", () => {
     const m = html(<IconButton name="dots" label="More" size={24} />);
     expect(m).toContain('aria-label="More"');
     expect(m).toContain("lm-btn--xs");
-    expect(m).toContain("--s:12");
+    expect(m).toContain("--s:16");
   });
 });
 

@@ -1,24 +1,10 @@
-import {
-  buildPrompt,
-  FILLER_LANGUAGES,
-  FORMATTING_LANGUAGES,
-  isSwapOnly,
-  MAX_TERMS,
-  MAX_WORD,
-  SYMBOL_LANGUAGES,
-  supportsPrompt,
-  validateWord,
-  type ImportResult,
-  type PromptPlan,
-  type Term,
-} from "@speakkit/dictation";
+import { FILLER_LANGUAGES, FORMATTING_LANGUAGES, MAX_TERMS, MAX_WORD, SYMBOL_LANGUAGES, validateWord, type ImportResult, type Term } from "@speakkit/dictation";
+import { activeLocale, at, listSep, type StringKey } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
 import type { Cleanup } from "../../../shared/dictation/settings";
+import { languageName } from "../../speech-text";
 
-const LANGUAGE_NAMES: Record<string, string> = { en: "English", de: "German", es: "Spanish", ar: "Arabic" };
-const names = (codes: readonly string[]) => codes.map((c) => LANGUAGE_NAMES[c] ?? c).join(", ");
-
-export const wordCount = (n: number) => `${n} of ${MAX_TERMS} words`;
-export const pronunciationCount = (n: number, max = 200) => `${n} of ${max} entries`;
+const names = (codes: readonly string[]) => codes.map(languageName).join(listSep(activeLocale()));
 
 export interface Draft {
   word: string;
@@ -69,42 +55,6 @@ export const savedTerms = (terms: readonly Term[]): Term[] => terms.filter((t) =
 /** Fixes that were learned and wait for "Use" or "Dismiss". */
 export const suggestedTerms = (terms: readonly Term[]): Term[] => terms.filter((t) => t.suggested);
 
-export const seenText = (t: Pick<Term, "learned">): string => ((t.learned?.count ?? 1) === 1 ? "Seen once" : `Seen ${t.learned?.count} times`);
-
-export const filterTerms = (terms: readonly Term[], query: string): Term[] => {
-  const q = query.trim().toLowerCase();
-  return q ? terms.filter((t) => t.word.toLowerCase().includes(q) || t.soundsLike.some((s) => s.toLowerCase().includes(q))) : [...terms];
-};
-
-/** The short notes shown under a word: where it applies and the options that are set. */
-export const termNotes = (t: Term): string[] =>
-  [t.app && `Only in ${t.app}.exe`, t.matchCase && "Matches capitals", t.remove && "Removes the phrase", !t.remove && isSwapOnly(t) && "Not sent to the speech model"].filter((x): x is string => !!x);
-
-export interface PromptSummary {
-  state: "off" | "empty" | "unsupported" | "on";
-  plan: PromptPlan;
-  line: string;
-  note?: string;
-}
-
-/** The speech-model prompt card: what is sent, how much of the budget it uses and what happens to the rest. */
-export function promptSummary(terms: readonly Term[], o: { model: string; on: boolean; modelName: string }): PromptSummary {
-  const { model, on, modelName } = o;
-  const plan = buildPrompt(terms);
-  const total = plan.included + plan.dropped;
-  if (!supportsPrompt(model))
-    return {
-      state: "unsupported",
-      plan,
-      line: "Not used with this speech model.",
-      note: `${modelName} cannot read a word list. Words you gave a "Heard as" spelling still work, and nothing is blocked.`,
-    };
-  if (!total) return { state: "empty", plan, line: "Nothing to send yet." };
-  const line = `${plan.included} of ${total} ${total === 1 ? "word" : "words"} read by the model, ${plan.used} of ${plan.budget} characters.`;
-  const note = plan.dropped ? `The other ${plan.dropped} still work: they are fixed after the model has heard you.` : undefined;
-  return { state: on ? "on" : "off", plan, line, ...(note && { note }) };
-}
-
 export interface CleanupRow {
   key: keyof Cleanup;
   label: string;
@@ -118,18 +68,17 @@ export interface CleanupRow {
 /** The clean-up switches for the dictation language. Filler removal, spoken symbols and spoken formatting are language rules; the rest apply to every language. */
 export function cleanupRows(language: string): CleanupRow[] {
   const lang = language === "auto" ? "en" : language;
-  const name = LANGUAGE_NAMES[lang] ?? lang;
   const scoped = (list: readonly string[]): { scope: string; unavailable?: string } => ({
-    scope: `${names(list)}${list.length === 1 ? " only" : ""}`,
-    ...(!list.includes(lang) && { unavailable: `Not available for ${name} yet.` }),
+    scope: list.length === 1 ? at("cu.only", { names: names(list) }) : names(list),
+    ...(!list.includes(lang) && { unavailable: at("cu.na", { name: languageName(lang) }) }),
   });
   return [
-    { key: "fillers", label: "Remove filler words", description: 'Takes out "um", "uh" and "you know".', ...scoped(FILLER_LANGUAGES) },
-    { key: "spokenSymbols", label: "Spoken symbols", description: 'Say "question mark" to type ?', ...scoped(SYMBOL_LANGUAGES) },
-    { key: "spokenFormatting", label: "Spoken formatting", description: 'Say "new line" or "bullet". Numbers and lists you say are never reworded.', ...scoped(FORMATTING_LANGUAGES) },
-    { key: "autoCapitalize", label: "Capitalise sentences", description: "A capital letter at the start of each sentence." },
-    { key: "stripFinalStop", label: "No full stop at the end", description: "Removes only the last character of the whole dictation, never one inside it." },
-    { key: "trailingSpace", label: "Space after the text", description: "So the next dictation does not run into this one." },
+    { key: "fillers", label: at("cu.fillers"), description: at("cu.fillersSub"), ...scoped(FILLER_LANGUAGES) },
+    { key: "spokenSymbols", label: at("cu.symbols"), description: at("cu.symbolsSub"), ...scoped(SYMBOL_LANGUAGES) },
+    { key: "spokenFormatting", label: at("cu.format"), description: at("cu.formatSub"), ...scoped(FORMATTING_LANGUAGES) },
+    { key: "autoCapitalize", label: at("cu.caps"), description: at("cu.capsSub") },
+    { key: "stripFinalStop", label: at("cu.stop"), description: at("cu.stopSub") },
+    { key: "trailingSpace", label: at("cu.space"), description: at("cu.spaceSub") },
   ];
 }
 
@@ -140,16 +89,16 @@ export interface ImportView {
   failed: boolean;
 }
 
-const WHY: Record<ImportResult["skipped"][number]["reason"], string> = { duplicate: "already in the list", "too-long": "too long", invalid: "not a usable entry", full: "the list is full" };
+const WHY: Record<ImportResult["skipped"][number]["reason"], StringKey> = { duplicate: "vp.whyDuplicate", "too-long": "vp.whyLong", invalid: "vp.whyInvalid", full: "vp.whyFull" };
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+type Say = (key: StringKey, params?: Record<string, string | number>) => string;
 
-/** The wording of the import result dialog. */
-export function importView(r: ImportResult, name: string): ImportView {
-  if (r.error === "unreadable") return { title: "Could not import", body: [`${name} is not a file Speak Kit can read. Nothing was added.`], skipped: [], failed: true };
-  if (r.error === "newer") return { title: "Could not import", body: [`${name} was made by a newer Speak Kit. Update Speak Kit to read it. Nothing was added.`], skipped: [], failed: true };
-  const skips = [r.duplicates && plural(r.duplicates, "duplicate"), r.tooLong && `${plural(r.tooLong, "entry", "entries")} that ${r.tooLong === 1 ? "is" : "are"} too long`].filter(Boolean);
-  const body = [`${plural(r.added, "entry", "entries")} ${r.added === 1 ? "was" : "were"} added.`];
-  if (skips.length) body.push(`${skips.join(" and ")} ${skips.length === 1 && r.duplicates === 1 && !r.tooLong ? "was" : "were"} skipped.`);
-  return { title: "Import finished", body, skipped: r.skipped.map((s) => ({ line: s.line, why: WHY[s.reason] })), failed: false };
+/** The wording of the import result dialog, through the person's translator. */
+export function importView(r: ImportResult, name: string, t: Say): ImportView {
+  if (r.error === "unreadable") return { title: t("vp.impFailTitle"), body: [t("vp.impUnreadable", { name })], skipped: [], failed: true };
+  if (r.error === "newer") return { title: t("vp.impFailTitle"), body: [t("vp.impNewer", { name })], skipped: [], failed: true };
+  const body = [t("vp.impAdded", { n: r.added })];
+  if (r.duplicates) body.push(t("vp.impDup", { n: r.duplicates }));
+  if (r.tooLong) body.push(t("vp.impLong", { n: r.tooLong }));
+  return { title: t("vp.impDone"), body, skipped: r.skipped.map((s) => ({ line: s.line, why: t(WHY[s.reason]) })), failed: false };
 }

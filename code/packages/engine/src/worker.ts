@@ -11,6 +11,7 @@ import type { FromWorker, ToWorker, WorkerInit } from "./worker-protocol";
 /** Parsed in the worker: a missing or malformed start-up config fails with a readable message, not a crash. */
 const workerInitSchema: v.GenericSchema<unknown, WorkerInit> = v.object({
   modelsDir: v.string(),
+  readOnly: v.optional(v.boolean()),
   modelId: v.string(),
   dtype: v.picklist(["fp32", "fp16", "q8", "uint8", "q4", "q4f16"]),
   device: v.picklist(["cpu", "dml"]),
@@ -37,6 +38,9 @@ async function load(): Promise<void> {
   // transformers.js is a dependency of kokoro-js only; load the very same ESM instance kokoro-js uses.
   const cjs = createRequire(import.meta.resolve("kokoro-js")).resolve("@huggingface/transformers");
   const tf = await import(pathToFileURL(cjs.replace(/\.cjs$/, ".mjs")).href);
+
+  // Read-only folder: transformers.js may only read the cache, never fetch into it.
+  if (init.readOnly) tf.env.allowRemoteModels = false;
 
   const downloading = new Set<string>();
   let lastSent = -1;

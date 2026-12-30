@@ -22,12 +22,15 @@ export class DownloadError extends Error {
   readonly host: string;
   /** Bytes of the partial file that stay on disk, so the next try resumes from there. */
   readonly keptBytes: number;
-  constructor(init: { kind: DownloadFailureKind; host: string; keptBytes: number; message: string; cause?: unknown }) {
+  /** The SHA-256 the finished file actually had; set only on a checksum failure. */
+  readonly gotSha256?: string | undefined;
+  constructor(init: { kind: DownloadFailureKind; host: string; keptBytes: number; message: string; cause?: unknown; gotSha256?: string | undefined }) {
     super(init.message, init.cause === undefined ? undefined : { cause: init.cause });
     this.name = "DownloadError";
     this.kind = init.kind;
     this.host = init.host;
     this.keptBytes = init.keptBytes;
+    this.gotSha256 = init.gotSha256;
   }
   get advice(): DownloadAdvice {
     return ADVICE[this.kind];
@@ -109,8 +112,8 @@ export function httpFailure(status: number, url: string, keptBytes: number): Dow
   return new DownloadError({ kind: "server", host, keptBytes, message: `${host} had a problem and answered HTTP ${status}. Try again in a few minutes.` });
 }
 
-export const checksumFailure = (file: string, url: string): DownloadError =>
-  new DownloadError({ kind: "checksum", host: hostOf(url), keptBytes: 0, message: `The downloaded file did not match its check value, so it was removed. Download it again. (${file})` });
+export const checksumFailure = (file: string, url: string, gotSha256?: string): DownloadError =>
+  new DownloadError({ kind: "checksum", host: hostOf(url), keptBytes: 0, gotSha256, message: `The downloaded file did not match its check value, so it was removed. Download it again. (${file})` });
 
 export const incompleteFailure = (f: { file: string; url: string }, got: number, want: number): DownloadError =>
   new DownloadError({

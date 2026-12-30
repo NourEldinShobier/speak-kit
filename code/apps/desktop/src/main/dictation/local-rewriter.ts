@@ -32,6 +32,6 @@ export function createLocalRewriter(writer: LocalWriterPort): Rewriter {
 }
 
 /** The writer the settings name, read at every dictation so a change applies at once. */
-export function chooseRewriter(which: () => "openai" | "local", writers: { openai: Rewriter; local: Rewriter }): Rewriter {
+export function chooseRewriter<W extends string>(which: () => W, writers: Record<W, Rewriter>): Rewriter {
   return { rewrite: (req) => writers[which()].rewrite(req) };
 }

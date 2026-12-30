@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { launch, removeDir, unloadEngine, type Launched } from "./harness";
+import { launch, onMain, removeDir, unloadEngine, type Launched } from "./harness";
 
 const running: Launched[] = [];
 const tmpDirs: string[] = [];
@@ -24,13 +24,14 @@ const outDir = () => {
 const DONE = { setupDone: true, setupSkipped: false };
 const configOf = (l: Launched) => JSON.parse(readFileSync(path.join(l.userData, "config.json"), "utf8"));
 const hook = <T>(l: Launched, fn: string, ...a: unknown[]) => l.app.evaluate((_, [f, args]) => (globalThis as any).__speakkit[f as string](...(args as unknown[])) as T, [fn, a] as const);
-const hide = (l: Launched) => l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
-const settings = async (l: Launched, link: string, heading = link) => {
-  await l.page.getByRole("link", { name: "Settings" }).click();
-  await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: link }).click();
-  await l.page.getByRole("heading", { name: heading, level: 1 }).waitFor();
+const hide = (l: Launched) => onMain(l, (w) => w.hide());
+const settings = async (l: Launched, page: string) => {
+  const link = page === "About" ? "General" : page;
+  await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: link }).click();
+  await l.page.getByRole("heading", { name: link, level: 1 }).waitFor();
+  // the former About content sits in the General page's Advanced fold
+  if (page === "About") await l.page.getByRole("button", { name: /^Advanced/ }).click();
 };
-const newWindow = (l: Launched, part: string) => l.app.waitForEvent("window", { predicate: (p) => p.url().includes(part), timeout: 15_000 });
 const until = async (f: () => Promise<boolean> | boolean, ms = 15_000) => {
   for (const end = Date.now() + ms; Date.now() < end;) {
     if (await f()) return;
@@ -42,13 +43,13 @@ const until = async (f: () => Promise<boolean> | boolean, ms = 15_000) => {
 describe("global shortcuts (the OS is simulated; a real key press cannot be sent from here)", () => {
   it("the two defaults are registered", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect(await hook<string[]>(l, "registeredShortcuts")).toEqual(["Ctrl+Alt+S", "Ctrl+Alt+Space"]);
   });
 
   it("the recorder rebinds a key, rejects a bad combination, and Escape cancels", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await settings(l, "Shortcuts");
     const row = l.page.locator('[data-shortcut="play-pause"]');
     await row.getByRole("button", { name: "Change Play or pause shortcut" }).click();
@@ -65,13 +66,14 @@ describe("global shortcuts (the OS is simulated; a real key press cannot be sent
     expect(await hook<string[]>(l, "registeredShortcuts")).toContain("Ctrl+Alt+Q");
     expect(await hook<string[]>(l, "registeredShortcuts")).not.toContain("Ctrl+Alt+Space");
 
-    await l.page.getByRole("button", { name: "Reset" }).click();
+    await l.page.getByRole("button", { name: "Reset all" }).click();
+    await l.page.getByRole("dialog").getByRole("button", { name: "Reset all" }).click();
     await expect.poll(() => configOf(l).shortcuts["play-pause"]).toBe("Ctrl+Alt+Space");
   });
 
   it("a combination another app owns is reported with one alternative and never taken silently", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await hook(l, "foreignShortcuts", ["Ctrl+Alt+Q"]);
     await settings(l, "Shortcuts");
     const row = l.page.locator('[data-shortcut="play-pause"]');
@@ -85,58 +87,74 @@ describe("global shortcuts (the OS is simulated; a real key press cannot be sent
 
   it("a conflict at start-up shows on its row", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await hook(l, "foreignShortcuts", ["Ctrl+Alt+S"]);
     await settings(l, "Shortcuts");
     await l.page.locator('[data-shortcut="read-selection"]').getByText("Another app is using Ctrl+Alt+S.").waitFor();
   });
 });
 
-describe("mini player and tray", () => {
+describe("reading without a player card, and the tray", () => {
   const TEXT = "One short sentence here. Another short sentence here. A third short sentence here.";
+  /** Every window of the app: none of them is the old mini player, and the audio page is never visible. */
+  const windows = (l: Launched) => l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => ({ url: w.webContents.getURL(), visible: w.isVisible() })));
 
-  it("plays, pauses, resumes, steps, and the tray follows; finished goes away on its own", async () => {
+  it("plays on a hidden audio page, pauses, resumes and steps through the tray and commands; finished goes away on its own", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_LATENCY_MS: "150" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
-    const mini = newWindow(l, "mini.html");
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await hook(l, "readText", TEXT);
-    const m = await mini;
-    await m.getByTestId("mini").waitFor();
-    await until(async () => (await m.getByTestId("mini").getAttribute("data-status")) === "playing");
+    await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
+    const open = await windows(l);
+    expect(open.some((w) => w.url.includes("audio.html"))).toBe(true);
+    expect(open.some((w) => w.url.includes("mini.html"))).toBe(false);
+    expect(open.filter((w) => w.url.includes("audio.html")).every((w) => !w.visible)).toBe(true);
     expect(await hook<string>(l, "trayState")).toMatch(/^working\|Speak Kit - Reading \d of 3: One short sentence here\./);
     const labels = async () => (await hook<{ label: string }[]>(l, "trayItems")).map((i) => i.label);
     expect(await labels()).toEqual(expect.arrayContaining(["Pause", "Stop"]));
 
-    await m.getByRole("button", { name: "Pause" }).click();
-    await until(async () => (await m.getByTestId("mini").getAttribute("data-status")) === "paused");
+    await hook(l, "clickTray", "Pause");
+    await until(async () => (await hook<string>(l, "readerStatus")) === "paused");
     expect(await hook<string>(l, "trayState")).toMatch(/^paused\|Speak Kit - Paused:/);
     expect(await labels()).toContain("Resume");
-    await m.getByRole("button", { name: "Play" }).click();
-    await until(async () => (await m.getByTestId("mini").getAttribute("data-status")) === "playing");
+    await hook(l, "clickTray", "Resume");
+    await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
+    await hook(l, "readerCommand", { type: "step", by: 1 });
+    await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
 
-    await m.getByRole("button", { name: "Next sentence" }).click();
-    await until(async () => /Sentence [23] of 3/.test((await m.getByTestId("mini-status").textContent()) ?? ""));
-
-    await until(async () => (await m.getByTestId("mini").getAttribute("data-status")) === "finished", 30_000);
-    expect(await m.getByRole("button", { name: "Read again" }).count()).toBe(1);
-    await until(() => m.isClosed(), 15_000); // the finished player leaves after a few seconds
+    await until(async () => (await hook<string>(l, "readerStatus")) === "finished", 30_000);
+    await until(async () => (await windows(l)).every((w) => !w.url.includes("audio.html")), 15_000); // the audio page leaves after a few seconds
     expect(await hook<string>(l, "trayState")).toMatch(/^normal\|/);
   }, 90_000);
 
-  it("the tray menu has the short model: wake appears when the engine sleeps", async () => {
-    const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+  it("stop ends a reading and destroys the audio page", async () => {
+    const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_LATENCY_MS: "150" } });
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
+    await hook(l, "readText", TEXT);
+    await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
+    await hook(l, "clickTray", "Stop");
+    await until(async () => (await hook<string>(l, "readerStatus")) === "idle");
+    await until(async () => (await windows(l)).every((w) => !w.url.includes("audio.html")));
+  }, 60_000);
+
+  it("the tray menu stays short when the engine sleeps: the icon follows it, no engine row (owner decision D28), and reading wakes it", async () => {
+    const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_LATENCY_MS: "150" } });
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await unloadEngine(l);
-    const labels = async () => (await hook<{ label: string }[]>(l, "trayItems")).filter((i) => i.label);
     // The tray follows the engine a moment later, once the app has read the server's health again.
-    await expect.poll(async () => (await labels()).map((i) => i.label)).toContain("Load the voice engine now");
+    await expect.poll(() => hook<string>(l, "trayState")).toMatch(/^asleep\|/);
+    const labels = (await hook<{ label: string }[]>(l, "trayItems")).map((i) => i.label);
+    expect(labels).toEqual(expect.arrayContaining(["Open Speak Kit", "General", "Quit Speak Kit"]));
+    expect(labels.filter((n) => /engine/i.test(n))).toEqual([]);
+    // The engine wakes by itself when something is read.
+    await hook(l, "readText", TEXT);
+    await until(async () => (await hook<string>(l, "readerStatus")) === "playing");
   });
 });
 
 describe("export audio", () => {
   /** Opens the export dialog the way the app shell is told to by the main process, then types the text to export. */
   const writeNote = async (l: Launched) => {
-    await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.send("speakkit:ui", { type: "export", text: "" }));
+    await onMain(l, (w) => w.webContents.send("speakkit:ui", { type: "export", text: "" }));
     await l.page.getByRole("dialog", { name: "Export audio" }).waitFor();
     await l.page.getByRole("textbox", { name: "Text to export" }).fill("Exporting is simple. Each sentence is rendered once. Then the file is saved.");
   };
@@ -144,7 +162,7 @@ describe("export audio", () => {
   it("WAV: renders with progress, saves the file, shows where, and a toast follows when the window is hidden", async () => {
     const dir = outDir();
     const l = await start({ config: { ...DONE, exportPrefs: { format: "wav", mp3Kbps: 192, folder: dir } }, env: { SPEAKKIT_FAKE_LATENCY_MS: "250" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await writeNote(l);
     await l.page.getByRole("textbox", { name: "File name" }).fill("My note");
     expect(await l.page.getByTestId("export-estimate").textContent()).toMatch(/About \d+ KB/);
@@ -164,7 +182,7 @@ describe("export audio", () => {
   it("MP3: encoded in the worker thread, with an MPEG frame header", async () => {
     const dir = outDir();
     const l = await start({ config: { ...DONE, exportPrefs: { format: "mp3", mp3Kbps: 128, folder: dir } } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await writeNote(l);
     await l.page.getByRole("textbox", { name: "File name" }).fill("Spoken");
     await l.page.getByRole("button", { name: "Export", exact: true }).click();
@@ -178,7 +196,7 @@ describe("export audio", () => {
   it("an existing file asks: Keep both writes beside it; Replace overwrites", async () => {
     const dir = outDir();
     const l = await start({ config: { ...DONE, exportPrefs: { format: "wav", mp3Kbps: 192, folder: dir } } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await writeNote(l);
     await l.page.getByRole("textbox", { name: "File name" }).fill("Same");
     await l.page.getByRole("button", { name: "Export", exact: true }).click();
@@ -205,7 +223,7 @@ describe("export audio", () => {
   it("Cancel export stops the job and leaves no file", async () => {
     const dir = outDir();
     const l = await start({ config: { ...DONE, exportPrefs: { format: "wav", mp3Kbps: 192, folder: dir } }, env: { SPEAKKIT_FAKE_LATENCY_MS: "700" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await writeNote(l);
     await l.page.getByRole("textbox", { name: "Text to export" }).fill("A long reading. With several sentences. Rendered slowly. For the cancel test.");
     await l.page.getByRole("button", { name: "Export", exact: true }).click();
@@ -218,29 +236,32 @@ describe("export audio", () => {
   it("Quit lists the exports that would stop", async () => {
     const dir = outDir();
     const l = await start({ config: { ...DONE, exportPrefs: { format: "wav", mp3Kbps: 192, folder: dir } }, env: { SPEAKKIT_FAKE_LATENCY_MS: "700" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await writeNote(l);
     await l.page.getByRole("button", { name: "Export", exact: true }).click();
     await l.page.getByTestId("export-progress").waitFor();
     await l.page.getByRole("button", { name: "Run in background" }).click();
     await hook(l, "clickTray", "Quit Speak Kit");
     const list = l.page.getByRole("dialog", { name: "Quit Speak Kit?" });
-    await list.getByText("1 export is rendering. Quitting stops:").waitFor();
-    await list.getByText("The export is cancelled").waitFor();
+    await list.getByText("An export is running.").waitFor();
+    await list.getByText("Cancelled, no file is kept").waitFor();
   }, 60_000);
 });
 
 describe("updates (electron-updater is replaced by a fake that reports a new version)", () => {
   it("Check, download, Install when I quit, Restart now: never forced, one pill, one card", async () => {
     const l = await start({ config: DONE, env: { SPEAKKIT_FAKE_UPDATE: "0.2.0" } });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     expect(await l.page.getByTestId("update-pill").count()).toBe(0);
     await settings(l, "About");
-    await l.page.getByRole("button", { name: "Check for updates" }).click();
+    await l.page.getByRole("button", { name: "Check now" }).click();
     await l.page.getByTestId("update-ready").waitFor();
-    await l.page.getByText("Speak Kit 0.2.0 is ready").waitFor();
+    await l.page.getByTestId("update-ready").getByText("Speak Kit 0.2.0 is ready").waitFor();
     expect(await hook<number>(l, "installs")).toBe(0);
 
+    // General shows the card itself, so the title bar pill appears on the other pages only: one announcement per screen.
+    expect(await l.page.getByTestId("update-pill").count()).toBe(0);
+    await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Library" }).click();
     await l.page.getByTestId("update-pill").click();
     await l.page.getByRole("dialog").getByRole("button", { name: "Install when I quit" }).click();
     await l.page.getByText("It installs when you quit Speak Kit.").first().waitFor();
@@ -254,21 +275,26 @@ describe("updates (electron-updater is replaced by a fake that reports a new ver
 
   it("a source checkout reports that it does not update itself", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await settings(l, "About");
-    await l.page.getByText(/runs from a folder, so it does not update itself/).waitFor();
+    await l.page
+      .getByText(/does not update itself/)
+      .first()
+      .waitFor();
   });
 });
 
 describe("the extension", () => {
-  it("Install the extension reveals the folder and shows the three steps", async () => {
+  it("Show path reveals the extension folder (nothing opens under test) and the three steps name it", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("link", { name: "Settings" }).click();
-    await l.page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Browser integration" }).click();
-    await l.page.getByRole("button", { name: "Install from this app" }).click();
+    await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Browser", exact: true }).click();
     const guide = l.page.getByTestId("install-guide");
-    await guide.getByText("Load unpacked").waitFor();
-    expect(await guide.locator("code").textContent()).toMatch(/extension[\\/]dist$/);
+    await guide.getByText("Load unpacked").first().waitFor();
+    expect(await guide.locator("code").textContent()).toBe(path.join(l.userData, "extension")); // the stable copy, not the build folder
+    await l.page.getByRole("button", { name: "Show path" }).click();
+    // A missing folder would show the error banner; a drag and drop is gone (owner decision).
+    await l.page.getByTestId("install-extension").waitFor();
+    expect(await l.page.getByText(/folder is missing or incomplete/).count()).toBe(0);
   });
 });
 
@@ -282,23 +308,23 @@ const bridge = <T = unknown>(l: Launched, fn: string, ...a: unknown[]) =>
 describe("permissions bridge", () => {
   it("answers through the preload bridge: Windows has a microphone switch and no other permission, and a bad id is refused", async () => {
     const l = await start({ config: DONE });
-    await l.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await l.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     const status = await bridge<Status>(l, "status");
     expect(status.platform).toBe(process.platform === "darwin" ? "darwin" : "win32");
     if (process.platform === "win32") {
       expect(status.states).toMatchObject({ accessibility: "not-needed", "input-monitoring": "not-needed" });
-      expect(status.states.microphone).toMatch(/^(granted|denied|not-determined|restricted|unknown)$/);
+      expect(status.states.microphone).toMatch(/^(granted|not-asked|denied|restricted|no-device|device-busy|unknown)$/); // no-device: a machine without a microphone
       expect(await bridge(l, "openSettings", "accessibility")).toBe(false);
     }
     expect(status.guides.dictation.steps.map((x: { id: string }) => x.id)).toEqual(["microphone", "input-monitoring", "accessibility"]);
-    await expect(bridge(l, "request", "camera")).rejects.toThrow(/Invalid arguments/);
+    await expect(bridge(l, "request", "camera")).rejects.toThrow(/ipc-invalid-args/);
   }, 60_000);
 });
 
 describe("shutdown", () => {
   it("Speak Kit.exe --quit asks the running instance to exit and the port closes", async () => {
     const first = await start({ config: DONE });
-    await first.page.getByRole("heading", { name: "Dictation", exact: true }).waitFor();
+    await first.page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     const proc = first.app.process();
     const exited = new Promise<void>((r) => (proc.exitCode !== null ? r() : proc.once("exit", () => r())));
     await launch({ userData: first.userData, port: first.port, args: ["--quit"] }).catch(() => null);

@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import type { Detail, Failure, Outcome, Row } from "@speakkit/transcripts/pure";
+import type { ExportKind, Saved } from "../meetings/contract";
 import type { TranscriptsMethod } from "./channels";
 import { TranscriptsPatchSchema, TRANSCRIPT_LANGUAGES, type TranscriptsConfig, type TranscriptsPatch } from "./settings";
 
@@ -20,7 +21,8 @@ export interface ModelView {
 export interface SettingsView {
   config: TranscriptsConfig;
   model: ModelView;
-  storage: { audioBytes: number; count: number };
+  /** Imported files; meetings are counted apart. */
+  storage: { audioBytes: number; count: number; meetings: { audioBytes: number; count: number } };
   /** The manifest came from a newer version (nothing can be changed) or could not be read (it was set aside). */
   notice: { newer: boolean; unreadable?: boolean; recoveredFrom?: string };
   supported: boolean;
@@ -41,9 +43,18 @@ export interface TranscriptsBridge {
   rename(id: string, title: string): Promise<void>;
   /** Deletes the transcript, its words and its audio for good. */
   remove(id: string): Promise<void>;
+  /** Deletes all imported files, never a meeting; returns how many. */
+  removeAll(): Promise<number>;
   /** Copies the words said from `from` up to `to` seconds (a chapter). */
   copyText(id: string, range: { from: number; to: number }): Promise<boolean>;
+  /** Asks where to save a finished imported transcript. */
+  saveTranscript(id: string, kind: ExportKind): Promise<Saved>;
+  /** Shows the file saved last in its folder. */
+  showSaved(): Promise<void>;
   deleteAudio(id: string): Promise<void>;
+  /** The answer to "keep the audio?" after a meeting: false deletes it. */
+  keepAudio(id: string, keep: boolean): Promise<void>;
+  /** Deletes the audio of all imported files, never of a meeting. */
   deleteAllAudio(): Promise<number>;
   settings(): Promise<SettingsView>;
   patchSettings(patch: TranscriptsPatch): Promise<SettingsView>;
@@ -75,8 +86,12 @@ export const TRANSCRIPTS_ARGS = {
   writeNotes: v.tuple([id]),
   rename: v.tuple([id, v.pipe(v.string(), v.maxLength(400))]),
   remove: v.tuple([id]),
+  removeAll: v.tuple([]),
   copyText: v.tuple([id, v.object({ from: v.pipe(v.number(), v.minValue(0)), to: v.pipe(v.number(), v.minValue(0)) })]),
+  saveTranscript: v.tuple([id, v.picklist(["txt", "md"])]),
+  showSaved: v.tuple([]),
   deleteAudio: v.tuple([id]),
+  keepAudio: v.tuple([id, v.boolean()]),
   deleteAllAudio: v.tuple([]),
   settings: v.tuple([]),
   patchSettings: v.tuple([TranscriptsPatchSchema]),

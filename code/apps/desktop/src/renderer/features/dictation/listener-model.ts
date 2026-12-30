@@ -1,9 +1,9 @@
 import type { DictationStatus } from "../../../shared/dictation/contract";
-
-export type ListenerLabel = "Running" | "Stopped" | "No microphone" | "Needs permission" | "Starting" | "Not available";
+import { at } from "../../../shared/i18n";
+import "../../../shared/i18n/packs/dictpages";
 
 export interface Listener {
-  label: ListenerLabel;
+  label: string;
   /** One plain sentence on why. */
   detail: string;
   /** "ok" is the only state in which pressing the shortcut dictates. */
@@ -14,24 +14,22 @@ type Input = Pick<DictationStatus, "supported" | "enabled" | "hotkeyReady" | "mi
 
 /** What the shortcut is doing right now, kept apart from the last failure: the listener can be running while the last dictation failed. */
 export function listenerStatus(s: Input): Listener {
-  if (!s.supported) return { label: "Not available", detail: "Dictation needs a system-wide key hook that this system does not have yet.", tone: "off" };
-  if (!s.enabled) return { label: "Stopped", detail: "Dictation is off. Turn it on to use the shortcut in any app.", tone: "off" };
+  if (!s.supported) return { label: at("ls.na"), detail: at("ls.naSub"), tone: "off" };
+  if (!s.enabled) return { label: at("ls.stopped"), detail: at("ls.offSub"), tone: "off" };
   if (s.hotkeyFailed) {
-    return s.platform === "darwin"
-      ? { label: "Needs permission", detail: "Allow Speak Kit in Privacy & Security, Input Monitoring and Accessibility, then try again.", tone: "problem" }
-      : { label: "Stopped", detail: "The shortcut could not start or stopped working. Turn dictation off and on again.", tone: "problem" };
+    return s.platform === "darwin" ? { label: at("ls.permission"), detail: at("ls.macSub"), tone: "problem" } : { label: at("ls.stopped"), detail: at("ls.failedSub"), tone: "problem" };
   }
   switch (s.mic.kind) {
     case "blocked":
-      return { label: "Needs permission", detail: "The system is not giving Speak Kit the microphone. Check the microphone privacy setting.", tone: "problem" };
+      return { label: at("ls.permission"), detail: at("ls.blockedSub"), tone: "problem" };
     case "none":
     case "built-in-off":
     case "lost":
-      return { label: "No microphone", detail: "No usable microphone is connected. Plug one in or pick another below.", tone: "problem" };
+      return { label: at("ls.noMic"), detail: at("ls.noMicSub"), tone: "problem" };
     case "reconnecting":
-      return { label: "Starting", detail: "Reconnecting the microphone.", tone: "off" };
+      return { label: at("ls.starting"), detail: at("ls.reconnectSub"), tone: "off" };
     default:
-      return s.hotkeyReady ? { label: "Running", detail: "Press your shortcut in any app to dictate.", tone: "ok" } : { label: "Starting", detail: "The shortcut is starting.", tone: "off" };
+      return s.hotkeyReady ? { label: at("ls.running"), detail: at("ls.runningSub"), tone: "ok" } : { label: at("ls.starting"), detail: at("ls.startingSub"), tone: "off" };
   }
 }
 

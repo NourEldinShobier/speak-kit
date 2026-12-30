@@ -1,12 +1,16 @@
 import { plural } from "@speakkit/protocol";
-import { Button, Kbd, ProgressBar } from "@speakkit/ui";
+import { lazy, Suspense } from "react";
+import { Banner, Button, ErrorBoundary, Kbd, ProgressBar } from "@speakkit/ui";
 import { Scrubber, Transport } from "../../features/player";
 import { splitShortcut } from "../../features/settings";
 import { clock, estimateMs, hostOf, minutes, speedLabel } from "../../shared/format";
 import { NowCard } from "./parts";
-import { SpeedPanel, VoicePanel, VoiceSpeedRow } from "./pickers";
+import { VoiceSpeedRow } from "./pickers";
 import type { Pickers } from "./usePickers";
 import type { PopupActions, PopupModel } from "./types";
+
+const SpeedPanel = lazy(() => import("./panels").then((x) => ({ default: x.SpeedPanel })));
+const VoicePanel = lazy(() => import("./panels").then((x) => ({ default: x.VoicePanel })));
 
 export const HOME_VIEWS = ["idle", "selection", "preparing", "loading-model", "playing", "paused", "finished"] as const;
 
@@ -39,8 +43,10 @@ const sentenceCount = (text: string) => (text ? Math.max(1, text.split(/[.!?]+(?
 function homeSub(m: PopupModel): string {
   const { view, host } = m;
   if (view === "selection") return `${host} · ${plural(sentenceCount(m.selection), "sentence", "sentences")}, about ${Math.max(1, Math.round(estimateMs(m.selection.length, m.speed) / 1000))} s`;
-  if (view === "finished") return `${host} · finished`;
-  if (view === "playing" || view === "paused") return `${host} · ${clock(m.player?.totalMs ?? 0)} at ${speedLabel(m.speed)}`;
+  if (view === "finished") return `${host} · Finished`;
+  if (view === "playing") return `${host} · Reading`;
+  if (view === "paused") return `${host} · Paused`;
+  if (view === "preparing") return busyInfo(m).text;
   if (m.chars) return `${host} · ${clock(estimateMs(m.chars, m.speed))} at ${speedLabel(m.speed)}`;
   return `${host} · ${speedLabel(m.speed)}`;
 }
@@ -67,6 +73,9 @@ function IdleActions({ m, a }: { m: PopupModel; a: PopupActions }) {
           Reader view
         </Button>
       </div>
+      <Button className="sk-fill" iconLeft="microphone" onClick={a.talk}>
+        Talk about this page
+      </Button>
       {m.hidden && <Button onClick={a.showOnPage}>Show on this page</Button>}
       <p className="pp-hint">{m.engine === "unloaded" ? "The voice wakes when you press play. Select text to read just that part." : "Select text to read just that part."}</p>
     </section>
@@ -89,7 +98,7 @@ function Busy({ m }: { m: PopupModel }) {
   return (
     <div className="pp-prog">
       <ProgressBar block label={label} value={value} />
-      <p>{text}</p>
+      {m.view !== "preparing" && <p>{text}</p>}
     </div>
   );
 }
@@ -106,7 +115,6 @@ function Controls({ m, a }: { m: PopupModel; a: PopupActions }) {
           Cancel
         </Button>
       )}
-      {view === "finished" && <span className="pp-hint">Replay from the start</span>}
     </section>
   );
 }
@@ -135,17 +143,38 @@ const CONTROL_VIEWS = ["preparing", "loading-model", "playing", "paused", "finis
 /** Body of every view that shows the player: page card, actions or controls, then the voice and speed row. */
 export function HomeBody({ m, a, pickers }: { m: PopupModel; a: PopupActions; pickers: Pickers }) {
   const { view } = m;
-  if (pickers.voiceOpen) return <VoicePanel m={m} a={a} onDone={pickers.closeVoice} />;
+  if (pickers.voiceOpen)
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={null}>
+          <div className="pp-card">
+            <VoicePanel m={m} a={a} onDone={pickers.closeVoice} />
+          </div>
+        </Suspense>
+      </ErrorBoundary>
+    );
   return (
     <>
-      <NowCard title={view === "selection" ? "Selected text" : m.title} sub={homeSub(m)} />
-      {view === "idle" && <IdleActions m={m} a={a} />}
-      {view === "selection" && <SelectionActions m={m} a={a} />}
-      {CONTROL_VIEWS.includes(view) && <Controls m={m} a={a} />}
-      <UpNext m={m} a={a} />
-      <hr />
-      <VoiceSpeedRow m={m} speedOpen={pickers.speedOpen} onVoice={pickers.openVoice} onSpeed={pickers.toggleSpeed} />
-      {pickers.speedOpen ? <SpeedPanel m={m} a={a} /> : <Shortcuts map={m.shortcuts} />}
+      {m.updateFailed && <Banner tone="warning">Speak Kit could not update this extension by itself. Open the extensions page and click the reload icon on Speak Kit.</Banner>}
+      <div className="pp-card">
+        <NowCard title={view === "selection" ? "Selected text" : m.title} sub={homeSub(m)} />
+        {view === "idle" && <IdleActions m={m} a={a} />}
+        {view === "selection" && <SelectionActions m={m} a={a} />}
+        {CONTROL_VIEWS.includes(view) && <Controls m={m} a={a} />}
+        <UpNext m={m} a={a} />
+      </div>
+      <div className="pp-card">
+        <VoiceSpeedRow m={m} speedOpen={pickers.speedOpen} onVoice={pickers.openVoice} onSpeed={pickers.toggleSpeed} />
+        {pickers.speedOpen ? (
+          <ErrorBoundary>
+            <Suspense fallback={null}>
+              <SpeedPanel m={m} a={a} />
+            </Suspense>
+          </ErrorBoundary>
+        ) : (
+          <Shortcuts map={m.shortcuts} />
+        )}
+      </div>
     </>
   );
 }

@@ -7,6 +7,9 @@
   "scripts": {
     "build": "vp build",
     "start": "electron .",
+    "dev": "node scripts/dev.mjs",
+    "shot": "node scripts/shot.mjs",
+    "logs": "node scripts/logs.mjs",
     "test": "vp test run",
     "typecheck": "tsrs --noEmit -p .",
     "package": "node scripts/package.mjs",
@@ -22,6 +25,7 @@
     "@speakkit/server": "workspace:*",
     "@speakkit/transcripts": "workspace:*",
     "@speakkit/ui": "workspace:*",
+    "effect": "4.2.1",
     "electron-log": "catalog:",
     "electron-store": "catalog:",
     "electron-updater": "catalog:",

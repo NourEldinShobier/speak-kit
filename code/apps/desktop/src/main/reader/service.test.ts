@@ -5,33 +5,37 @@ import { IDLE_READER, type ReaderState } from "../../shared/reader";
 import type { ToastCenter } from "../toasts";
 
 const mocks = vi.hoisted(() => {
-  const mini = {
+  const audio = {
     opened: [] as unknown[][],
+    isOpen: false,
     closed: 0,
     ui: [] as { type: string; [k: string]: unknown }[],
     states: [] as unknown[],
-    alwaysOnTop: [] as unknown[][],
-    window: { setAlwaysOnTop: (...a: unknown[]) => mini.alwaysOnTop.push(a) },
+    lost: undefined as undefined | ((why: string) => void),
   };
-  return { mini, capture: vi.fn(async (): Promise<string> => ""), copyKeys: vi.fn(async () => {}) };
+  return { audio, capture: vi.fn(async (): Promise<string> => ""), copyKeys: vi.fn(async () => {}) };
 });
-vi.mock("../windows", () => ({
-  cornerOf: () => "corner",
-  FloatWindow: class {
-    window = mocks.mini.window;
-    open(...a: unknown[]) {
-      mocks.mini.opened.push(a);
+vi.mock("./audio-window", () => ({
+  AudioWindow: class {
+    constructor(_state: unknown, lost: (why: string) => void) {
+      mocks.audio.lost = lost;
+    }
+    open() {
+      if (mocks.audio.isOpen) return;
+      mocks.audio.isOpen = true;
+      mocks.audio.opened.push([]);
     }
     close() {
-      mocks.mini.closed++;
+      mocks.audio.isOpen = false;
+      mocks.audio.closed++;
     }
     sendUi(e: { type: string }) {
-      mocks.mini.ui.push(e);
+      mocks.audio.ui.push(e);
     }
     sendState(s: unknown) {
-      mocks.mini.states.push(s);
+      mocks.audio.states.push(s);
     }
-    owns = (c: unknown) => c === "mini-contents";
+    owns = (c: unknown) => c === "audio-contents";
   },
 }));
 vi.mock("../system/selection", () => ({ captureSelection: mocks.capture }));
@@ -64,18 +68,18 @@ const until = async (f: () => boolean) => {
 };
 
 beforeEach(() => {
-  Object.assign(mocks.mini, { opened: [], closed: 0, ui: [], states: [], alwaysOnTop: [] });
+  Object.assign(mocks.audio, { opened: [], isOpen: false, closed: 0, ui: [], states: [] });
   vi.clearAllMocks();
 });
 afterEach(() => vi.useRealTimers());
 
 describe("createReading", () => {
-  it("reads text with the configured voice and speed and sends the audio to the mini player without taking focus", async () => {
+  it("reads text with the configured voice and speed and sends the audio to the hidden audio page", async () => {
     const t = setup();
     expect(t.reading.readText("Hello there.", "text")).toBe(true);
-    await until(() => mocks.mini.ui.some((e) => e.type === "chunk"));
+    await until(() => mocks.audio.ui.some((e) => e.type === "chunk"));
     expect(t.ctx.server.speak).toHaveBeenCalledWith({ text: "Hello there.", voice: "bf_emma", speed: 1.25 }, expect.any(AbortSignal));
-    expect(mocks.mini.opened[0]).toEqual(["corner", false]);
+    expect(mocks.audio.opened).toHaveLength(1);
     expect(t.ctx.state.reader).toMatchObject({ status: "preparing", source: "text", title: "Hello there.", total: 1 });
     expect(t.ctx.publish).toHaveBeenCalled();
     expect(t.states.at(-1)).toBe(t.ctx.state.reader);
@@ -87,31 +91,30 @@ describe("createReading", () => {
     expect(t.ctx.state.reader).toMatchObject({ status: "error", error: { code: "nothing-to-read" } });
   });
 
-  it("stop closes the mini player", async () => {
+  it("stop closes the audio page", async () => {
     const t = setup();
     t.reading.readText("One. Two.", "text");
     t.reading.command({ type: "stop" });
     expect(t.ctx.state.reader.status).toBe("idle");
-    expect(mocks.mini.closed).toBeGreaterThan(0);
+    expect(mocks.audio.closed).toBeGreaterThan(0);
   });
 
-  it("finishing raises one toast, and the player goes away six seconds later", async () => {
+  it("finishing shows nothing, and the audio page goes away six seconds later", async () => {
     vi.useFakeTimers();
     const t = setup();
     t.reading.readText("Only one.", "text");
-    await vi.waitFor(() => expect(mocks.mini.ui.some((e) => e.type === "chunk")).toBe(true));
-    const { epoch } = mocks.mini.ui.find((e) => e.type === "chunk") as unknown as { epoch: number };
+    await vi.waitFor(() => expect(mocks.audio.ui.some((e) => e.type === "chunk")).toBe(true));
+    const { epoch } = mocks.audio.ui.find((e) => e.type === "chunk") as unknown as { epoch: number };
     t.reading.started(epoch, 0);
     t.reading.done(epoch, 0);
     expect(t.ctx.state.reader.status).toBe("finished");
-    expect(t.notify).toHaveBeenCalledTimes(1);
-    expect(t.notify.mock.calls[0]![0]).toMatchObject({ event: "reading-finished", title: "Finished reading", body: "Only one." });
-    const closedBefore = mocks.mini.closed;
+    expect(t.notify).not.toHaveBeenCalled();
+    const closedBefore = mocks.audio.closed;
     await vi.advanceTimersByTimeAsync(5999);
     expect(t.ctx.state.reader.status).toBe("finished");
     await vi.advanceTimersByTimeAsync(1);
     expect(t.ctx.state.reader.status).toBe("idle");
-    expect(mocks.mini.closed).toBeGreaterThan(closedBefore);
+    expect(mocks.audio.closed).toBeGreaterThan(closedBefore);
   });
 
   it("readSelection reads what the capture found", async () => {
@@ -144,21 +147,83 @@ describe("createReading", () => {
     expect(t.ctx.state.reader.title).toBe("Done.");
   });
 
-  it("keep-on-top is handled here; playback commands go to the controller", () => {
+  it("playback commands go to the controller and the audio page", () => {
     const t = setup();
-    t.reading.command({ type: "keep-on-top", on: true });
-    expect(mocks.mini.alwaysOnTop).toEqual([[true, "floating"]]);
     t.reading.readText("One. Two.", "text");
     t.reading.command({ type: "pause" });
     expect(t.ctx.state.reader.status).toBe("paused");
-    expect(mocks.mini.ui).toContainEqual({ type: "player", op: "pause" });
+    expect(mocks.audio.ui).toContainEqual({ type: "player", op: "pause" });
+    t.reading.command({ type: "resume" });
+    expect(t.ctx.state.reader.status).not.toBe("paused");
+    expect(mocks.audio.ui).toContainEqual({ type: "player", op: "resume" });
   });
 
-  it("forwards published state to the mini player and owns only its contents", () => {
+  it("next and previous sentence seek through the controller", async () => {
+    const t = setup();
+    t.reading.readText("One. Two. Three.", "text");
+    await until(() => mocks.audio.ui.some((e) => e.type === "chunk"));
+    const { epoch } = mocks.audio.ui.find((e) => e.type === "chunk") as unknown as { epoch: number };
+    t.reading.started(epoch, 0);
+    mocks.audio.ui.length = 0;
+    t.reading.command({ type: "step", by: 1 });
+    await until(() => mocks.audio.ui.some((e) => e.type === "chunk" && e.index === 1));
+    expect(mocks.audio.ui[0]).toEqual({ type: "player", op: "flush" });
+    const next = mocks.audio.ui.find((e) => e.type === "chunk" && e.index === 1) as unknown as { epoch: number };
+    t.reading.started(next.epoch, 1);
+    mocks.audio.ui.length = 0;
+    t.reading.command({ type: "step", by: -1 });
+    await until(() => mocks.audio.ui.some((e) => e.type === "chunk" && e.index === 0));
+    expect(mocks.audio.ui[0]).toEqual({ type: "player", op: "flush" });
+  });
+
+  it("a crashed audio page fails the reading with a notice instead of hanging", () => {
+    const t = setup();
+    t.reading.readText("One. Two.", "text");
+    mocks.audio.lost!("the audio page stopped (crashed)");
+    expect(t.ctx.state.reader).toMatchObject({ status: "error", error: { code: "unexpected", args: { detail: "the audio page stopped (crashed)" } } });
+    expect(t.notify).toHaveBeenCalledTimes(1);
+    expect(t.ctx.log.error).toHaveBeenCalled();
+  });
+
+  it("an error shows one plain notice, with no audio page; a second error shows another", () => {
+    const t = setup();
+    t.reading.controller.fail({ code: "no-selection" });
+    expect(mocks.audio.opened).toHaveLength(0);
+    expect(t.notify).toHaveBeenCalledTimes(1);
+    expect(t.notify.mock.calls[0]![0]).toMatchObject({ event: "reading-error", title: "Could not read aloud" });
+    t.reading.controller.fail({ code: "no-selection" });
+    expect(t.notify).toHaveBeenCalledTimes(2);
+    expect(t.notify.mock.calls[1]![0].taskKey).not.toBe(t.notify.mock.calls[0]![0].taskKey);
+  });
+
+  it("a second reading replaces the first: the old audio is flushed and the page stays open", async () => {
+    const t = setup();
+    t.reading.readText("First one.", "text");
+    await until(() => mocks.audio.ui.some((e) => e.type === "chunk"));
+    const closed = mocks.audio.closed;
+    t.reading.readText("Second one.", "text");
+    expect(mocks.audio.ui).toContainEqual({ type: "player", op: "flush" });
+    expect(t.ctx.state.reader.title).toBe("Second one.");
+    expect(mocks.audio.closed).toBe(closed);
+  });
+
+  it("dispose (quit during a reading) destroys the audio page and stops the linger timer", async () => {
+    vi.useFakeTimers();
+    const t = setup();
+    t.reading.readText("Only one.", "text");
+    t.reading.controller.fail({ code: "no-selection" });
+    const closed = mocks.audio.closed;
+    t.reading.dispose();
+    expect(mocks.audio.closed).toBeGreaterThan(closed);
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(mocks.audio.closed).toBe(closed + 1);
+  });
+
+  it("forwards published state to the audio page and owns only its contents", () => {
     const t = setup();
     [...t.sinks][0]!({ marker: 1 });
-    expect(mocks.mini.states).toEqual([{ marker: 1 }]);
-    expect(t.reading.owns("mini-contents" as never)).toBe(true);
+    expect(mocks.audio.states).toEqual([{ marker: 1 }]);
+    expect(t.reading.owns("audio-contents" as never)).toBe(true);
     expect(t.reading.owns("x" as never)).toBe(false);
   });
 });

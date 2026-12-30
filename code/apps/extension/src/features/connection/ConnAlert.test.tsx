@@ -18,13 +18,13 @@ describe("ConnAlert", () => {
   test("the banner holds a Copy details button and no Details toggle", async () => {
     const m = await mount(<ConnAlert st="offline" port={47321} health={null} />);
     const banner = m.root.querySelector(".lm-banner")!;
-    expect(text(banner.querySelector(".lm-banner__body"))).toBe("Open Speak Kit and this page reconnects by itself. If it doesn't, download the app first.");
+    expect(text(banner.querySelector(".lm-banner__body"))).toBe("Open the app. This connects by itself.");
     const buttons = [...banner.querySelectorAll("button")];
     expect(buttons.map(text)).toEqual(["Copy details"]);
     expect(buttons[0]!.className).toBe("lm-btn lm-btn--secondary");
     expect(m.root.querySelector("[aria-expanded]")).toBeNull();
     expect(m.root.querySelector("code")).toBeNull();
-    expect([...m.root.querySelectorAll("[role=alert]")].map((e) => e.className)).toEqual(["lm-banner lm-banner--warning"]); // Banner carries the alert role; a second one on the wrapper would announce twice
+    expect([...m.root.querySelectorAll("[role=alert]")].map((e) => e.className.replace("lm-float lm-float--card ", ""))).toEqual(["lm-banner lm-banner--warning"]); // Banner carries the alert role; a second one on the wrapper would announce twice
     await m.unmount();
   });
 

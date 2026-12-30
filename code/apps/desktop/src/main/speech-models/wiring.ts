@@ -3,9 +3,8 @@ import { Transfers, WhisperStt } from "@speakkit/engine";
 import type { DictationConfig, DictationModelId } from "../../shared/dictation/settings";
 import type { Ctx } from "../context";
 import type { Settings } from "@speakkit/dictation";
-import { ModelManager } from "../dictation/models";
-import { coreSettings, isRecording } from "../dictation/service-support";
-import type { Stt } from "../dictation/stt";
+import type { ModelManager, coreSettings, isRecording } from "../dictation";
+import type { Stt } from "../dictation";
 import { modelFetch } from "./download-fetch";
 import { parseHardware } from "./hardware-probe";
 import { memoryOf, openFolder, openProxySettings, pickModelFile, probeThisComputer, scanDirs } from "./ports";
@@ -13,6 +12,8 @@ import { SpeechModels, type SttExtras } from "./service";
 import { createWriterParts, type WriterParts } from "./writer-wiring";
 
 interface Args {
+  /** Lent by the dictation service, which builds these parts: importing them here would make an import cycle. */
+  lib: { ModelManager: typeof ModelManager; coreSettings: typeof coreSettings; isRecording: typeof isRecording };
   ctx: Ctx;
   o: { modelsDir: string; sttWorker: URL; writerWorker: URL; test: boolean; parent(): BrowserWindow | null };
   /** An engine given by a test or the scripted one; the real engine is made when absent. */
@@ -53,21 +54,39 @@ const createWriter = (a: Args, speech: () => SpeechModels, transfers: Transfers)
     writerWorker: a.o.writerWorker,
     gpu: () => speech().gpuWanted(),
     idleMinutes: () => a.ctx.config.engines.idleMinutes,
-    recording: () => isRecording(a.svc.state),
+    recording: () => a.lib.isRecording(a.svc.state),
     fetch: downloadFetch(a),
     transfers,
     scanDirs,
     changed: () => a.push(true),
   });
 
+/** Gives the repair button of the failure dialog its actions. */
+function wireRepair(modelsDir: string, { stt, models, speech, transfers }: { stt: Stt; models: ModelManager; speech: SpeechModels; transfers: Transfers }): void {
+  setRepairer(
+    createRepair({
+      catalog: () => speech.catalog().map((m) => ({ id: m.id, name: m.name, bytes: m.bytes, sha256: m.sha256 })),
+      modelsDir,
+      remove: (id) => speech.remove(id),
+      download: (id) => speech.download(id),
+      installed: (id) => stt.downloaded(id as never),
+      failure: (id) => (models.failure?.id === id ? models.failure.error : undefined),
+      transfers,
+      cancel: (id) => transfers.cancel(id),
+    }),
+  );
+}
+
 /** The speech engine, the model manager and the speech models service, wired to each other and to the app's config. */
+import { createRepair, dialogForFailure, emitSystemDialog, setRepairer } from "../system-dialogs";
+
 export function createSpeechParts(a: Args): { stt: Stt; models: ModelManager; speech: SpeechModels; writer: WriterParts } {
   const cfg = (): DictationConfig => a.ctx.config.dictation;
   let speech!: SpeechModels;
   const stt = createEngine(a, () => speech);
   const transfers = new Transfers();
   const writer = createWriter(a, () => speech, transfers);
-  const models = new ModelManager({
+  const models = new a.lib.ModelManager({
     stt,
     selected: () => cfg().model,
     select: a.select,
@@ -76,6 +95,10 @@ export function createSpeechParts(a: Args): { stt: Stt; models: ModelManager; sp
     transfers,
     blocked: () => speech.floorMessage(),
     switching: () => !!speech.switcher.switching,
+    failed: (id, e) => {
+      const m = speech.catalog().find((x) => x.id === id);
+      if (m) void dialogForFailure(e, m, { modelsDir: a.o.modelsDir }).then((ev) => ev && emitSystemDialog(ev));
+    },
   });
   speech = new SpeechModels({
     modelsDir: a.o.modelsDir,
@@ -88,9 +111,9 @@ export function createSpeechParts(a: Args): { stt: Stt; models: ModelManager; sp
       cfg().model = id;
       cfg().language = language as DictationConfig["language"];
       a.ctx.saveConfig();
-      a.svc.core?.configure(coreSettings(cfg()));
+      a.svc.core?.configure(a.lib.coreSettings(cfg()));
     },
-    recording: () => isRecording(a.svc.state),
+    recording: () => a.lib.isRecording(a.svc.state),
     dictationSupported: () => a.svc.supported,
     hardware: async () => (a.o.test && process.env.SPEAKKIT_HARDWARE && parseHardware(process.env.SPEAKKIT_HARDWARE)) || probeThisComputer(),
     pickFile: (title) => pickModelFile(a.o.parent(), title),
@@ -102,6 +125,7 @@ export function createSpeechParts(a: Args): { stt: Stt; models: ModelManager; sp
     platform: process.platform,
   });
   stt.onStatus((s) => s.state === "ready" && speech.used());
+  wireRepair(a.o.modelsDir, { stt, models, speech, transfers });
   return { stt, models, speech, writer };
 }
 

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
+import { loadLocale, setActiveLocale } from "../shared/i18n";
+import { checklist } from "./features/wizard/dictation-step";
 import type { ModelCard, SpeechModelsView } from "../shared/speech-models/contract";
 import {
   accuracyIn,
@@ -269,5 +271,26 @@ describe("compare picker", () => {
     const en = card({ id: "en", recommendedFor: ["en"] });
     const none = card({ id: "none" });
     expect(sortedModels([none, en, de]).map((m) => m.id)).toEqual(["en", "de", "none"]);
+  });
+});
+
+describe("texts follow the interface language", () => {
+  afterEach(() => setActiveLocale("en"));
+  it.each([
+    ["de", "574 MB", "Etwa 2 Sekunden"],
+    ["fr", "574 Mo", "Environ 2 secondes"],
+    ["es", "574 MB", "Unos 2 segundos"],
+  ] as const)("%s", async (l, size, secs) => {
+    await loadLocale(l);
+    setActiveLocale(l);
+    expect(sizeText(574_041_195)).toBe(size);
+    expect(secondsText(2)).toBe(secs);
+    expect(accuracyText(card())).not.toMatch(/wrong word|test\)/);
+  });
+  it("the setup checklist and the access words come from the tables, in Arabic too", async () => {
+    await loadLocale("ar");
+    setActiveLocale("ar");
+    const rows = checklist({ mic: "denied", hotkeyLabel: "Ctrl", hotkeyReady: false, hotkeyFailed: true, modelName: "M", modelBytes: 1e6, modelInstalled: false });
+    expect(rows.map((r) => r.title + r.detail).join(" ")).not.toMatch(/[A-Za-z]{4,}\s[a-z]{3,}/);
   });
 });

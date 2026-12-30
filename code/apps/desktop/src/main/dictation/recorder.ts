@@ -35,6 +35,8 @@ export interface RecorderHost extends Recorder {
   tone(notes: readonly Note[]): void;
   /** Applies the microphone settings now: the microphone is opened for the level meter or a kept-ready setting, and released when neither applies. */
   configure(meter: boolean): Promise<void>;
+  /** Lets the microphone go and stops reopening it until the next `configure` or start (the computer is going to sleep). Does nothing without a window. */
+  release(): Promise<void>;
   /** Destroys the window (the microphone closes with it). */
   close(): void;
   owns(contents: WebContents): boolean;
@@ -174,6 +176,11 @@ class Host implements RecorderHost {
     // Releasing needs no window: opening one just to say "let go" would also keep the app from quitting.
     if (!meter && (!this.#page || this.#page.destroyed)) return;
     await this.#call({ op: "configure", meter, mic: this.#d.mic() });
+  }
+
+  async release(): Promise<void> {
+    if (!this.#page || this.#page.destroyed) return;
+    await this.#call({ op: "close" });
   }
 
   async discard(): Promise<void> {

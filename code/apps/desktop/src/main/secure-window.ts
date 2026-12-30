@@ -1,6 +1,10 @@
 import { BrowserWindow, type BrowserWindowConstructorOptions, type Session } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { attachContextMenu } from "./context-menu";
+import { appIcon } from "./icon";
+import { devDir, shownName } from "./renderer-page";
+import { testEnv } from "./test-env";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -22,6 +26,7 @@ function guardSession(session: Session) {
  */
 export function createSecureWindow(options: BrowserWindowConstructorOptions, onLoaded: (w: BrowserWindow) => void): BrowserWindow {
   const w = new BrowserWindow({
+    icon: appIcon(),
     ...options,
     webPreferences: {
       preload: path.join(here, "../preload/index.cjs"),
@@ -33,9 +38,26 @@ export function createSecureWindow(options: BrowserWindowConstructorOptions, onL
       ...options.webPreferences,
     },
   });
+  if (devDir()) {
+    // The page <title> would replace the window title; keep the " (Dev)" mark.
+    w.setTitle(shownName(w.getTitle()));
+    w.on("page-title-updated", (e, t) => {
+      e.preventDefault();
+      w.setTitle(shownName(t));
+    });
+  }
+  if (testEnv().hideWindows) {
+    // Test runs: the window still exists, is shown and counts as visible, but is invisible, never active and has no taskbar button.
+    w.setOpacity(0);
+    w.setSkipTaskbar(true);
+    w.show = () => w.showInactive();
+    w.focus = () => {};
+    w.webContents.setBackgroundThrottling(false);
+  }
   const { session } = w.webContents;
   guardSession(session);
   w.setMenuBarVisibility(false);
+  attachContextMenu(w);
   w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   w.webContents.on("will-navigate", (e) => e.preventDefault());
   w.webContents.on("did-finish-load", () => onLoaded(w));

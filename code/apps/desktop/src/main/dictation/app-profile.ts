@@ -12,7 +12,7 @@ const MAC_REMOTE = ["com.microsoft.rdc.macos", "com.apple.screensharing", "com.t
 /** Programs that need something other than Ctrl+V right away. Java programs (games) only understand plain Ctrl+V, even inside a terminal-like window. */
 export const DEFAULT_OVERRIDES: readonly AppOverride[] = [
   ...["windowsterminal", "wt", "conhost", "mintty", "alacritty", "wezterm-gui", "kitty", "tabby", "putty", "conemu64", "conemu"].map((exe) => ({ exe, profile: terminal })),
-  ...["mstsc", "msrdc", "msrdcw"].map((exe) => ({ exe, profile: remote })),
+  ...["mstsc", "msrdc", "msrdcw", "vmware-view", "horizon-client"].map((exe) => ({ exe, profile: remote })),
   ...MAC_REMOTE.map((exe) => ({ exe, profile: remote })),
   ...["java", "javaw"].map((exe) => ({ exe, profile: { shortcut: "ctrl-v" } satisfies AppOverride["profile"] })),
 ];

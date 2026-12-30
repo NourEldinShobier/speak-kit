@@ -8,29 +8,35 @@ import { IDLE_READER } from "../shared/reader";
 import { UPDATE_UNSUPPORTED } from "../shared/updates";
 import type { Ctx } from "./context";
 import { desktopTestHook } from "./desktop-test-hook";
-import { createDesktopToasts, engineAnnouncer } from "./desktop-toasts";
+import { createDesktopToasts, engineAnnouncer, type meetingAnnouncer } from "./desktop-toasts";
+import { createDictation, createMeetings } from "./desktop-parts";
 import { setupShortcuts } from "./desktop-shortcuts";
 import { desktopAutomation } from "./automation";
 import { desktopStreams } from "./automation/streams";
 import { createExports } from "./export/service";
-import { installExtension } from "./extension";
+import type { ExportSlot, RootRuntime } from "./effect";
+import { createExtensionInstall } from "./extension-install";
 import { createReading } from "./reader/service";
 import { setupTray } from "./desktop-tray";
 import { createUpdates } from "./updates-service";
-import { registerDictationIpc } from "./dictation/ipc";
+import { setHudReduceMotion } from "./dictation";
+import { registerDictationIpc } from "./dictation";
 import { hotkeyPermissionsReady } from "../shared/permissions/guide";
 import { setupPermissions } from "./system/permissions";
 import { registerSpeechModelsIpc } from "./speech-models/ipc";
-import { DictationService, type DictationServiceOptions } from "./dictation/service";
-import { setupTranscripts } from "./transcripts";
-import { transcriptNotes } from "./transcripts/notes";
-import { NOTES_MODEL } from "./voice-chat/service";
+import { deleteStorageItem, listStorageItems, type StorageItemDeps } from "./storage-items";
+import type { DictationService, DictationServiceOptions } from "./dictation";
+import type { setupTranscripts } from "./transcripts";
+import type { Meetings } from "./meetings";
 import { areaPatcher } from "./settings-areas";
 import type { VoiceChat } from "./voice-chat/service";
 import { fakeUpdater } from "./updates-fake";
 
-interface DesktopOptions {
+export interface DesktopOptions {
   parent: () => BrowserWindow | null;
+  /** The root runtime and the slot the exports bind their jobs to. */
+  exportRuntime: RootRuntime;
+  exportSlot: ExportSlot;
   /** Directory of the bundled main-process files (mp3-worker.js sits next to index.js). */
   distDir: string;
   requestQuit(): void;
@@ -41,8 +47,11 @@ interface DesktopOptions {
   test: boolean;
   /** Version the fake updater announces (tests only; see test-env.ts). */
   fakeUpdate?: string | undefined;
+  /** Tests only: meetings record made-up sound. */
+  fakeMeeting?: boolean;
+  meetingPage: string;
   /** Where dictation keeps its history and models, and its speech worker. */
-  dictation: Pick<DictationServiceOptions, "dataDir" | "modelsDir" | "sttWorker" | "writerWorker" | "micOwner" | "pageSite" | "readKey" | "hasKey"> & {
+  dictation: Pick<DictationServiceOptions, "dataDir" | "modelsDir" | "sttWorker" | "writerWorker" | "micOwner" | "pageSite" | "providers"> & {
     /** Claims the microphone for a feature (dictation waits while it is held); returns the release. */
     micClaim: (name: string) => () => void;
   };
@@ -52,7 +61,8 @@ interface DesktopOptions {
   voiceChat: Pick<VoiceChat, "complete">;
 }
 
-const shortcutActions = (reading: ReturnType<typeof createReading>): Record<ShortcutId, () => void> => ({
+const shortcutActions = (reading: ReturnType<typeof createReading>, showWindow: () => void): Record<ShortcutId, () => void> => ({
+  "open-app": showWindow,
   "read-selection": () => void reading.readSelection(),
   "play-pause": () => reading.controller.command({ type: "toggle" }),
 });
@@ -82,6 +92,7 @@ function watchPermissions(parent: DesktopOptions["parent"], dictation: Dictation
   const permissions = setupPermissions(
     () => parent()?.webContents,
     (s) => void dictation.retryHotkey(hotkeyPermissionsReady(s.states)),
+    () => ({ none: "no-device", busy: "device-busy" } as const)[dictation.mic.status.kind as "none" | "busy"] ?? null,
   );
   // Nothing tells the app when a switch is flipped in System Settings: read again when the person comes back to the app.
   app.on("browser-window-focus", permissions.refresh);
@@ -93,15 +104,35 @@ function desktopHandlers(f: {
   exports: ReturnType<typeof createExports>;
   updates: ReturnType<typeof createUpdates>;
   shortcuts: ReturnType<typeof setupShortcuts>;
-  test: boolean;
+  extension: ReturnType<typeof createExtensionInstall>;
+  storage: StorageItemDeps;
 }) {
   return {
+    storageItems: () => listStorageItems(f.storage),
+    deleteStorageItem: (id) => deleteStorageItem(f.storage, id),
     ...f.exports.handlers,
     ...f.updates.handlers,
     ...f.shortcuts.handlers,
     ...readerHandlers(f.reading),
-    installExtension: () => installExtension(!f.test),
+    ...f.extension,
   } satisfies Partial<Api>;
+}
+
+/** What the "Free up space" list reads and deletes through. */
+function storageDeps(ctx: Ctx, o: DesktopOptions, p: { dictation: DictationService; exports: ReturnType<typeof createExports> }): StorageItemDeps {
+  const speech = p.dictation.speech;
+  return {
+    dataDir: o.dictation.dataDir,
+    modelsDir: o.dictation.modelsDir,
+    speech,
+    neededModels: () => {
+      const { autoSwitch } = ctx.config.engines;
+      const rules = autoSwitch.enabled ? autoSwitch.rules.map((r) => r.model) : [];
+      return speech.switcher.switching ? [...rules, speech.switcher.switching] : rules;
+    },
+    writerWanted: () => ctx.config.dictation.rewrite.enabled && ctx.config.dictation.rewriteWriter === "local",
+    exporting: () => p.exports.runningCount() > 0,
+  };
 }
 
 /** Stops every feature. */
@@ -113,7 +144,9 @@ function disposeAll(p: {
   tray: { dispose(): void };
   dictation: { dispose(): unknown };
   transcripts: { dispose(): unknown };
+  meetings: { dispose(): void };
 }): void {
+  p.meetings.dispose();
   p.shortcuts.unregisterAll();
   p.reading.dispose();
   p.exports.dispose();
@@ -123,8 +156,63 @@ function disposeAll(p: {
   void p.transcripts.dispose();
 }
 
+type DesktopParts = Parameters<typeof disposeAll>[0] & {
+  reading: ReturnType<typeof createReading>;
+  exports: ReturnType<typeof createExports>;
+  updates: ReturnType<typeof createUpdates>;
+  shortcuts: ReturnType<typeof setupShortcuts>;
+  tray: ReturnType<typeof setupTray>;
+  dictation: DictationService;
+  transcripts: ReturnType<typeof setupTranscripts>;
+  meetings: Meetings;
+  toasts: ReturnType<typeof createDesktopToasts>["toasts"];
+  shownToasts: ReturnType<typeof createDesktopToasts>["shown"];
+  announce: ReturnType<typeof meetingAnnouncer>;
+  automation: ReturnType<typeof desktopAutomation>;
+  installs(): number;
+};
+
+/** What the main process gets back from the desktop features. */
+function desktopApi(ctx: Ctx, o: DesktopOptions, p: DesktopParts) {
+  const { reading, exports, updates, shortcuts, tray, dictation, transcripts, meetings, toasts, shownToasts, announce, automation, installs } = p;
+  return {
+    handlers: desktopHandlers({ reading, exports, updates, shortcuts, extension: createExtensionInstall(ctx, { test: o.test }), storage: storageDeps(ctx, o, { dictation, exports }) }),
+    /** What scripts and AI apps may do; the server calls it. */
+    automation: automation.host,
+    /** Live transcription for other apps on the engine dictation holds. */
+    streams: desktopStreams(ctx, { stt: dictation.stt, dictation: () => dictation }),
+    /** Called by the IPC layer: is this webContents our audio page? */
+    ownsWindow: (c: Electron.WebContents) => reading.owns(c),
+    /** Stores the settings of one feature area through the feature that owns it. */
+    patchArea: areaPatcher({ speech: dictation.speech, transcripts }),
+    /** Reacts to a Settings change. */
+    onConfigPatch: (patch: ConfigPatch) => {
+      if (patch.reduceMotion !== undefined) setHudReduceMotion(patch.reduceMotion);
+      if (patch.language !== undefined) void applyLanguage(patch.language, app.getPreferredSystemLanguages()).then(() => tray.refresh());
+    },
+    dictation,
+    onEngineState: engineAnnouncer(ctx, toasts),
+    onWindowHidden: () => {
+      void dictation.mic.setMeter(false); // hidden or minimized: the level meter lets go of the microphone at once
+      const s = meetings.state();
+      if (s.state === "recording") announce.stillRecording(s.meetingId);
+    },
+    meetings,
+    /** A dictation is recording or an export is running: a quit would lose it (owner ruling K13; a reading alone does not ask). */
+    busy: () => dictation.speech.view().recording || meetings.active() || exports.runningCount() > 0,
+    /** Which of the two is running, for the rows of the quit dialog (K13). */
+    busyDetail: () => ({ recording: dictation.speech.view().recording, exporting: exports.runningCount() > 0, meeting: meetings.active() }),
+    refreshTray: () => tray.refresh(),
+    /** The system would not create the tray icon. */
+    trayMissing: () => tray.failed(),
+    flushDictation: () => dictation.flush(),
+    dispose: () => disposeAll({ shortcuts, reading, exports, updates, tray, dictation, transcripts, meetings }),
+    testHook: () => desktopTestHook({ shortcuts, shownToasts, tray, reading, dictation, transcripts, installs, unloadEngine: o.unloadEngine }),
+  };
+}
+
 /**
- * Everything beyond the server and the main window: global shortcuts, reading and the mini player, toasts,
+ * Everything beyond the server and the main window: global shortcuts, reading (with its hidden audio page), toasts,
  * exports, updates and the tray. `handlers` are the IPC methods these features add.
  */
 export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
@@ -133,43 +221,35 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
     tray.refresh();
     automation.onReader(r);
   });
-  const exports = createExports(ctx, toasts, { parent: o.parent, workerFile: new URL("./mp3-worker.js", `file://${path.resolve(o.distDir)}/`), onChange: () => tray.refresh() });
+  const exports = createExports(ctx, toasts, {
+    parent: o.parent,
+    workerFile: new URL("./mp3-worker.js", `file://${path.resolve(o.distDir)}/`),
+    onChange: () => tray.refresh(),
+    runtime: o.exportRuntime,
+    slot: o.exportSlot,
+  });
   const automation = desktopAutomation(ctx, { reading, exports, dictation: () => dictation });
   let installedByTest = 0;
   const stopWork = () => stopForRestart(reading, exports);
-  const updates = createUpdates(ctx, toasts, () => tray.refresh(), stopWork, __TEST_CODE__ && o.fakeUpdate ? () => fakeUpdater(o.fakeUpdate!, () => void installedByTest++) : undefined);
-  const shortcuts = setupShortcuts(ctx, shortcutActions(reading), o.test);
+  const updates = createUpdates(ctx, toasts, {
+    onChange: () => tray.refresh(),
+    beforeInstall: stopWork,
+    fake: __TEST_CODE__ && o.fakeUpdate ? () => fakeUpdater(o.fakeUpdate!, () => void installedByTest++) : undefined,
+  });
+  const shortcuts = setupShortcuts(
+    ctx,
+    shortcutActions(reading, () => ctx.showWindow()),
+    o.test,
+  );
+  const ducking = { blocked: false };
   // The dictation service reaches the tray only through this callback, so the tray can be built after it.
-  const dictation = new DictationService(ctx, { ...o.dictation, distDir: o.distDir, parent: o.parent, test: o.test }, () => tray.refresh());
-  const notes = transcriptNotes({ on: () => ctx.config.transcripts.notes, writer: `OpenAI ${NOTES_MODEL}`, complete: (s, u, sig) => o.voiceChat.complete(s, u, sig) });
-  const transcripts = setupTranscripts(ctx, { distDir: o.distDir, parent: o.parent, dictation, test: o.test, notes });
-  const tray = setupTray(ctx, { reading, exports, updates, dictation, notice: o.trayNotice, requestQuit: o.requestQuit, retryEngine: o.retryEngine });
+  const dictation = createDictation(ctx, o, { toasts, ducking, refreshTray: () => tray.refresh() });
+  setHudReduceMotion(ctx.config.reduceMotion);
+  const { meetings, transcripts, announce } = createMeetings(ctx, o, { toasts, reading, dictation, ducking, tray: () => tray });
+  const tray = setupTray(ctx, { reading, exports, updates, dictation, meetings, notice: o.trayNotice, requestQuit: o.requestQuit, retryEngine: o.retryEngine });
   Object.assign(ctx.state, { reader: IDLE_READER, update: ctx.state.update ?? UPDATE_UNSUPPORTED });
   wireDictation(o.parent, dictation);
 
-  return {
-    handlers: desktopHandlers({ reading, exports, updates, shortcuts, test: o.test }),
-    /** What scripts and AI apps may do; the server calls it. */
-    automation: automation.host,
-    /** Live transcription for other apps on the engine dictation holds. */
-    streams: desktopStreams(ctx, { stt: dictation.stt, dictation: () => dictation }),
-    /** Called by the IPC layer: is this webContents our mini player? */
-    ownsWindow: (c: Electron.WebContents) => reading.owns(c),
-    /** Stores the settings of one feature area through the feature that owns it. */
-    patchArea: areaPatcher({ speech: dictation.speech, transcripts }),
-    /** Reacts to a Settings change. */
-    onConfigPatch: (patch: ConfigPatch) => {
-      if (patch.language !== undefined) void applyLanguage(patch.language, app.getPreferredSystemLanguages()).then(() => tray.refresh());
-    },
-    dictation,
-    onEngineState: engineAnnouncer(ctx, toasts),
-    onWindowHidden: () => void dictation.mic.setMeter(false), // hidden or minimized: the level meter lets go of the microphone at once
-    /** A reading or an export is running: a quit would lose it. */
-    busy: () => ctx.state.reader.status === "playing" || ctx.state.reader.status === "preparing" || exports.runningCount() > 0,
-    refreshTray: () => tray.refresh(),
-    /** The system would not create the tray icon. */
-    trayMissing: () => tray.failed(),
-    dispose: () => disposeAll({ shortcuts, reading, exports, updates, tray, dictation, transcripts }),
-    testHook: () => desktopTestHook({ shortcuts, shownToasts, tray, reading, dictation, transcripts, installs: () => installedByTest, unloadEngine: o.unloadEngine }),
-  };
+  const parts = { reading, exports, updates, shortcuts, tray, dictation, transcripts, meetings };
+  return desktopApi(ctx, o, { ...parts, toasts, shownToasts, announce, automation, installs: () => installedByTest });
 }

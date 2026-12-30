@@ -1,13 +1,15 @@
 import { useEffect, useReducer } from "react";
-import { Button, IconButton, Select, SettingRow, SettingsSection, TextInput } from "@speakkit/ui";
-import { VOICE_CHAT_MODEL, VOICE_CHAT_VOICES, type VoiceChatVoice } from "@speakkit/protocol";
+import { Button, Icon, IconButton, Select, TextInput } from "@speakkit/ui";
+import { VOICE_CHAT_PROVIDER_INFO, VOICE_CHAT_VOICES, type VoiceChatCompany, type VoiceChatProvider, type VoiceChatVoice } from "@speakkit/protocol";
 import type { AppState } from "../../../shared/ipc";
 import { normalizeApiKey } from "../../../shared/voice-chat";
 import { api } from "../../ui";
 import { changeSystem } from "../../change";
-import { cardReducer, initCard, keyLine, keyHelp, noEncryption, type CardAction, type CardState } from "./voice-chat-model";
+import { ModelCard } from "./ModelCard";
+import { cardReducer, COMPANY_NAMES, initCard, type CardAction, type CardState } from "./voice-chat-model";
 import "../../../shared/i18n/packs/voices";
 import { useT } from "../../i18n";
+import "./voice-chat.css";
 
 const VOICE_OPTIONS = VOICE_CHAT_VOICES.map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }));
 type Dispatch = (a: CardAction) => void;
@@ -22,112 +24,164 @@ async function attempt(dispatch: Dispatch, run: () => Promise<CardAction>): Prom
 }
 
 function useKeyActions(st: CardState, dispatch: Dispatch) {
+  const { company } = st;
   return {
     save: async () => {
       if (st.busy) return;
-      const key = normalizeApiKey(st.draft);
+      const key = normalizeApiKey(st.draft, company);
       if (!key) return dispatch({ type: "invalid" });
       dispatch({ type: "busy", what: "save" });
-      await attempt(dispatch, async () => ({ type: "saved", result: await api.voiceChatSetKey(key) }));
+      await attempt(dispatch, async () => ({ type: "saved", result: await api.voiceChatSetKey(key, company) }));
     },
     test: async () => {
       if (st.busy) return;
       dispatch({ type: "busy", what: "test" });
-      await attempt(dispatch, async () => ({ type: "tested", result: await api.voiceChatTestKey() }));
+      await attempt(dispatch, async () => ({ type: "tested", result: await api.voiceChatTestKey(company) }));
     },
     remove: async () => {
       if (st.busy) return;
       dispatch({ type: "busy", what: "remove" });
-      await attempt(dispatch, async () => ({ type: "removed", status: await api.voiceChatRemoveKey() }));
+      await attempt(dispatch, async () => ({ type: "removed", status: await api.voiceChatRemoveKey(company) }));
     },
   };
 }
 
+/** The key of one company: its state and its actions. The status is asked for once. */
+function useKeyCard(company: VoiceChatCompany) {
+  const [st, dispatch] = useReducer(cardReducer, company, initCard);
+  useEffect(() => {
+    api.voiceChatStatus(company).then(
+      (status) => dispatch({ type: "loaded", status }),
+      () => dispatch({ type: "failed" }),
+    );
+  }, [company]);
+  return { st, dispatch };
+}
+
 /** The key field. Its text is the only place the renderer holds a key, and Save empties it. */
-function KeyRow({ st, dispatch, save }: { st: CardState; dispatch: Dispatch; save: () => Promise<void> }) {
+function KeyField({ st, dispatch, save }: { st: CardState; dispatch: Dispatch; save: () => Promise<void> }) {
   const { t } = useT();
-  const canEncrypt = st.status?.canEncrypt !== false;
   return (
-    <SettingRow
-      className="lm-row--control"
-      label={<label htmlFor="voice-chat-key">{t("vc.keyLabel")}</label>}
-      description={canEncrypt ? keyHelp() : noEncryption()}
-      control={
-        <div className="sk-vckey__field">
-          <TextInput
-            id="voice-chat-key"
-            className="sk-vckey__input"
-            type={st.reveal ? "text" : "password"}
-            value={st.draft}
-            placeholder={st.status?.hasKey ? t("vc.saved") : "sk-..."}
-            disabled={!canEncrypt || st.busy !== null}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(e) => dispatch({ type: "draft", text: e.target.value })}
-            onKeyDown={(e) => e.key === "Enter" && st.draft && st.busy === null && void save()}
-          />
-          {st.draft ? <IconButton name={st.reveal ? "eye-off" : "eye"} label={t(st.reveal ? "vc.hide" : "vc.show")} aria-pressed={st.reveal} onClick={() => dispatch({ type: "reveal" })} /> : null}
-        </div>
-      }
-    />
+    <div className="sk-vckey__field">
+      <TextInput
+        id="voice-chat-key"
+        className="sk-vckey__input"
+        type={st.reveal ? "text" : "password"}
+        value={st.draft}
+        placeholder={st.status?.hasKey ? t("vc.keySaved") : t("vc.paste", { company: COMPANY_NAMES[st.company] })}
+        frameClassName={st.badKey ? "is-error" : ""}
+        aria-invalid={st.badKey || undefined}
+        aria-describedby="voice-chat-notice"
+        disabled={st.status?.canEncrypt === false || st.busy !== null}
+        autoComplete="off"
+        spellCheck={false}
+        onChange={(e) => dispatch({ type: "draft", text: e.target.value })}
+        onKeyDown={(e) => e.key === "Enter" && st.draft && st.busy === null && void save()}
+      />
+      {st.draft ? <IconButton name={st.reveal ? "eye-off" : "eye"} label={t(st.reveal ? "vc.hide" : "vc.show")} aria-pressed={st.reveal} onClick={() => dispatch({ type: "reveal" })} /> : null}
+    </div>
   );
 }
 
-/** The key field and its three buttons; the tests render it with a given state. */
-export function VoiceChatKeyRows({ st, dispatch }: { st: CardState; dispatch: Dispatch }) {
+const NOTICE_ICON = { ok: "circle-check", error: "alert-circle", info: "info-circle" } as const;
+
+/** Save while there is a new key or none, else Test and Remove. */
+function KeyButtons({ st, canEncrypt, save, test, remove }: { st: CardState; canEncrypt: boolean } & ReturnType<typeof useKeyActions>) {
   const { t } = useT();
-  const { save, test, remove } = useKeyActions(st, dispatch);
-  const hasKey = !!st.status?.hasKey;
   const idle = st.busy === null;
+  if (st.draft || !st.status?.hasKey)
+    return (
+      // Google's key is tested before it is saved, so its save says that it checks.
+      <Button variant="primary" loading={st.busy === "save"} disabled={!canEncrypt || !idle || !st.draft.trim()} onClick={() => void save()}>
+        {t(st.busy === "save" && st.company === "google" ? "vc.saving" : "vc.save")}
+      </Button>
+    );
   return (
     <>
-      <KeyRow st={st} dispatch={dispatch} save={save} />
-      <SettingRow
-        className="lm-row--control"
-        label={keyLine(st)}
-        // The live region is always there, so a screen reader announces the text when it appears.
-        description={
-          <span role="status" className="sk-vckey__notice" data-tone={st.notice?.tone} data-testid="voice-chat-notice">
-            {st.notice?.text}
-          </span>
-        }
-        control={
-          <>
-            <Button variant="primary" loading={st.busy === "save"} disabled={st.status?.canEncrypt === false || !idle || !st.draft.trim()} onClick={() => void save()}>
-              {t("vc.save")}
-            </Button>
-            <Button loading={st.busy === "test"} disabled={!hasKey || !idle} onClick={() => void test()}>
-              {t("vc.test")}
-            </Button>
-            <Button loading={st.busy === "remove"} disabled={!hasKey || !idle} onClick={() => void remove()}>
-              {t("vc.remove")}
-            </Button>
-          </>
-        }
-      />
+      <Button loading={st.busy === "test"} disabled={!idle} onClick={() => void test()}>
+        {t("vc.test")}
+      </Button>
+      <Button loading={st.busy === "remove"} disabled={!idle} onClick={() => void remove()}>
+        {t("vc.remove")}
+      </Button>
     </>
   );
 }
 
-/** The Voice chat page body: the OpenAI key (kept encrypted by main, never shown again), the voice and the model. */
+/** The key card of a company: key field, buttons and what happened; the tests render it with a given state. */
+export function VoiceChatKeyRows({ st, dispatch }: { st: CardState; dispatch: Dispatch }) {
+  const { t } = useT();
+  const actions = useKeyActions(st, dispatch);
+  const canEncrypt = st.status?.canEncrypt !== false;
+  return (
+    <div className="sk-vc__tray">
+      <section className="sk-vc__card sk-vc__account">
+        <div className="sk-vc__head">
+          <div className="sk-vc__text">
+            <h3>
+              <label htmlFor="voice-chat-key">{t("vc.key", { company: COMPANY_NAMES[st.company] })}</label>
+            </h3>
+            <p>{t(canEncrypt ? `vc.help.${st.company}` : "vc.noEncryption")}</p>
+          </div>
+          <button type="button" className="sk-vc__link" onClick={() => void api.openExternal(`${st.company}-key`)}>
+            {t(`vc.getKey.${st.company}`)}
+            <Icon name="external-link" size={16} />
+          </button>
+        </div>
+        <div className="sk-vc__row">
+          <KeyField st={st} dispatch={dispatch} save={actions.save} />
+          <KeyButtons st={st} canEncrypt={canEncrypt} {...actions} />
+        </div>
+        {/* The live region is always there, so a screen reader announces the text when it appears. */}
+        <span id="voice-chat-notice" role="status" className="sk-vckey__notice" data-tone={st.notice?.tone} data-testid="voice-chat-notice">
+          {st.notice ? (
+            <>
+              <Icon name={NOTICE_ICON[st.notice.tone]} size={16} />
+              {st.notice.text}
+            </>
+          ) : null}
+        </span>
+        {st.company === "google" ? (
+          <p className="sk-vckey__notice">
+            <Icon name="info-circle" size={16} />
+            {t("vc.freePlan")}
+          </p>
+        ) : null}
+      </section>
+    </div>
+  );
+}
+
+/** The Voice chat tab: the model, the key of its company (kept encrypted by main, never shown again) and the voice. */
 export function VoiceChatCard({ s }: { s: AppState }) {
   const { t } = useT();
-  const [st, dispatch] = useReducer(cardReducer, undefined, initCard);
-  useEffect(() => {
-    api.voiceChatStatus().then(
-      (status) => dispatch({ type: "loaded", status }),
-      () => dispatch({ type: "failed" }),
-    );
-  }, []);
+  const keys = { openai: useKeyCard("openai"), google: useKeyCard("google") };
+  const provider = s.config.voiceChatProvider;
+  const { company } = VOICE_CHAT_PROVIDER_INFO[provider];
+  const pick = (p: VoiceChatProvider) => void changeSystem({ voiceChatProvider: p });
   return (
-    <SettingsSection title={t("vc.account")} description={t("vc.accountLead")}>
-      <VoiceChatKeyRows st={st} dispatch={dispatch} />
-      <SettingRow
-        className="lm-row--control"
-        label={t("vc.voice")}
-        control={<Select label={t("vc.voiceAria")} value={s.config.voiceChatVoice} onChange={(v) => void changeSystem({ voiceChatVoice: v as VoiceChatVoice })} options={VOICE_OPTIONS} />}
-      />
-      <SettingRow label={t("vc.model", { model: VOICE_CHAT_MODEL })} />
-    </SettingsSection>
+    <>
+      <ModelCard value={provider} hasKey={{ openai: keys.openai.st.status?.hasKey, google: keys.google.st.status?.hasKey }} onPick={pick} />
+      <VoiceChatKeyRows key={company} {...keys[company]} />
+      <div className="sk-vc__tray">
+        <section className="sk-vc__card">
+          <div className="sk-vc__setting">
+            <div className="sk-vc__text">
+              <h3>{t("vc.voice")}</h3>
+              <p>{t(company === "openai" ? "vc.voiceHint" : "vc.voiceGoogle")}</p>
+            </div>
+            {company === "openai" ? (
+              <Select
+                className="sk-vc__voice"
+                label={t("vc.voiceAria")}
+                value={s.config.voiceChatVoice}
+                onChange={(v) => void changeSystem({ voiceChatVoice: v as VoiceChatVoice })}
+                options={VOICE_OPTIONS}
+              />
+            ) : null}
+          </div>
+        </section>
+      </div>
+    </>
   );
 }

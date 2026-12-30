@@ -1,4 +1,5 @@
 import type { PlayerState } from "@speakkit/protocol";
+import { act } from "react";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { byLabel, click, installDom, mount, text } from "../../testing/dom";
 import { PopupScreen } from "./Popup";
@@ -50,6 +51,7 @@ const model = (over: Partial<PopupModel> = {}): PopupModel => ({
   shortcuts: { "read-selection": "Ctrl+Shift+S", "play-pause": "Ctrl+Shift+Y" },
   launch: "idle",
   hidden: false,
+  updateFailed: false,
   ...over,
 });
 const button = (root: Element, name: string) => [...root.querySelectorAll("button")].find((b) => text(b) === name || b.getAttribute("aria-label") === name) ?? null;
@@ -57,13 +59,14 @@ const button = (root: Element, name: string) => [...root.querySelectorAll("butto
 describe("problem screens", () => {
   const cases: [PopupModel["view"], string, string, string][] = [
     ["install", "Install Speak Kit to listen", "Download Speak Kit for Windows", "download"],
-    ["offline", "Speak Kit isn't running", "Open Speak Kit", "openApp"],
+    ["offline", "Speak Kit isn't running", "Open app", "openApp"],
     ["token", "Pair Speak Kit with this browser", "Re-pair", "options"],
     ["version", "Speak Kit needs an update", "Download the latest app", "download"],
-    ["pdf", "Chrome's PDF viewer can't be read", "Paste text in the app", "openApp"],
-    ["unreadable", "Can't read this page", "Paste text in the app", "openApp"],
-    ["fileurl", "Allow access to file URLs", "Open extension settings", "extSettings"],
-    ["engine-missing", "The voice engine isn't ready", "Open Speak Kit", "openApp"],
+    ["pdf", "PDFs open in Chrome's viewer", "Open Speak Kit", "openApp"],
+    ["unreadable", "This page can't be read", "Open Speak Kit", "openApp"],
+    ["read-error", "Speak Kit could not read this page", "Try again", "listenPage"],
+    ["fileurl", "This file needs permission", "Open extension settings", "extSettings"],
+    ["engine-missing", "The voice engine didn't start", "Open Speak Kit", "openApp"],
   ];
   test.each(cases)("%s shows its message and a primary action", async (view, title, label, action) => {
     const { a, fn } = actions();
@@ -75,9 +78,16 @@ describe("problem screens", () => {
     await m.unmount();
   });
 
+  test("engine-missing says to download when no voice is installed", async () => {
+    const { a } = actions();
+    const m = await mount(<PopupScreen m={model({ view: "engine-missing", engine: "missing" })} a={a} />);
+    expect(text(m.root.querySelector("section[role=alert]"))).toContain("No voice installed yet");
+    await m.unmount();
+  });
+
   test.each([
     ["install", "Not set up"],
-    ["offline", "App offline"],
+    ["offline", ""],
     ["token", "Not paired"],
     ["version", "Update needed"],
     ["engine-missing", "No voice engine"],
@@ -88,6 +98,15 @@ describe("problem screens", () => {
     await m.unmount();
   });
 
+  test("a failed automatic update shows a plain notice on the player screen, and only then", async () => {
+    const { a } = actions();
+    const m = await mount(<PopupScreen m={model({ updateFailed: true })} a={a} />);
+    expect(text(m.root)).toContain("could not update this extension by itself");
+    await m.rerender(<PopupScreen m={model()} a={a} />);
+    expect(text(m.root)).not.toContain("could not update");
+    await m.unmount();
+  });
+
   test("offline: the button reads Starting... while the app starts, and a failed start is explained", async () => {
     const { a } = actions();
     const m = await mount(<PopupScreen m={model({ view: "offline", launch: "starting" })} a={a} />);
@@ -95,6 +114,30 @@ describe("problem screens", () => {
     expect(text(m.root.querySelector(".pp-launch"))).toBe("Starting Speak Kit...");
     await m.rerender(<PopupScreen m={model({ view: "offline", launch: "failed" })} a={a} />);
     expect(text(m.root.querySelector(".pp-launch"))).toBe("Speak Kit did not start. Open it from the Start menu, or download it first.");
+    await m.unmount();
+  });
+
+  test("install on a Mac: says the Mac build is not published, no Windows download", async () => {
+    const { a, fn } = actions();
+    const spy = vi.spyOn(globalThis.navigator, "platform", "get").mockReturnValue("MacIntel");
+    try {
+      const m = await mount(<PopupScreen m={model({ view: "install" })} a={a} />);
+      expect(text(m.root)).toContain("Speak Kit for Mac is not published yet");
+      expect(text(m.root)).not.toContain("for Windows");
+      await click(button(m.root, "Open the download page"));
+      expect(fn).toHaveBeenCalledWith("download");
+      await m.unmount();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("install: I already installed it shows the checking and not-heard notes", async () => {
+    const { a } = actions();
+    const m = await mount(<PopupScreen m={model({ view: "install", launch: "checking" })} a={a} />);
+    expect(text(m.root.querySelector(".pp-launch"))).toBe("Checking...");
+    await m.rerender(<PopupScreen m={model({ view: "install", launch: "unchanged" })} a={a} />);
+    expect(text(m.root.querySelector(".pp-launch"))).toContain("has not heard from the app yet");
     await m.unmount();
   });
 
@@ -162,7 +205,7 @@ describe("playback screens", () => {
   test("playing: times, Pause and the skip buttons send their commands", async () => {
     const { a, fn } = actions();
     const m = await mount(<PopupScreen m={model({ view: "playing", player: player() })} a={a} />);
-    expect(text(m.root.querySelector(".pp-times"))).toBe("1:003:00 left");
+    expect(text(m.root.querySelector(".pp-times"))).toBe("1:00-3:00");
     for (const l of ["Pause", "Previous paragraph", "Next paragraph", "Back 10 seconds", "Forward 10 seconds"]) await click(byLabel(m.root, l));
     expect(fn.mock.calls).toEqual([["toggle"], ["block", -1], ["block", 1], ["seekMs", -10000], ["seekMs", 10000]]);
     await m.unmount();
@@ -194,7 +237,13 @@ describe("speed and voice", () => {
     const m = await mount(<PopupScreen m={model()} a={a} />);
     expect(m.root.querySelector(".pp-speed")).toBeNull();
     await click(byLabel(m.root, "Speed 1.2x"));
-    expect(m.root.querySelector(".pp-speed")).not.toBeNull();
+    // The panel is loaded on demand: on a slow machine that takes more than one tick.
+    await vi.waitFor(async () => {
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      expect(m.root.querySelector(".pp-speed")).not.toBeNull();
+    });
     expect(byLabel(m.root, "Speed 1.2x")!.getAttribute("aria-expanded")).toBe("true");
     await click(button(m.root, "2x"));
     await click(button(m.root, "Reset to 1x"));

@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Icon, Kbd } from "@speakkit/ui";
+import { Icon, Kbd, openerOf } from "@speakkit/ui";
 import type { Voice } from "@speakkit/protocol";
 import type { DocMeta } from "../../../shared/library/contract";
+import type { MeetingRow } from "../../../shared/meetings/contract";
 import { buildCommands, paletteView, rememberCommand, type Command } from "./model";
 import { useT } from "../../i18n";
 import { api } from "../../ui";
@@ -23,18 +24,20 @@ const saveRecent = (ids: string[]) => {
   }
 };
 
-/** Voices from the server and readings from the library, fetched once when the palette opens; a failed call leaves that group empty. */
-function useSources(): { voices: Voice[]; docs: DocMeta[] } {
+/** Voices from the server, readings from the library and past meetings, fetched once when the palette opens; a failed call leaves that group empty. */
+function useSources(): { voices: Voice[]; docs: DocMeta[]; meetings: MeetingRow[] } {
   const [voices, setVoices] = useState<Voice[]>([]);
   const [docs, setDocs] = useState<DocMeta[]>([]);
+  const [meetings, setMeetings] = useState<MeetingRow[]>([]);
   useEffect(() => {
     api.voices().then(
       (v) => setVoices(v.voices),
       () => {},
     );
     window.speakkitLibrary?.list().then(setDocs, () => {});
+    window.speakkitMeetings?.list().then(setMeetings, () => {});
   }, []);
-  return { voices, docs };
+  return { voices, docs, meetings };
 }
 
 const escapeRe = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -115,9 +118,9 @@ function usePalette(onRun: (c: Command) => void, onClose: () => void) {
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
   const [recent, setRecent] = useState(loadRecent);
-  const { voices, docs } = useSources();
+  const { voices, docs, meetings } = useSources();
   const tr = useT();
-  const all = useMemo(() => buildCommands(voices, docs, tr), [voices, docs, tr]);
+  const all = useMemo(() => buildCommands(voices, docs, { tr, meetings }), [voices, docs, tr, meetings]);
   const view = useMemo(() => paletteView(all, q, recent), [all, q, recent]);
   const suggestions = useMemo(() => all.filter((c) => c.id === "page-dictation" || c.id === "page-library" || (voices[0] && c.id === `v-${voices[0].id}`)), [all, voices]);
   const flat = view.flat;
@@ -205,6 +208,16 @@ function Footer({ count }: { count: number | null }) {
 export function Palette({ onRun, onClose }: { onRun: (c: Command) => void; onClose: () => void }) {
   const p = usePalette(onRun, onClose);
   const { t } = useT();
+  // Read before the input's autoFocus; restored only when closing left focus nowhere (a command may have moved it on purpose).
+  const [opener] = useState(() => openerOf(document.activeElement));
+  useEffect(
+    () => () => {
+      queueMicrotask(() => {
+        if (document.activeElement === document.body && opener?.isConnected) opener.focus();
+      });
+    },
+    [opener],
+  );
   // Escape works wherever focus is, e.g. after a click on the backdrop moved it out of the dialog.
   useEffect(() => {
     const f = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();

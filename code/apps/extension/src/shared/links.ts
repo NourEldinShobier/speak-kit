@@ -19,3 +19,8 @@ export async function openUrl(url: string): Promise<void> {
 
 /** Chrome's page for the permissions of this extension (microphone among them). */
 export const siteSettingsUrl = () => `chrome://settings/content/siteDetails?site=${encodeURIComponent(`chrome-extension://${chrome.runtime.id}`)}`;
+
+/** True in a browser on macOS (Chrome's own shortcut for the extension commands uses Command there). */
+export const isMacBrowser = (): boolean => typeof navigator !== "undefined" && /Mac/i.test(navigator.platform || navigator.userAgent);
+/** Shortcut text as the user's OS labels it: Ctrl is Command on a Mac, as in the manifest's "mac" keys. */
+export const shortcutLabel = (s: string, mac = isMacBrowser()): string => (mac ? s.replace(/\bCtrl\b/g, "Cmd") : s);

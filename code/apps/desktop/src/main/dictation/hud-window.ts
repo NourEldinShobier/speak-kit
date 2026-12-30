@@ -7,6 +7,10 @@ import { hudPosition, mouseMode } from "./hud-place";
 import type { HudState, HudWindow } from "./hud";
 import { activeLocale } from "../../shared/i18n";
 
+let reduceMotion = false;
+/** Settings > Reduce motion also governs the HUD window, which has its own page. */
+export const setHudReduceMotion = (on: boolean): void => void (reduceMotion = on);
+
 export interface HudWindowOptions {
   /** Page to load. The built-in page draws the states; a custom page reads `data-kind`, `data-tone` and `data-text` on <body> and `--hud-level` on <html>. */
   page?: string | undefined;
@@ -19,14 +23,15 @@ export interface HudWindowOptions {
 // Logical properties only (check-css); colours stay literal because this page is outside the app's stylesheet.
 const PAGE = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <style>
-html{--hud-level:0;background:transparent;font:600 14px system-ui,sans-serif;color:rgb(255 255 255)}
-body{margin:0;box-sizing:border-box;block-size:100vh;display:flex;align-items:center;justify-content:center;gap:12px;padding-inline:20px;border-radius:28px;background:rgb(24 24 27 / .9)}
-body::before{content:"";display:block;inline-size:calc(16px + 140px * var(--hud-level));block-size:8px;border-radius:4px;background:rgb(255 255 255);transition:inline-size 60ms linear}
+html{--hud-level:0;background:transparent;font:500 13px/16px system-ui,sans-serif;color:#1a1a1a}
+body{margin:0;box-sizing:border-box;block-size:100vh;display:flex;align-items:center;justify-content:center;gap:10px;padding-inline:11px;border:1px solid #e5e5e5;border-radius:8px;background:#fff;box-shadow:0 2px 6px rgb(0 0 0 / .06)}
+body::before{content:"";display:block;inline-size:calc(16px + 140px * var(--hud-level));block-size:8px;border-radius:4px;background:#2563eb;transition:inline-size 60ms linear}
 body[data-kind=transcribing]::before{inline-size:64px;animation:wait 1s ease-in-out infinite}
-body[data-kind=notice]::before{inline-size:8px;background:rgb(120 200 140)}
-body[data-kind=notice][data-tone=error]::before{background:rgb(240 110 110)}
+body[data-kind=notice]::before{inline-size:8px;background:#6b7280}
+body[data-kind=notice][data-tone=error]::before{background:#d92d20}
 body[data-kind=notice]::after{content:attr(data-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes wait{50%{opacity:.35}}
+@media(prefers-color-scheme:dark){html{color:#f5f5f5}body{background:#1f1f1f;border-color:#333;box-shadow:0 2px 8px rgb(0 0 0 / .4)}}
 </style><body></body>`;
 
 export const HUD_PAGE_URL = `data:text/html;charset=utf-8,${encodeURIComponent(PAGE)}`;
@@ -48,17 +53,17 @@ export function stateScript(state: HudState): string {
   })()`;
 }
 
-/** Applies a view's mouse mode to the window. Level updates arrive many times a second, so the window is touched only when the mode changes, which keeps a hover over the cancel button. */
+/** Applies a view's mouse mode to the window. Level updates arrive many times a second, so the window is touched only when the mode changes, which keeps a hover over the pill. */
 function mouseGate(w: Pick<BrowserWindow, "setIgnoreMouseEvents">) {
   let mode: ReturnType<typeof mouseMode> = "ignore";
   const apply = (ignore: boolean, forward: boolean) => w.setIgnoreMouseEvents(ignore, { forward });
   return {
     view(view: HudView): void {
       const next = mouseMode(view);
-      if (next !== mode) apply(next !== "click", next === "forward");
+      if (next !== mode) apply(true, next === "forward");
       mode = next;
     },
-    /** The pointer is over (or left) a button of a recording. */
+    /** The pointer is over (or left) the pill. */
     over(on: boolean): void {
       if (mode === "forward") apply(!on, true);
     },
@@ -69,10 +74,11 @@ function mouseGate(w: Pick<BrowserWindow, "setIgnoreMouseEvents">) {
   };
 }
 
-/** Puts the window on the display the pointer is on and shows it. setBounds, not setPosition: a window moved to a display with another scale factor keeps its size only when the whole rectangle is given. */
+/** Puts the window on the display the pointer is on and shows it. setBounds, not setPosition: a window moved to a display with another scale factor keeps its size only when the whole rectangle is given. A screen narrower than the window (high scaling) narrows it, so it stays inside the work area. */
 function showAtCursor(w: Pick<BrowserWindow, "setBounds" | "showInactive">, size: { width: number; height: number }, place: "top" | "bottom"): void {
-  const at = hudPosition(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea, size, place);
-  w.setBounds({ ...at, ...size });
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  const fit = { width: Math.min(size.width, area.width), height: size.height };
+  w.setBounds({ ...hudPosition(area, fit, place), ...fit });
   w.showInactive();
 }
 
@@ -117,7 +123,7 @@ export function openHudWindow({ page = HUD_PAGE_URL, width = 240, height = 56, b
       if (state.kind === "view") {
         // Buttons in the pill need the mouse; everything else lets clicks fall through to the app underneath.
         mouse.view(state.view);
-        w.webContents.send(HUD_EVENT, { ...state.view, locale: activeLocale() });
+        w.webContents.send(HUD_EVENT, { ...state.view, locale: activeLocale(), reduceMotion });
         return;
       }
       w.webContents.executeJavaScript(stateScript(state)).catch(() => {

@@ -6,12 +6,14 @@ import type { HistoryItem } from "../../../shared/dictation/contract";
 
 const patched = vi.hoisted(() => [] as { terms?: Term[] }[]);
 vi.mock("../dictation-bridge", () => ({
-  useDictation: () => ({ settings: { terms: [] } }),
+  useDictation: () => ({ settings: { terms: [], language: "auto" }, models: [] }),
   patchDictation: async (p: { terms?: Term[] }) => void patched.push(p),
 }));
+vi.mock("../dictation", () => ({ LANGUAGE_OPTIONS: [{ value: "auto", label: "Auto" }] }));
 // The dialog itself needs a browser's layout: this stands in for it with the same props.
 vi.mock("@speakkit/ui", async (original) => ({
   ...(await original<typeof import("@speakkit/ui")>()),
+  Select: ({ label }: { label: string }) => <span>{label}</span>,
   Modal: ({ open, title, children, footer }: { open: boolean; title: string; children: ReactNode; footer: ReactNode }) =>
     open ? (
       <div role="dialog" aria-label={title}>
@@ -54,7 +56,7 @@ describe("the Fix dialog", () => {
     const d = await mount(item());
     expect(d.body.textContent).toContain("Change only the misheard words");
     expect(lines(d)).toEqual([]);
-    expect(button(d, "Save").disabled).toBe(true);
+    expect(button(d, "Save fix").disabled).toBe(true);
   });
 
   it("shows one line per fix as the text is edited, and no checkbox, scope question or copy box", async () => {
@@ -71,13 +73,13 @@ describe("the Fix dialog", () => {
     await edit(d, "i opened Claude Code and ran it");
     await act(async () => (d.querySelector('[aria-label="Remove cloud code → Claude Code"]') as HTMLElement).click());
     expect(lines(d)).toEqual([]);
-    expect(button(d, "Save").disabled).toBe(true);
+    expect(button(d, "Save fix").disabled).toBe(true);
   });
 
   it("saves the fix as a word that applies at once, limited to the program for everyday words", async () => {
     const d = await mount(item({ app: "Code.exe" }));
     await edit(d, "i opened Claude Code and ran it");
-    await act(async () => button(d, "Save").click());
+    await act(async () => button(d, "Save fix").click());
     expect(patched).toHaveLength(1);
     expect(patched[0]?.terms).toMatchObject([{ word: "Claude Code", soundsLike: ["cloud code"], app: "code", learned: { heard: "cloud code", count: 1, sources: ["e1"] } }]);
     expect(patched[0]?.terms?.[0]).not.toHaveProperty("suggested");
@@ -86,8 +88,18 @@ describe("the Fix dialog", () => {
   it("saves a fix of distinctive words for every program", async () => {
     const d = await mount(item({ text: "we run kubernetis daily", app: "Code.exe" }));
     await edit(d, "we run Kubernetes daily");
-    await act(async () => button(d, "Save").click());
+    await act(async () => button(d, "Save fix").click());
     expect(patched[0]?.terms).toMatchObject([{ word: "Kubernetes", soundsLike: ["kubernetis"] }]);
     expect(patched[0]?.terms?.[0]).not.toHaveProperty("app");
+  });
+
+  it("says what was learned after Save and puts the list back on Undo", async () => {
+    const d = await mount(item());
+    await edit(d, "i opened Claude Code and ran it");
+    await act(async () => button(d, "Save fix").click());
+    expect(d.body.textContent).toContain("Learned: cloud code → Claude Code");
+    await act(async () => button(d, "Undo").click());
+    expect(patched).toHaveLength(2);
+    expect(patched[1]?.terms).toEqual([]);
   });
 });

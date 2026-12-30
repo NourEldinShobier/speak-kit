@@ -49,7 +49,7 @@ export function updateBlockers(s: Pick<AppState, "reader" | "exports">): { readi
   return { reading: r === "playing" || r === "preparing" || r === "paused", exports: s.exports.filter(exportRunning).length };
 }
 
-export const workRunning = (s: Pick<AppState, "reader" | "exports">) => {
+export const workRunning = (s: Pick<AppState, "reader" | "exports" | "meetingRecording">) => {
   const b = updateBlockers(s);
-  return b.reading || b.exports > 0;
+  return !!s.meetingRecording || b.reading || b.exports > 0;
 };

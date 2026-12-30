@@ -11,18 +11,18 @@ async function reading(ext: Ext, page: Page) {
   await ext.waitState("playing");
 }
 
-/** Hover the edge tab, then press the x at the end of the pill. */
-async function closeForTab(page: Page) {
-  await sk(page, "launcher-tab").hover();
-  await sk(page, "launcher-close").click();
+/** Press the x at the end of the player. A tab that shows no player yet opens it from the edge tab first. */
+async function closeForTab(page: Page, open = true) {
+  if (open) await sk(page, "launcher-tab").click();
+  await sk(page, "dock-close").click();
 }
 
 test.describe("close for this tab", () => {
-  test("the pill's x stops the reading and removes every control from the tab", async ({ ext, app }) => {
+  test("the player's x stops the reading and removes every control from the tab", async ({ ext, app }) => {
     await ext.pair(app);
     const page = await ext.open("/article");
     await reading(ext, page);
-    await closeForTab(page);
+    await closeForTab(page, false);
     await ext.waitState("idle");
     await expect(surfaces(page)).toHaveCount(0);
     // the page keeps its (empty) highlight registrations; no range is left marked
@@ -46,7 +46,7 @@ test.describe("close for this tab", () => {
     const before = await ext.state();
     await closeForTab(first);
     await expect(surfaces(first)).toHaveCount(0);
-    await expect(sk(second, "launcher-tab")).toBeVisible();
+    await expect(sk(second, "dock")).toBeVisible();
     const after = await ext.state();
     expect([before.status, after.status, after.docId === before.docId]).toEqual(["playing", "playing", true]);
   });
@@ -58,6 +58,6 @@ test.describe("close for this tab", () => {
     await expect(surfaces(page)).toHaveCount(0);
     await ext.cmd("read-selection", page);
     await ext.waitState("playing");
-    await expect(sk(page, "launcher-tab")).toBeVisible();
+    await expect(sk(page, "dock")).toBeVisible();
   });
 });

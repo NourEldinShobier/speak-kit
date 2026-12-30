@@ -57,8 +57,8 @@ mac:
   entitlementsInherit: build/entitlements.mac.inherit.plist
   gatekeeperAssess: false
   extendInfo:
-    # Reading the selection presses Cmd+C through System Events.
-    NSAppleEventsUsageDescription: Speak Kit presses Cmd+C in the app you are reading from to get the text you selected.
+    # Apple events go out in two places: Cmd+C through System Events to read the selection, and the volume, Spotify and Music (ducking: lower the sound or pause while you dictate).
+    NSAppleEventsUsageDescription: Speak Kit presses Cmd+C in the app you are reading from to get the text you selected, and lowers the volume or pauses Spotify and Music while you dictate.
     NSMicrophoneUsageDescription: Speak Kit listens to your microphone while you hold the dictation key, and turns what you say into text.
     # Dictation's key listener and paste keys are granted under Input Monitoring and Accessibility; macOS shows its own prompt for those.
 

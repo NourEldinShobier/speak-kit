@@ -1,15 +1,14 @@
 import type { Dispatch } from "react";
-import { Banner, Button, IconButton, Spinner } from "@speakkit/ui";
+import { Banner, Button, Icon, IconButton, Spinner } from "@speakkit/ui";
 import type { PlayerState } from "@speakkit/protocol";
 import type { DocMeta } from "../../../shared/library/contract";
+import { clock } from "../library";
 import { OcrPanel } from "./OcrPanel";
 import { ReaderText } from "./ReaderText";
 import { sentenceAt, type ReaderDoc } from "./model";
 import type { Panel, Pick, ReaderAction } from "./state";
 
 type Send = Dispatch<ReaderAction>;
-
-const SOURCE_LABEL = { paste: "Pasted text", file: "File", url: "Web page" } as const;
 
 export function ReaderMissing({ onBack }: { onBack(): void }) {
   return (
@@ -38,7 +37,6 @@ export function ReaderLoading() {
 }
 
 interface TopProps {
-  meta: DocMeta;
   panel: Panel;
   displayOpen: boolean;
   blocked: boolean;
@@ -47,23 +45,20 @@ interface TopProps {
   onExport(): void;
 }
 
-/** Back link and source, then the four reading icons: find, display, export and outline. */
-export function ReaderTop({ meta, panel, displayOpen, blocked, dispatch, onBack, onExport }: TopProps) {
+/** Back link, then the four reading icons: find, display, export and outline. */
+export function ReaderTop({ panel, displayOpen, blocked, dispatch, onBack, onExport }: TopProps) {
   return (
     <header className="rd-top">
-      <IconButton name="arrow-left" label="Back to library" onClick={onBack} />
-      <button type="button" className="rd-crumb" onClick={onBack}>
+      <button type="button" className="rd-crumb" aria-label="Back to library" onClick={onBack}>
+        <Icon name="chevron-left" size={16} />
         Library
       </button>
-      <span className="rd-source">
-        {SOURCE_LABEL[meta.source]} · {meta.origin}
-      </span>
       <span className="rd-spacer" />
       <div className="rd-top__icons">
         <IconButton name="search" label="Find in text" data-find-trigger="" onClick={() => dispatch({ type: "find-open" })} />
         <IconButton name="text-size" label="Display settings" aria-expanded={displayOpen} aria-haspopup="dialog" data-display-trigger="" onClick={() => dispatch({ type: "toggle-display" })} />
         <IconButton name="download" label="Export audio" disabled={blocked} onClick={onExport} />
-        <IconButton name="layout-sidebar-right" label="Outline" aria-pressed={panel === "outline"} onClick={() => dispatch({ type: "toggle-panel", panel: "outline" })} />
+        <IconButton name="layout-sidebar-right" label="Outline" data-outline-trigger="" aria-pressed={panel === "outline"} onClick={() => dispatch({ type: "toggle-panel", panel: "outline" })} />
       </div>
     </header>
   );
@@ -77,17 +72,30 @@ interface ArticleProps {
   dispatch: Send;
   onRetry(): void;
   onOcrDone(): void;
+  durationMs: number;
+  /** The reading voice's name; empty until the voices are listed. */
+  voice: string;
 }
 
-export function ReaderArticle({ meta, doc, error, textRef, dispatch, onRetry, onOcrDone }: ArticleProps) {
+export function ReaderArticle({ durationMs, voice, meta, doc, error, textRef, dispatch, onRetry, onOcrDone }: ArticleProps) {
+  // A document that opens with its own title as a heading must not show it twice: that heading is the title then.
+  const first = doc.blocks[0];
+  const titled = first?.kind === "heading" && first.text.trim().toLowerCase() === meta.title.trim().toLowerCase();
+  const counts = (
+    <p className="rd-meta">
+      {[meta.origin, `${meta.wordCount.toLocaleString()} words`, meta.pages ? `${meta.pages} pages` : "", clock(durationMs), voice ? `voice ${voice}` : ""].filter(Boolean).join(", ")}
+    </p>
+  );
   return (
-    <article className="rd-article" ref={textRef}>
-      <h1 className="rd-title" dir="auto">
-        {meta.title}
-      </h1>
-      <p className="rd-meta">
-        {meta.wordCount.toLocaleString()} words{meta.pages ? ` · ${meta.pages} pages` : ""}
-      </p>
+    <article className={titled ? "rd-article rd-article--titled" : "rd-article"} ref={textRef}>
+      {!titled && (
+        <>
+          <h1 className="rd-title" dir="auto" title={meta.title}>
+            {meta.title}
+          </h1>
+          {counts}
+        </>
+      )}
       {meta.needsOcr && <OcrPanel id={meta.id} pages={meta.pages ?? 0} onDone={onOcrDone} />}
       {error && (
         <Banner
@@ -102,7 +110,7 @@ export function ReaderArticle({ meta, doc, error, textRef, dispatch, onRetry, on
           {error.message}
         </Banner>
       )}
-      <ReaderText blocks={doc.blocks} onPick={(c) => dispatch({ type: "pick", pick: { ...c, sentence: sentenceAt(doc, c.block, c.offset) } })} />
+      <ReaderText blocks={doc.blocks} after={titled ? counts : undefined} onPick={(c) => dispatch({ type: "pick", pick: { ...c, sentence: sentenceAt(doc, c.block, c.offset) } })} />
     </article>
   );
 }

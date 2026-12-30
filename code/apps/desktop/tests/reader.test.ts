@@ -89,7 +89,7 @@ describe("reader: footer voice and speed", () => {
   it("the speed pill opens the presets", async () => {
     const { l } = await openReader();
     await l.page.getByRole("button", { name: "Speed 1x", exact: true }).click();
-    await l.page.getByRole("button", { name: "2x", exact: true }).click();
+    await l.page.getByRole("radio", { name: "2x", exact: true }).click();
     expect(await l.page.getByTestId("speed-value").textContent()).toBe("2.0x");
   }, 60_000);
 });
@@ -146,7 +146,6 @@ describe("reader: header", () => {
     const header = l.page.locator("header.rd-top");
     expect(await header.getByRole("button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? e.textContent))).toEqual([
       "Back to library",
-      "Library",
       "Find in text",
       "Display settings",
       "Export audio",

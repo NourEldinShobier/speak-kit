@@ -1,4 +1,4 @@
-/* The read-aloud pill. */
+/* The read-aloud player: one horizontal bar, 52 px high, radius 8, 1px ring and the light float shadow (Float v2). */
 .sk-dock {
   position: absolute;
   z-index: 2;
@@ -7,28 +7,36 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 6px 10px 6px 12px;
-  border-radius: 12px;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 52px;
+  padding: 0 12px;
+  border: 1px solid var(--float-ring);
+  border-radius: 8px;
   background: var(--surface-raised);
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--float-shadow, 0 2px 6px rgb(0 0 0 / 0.06));
   white-space: nowrap;
-  max-width: calc(100% - 24px);
+  width: min(917px, calc(100% - 24px));
   animation: lm-pop var(--dur-layout, 260ms) var(--ease-layout, ease);
 }
-.sk-dock.is-raised {
-  bottom: 36px;
+.sk .sk-dock .sk-play {
+  width: 32px;
+  height: 32px;
 }
-.sk .sk-play {
-  width: 40px;
-  height: 40px;
+.sk .sk-dock .lm-btn--icon:not(.sk-play) {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.sk-dock .is-on {
+  background: var(--fill-selected);
 }
 .sk-dock-mid {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: 220px;
+  gap: 4px;
+  flex: 1;
+  margin-inline: 4px;
   min-width: 0;
 }
 .sk-dock-text {
@@ -84,16 +92,10 @@
 .sk-err-ic {
   color: var(--tag-red);
 }
-.sk-details {
-  position: absolute;
-  left: 50%;
-  bottom: 4px;
-  transform: translateX(-50%);
-}
 .sk-dtext {
   position: absolute;
   left: 50%;
-  bottom: 100px;
+  bottom: 84px;
   transform: translateX(-50%);
   max-width: min(520px, calc(100% - 32px));
   padding: 10px 14px;
@@ -105,19 +107,71 @@
   color: var(--text-secondary);
   word-break: break-word;
 }
-/* Narrow viewports (200% zoom of a laptop screen, phones): the progress row goes on top and the controls wrap below it instead of running off the screen. */
-@media (max-width: 680px) {
-  .sk-dock {
-    flex-wrap: wrap;
-    justify-content: center;
-    width: calc(100% - 24px);
-  }
-  .sk-dock-mid {
-    order: -1;
-    flex: 1 1 100%;
-    width: 100%;
-  }
-  .sk-voice-txt {
-    max-width: 72px;
-  }
+/* Idle, error and connecting cards fit their content and stay centred. */
+.sk-dock[data-state="idle"],
+.sk-dock[data-state="error"],
+.sk-dock[data-state="connecting"] {
+  width: max-content;
+  max-width: calc(100% - 24px);
+}
+.sk-dock .sk-idle {
+  min-width: 260px;
+}
+.sk .sk-dock[data-state="error"] {
+  background: var(--chip-red);
+}
+.sk-dock .sk-err-title {
+  color: var(--text-primary);
+}
+.sk-dock[data-state="error"] .sk-col,
+.sk-dock[data-state="connecting"] .sk-col {
+  min-width: 0;
+  white-space: normal;
+}
+.sk-wait {
+  color: var(--cta);
+}
+/* Under 680 px of shell width the progress row goes on top and the controls wrap below it; under 480 px speed and voice live in More. The shell width observer sets data-size. */
+.sk-dock[data-size="narrow"],
+.sk-dock[data-size="compact"] {
+  flex-wrap: wrap;
+  justify-content: center;
+  height: auto;
+  min-height: 52px;
+  padding-block: 12px;
+  width: calc(100% - 24px);
+}
+.sk-dock[data-size="narrow"] .sk-dock-mid,
+.sk-dock[data-size="compact"] .sk-dock-mid {
+  order: -1;
+  flex: 1 1 calc(100% - 120px);
+  margin-inline: 0;
+}
+.sk-dock[data-size="narrow"] .sk-voice-txt {
+  max-width: 72px;
+}
+.sk-dock[data-size="narrow"]:not([data-state="idle"]) .sk-mode,
+.sk-dock[data-size="compact"]:not([data-state="idle"]) .sk-mode {
+  order: -2;
+}
+.sk-dock[data-size="compact"] .sk-idle {
+  min-width: 0;
+}
+/* Preparing: skips fade with no grey tile; the blue play button stays blue (generator hdock: 0.4 and 0.7). */
+.sk .sk-dock .lm-btn--icon:not(.sk-play):disabled {
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.4;
+}
+.sk .sk-dock .sk-play:disabled {
+  background: var(--accent-default);
+  border-color: transparent;
+  color: var(--text-on-cta);
+  opacity: 0.7;
+}
+/* Error card: 12px title over 12px grey line. */
+.sk .sk-dock .sk-err-title {
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 15px;
 }

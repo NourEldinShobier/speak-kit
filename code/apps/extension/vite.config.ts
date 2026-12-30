@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { build, defineConfig, type Plugin } from "vite-plus";
-import { contentAssets, listSources } from "./build/kit-subset";
+import { contentAssets, listSources, pageCss } from "./build/kit-subset";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const test = process.env.SPEAKKIT_TEST === "1";
@@ -64,7 +64,7 @@ function extensionPlugin(): Plugin {
 export default defineConfig({
   root,
   base: "./",
-  plugins: [react(), extensionPlugin(), contentAssets(() => listSources(resolve(root, "src")))],
+  plugins: [react(), pageCss(), extensionPlugin(), contentAssets(() => listSources(resolve(root, "src")))],
   define,
   publicDir: "public",
   build: {

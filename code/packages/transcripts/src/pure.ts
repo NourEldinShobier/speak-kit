@@ -5,5 +5,7 @@ export { findMatches, tokenize, type Match } from "./search";
 export { AUDIO_FORMATS, FORMAT_LIST, MAX_HOURS } from "./formats";
 export { RATE } from "./chunker";
 export type { Detail, Outcome, Row } from "./api";
-export type { Failure, FailureCode, Segment, Status } from "./types";
+export type { EntryKind, Failure, FailureCode, Segment, Speaker, Status } from "./types";
+export { exportMarkdown, exportText, type ExportDoc, type SpeakerNames } from "./export";
+export type { Mark, MeetingHit, MeetingLine, MeetingRow, MeetingRowState } from "./meetings";
 export { type NoteDoc, type NotesState, type NotesView } from "./notes";

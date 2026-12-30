@@ -1,5 +1,3 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { AppState } from "../shared/ipc";
@@ -58,25 +56,5 @@ describe("ServerRuntime", () => {
     expect(state.serverError).toEqual({ code: "unexpected", args: { detail: "EMFILE: too many open files" } });
     expect(log.error).toHaveBeenCalledWith("server error", "EMFILE: too many open files");
     expect(publish).toHaveBeenCalled();
-  });
-
-  it("deletes the downloads, keeps the library and starts the server again", async () => {
-    const root = mkdtempSync(path.join(tmpdir(), "sk-rt-"));
-    try {
-      mkdirSync(path.join(root, "models"));
-      mkdirSync(path.join(root, "library"));
-      writeFileSync(path.join(root, "models", "m.onnx"), "x");
-      writeFileSync(path.join(root, "library", "library.json"), "{}");
-      const { rt, state } = runtime(root);
-      await rt.start();
-      const report = await rt.removeDownloads();
-      expect(report.removed).toEqual([{ kind: "models", bytes: 1 }]);
-      expect(existsSync(path.join(root, "models"))).toBe(false);
-      expect(existsSync(path.join(root, "library", "library.json"))).toBe(true);
-      expect(created).toHaveLength(2);
-      expect(state.serverError).toBeNull();
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
   });
 });

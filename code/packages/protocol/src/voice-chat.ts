@@ -1,4 +1,4 @@
-import type { VoiceChatErrorCode } from "./voice-chat-app";
+import type { VoiceChatConnectErrorCode, VoiceChatProvider } from "./voice-chat-app";
 
 /**
  * Voice chat inside the extension: the messages between the page, the worker and the voice document.
@@ -16,7 +16,7 @@ export interface VoicePage {
 /** What the voice pill shows when it is not an error. */
 export type VoicePhase = "connecting" | "idle" | "listening" | "thinking" | "speaking" | "reconnecting" | "idle-warning" | "cost-warning" | "ended";
 /** One pill per way a conversation can fail. `unreadable`, `too-long` and `page-changed` come from the page, `app-not-running` and `unpaired` from the local app, the rest from the connection. */
-export type VoiceProblem = VoiceChatErrorCode | "app-not-running" | "unpaired" | "mic-blocked" | "mic-missing" | "unreadable" | "too-long" | "page-changed";
+export type VoiceProblem = VoiceChatConnectErrorCode | "app-not-running" | "unpaired" | "mic-blocked" | "mic-missing" | "unreadable" | "too-long" | "page-changed";
 
 /** The per-session usage line of the ended pill: estimated cost from the model's usage reports, length of the conversation, and whether the cost cap ended it. */
 export interface VoiceUsage {
@@ -39,8 +39,8 @@ export interface VoiceView {
   problem?: VoiceProblem;
 }
 
-/** page -> worker, over the port named VOICE_PORT. */
-export type VoiceUp = { t: "start"; page: VoicePage } | { t: "update"; page: VoicePage } | { t: "mute"; on: boolean } | { t: "keep-going" } | { t: "end" };
+/** page -> worker, over the port named VOICE_PORT. `provider` is the one the person agreed to. */
+export type VoiceUp = { t: "start"; page: VoicePage; provider?: VoiceChatProvider } | { t: "update"; page: VoicePage } | { t: "mute"; on: boolean } | { t: "keep-going" } | { t: "end" };
 /** worker -> page. `level` is 0 to 1: the microphone while listening, the model's voice while speaking. */
 export type VoiceDown = { t: "view"; view: VoiceView } | { t: "level"; v: number };
 

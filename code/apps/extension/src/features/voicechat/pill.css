@@ -1,37 +1,41 @@
-/* Voice pill: 206 x 44 (156 wide in a window under 400 px), radius 12, white with the kit ring and shadow, padding 6, gap 8. Dots: 4 px round, 8 px pitch. Light only. */
+/* Voice bar: bottom centre, 52 px high, radius 8, white with the 1px float ring and shadow; mic, headphones, dot grid, x (narrower grid in a window under 400 px). Dots: 4 px round, 8 px pitch. Light only. */
 .sk-vp {
   --vp-off: #e5e5e5;
   --vp-dim: #c9c9cf;
   --vp-mid: #6b6b73;
-  --vp-on: #201e25;
+  --vp-on: var(--cta);
   position: absolute;
-  inset-block-start: 12px;
+  --sk-mode-bg: #f4f4f4;
+  --sk-mode-off: #6b6b73;
+  --sk-mode-on-bg: #fff;
+  --sk-mode-on: #201e25;
+  inset-block-end: 24px;
   inset-inline: 0;
   margin-inline: auto;
-  width: 206px;
-  height: 44px;
-  padding: 6px 13px 6px 6px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  height: 52px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   gap: 8px;
-  border-radius: 12px;
+  border: 1px solid var(--float-ring, #e5e5e5);
+  border-radius: 8px;
   background: #fff;
   color: #201e25;
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--float-shadow, 0 2px 6px rgb(0 0 0 / 0.06));
   font:
     500 13px/16px Inter,
     "Inter Variable",
     system-ui,
     sans-serif;
 }
-.sk-vp.is-narrow {
-  width: 156px;
-}
 .sk-vp-mute.lm-btn--icon {
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   flex: none;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 .sk-vp-mute.is-muted {
   background: #ececec;
@@ -60,7 +64,7 @@
 .sk-vp-grid i.t3 {
   background: var(--vp-on);
 }
-/* The end button is a 32 x 32 target holding a solid red square; on hover the square grows to 20 px and darkens. */
+/* The end button: a 24 x 24 Tabler x. */
 .sk-vp-end {
   all: unset;
   box-sizing: border-box;
@@ -68,41 +72,45 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-inline-end: -7px;
-  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   cursor: pointer;
 }
-.sk-vp-end span {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  background: #c62828;
-  transition:
-    transform 120ms ease-out,
-    background-color 120ms ease-out;
-}
 @media (hover: hover) and (pointer: fine) {
-  .sk-vp-end:hover span {
-    transform: scale(1.1);
-    background: #b71c1c;
+  .sk-vp-end:hover {
+    background: #ececec;
   }
 }
 .sk-vp-end:focus-visible,
 .sk-vp-mute:focus-visible {
-  outline: 2px solid var(--stroke-focus-field, #0069cc);
+  outline: 2px solid var(--stroke-focus-field, #2d69fc);
   outline-offset: 1px;
 }
-/* Error and notice pills hug their content: 44 high, 14 left, 13 right, gap 12. */
+/* Problem and ended bars hug their content on one line: 32 high, one action. */
 .sk-vp.sk-vp--notice {
-  width: fit-content;
+  white-space: nowrap;
   max-width: calc(100vw - 24px);
-  padding: 6px 13px 6px 14px;
-  gap: 12px;
+  gap: 8px;
 }
-.sk-vp--notice .sk-vp-end {
-  margin-inline-end: -7px;
+/* "Still there?": the choices sit in their own card above the bar. */
+.sk-vp-ask {
+  position: absolute;
+  inset-block-end: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 12px;
+  border: 1px solid var(--float-ring, #e5e5e5);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--float-shadow, 0 2px 6px rgb(0 0 0 / 0.06));
+  color: #6b6b73;
+  font-weight: 400;
 }
 .sk-vp-alert {
   display: flex;
@@ -112,6 +120,9 @@
 .sk-vp-usage {
   white-space: nowrap;
   opacity: 0.7;
+}
+.sk-vp-usage::before {
+  content: "\00b7  ";
 }
 .sk-vp-text {
   white-space: nowrap;
@@ -123,8 +134,9 @@
   .sk-vp.sk-vp--notice {
     flex-wrap: wrap;
     height: auto;
-    min-height: 44px;
-    row-gap: 8px;
+    min-height: 52px;
+    padding-block: 8px;
+    row-gap: 4px;
   }
   .sk-vp--notice .lm-btn {
     order: 3;
@@ -133,7 +145,7 @@
 }
 .sk-vp-hint {
   position: absolute;
-  inset-block-start: 62px;
+  inset-block-end: 84px;
   inset-inline: 0;
   margin-inline: auto;
   width: max-content;
@@ -160,13 +172,13 @@
   .sk-vp-grid i.t3 {
     background: CanvasText;
   }
-  .sk-vp-end span {
-    background: Mark;
+  .sk-vp-end {
+    color: CanvasText;
   }
 }
 /* First-use consent card, under the pill position, centred. */
 .sk .lm-popover.sk-vc-card {
-  inset-block-start: 68px;
+  inset-block: auto 84px;
   inset-inline: 0;
   margin-inline: auto;
   width: min(440px, calc(100vw - 24px));
@@ -206,4 +218,9 @@
   justify-content: flex-end;
   gap: 8px;
   margin-block-start: 4px;
+}
+/* "Start talking" opens focused: a 2 px gap, then a 2 px blue ring. */
+.sk .sk-vc-foot .lm-btn--primary:focus-visible {
+  outline: 2px solid var(--accent-default, #2d69fc);
+  outline-offset: 2px;
 }

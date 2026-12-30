@@ -1,7 +1,7 @@
 /// <reference types="chrome" />
 import { SETTINGS_KEY, type BgToContent } from "@speakkit/protocol";
 import { siteRule, withDefaults, type Settings } from "../../features/settings";
-import type { TabUiMessage } from "../../shared/internal";
+import type { ConnectingMessage, TabUiMessage } from "../../shared/internal";
 
 /**
  * Tiny bootstrap injected on every page at document_idle. It registers the message listener and decides when to load the
@@ -37,7 +37,7 @@ function removeStart() {
   document.removeEventListener("focusin", start);
 }
 
-const onMessage = (msg: BgToContent | TabUiMessage, _sender: chrome.runtime.MessageSender, send: (r: unknown) => void) => {
+const onMessage = (msg: BgToContent | TabUiMessage | ConnectingMessage, _sender: chrome.runtime.MessageSender, send: (r: unknown) => void) => {
   if (!msg || typeof msg.t !== "string") return;
   // A sub-frame only answers extraction and follows the player state once it has taken part; the page UI belongs to the top frame.
   if (isFrame && msg.t !== "extract" && (!app || msg.t === "tab-ui" || msg.t === "toast" || msg.t === "reader" || msg.t === "dismissed")) return;

@@ -33,13 +33,20 @@ export interface Clip {
   sampleRate: number;
   peak: number;
   interrupted?: boolean;
+  /** Spoken with the second-language shortcut: used instead of the saved language. */
+  language?: string;
+  /** Not a new dictation (Try again, undo of a cancel): nothing extra, such as Enter, is sent after it. */
+  replayed?: boolean;
 }
 
 export type MicErrorCode = "mic-denied" | "mic-missing" | "mic-busy" | "mic-failed";
 
 export interface Recorder {
   /** Opens the microphone and keeps the last `prerollMs` before now. */
-  start(req: { prerollMs: number }): Promise<{ ok: true } | { ok: false; code: MicErrorCode }>;
+  start(req: {
+    prerollMs: number;
+    /** Set for a take started with the second-language shortcut, so a recorder that keeps audio on disk can keep it too. */ language?: string;
+  }): Promise<{ ok: true } | { ok: false; code: MicErrorCode }>;
   /** `cancelled`: the take is kept only for the undo minute, so a recorder that keeps audio on disk must not bring it back after a restart. */
   stop(opts?: { cancelled?: boolean }): Promise<Clip>;
   discard(): Promise<void>;
@@ -48,7 +55,12 @@ export interface Recorder {
 }
 
 export type TranscribeFailure = "model-missing" | "model-loading" | "model-failed" | "failed";
-export type TranscribeResult = { ok: true; text: string; language?: string; model?: string } | { ok: false; code: TranscribeFailure };
+/** The online speech service chosen for a take; `failed` when this computer did some or all of it instead. */
+export interface OnlineSpeech {
+  service: "openai" | "groq";
+  failed?: true;
+}
+export type TranscribeResult = { ok: true; text: string; language?: string; model?: string; online?: OnlineSpeech } | { ok: false; code: TranscribeFailure };
 
 export interface Transcriber {
   /** Empty text means no speech was found. */
@@ -58,6 +70,12 @@ export interface Transcriber {
     /** The keyboard language of the window the key was pressed in; the port uses it when `language` is "keyboard". */
     layout?: string;
     /** Words to bias the model towards; empty when there are none or the switch is off. The port drops it for a model that cannot read one. */ prompt?: string;
+    /** A take just spoken: only these may go to an online service. Absent for restored and retried ones. */
+    live?: boolean;
+    /** Aborted when the person cancels while the audio is being sent. */
+    signal?: AbortSignal;
+    /** Called with the service as audio is about to go out, and with undefined when this computer takes over. */
+    sending?(service: OnlineSpeech["service"] | undefined): void;
   }): Promise<TranscribeResult>;
 }
 
@@ -70,7 +88,7 @@ export interface Inserter {
   caret?(): Promise<CaretContext | undefined>;
   /** Ends typing that is in progress; the text stays on the clipboard. Called when the cancel key is pressed while the text is going in. */
   cancel?(): void;
-  insert(req: { text: string; plan: Exclude<PastePlan, { method: "refuse" }> }): Promise<{ ok: true } | { ok: false; code: "rejected" | "failed" }>;
+  insert(req: { text: string; plan: Exclude<PastePlan, { method: "refuse" }>; enter?: boolean }): Promise<{ ok: true } | { ok: false; code: "rejected" | "failed" }>;
 }
 
 export interface HistoryStorage {
@@ -106,10 +124,12 @@ export type Notice = { kind: "inserted" } | { kind: "cancelled"; undoable?: true
 
 export type DictationState =
   | { status: "idle"; notice?: Notice }
-  | { status: "recording"; mode: "hold" | "toggle" }
-  | { status: "locked" }
+  /** `language` is set while a take of the second-language shortcut records. */
+  | { status: "recording"; mode: "hold" | "toggle"; language?: string }
+  | { status: "locked"; language?: string }
   /** `rewriting` while the writer works: the person can skip it, and the text is then pasted as said. */
-  | { status: "transcribing"; rewriting?: true }
+  /** `online` while the recording is being sent to that service: it can be cancelled. */
+  | { status: "transcribing"; rewriting?: true; online?: OnlineSpeech["service"] }
   | { status: "pasting" }
   | { status: "error"; code: DictationErrorCode; owner?: string };
 
@@ -124,6 +144,8 @@ export interface DictationDeps {
   keepClip?(clip: Clip, why: "silent" | "interrupted" | "failed"): void;
   /** Called once a take has been dealt with: `done` when its text is in the history (or there was no speech), false when it failed and the audio is still needed. Lets the app drop the copy of the take it kept on disk. */
   settled?(clip: Clip, done: boolean): void;
+  /** A take cancelled while it was being sent is held for Undo (`cancelled`), or Undo has taken it back. A held take must not be recovered at the next start. */
+  held?(clip: Clip, cancelled: boolean): void;
   /** One line per stage that failed or ran out of time and passed its input on. Never receives spoken text. */
   log?(stage: string, why: string): void;
   /** Where recordings are kept; without it nothing is recorded whatever the setting says. */
@@ -134,6 +156,8 @@ export interface DictationDeps {
   settings?: Partial<Settings>;
   /** The feature that holds the microphone right now (voice chat, a capture), or undefined when it is free. Dictation does not start while one does. */
   micOwner?: () => string | undefined;
+  /** True when a press of this shortcut must not record; the app has said why. */
+  refuse?(key: string): boolean;
 }
 
 /** How a capture ends: the text, or why there is none. */
@@ -158,14 +182,19 @@ export interface Dictation {
   start(): void;
   stop(): void;
   cancel(): void;
+  /** Stops the take that is being sent to an online service; it can then be undone. False when none is being sent. */
+  cancelSend(): boolean;
   /** Runs the recording that was cancelled in the last minute through the pipeline. False when there is none. */
   undoCancel(): boolean;
   /** Runs a take found on disk after the app stopped mid-recording through the pipeline. There is no window to paste into, so the text is copied and kept in the history as recovered. */
   restore(clip: Clip): void;
   /** Starts a recording whose text goes to the caller instead of a window. Busy when a recording or a dictation is already running. */
   capture(opts?: { raw?: boolean }): CaptureHandle;
+  /** Resolves when every history write started after a paste has finished; call before quitting. */
+  flush(): Promise<void>;
   /** Inserts the newest non-empty history entry into the window in front. "empty": nothing to paste; "copied": it went to the clipboard only; "failed": not even that. */
-  pasteLast(): Promise<"pasted" | "copied" | "empty" | "failed">;
+  /** With an id, inserts that entry instead of the newest. */
+  pasteLast(id?: string): Promise<"pasted" | "copied" | "empty" | "failed">;
   history: {
     list(query?: HistoryQuery): Promise<HistoryHit[]>;
     get(id: string): Promise<HistoryEntry | undefined>;

@@ -12,7 +12,6 @@ import {
   focusAfterDelete,
   groupByDay,
   historyFooter,
-  historyLead,
   hotkeyHelp,
   LANGUAGE_OPTIONS,
   languageNote,
@@ -29,13 +28,11 @@ describe("dictation language", () => {
   it("offers to follow the keyboard language, and explains it only once chosen", () => {
     expect(LANGUAGE_OPTIONS.slice(0, 3)).toEqual([
       { value: "auto", label: "Detect automatically" },
-      { value: "keyboard", label: "Follow keyboard language" },
+      { value: "keyboard", label: "Follow keyboard" },
       { value: "en", label: "English" },
     ]);
-    expect(languageNote("keyboard")).toBe(
-      "Uses the language of the keyboard layout in the app you dictate into. Falls back to automatic detection when the layout is unknown or the speech model cannot do it.",
-    );
-    expect(languageNote("de")).toBe("The language you speak.");
+    expect(languageNote("keyboard")).toBe("dp.langKeyboard");
+    expect(languageNote("de")).toBe("dp.langSpoken");
   });
 });
 
@@ -70,13 +67,6 @@ describe("history text", () => {
     expect(appName("WindowsTerminal.EXE")).toBe("WindowsTerminal");
     expect(appName(undefined)).toBe("");
     expect(appName("")).toBe("");
-  });
-
-  it("says how long entries are kept", () => {
-    expect(historyLead("7d")).toBe("What you dictated, saved on this computer for 7 days.");
-    expect(historyLead("24h")).toBe("What you dictated, saved on this computer for 24 hours.");
-    expect(historyLead("forever")).toBe("What you dictated, saved on this computer until you delete it.");
-    expect(historyLead("off")).toBe("History is off. New dictations are not saved.");
   });
 
   it("closes the list with a count and the removal rule", () => {

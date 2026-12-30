@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
-const css = readFileSync(new URL("./dictation.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const css = readFileSync(new URL("../../dictation.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 /** The declarations of the rule that starts with exactly this selector. */
 const rule = (selector: string): string => css.split(/\n(?=[.@])/).find((block) => block.startsWith(`${selector} {`)) ?? "";
 
@@ -26,7 +26,14 @@ describe("dictation styles", () => {
 describe("the dictation pill and Reduce motion", () => {
   const hud = readFileSync(new URL("./hud.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   it("stops the level-bar transition and the spinner when the system asks for reduced motion", () => {
-    expect(hud).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.hud__bars i,\s*\.hud__close \{\s*transition: none;\s*\}\s*\.hud \.lm-spin \{\s*animation: none;/);
-    expect(hud).not.toContain("data-reduce-motion");
+    expect(hud).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.hud__bars i,\s*\.hud__wave i \{\s*transition: none;\s*\}\s*\.hud \.lm-spin \{\s*animation: none;/);
+    expect(hud).toContain('.hud[data-reduce-motion="1"] .hud__bars i'); // Settings > Reduce motion forces the same rules
+  });
+});
+
+describe("the dictation pill window", () => {
+  it("keeps a long pill inside its window, so a long translation is cut with an ellipsis instead of losing its button", () => {
+    const page = readFileSync(new URL("./hud-page.css", import.meta.url), "utf8");
+    expect(page).toContain("grid-template-columns: minmax(0, 1fr)");
   });
 });

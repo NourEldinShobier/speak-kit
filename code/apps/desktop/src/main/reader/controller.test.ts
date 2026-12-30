@@ -125,7 +125,7 @@ describe("ReaderController", () => {
     expect(c.state.status).toBe("idle");
   });
 
-  it("starting a new reading while one plays never announces idle, so the mini player does not flash", async () => {
+  it("starting a new reading while one plays never announces idle, so the media session does not flicker", async () => {
     const { c, states } = setup();
     c.start(TEXT, "selection");
     await flush();

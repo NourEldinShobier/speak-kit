@@ -93,12 +93,14 @@ const launchApp = (script: string) => {
   return _electron.launch({ executablePath: electronPath, args: [path.join(outDir, script), `--user-data-dir=${dir}`], env });
 };
 
-// A plain `if`, not describe.runIf: the key hook and key injection exist only on Windows, and a skipped block would count against the test-integrity baseline.
+// The key hook and key injection exist only on Windows.
 if (process.platform !== "win32")
   it("needs Windows: key hook, key injection and foreground control are not implemented elsewhere", () => {
     expect(process.platform).not.toBe("win32");
   });
-else dictationOsSpec();
+// It injects real key presses, takes the foreground and writes the real clipboard: it runs in CI, and elsewhere only when someone asks for it on a machine nobody is using. The vitest configs leave this file out unless SPEAKKIT_REAL_INPUT is 1.
+else if (process.env.SPEAKKIT_REAL_INPUT === "1") dictationOsSpec();
+else throw new Error("This file injects real key presses: set SPEAKKIT_REAL_INPUT=1 to run it.");
 
 function dictationOsSpec() {
   describe("dictation OS layer on Windows", () => {
@@ -341,9 +343,10 @@ function dictationOsSpec() {
       });
 
       it("types instead of pasting when files are copied, and leaves the files on the clipboard", async () => {
-        await focusTarget();
+        // Set-Clipboard runs in a child PowerShell that can take the foreground: copy the files first, then raise the target.
         await call.setClipboardFiles(process.execPath);
         expect(await call.clipboardHasFiles()).toBe(true);
+        await focusTarget();
         expect(await call.insert("typed over files")).toEqual({ status: "typed" });
         await until(async () => (await typed()) === "typed over files");
         await call.settled();

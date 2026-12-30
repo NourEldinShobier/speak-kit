@@ -1,14 +1,8 @@
 import type { AppState } from "../../../shared/ipc";
-import { Page } from "../../ui";
+import { VoicesPage } from "../voices";
 import { VoiceChatCard } from "./VoiceChatCard";
-import "../../../shared/i18n/packs/voices";
-import { useT } from "../../i18n";
 
-export function VoiceChatPage({ s }: { s: AppState }) {
-  const { t } = useT();
-  return (
-    <Page title={t("vc.title")} lead={t("vc.lead")}>
-      <VoiceChatCard s={s} />
-    </Page>
-  );
+/** The Voices page with its Voice chat tab filled in: the voice-chat route opens on that tab, the voices route on the list. */
+export function VoiceChatPage({ s, initial = "chat" }: { s: AppState; initial?: "voices" | "chat" }) {
+  return <VoicesPage s={s} initial={initial} chat={<VoiceChatCard s={s} />} />;
 }

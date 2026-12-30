@@ -28,12 +28,12 @@ describe("config defaults and repair", () => {
 
   it("a bad shortcut falls back to its own default, a good one is normalized", () => {
     const c = parseConfig({ shortcuts: { "read-selection": "S", "play-pause": 12 } });
-    expect(c.shortcuts).toEqual({ "read-selection": "Ctrl+Alt+S", "play-pause": "Ctrl+Alt+Space" });
+    expect(c.shortcuts).toEqual({ "read-selection": "Ctrl+Alt+S", "open-app": "", "play-pause": "Ctrl+Alt+Space" });
     expect(parseConfig({ shortcuts: { "play-pause": "alt+ctrl+q" } }).shortcuts["play-pause"]).toBe("Ctrl+Alt+Q");
   });
 
   it("a saved config that still has the removed record shortcut loads and drops it", () => {
-    const c = parseConfig({ shortcuts: { "read-selection": "Ctrl+Alt+S", "play-pause": "Ctrl+Alt+Space", "record-toggle": "Ctrl+Alt+W" } });
+    const c = parseConfig({ shortcuts: { "read-selection": "Ctrl+Alt+S", "open-app": "", "play-pause": "Ctrl+Alt+Space", "record-toggle": "Ctrl+Alt+W" } });
     expect(c.shortcuts).toEqual(DEFAULT_SHORTCUTS);
     expect("record-toggle" in c.shortcuts).toBe(false);
   });
@@ -49,14 +49,12 @@ describe("config defaults and repair", () => {
       startMinimized: true,
       hideTrayIcon: true,
       closeAction: "quit",
-      reduceMotion: "on",
-      doNotDisturb: true,
       notifications: { "export-done": { toast: false, bell: false, sound: true } },
     };
     const c = parseConfig({ ...removed, updateChannel: "early", shortcuts: { stop: "Ctrl+Alt+Q", "play-pause": "Ctrl+Alt+W" } });
     for (const key of Object.keys(removed)) expect(key in c).toBe(false);
     expect(c.updateChannel).toBe("early");
-    expect(c.shortcuts).toEqual({ "read-selection": "Ctrl+Alt+S", "play-pause": "Ctrl+Alt+W" });
+    expect(c.shortcuts).toEqual({ "read-selection": "Ctrl+Alt+S", "open-app": "", "play-pause": "Ctrl+Alt+W" });
     for (const [key, value] of Object.entries(removed)) expect(v.safeParse(ConfigPatchSchema, { [key]: value }).success).toBe(false);
   });
 
@@ -98,12 +96,16 @@ describe("what the renderer may change", () => {
 
 describe("IPC argument tuples", () => {
   const ok = (m: keyof typeof ARGS, args: unknown[]) => v.safeParse(ARGS[m], args).success;
+  it("extension install calls take no arguments except the browser id", () => {
+    for (const m of ["extensionState", "copyExtensionPath", "showExtensionFolder"] as const) expect(ok(m, [])).toBe(true);
+    expect(ok("openExtensionsPage", ["chrome"])).toBe(true);
+    for (const bad of [[], [""], [1], ["a".repeat(33)]]) expect(ok("openExtensionsPage", bad)).toBe(false);
+  });
   it("reader commands", () => {
     expect(ok("reader", [{ type: "toggle" }])).toBe(true);
     expect(ok("reader", [{ type: "skip", ms: -10_000 }])).toBe(true);
     expect(ok("reader", [{ type: "skip", ms: 5000 }])).toBe(false);
     expect(ok("reader", [{ type: "step", by: 2 }])).toBe(false);
-    expect(ok("reader", [{ type: "keep-on-top", on: true }])).toBe(true);
     expect(ok("reader", [{ type: "delete-everything" }])).toBe(false);
   });
   it("shortcuts, updates and exports", () => {
@@ -149,15 +151,47 @@ describe("voice chat", () => {
 
   it("setKey trims the key and accepts only the shape of a secret key", () => {
     const parsed = v.safeParse(ARGS.voiceChatSetKey, [`  ${KEY}\n`]);
-    expect(parsed.success && parsed.output).toEqual([KEY]);
+    expect(parsed.success && parsed.output).toEqual([KEY, "openai"]);
     for (const bad of ["", "sk-short", "pk-proj-0123456789abcdef0123", "sk-proj-has space-0123456789abcdef", "sk-proj-has\nnewline-0123456789abcdef", `sk-${"a".repeat(500)}`, "x".repeat(2000)])
       expect(v.safeParse(ARGS.voiceChatSetKey, [bad]).success).toBe(false);
     expect(v.safeParse(ARGS.voiceChatSetKey, []).success).toBe(false);
     expect(v.safeParse(ARGS.voiceChatSetKey, [42]).success).toBe(false);
   });
 
+  it("setKey checks the shape of the named company, and its error does not repeat the key", () => {
+    const google = "AIza.Fake_Google-key-0123456789";
+    expect(v.safeParse(ARGS.voiceChatSetKey, [google, "google"]).success).toBe(true);
+    expect(v.safeParse(ARGS.voiceChatSetKey, [google, "someone"]).success).toBe(false);
+    const refused = v.safeParse(ARGS.voiceChatSetKey, [google]);
+    expect(refused.success).toBe(false);
+    expect(refused.issues?.map((i) => i.message).join()).not.toContain(google);
+    expect(v.safeParse(ARGS.voiceChatSetKey, ["too short", "google"]).success).toBe(false);
+  });
+
+  it("the provider defaults to OpenAI Realtime, and an unknown saved one falls back to it", () => {
+    expect(parseConfig({}).voiceChatProvider).toBe("openai-realtime");
+    expect(parseConfig({ voiceChatProvider: "gemini-live" }).voiceChatProvider).toBe("gemini-live");
+    expect(parseConfig({ voiceChatProvider: "nobody" }).voiceChatProvider).toBe("openai-realtime");
+    expect(v.safeParse(ConfigPatchSchema, { voiceChatProvider: "gemini-live" }).success).toBe(false);
+    expect(validateChange({ voiceChatProvider: "openai-live" })).toMatchObject({ ok: true, system: { voiceChatProvider: "openai-live" } });
+    expect(validateChange({ voiceChatProvider: "nobody" }).ok).toBe(false);
+  });
+
   it("the registry accepts the Realtime voices only", () => {
     expect(validateChange({ voiceChatVoice: "verse" }).ok).toBe(true);
     expect(validateChange({ voiceChatVoice: "af_heart" }).ok).toBe(false);
+  });
+});
+
+describe("logEvent arguments", () => {
+  const ok = (a: unknown[]) => v.safeParse(ARGS.logEvent, a).success;
+  it("takes one entry with a known kind and text of at most 2 KB", () => {
+    expect(ok([{ kind: "error", message: "boom", stack: "at x", source: "a.js:1" }])).toBe(true);
+    expect(ok([{ kind: "boundary", message: "x".repeat(2048) }])).toBe(true);
+    expect(ok([{ kind: "error", message: "x".repeat(2049) }])).toBe(false);
+    expect(ok([{ kind: "error", message: "m", stack: "x".repeat(2049) }])).toBe(false);
+    expect(ok([{ kind: "other", message: "m" }])).toBe(false);
+    expect(ok([{ kind: "error", message: "m", extra: 1 }])).toBe(false);
+    expect(ok([])).toBe(false);
   });
 });

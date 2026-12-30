@@ -35,19 +35,36 @@ html[data-hidden] *::after {
   animation-play-state: paused !important;
 }
 .sk-app {
-  --bar-h: 38px;
+  --bar-h: 44px;
+  --page-pad-x: 48px;
+  --menu-w: 248px;
+  --search-w: 340px;
+  /* room the recording chip takes beside the bell; the chip measures itself and sets it, 0 while nothing records */
+  --rec-w: 0px;
+  --pill-w: 0px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--bar-h) 1fr;
   height: 100%;
+}
+.sk-app:is([data-menu="rail"], [data-menu="sheet"]) {
+  --menu-w: 56px;
+}
+.sk-app:has([data-testid="update-pill"]) {
+  --pill-w: 196px;
 }
 .sk-body {
   display: flex;
   min-height: 0;
 }
 
+.sk-title__l .lx-flip {
+  transform: none;
+}
 .sk-title {
-  display: grid;
-  grid-template-columns: 1fr 420px 1fr;
+  position: relative;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   padding: 0 0 0 8px;
   direction: ltr; /* physical: the native window controls keep their side in every language, so the bar does not mirror */
@@ -61,8 +78,7 @@ html[data-hidden] *::after {
   -webkit-app-region: no-drag;
 }
 /* macOS: the traffic lights sit at the start of the bar (about 78 px), so the left group starts after them. The right group has no native
-   controls beside it: the bell's right edge lines up with the panel's right edge (8 px from the window edge), and the columns stay
-   equal so the search box stays centred in the window. */
+   controls beside it: the bell's right edge lines up with the panel's right edge (8 px from the window edge). */
 html[data-platform="darwin"] .sk-title {
   padding-inline: 0;
 }
@@ -82,74 +98,64 @@ html[data-platform="darwin"] .sk-title__r {
 .sk-title__r {
   justify-content: flex-end;
   gap: 8px;
-  /* room for the native caption buttons, so the search box stays centred in the window */
+  /* room for the native caption buttons */
   /* physical: the native window controls sit at the right edge in every language */
   padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 140px)));
 }
+.sk-bell {
+  position: relative;
+}
+.sk-title__rec {
+  display: flex;
+  -webkit-app-region: no-drag;
+}
+.sk-title__rec:empty {
+  display: none;
+}
+/* Centred over the panel (the menu column plus half of what is left), and never closer than 8 px to the chip and the bell. The
+   146 px are the three caption buttons plus the gap after the bell. */
 .sk-search {
-  --search-fill: #dcdcdc;
-  --search-ink: #3f4a5c;
-  height: 30px;
-  width: 420px;
-  box-sizing: border-box;
+  --centre: calc(var(--menu-w) + (100% - var(--menu-w) - var(--panel-inset-end)) / 2);
+  position: absolute;
+  top: 7px;
+  --alone: calc(100% - 146px - 28px - var(--pill-w) - 8px);
+  --room: calc(var(--alone) - var(--rec-w));
+  /* A recording does not move the search: in a window where the chip needs its room, it gets shorter at its end. Under 900 it moves. */
+  --until: var(--alone);
+  --at: max(112px, min(calc(var(--centre) - var(--search-w) / 2), calc(var(--until) - var(--search-w))));
+  /* physical: centred by hand, mirrored by the html[dir="rtl"] --centre rule below */
+  left: var(--at);
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 6px;
-  border: 0;
+  gap: 10px;
+  width: min(var(--search-w), calc(var(--room) - var(--at)));
+  height: 30px;
+  padding: 0 5px 0 12px;
+  border: 1px solid var(--stroke-button);
   border-radius: var(--radius-control);
-  background: var(--search-fill);
-  color: var(--search-ink);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-control);
+  color: var(--text-tertiary);
   font: inherit;
-  cursor: text;
-  text-align: start;
+  cursor: default;
 }
-@media (hover: hover) and (pointer: fine) {
-  .sk-search:hover {
-    background: color-mix(in srgb, black 3%, var(--search-fill));
-  }
+html[dir="rtl"] .sk-search {
+  --centre: calc(var(--panel-inset-end) + (100% - var(--menu-w) - var(--panel-inset-end)) / 2);
 }
 .sk-search span {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
+  text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sk-search .lm-kbd {
-  height: 16px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: #efefef;
-  color: var(--search-ink);
-  font:
-    500 12px/16px Inter,
-    "Inter Variable",
-    system-ui,
-    sans-serif;
+.sk-search:focus-visible {
+  outline: 2px solid var(--accent-default);
+  outline-offset: 2px;
 }
-/* Shown only while the engine is not ready: a grey dot and one line of text, no pill. */
-.sk-engstat {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-secondary);
-  font:
-    500 13px/16px Inter,
-    "Inter Variable",
-    system-ui,
-    sans-serif;
-  white-space: nowrap;
-}
-.sk-engstat::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--disabled-thumb);
-}
-.sk-bell {
-  position: relative;
+.sk-title[data-inactive] :is(.sk-title__l, .sk-title__r, .sk-search) {
+  opacity: 0.6;
 }
 .sk-bell__dot {
   position: absolute;
@@ -168,13 +174,9 @@ html[data-platform="darwin"] .sk-title__r {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-block: 2px;
   padding-inline: 8px 4px;
   margin-block-end: var(--panel-inset-end);
   overflow-y: auto;
-}
-.sk-side[hidden] {
-  display: none;
 }
 .sk-side {
   overflow-x: hidden;
@@ -184,61 +186,70 @@ html[data-platform="darwin"] .sk-title__r {
   box-sizing: border-box;
   justify-content: flex-start;
 }
-.sk-side__title {
-  height: 32px;
+.sk-status {
   display: flex;
-  align-items: center;
-  padding-inline: 10px;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
   flex: none;
-}
-.sk-side__head button,
-.sk-side__head input {
-  -webkit-app-region: no-drag;
-}
-.sk-side .lm-btn--icon {
-  width: 28px;
-  flex: none;
-  justify-content: center;
-}
-.sk-side__head {
-  -webkit-app-region: drag;
-  display: flex;
   align-items: center;
-  gap: 8px;
-  height: 32px;
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-.sk-side__find {
+  gap: 10px;
   height: 36px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  padding: 0 10px;
-  border-radius: var(--radius-control);
-  background: var(--surface-card);
-  box-shadow: 0 0 0 1px #e5e5e5;
-  color: var(--text-tertiary);
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: var(--radius-item);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: start;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sk-status:hover {
+    background: var(--fill-hover);
+  }
+}
+.sk-status__mark {
+  position: relative;
+  display: grid;
   flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
 }
-.sk-side__find:focus-within {
-  box-shadow: 0 0 0 2px var(--text-primary);
+/* Wide menu: the mark is the dot alone. The rail shows the microphone with the dot at its corner. */
+.sk-status__mark .lm-icon {
+  display: none;
 }
-.sk-side__find input {
+.sk-status__mark::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--icon);
+}
+.sk-status[data-on] .sk-status__mark::after {
+  background: var(--status-on);
+}
+.sk-status__label {
   flex: 1;
   min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 13px;
-  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-side__rule {
+  flex: none;
+  height: 1px;
+  margin: 2px 10px;
+  background: var(--neutral);
+  opacity: 0.6;
+}
+/* Selected row (design RV29, N-HOME): white card, accent icon. */
+.sk-side .lm-nav__item:is([aria-current="page"], .is-selected) {
+  background: var(--surface-editor);
+  box-shadow: var(--shadow-card);
+  font-weight: 600;
+}
+.sk-side .lm-nav__item:is([aria-current="page"], .is-selected) .lm-icon {
+  color: var(--accent-default);
 }
 .sk-side__spacer {
   flex: 1;
@@ -270,8 +281,9 @@ html[data-platform="darwin"] .sk-title__r {
   margin: 0;
   margin-inline: var(--panel-inset) var(--panel-inset-end);
   margin-block-end: var(--panel-inset-end);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--stroke-button);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
   background: var(--surface-editor);
   overflow: auto;
   scrollbar-gutter: stable;
@@ -288,4 +300,109 @@ html[data-platform="darwin"] .sk-title__r {
 }
 ::-webkit-scrollbar-button {
   display: none;
+}
+
+/* Icon rail (design N-SH3, N-SH4): chosen in a wide window, the usual state under 900 px. Labels stay for screen readers. */
+[data-menu="rail"] .sk-side {
+  width: 56px;
+  padding-inline: 8px;
+  align-items: stretch;
+}
+[data-menu="rail"] .sk-side :is(.lm-nav__label, .lm-nav__section span, .sk-status__label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-menu="rail"] .sk-side :is(.sk-status .lm-kbd, .sk-exportpill) {
+  display: none;
+}
+/* a group caption becomes a short rule */
+[data-menu="rail"] .sk-side .lm-nav__section {
+  height: 1px;
+  margin: 6px 8px;
+  padding: 0;
+  background: var(--neutral);
+}
+[data-menu="rail"] .sk-side :is(.lm-nav__item, .sk-status) {
+  justify-content: center;
+  padding-inline: 0;
+}
+[data-menu="rail"] .sk-status__mark .lm-icon {
+  display: block;
+}
+[data-menu="rail"] .sk-status__mark::after {
+  position: absolute;
+  inset-inline-end: -3px;
+  bottom: -2px;
+}
+[data-menu="rail"] .sk-status:not([data-on]) .sk-status__mark::after {
+  content: none;
+}
+
+/* Narrow window, menu opened (design N-SH5): the full menu as a sheet over the panel, which keeps its place beside the rail. */
+[data-menu="sheet"] .sk-side {
+  position: fixed;
+  z-index: 30;
+  inset-block: var(--bar-h) var(--panel-inset-end);
+  inset-inline-start: var(--panel-inset-end);
+  margin: 0;
+  padding: 8px;
+  box-sizing: border-box;
+  border-radius: var(--radius-control);
+  background: var(--surface-window);
+  box-shadow: var(--shadow-popover);
+}
+[data-menu="sheet"] .sk-main {
+  margin-inline-start: 56px;
+}
+.sk-side__backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: var(--bar-h) 0 0;
+}
+
+@media (max-width: 759px) {
+  .sk-app {
+    --search-w: 300px;
+  }
+}
+@media (max-width: 899px) {
+  .sk-app:has(.meet-chip) {
+    --search-w: 240px;
+  }
+  .sk-search {
+    --until: var(--room);
+  }
+}
+
+/* App, not a web page: nothing drags out as a ghost image, and a scroll pane never moves what is behind it. */
+img,
+svg,
+a {
+  -webkit-user-drag: none;
+}
+.sk-app button,
+.sk-app [role="button"] {
+  cursor: default;
+}
+.sk-main,
+.sk-side {
+  overscroll-behavior: contain;
+}
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(0 0 0 / 0.32);
+  }
+}
+
+/* Tabular figures space out hyphens in running text and titles; times, counts and prices keep them. */
+.lm h1,
+.lm h2,
+.lm h3,
+.lm [dir="auto"],
+.lm article {
+  font-variant-numeric: normal;
 }

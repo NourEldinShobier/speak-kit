@@ -5,6 +5,51 @@
 * {
   box-sizing: border-box;
 }
+/* Read | Talk switch: 32 px high, shared by the player and the voice bar. */
+.sk-mode {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--sk-mode-bg, var(--fill-selected));
+}
+.sk .sk-mode button {
+  width: 50px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--sk-mode-off, var(--text-secondary));
+  font:
+    500 13px/16px Inter,
+    "Inter Variable",
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.sk .sk-mode button[aria-pressed="true"] {
+  background: var(--sk-mode-on-bg, var(--surface-raised));
+  color: var(--sk-mode-on, var(--text-primary));
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  cursor: default;
+}
+.sk .sk-mode button:focus-visible {
+  outline: 2px solid var(--stroke-focus-field, var(--accent-default));
+  outline-offset: 1px;
+}
+@media (forced-colors: active) {
+  .sk .sk-mode button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+/* Float v2 tokens shared by the player, voice bar, toast, bubble and back pill: 1px ring and the one light shadow. */
+.sk {
+  --float-ring: rgb(0 0 0 / 0.1);
+  --float-shadow: 0 2px 6px rgb(0 0 0 / 0.06);
+}
 .sk {
   position: absolute;
   inset: 0;
@@ -49,14 +94,20 @@
 }
 .sk .lm-popover.sk-pop-voice {
   width: 320px;
-  padding: 12px;
-  gap: 10px;
+  padding: 16px;
+  gap: 12px;
 }
 .sk .lm-menu.sk-menu {
   position: absolute;
   z-index: 3;
-  min-width: 200px;
+  min-width: 220px;
   border-radius: 12px;
+}
+/* Speed and voice chips on the player: grey fill, no border or shadow. */
+.sk .sk-dock .lm-btn:is(.sk-speed, .sk-voicechip) {
+  border-color: transparent;
+  background: var(--fill-hover);
+  box-shadow: none;
 }
 /* Speed popover (300 x 184): title and value on one row, full-width slider, scale under its ends, segmented presets, reset. */
 .sk .lm-popover.sk-pop-speed {
@@ -93,15 +144,14 @@
   display: flex;
 }
 .sk-pop-count {
-  margin-top: -6px;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   font-size: 12px;
 }
 .sk-vlist {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  max-height: 200px;
+  gap: 12px;
+  max-height: 212px;
   overflow: auto;
   margin-inline-end: -6px;
   padding-inline-end: 6px;
@@ -150,7 +200,7 @@
   border-radius: var(--radius-pop-row);
 }
 .sk-vrow.is-selected {
-  background: var(--fill-selected);
+  background: var(--tint-blue);
   font-weight: 500;
 }
 .sk-vname {
@@ -193,5 +243,23 @@
 }
 /* Dark host page: a white surface is already readable; the dock, pill and bubble ring turns light so its edge stays visible. */
 .sk[data-theme="dark"] {
+  --float-ring: rgb(255 255 255 / 0.12);
   --shadow-popover: 0 0 0 1px rgb(255 255 255 / 0.18), 0 2px 8px rgb(0 0 0 / 0.35);
+}
+/* Reader view: the last lines stay clear of the dock (its height is set by ui.ts). */
+.sk .sk-reader-scroll {
+  padding-bottom: max(160px, calc(var(--sk-dock-h, 0px) + 24px));
+}
+.sk .sk-msep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--stroke-divider);
+}
+/* Voice rows: solid avatars, white initial. */
+.sk .sk-vrow .lm-avatar {
+  background: var(--tag-purple);
+  color: var(--text-on-cta);
+}
+.sk .sk-vrow.is-selected .lm-avatar {
+  background: var(--accent-default);
 }

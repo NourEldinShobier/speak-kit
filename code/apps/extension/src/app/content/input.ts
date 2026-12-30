@@ -54,6 +54,10 @@ export class PageInput {
     on("selectionchange", this.onSelChange);
     on<PointerEvent>("pointermove", this.onMove, { passive: true });
     on<FocusEvent>("focusin", this.onFocusIn);
+    on("focusin", this.reportEditing);
+    on("focusout", () => setTimeout(this.reportEditing, 0)); // the next field is focused after this event
+    on("visibilitychange", this.reportEditing);
+    on("pagehide", this.reportEditing);
     on<MouseEvent>("contextmenu", (e) => this.docs.rememberPoint(e), { capture: true });
     on<KeyboardEvent>("keydown", this.onKey, { capture: true });
     document.documentElement.addEventListener("pointerleave", () => this.c.alive() && this.c.ui?.scheduleGutterHide(), { signal });
@@ -70,6 +74,16 @@ export class PageInput {
     on<KeyboardEvent>("keydown", (e) => e.key === "Escape" && this.c.ui?.hideBubble(), { capture: true });
     this.checkSelection(); // the selection that woke this script was made before the listeners existed
   }
+
+  private editing = false;
+  /** Tells the worker when a compose box (text area or rich text field) has focus in this visible page: the extension does not restart under someone who is writing. */
+  private reportEditing = () => {
+    const a = document.activeElement as HTMLElement | null;
+    const on = document.visibilityState === "visible" && !!a && (a.isContentEditable || a.tagName === "TEXTAREA");
+    if (on === this.editing) return;
+    this.editing = on;
+    this.c.post({ t: "editing", on });
+  };
 
   private inUi = (e: Event) => !!this.c.ui && e.composedPath().includes(this.c.ui.host);
 

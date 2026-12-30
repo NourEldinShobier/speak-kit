@@ -44,6 +44,15 @@ describe("clipboard traits", () => {
   });
 });
 
+describe("Enter", () => {
+  it("is not pressed while Ctrl is held", () => {
+    const sent: unknown[] = [];
+    const w = { keyIsDown: (vk: number) => vk === 0x11, sendInput: (e: unknown[]) => (sent.push(e), e.length) } as unknown as Win32;
+    expect(createInput(w, {} as Foreground).pressEnter!()).toBe(false);
+    expect(sent).toEqual([]);
+  });
+});
+
 describe("typing", () => {
   type Ev = { vk: number; scan: number; flags: number };
   const rig = (accept = Infinity) => {

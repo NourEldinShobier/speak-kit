@@ -46,4 +46,8 @@ for (const model of STT_MODELS) {
   }
   await stt.unload();
 }
+if (rows.length === 0) {
+  console.log("no speech model from the catalog is on disk (nothing is downloaded by this script): nothing to measure");
+  process.exit(0);
+}
 console.log(formatReport(rows));

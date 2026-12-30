@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Voice } from "@speakkit/protocol";
 import type { DocMeta } from "../../../shared/library/contract";
+import type { MeetingRow } from "../../../shared/meetings/contract";
 import { buildCommands, DEFAULT_RECENT, type Command, filterCommands, paletteView, rememberCommand } from "./model";
 
 const voices: Voice[] = [
@@ -16,9 +17,9 @@ describe("commands", () => {
   it("has no New reading command", () => {
     expect(all.some((c) => /new reading/i.test(c.title))).toBe(false);
   });
-  it("opens the Dictation page with a keyboard icon", () => {
+  it("opens the Dictation page with a microphone icon", () => {
     const c = all.find((x) => x.id === "page-dictation")!;
-    expect([c.title, c.icon, c.action]).toEqual(["Open Dictation", "keyboard", { type: "nav", page: "dictation" }]);
+    expect([c.title, c.icon, c.action]).toEqual(["Open Dictation", "microphone", { type: "nav", page: "dictation" }]);
   });
   it("opens Dictation on the Models tab, and finds that command by model words", () => {
     const c = all.find((x) => x.id === "page-dictation-models")!;
@@ -29,18 +30,24 @@ describe("commands", () => {
   it("has no page command for Engines", () => {
     expect(all.some((c) => c.id === "page-engines" || /engines/i.test(c.title))).toBe(false);
   });
-  it("has a page command for every menu item and a settings command for every settings page", () => {
+  it("has a page command for every menu item and no Settings group", () => {
     expect(all.filter((c) => c.group === "Pages").map((c) => c.id)).toEqual([
+      "page-home",
+      "page-meetings",
       "page-library",
       "page-voices",
       "page-voice-chat",
       "page-dictation",
-      "page-modes",
       "page-vocabulary",
       "page-history",
+      "page-shortcuts",
+      "page-browser",
+      "page-privacy",
+      "page-general",
       "page-dictation-models",
+      "page-dictation-apps",
     ]);
-    expect(all.filter((c) => c.group === "Settings")).toHaveLength(8);
+    expect(all.some((c) => (c.group as string) === "Settings")).toBe(false);
   });
   it("builds readings with minutes and voices with a Voice hint", () => {
     expect(all.find((c) => c.id === "d-d1")).toMatchObject({ group: "Readings", hint: "2 min", action: { type: "open-doc", id: "d1" } });
@@ -63,21 +70,29 @@ describe("filter", () => {
     expect(titles("example.com")).toEqual(["Meeting notes 12 Nov", "Chapter 4 draft"]);
   });
   it("matches keywords and requires every word", () => {
-    expect(titles("contrast")).toEqual(["Settings: Accessibility"]);
-    expect(titles("settings accessibility")).toEqual(["Settings: Accessibility"]);
+    expect(titles("contrast")).toEqual(["Open Shortcuts"]);
+    expect(titles("keyboard accessibility")).toEqual(["Open Shortcuts"]);
     expect(titles("accessibility zzz")).toEqual([]);
   });
   it("ranks a title that starts with the word first", () => {
     expect(titles("dictation")[0]).toBe("Open Dictation");
   });
-  it("has no action commands: nothing to pause, export, load, update, install, copy or open", () => {
-    for (const q of ["pause", "mp3", "chrome", "clipboard", "engine", "updates", "token", "log folder"])
-      expect(filterCommands(all, q).filter((c) => c.group !== "Settings" && c.group !== "Pages")).toEqual([]);
-    expect(all.some((c) => c.group === ("Actions" as string))).toBe(false);
+  it("finds a meeting by its title, with its day and time, and opens it", () => {
+    const row = { id: "meeting-1", title: "Supplier call", startedAt: Date.now(), preview: { from: "notes", text: "new price" } } as MeetingRow;
+    const list = buildCommands([], [], { meetings: [row] });
+    const [hit] = filterCommands(list, "supplier");
+    expect(hit).toMatchObject({ group: "Meetings", title: "Supplier call", icon: "users", action: { type: "open-meeting", id: "meeting-1" } });
+    expect(hit!.hint).toMatch(/^Today, /);
+    expect(hit!.does).toBe(hit!.hint);
+    expect(filterCommands(list, "new price")).toEqual([]);
   });
-  it("finds settings pages by their keywords", () => {
-    expect(filterCommands(all, "global keys")[0]!.action).toEqual({ type: "nav", page: "settings", sub: "shortcuts" });
-    expect(filterCommands(all, "browser integration")[0]!.action).toEqual({ type: "nav", page: "settings", sub: "browser" });
+  it("has one action, Record a meeting: nothing to pause, export, load, update, install, copy or open", () => {
+    for (const q of ["pause", "mp3", "chrome", "clipboard", "engine", "updates", "token", "log folder"]) expect(filterCommands(all, q).filter((c) => c.group !== "Pages")).toEqual([]);
+    expect(all.filter((c) => c.group === "Actions").map((c) => [c.title, c.hint, c.action])).toEqual([["Record a meeting", "Opens the start dialog", { type: "record-meeting" }]]);
+  });
+  it("finds the App pages by their keywords", () => {
+    expect(filterCommands(all, "global keys")[0]!.action).toEqual({ type: "nav", page: "shortcuts" });
+    expect(filterCommands(all, "browser integration")[0]!.action).toEqual({ type: "nav", page: "browser" });
   });
   it("returns at most 30 results", () => {
     const many = buildCommands(
@@ -135,7 +150,7 @@ describe("command table", () => {
   };
   it("page and settings commands say what they open", () => {
     expect(row("page-library")).toEqual(["Pages", "Open Library", "Opens the Library page.", "book", expect.any(String), { type: "nav", page: "library" }]);
-    expect(row("s-shortcuts")).toEqual(["Settings", "Settings: Shortcuts", "Opens Settings on Shortcuts.", "keyboard", expect.any(String), { type: "nav", page: "settings", sub: "shortcuts" }]);
+    expect(row("page-shortcuts")).toEqual(["Pages", "Open Shortcuts", "Opens the Shortcuts page.", "command", expect.any(String), { type: "nav", page: "shortcuts" }]);
   });
   it("a reading says it opens in the Library; its time rounds to the nearest minute, at least one", () => {
     const [a, b, c, d] = buildCommands([], [doc("a", "A", 0), doc("b", "B", 400), doc("c", "C", 399), doc("d", "D", 1600)]).filter((x) => x.group === "Readings");
@@ -183,7 +198,7 @@ describe("ranking", () => {
 describe("remaining literals", () => {
   it("a voice previews that voice and a query with tabs or repeated spaces splits into words", () => {
     expect(all.find((c) => c.id === "v-af_bella")!.action).toEqual({ type: "preview", voice: "af_bella" });
-    expect(titles("settings 	  accessibility")).toEqual(["Settings: Accessibility"]);
+    expect(titles("keyboard 	  accessibility")).toEqual(["Open Shortcuts"]);
   });
   it("each section holds only commands of its own group, in list order", () => {
     const v = paletteView(all, "o", []);

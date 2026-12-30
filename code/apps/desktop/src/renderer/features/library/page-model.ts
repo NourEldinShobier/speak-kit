@@ -2,10 +2,11 @@ import type { SearchHit, DocMeta } from "../../../shared/library/contract";
 import { continueDoc, estimateMs, filterDocs, sortDocs, type FilterId, type SortId } from "./model";
 
 /** The dialog that is open on the library page, with the reading it is about. */
-export type Dialog = { kind: "paste" | "url" } | { kind: "rename" | "delete"; doc: DocMeta } | null;
+export type Dialog = { kind: "paste" | "url" } | { kind: "rename"; doc: DocMeta } | null;
 
 export interface ToastState {
   text: string;
+  title?: string;
   /** Id of the reading to bring back. */
   undo?: string;
 }
@@ -88,9 +89,9 @@ export function libraryView(docs: DocMeta[] | null, o: Pick<LibraryUi, "query" |
 type BodyKind = "list" | "library-empty" | "no-match" | "filter-empty";
 
 /** What fills the page under the header: the list, or the empty state that explains why there is none. */
-export function bodyKind(loaded: boolean, view: Pick<LibraryView, "all" | "visible">, searching: boolean): BodyKind {
+export function bodyKind(loaded: boolean, view: { total: number; visible: number }, searching: boolean): BodyKind {
   if (!loaded) return "list";
-  if (view.all.length === 0) return "library-empty";
-  if (view.visible.length > 0) return "list";
+  if (view.total === 0) return "library-empty";
+  if (view.visible > 0) return "list";
   return searching ? "no-match" : "filter-empty";
 }

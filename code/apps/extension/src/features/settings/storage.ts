@@ -3,6 +3,9 @@ import { localGet, localRemove, localSet, onStorageKey, storageAvailable, syncGe
 import { parseSettings } from "./schema";
 import type { Settings } from "./types";
 
+/** True in chrome.storage.local while the saved token came from the desktop app's pairing.json; typing a token clears it. */
+export const PAIRED_KEY = "speakkit.paired";
+
 /** Page-side (popup, options, side panel) access to chrome.storage. The service worker has its own cached copy in store.ts. */
 export async function readSettings(): Promise<Settings> {
   if (!storageAvailable()) return parseSettings({});
@@ -22,8 +25,12 @@ export async function readPort(): Promise<number> {
   const p = (await localGet(PORT_KEY))[PORT_KEY];
   return typeof p === "number" && Number.isInteger(p) && p >= 1 && p <= 65535 ? p : DEFAULT_PORT;
 }
+export async function readPaired(): Promise<boolean> {
+  return storageAvailable() && (await localGet(PAIRED_KEY))[PAIRED_KEY] === true;
+}
 export async function writeToken(t: string): Promise<void> {
   if (!storageAvailable()) return;
+  await localRemove(PAIRED_KEY);
   if (t) await localSet({ [TOKEN_KEY]: t });
   else await localRemove(TOKEN_KEY);
 }

@@ -1,6 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Speak Kit",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArdTANyhRxyDqsngTF2LhcBXENAWNI6mrlf3YOdZjSjMMKQfgkyxUsfBs7xxMWgqNNTG82uNxYvHu4Tl3CRYGQeb/9rzpXJyO0dKvqY6PH33pK+mZcTzvmECt7z61zH6TTk2KPiLz2aGXx04VBRBdOeb4dtdcMkCqiOA5nIrF08RjUEcHYvhVKq/5Z0OhXh5oMllrHAhbzSzTxtle1k+31ZFpCp/fkhRuYlbj85y5YSRHaUPHgB1hHAS1rMkOmz/653JUC2OaPX3tvZI5ogObs0a2qvZiEtLM/NpFd0MtPdTG8xnrd7c8IQPmjVPjV28dklnP12vOz1MvAvORhVXnGwIDAQAB",
   "version": "0.7.0",
   "description": "Natural local text-to-speech for any web page. Audio is generated on your computer.",
   "minimum_chrome_version": "116",

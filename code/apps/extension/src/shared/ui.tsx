@@ -17,7 +17,21 @@ export function ToggleGrid({ items }: { items: { title: string; desc?: string; o
   );
 }
 
-export function PageHead({ title, desc, saved, onReset, resetLabel = "Reset section" }: { title: string; desc: string; saved?: boolean; onReset?: () => void; resetLabel?: string }) {
+export function PageHead({
+  title,
+  desc,
+  saved,
+  onReset,
+  resetLabel = "Reset section",
+  children,
+}: {
+  title: string;
+  desc: string;
+  saved?: boolean;
+  onReset?: () => void;
+  resetLabel?: string;
+  children?: ReactNode;
+}) {
   return (
     <div className="op-head">
       <div>
@@ -25,6 +39,7 @@ export function PageHead({ title, desc, saved, onReset, resetLabel = "Reset sect
         <p>{desc}</p>
       </div>
       <div className="op-head-r">
+        {children}
         {saved && (
           <span className="op-saved" role="status">
             <Icon name="circle-check" size={14} />
@@ -43,10 +58,12 @@ export function PageHead({ title, desc, saved, onReset, resetLabel = "Reset sect
 
 /** A titled r12 card. Rows go inside as SettingRow / ToggleRow. */
 export const Card = ({ title, children, desc, id }: { title?: string; desc?: string; children: ReactNode; id?: string }) => (
-  <section className="lm-card op-card" aria-labelledby={id}>
+  <section className="op-sec" aria-labelledby={id}>
     {title && <h2 id={id}>{title}</h2>}
-    {desc && <p className="op-card-d">{desc}</p>}
-    {children}
+    <div className="lm-card op-card">
+      {desc && <p className="op-card-d">{desc}</p>}
+      {children}
+    </div>
   </section>
 );
 

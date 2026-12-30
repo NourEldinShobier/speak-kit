@@ -14,7 +14,7 @@ import {
   type SttModel,
 } from "@speakkit/engine";
 import type { ImportOutcome } from "../../shared/speech-models/contract";
-import type { ModelManager } from "../dictation/models";
+import type { ModelManager } from "../dictation";
 
 export interface LibraryDeps {
   modelsDir: string;
