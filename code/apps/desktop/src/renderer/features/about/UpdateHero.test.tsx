@@ -7,6 +7,7 @@ vi.hoisted(() => {
   (globalThis as { window?: unknown }).window = { speakkit: {}, speakkitLibrary: {} };
 });
 
+import { updateLine } from "../settings/GeneralPage";
 import { UpdateHero } from "./UpdateHero";
 
 const hero = (update: UpdateState) => renderToStaticMarkup(<UpdateHero s={appState({ update })} />);
@@ -16,6 +17,7 @@ describe("UpdateHero", () => {
     const html = hero({ kind: "checking" });
     expect(html).toContain('data-update="checking"');
     expect(html).toContain("sk-about-hero__bar");
+    expect(html).not.toContain("lm-pill"); // the line says it; a pill would say it twice
   });
   it("shows the version being downloaded with its progress", () => {
     const html = hero({ kind: "downloading", version: "1.5.0", percent: 40 });
@@ -48,5 +50,14 @@ describe("UpdateHero", () => {
       <UpdateHero s={appState({ update: { kind: "idle", checkedAtMs: 1 }, config: { ...appState().config, whatsNew: { version: appState().version, notes: ["x"] } } })} />,
     );
     expect(html).toContain("Installed on this computer");
+  });
+});
+
+describe("the update line under the version on the General page", () => {
+  const line = (update: UpdateState) => updateLine(appState({ update }), ((key: string, args?: object) => `${key} ${JSON.stringify(args ?? {})}`) as never);
+  it("says what is happening while the update moves, and why this copy does not update", () => {
+    expect(line({ kind: "checking" })).toContain("update.checking");
+    expect(line({ kind: "downloading", version: "1.5.0", percent: 40 })).toBe('update.downloading {"version":"1.5.0","percent":40}');
+    expect(line({ kind: "unsupported" })).toContain("update.unsupported");
   });
 });

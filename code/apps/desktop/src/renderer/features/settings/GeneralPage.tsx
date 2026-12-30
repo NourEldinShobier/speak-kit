@@ -2,6 +2,7 @@ import { Banner, Button, Select, SettingRow, SettingsSection, Toggle } from "@sp
 import type { AppState } from "../../../shared/ipc";
 import { languageOptions } from "../../../shared/i18n";
 import "../../../shared/i18n/packs/settings";
+import { isMac } from "../../../shared/platform";
 import { useT } from "../../i18n";
 import { api, Page } from "../../ui";
 import { change, changeSystem } from "../../change";
@@ -13,7 +14,27 @@ import { Advanced } from "./Advanced";
 import { rowAttr } from "./focus";
 import "./pages.css";
 
-const UPDATE_STATE = { idle: "general.upToDate", available: "general.updateAvailable", manual: "general.updateAvailable" } as const;
+/** The update in one line under the version, so its state shows without opening Advanced. Ready and failed updates have a card at the top of the page instead. */
+export function updateLine(s: AppState, t: ReturnType<typeof useT>["t"]): string | undefined {
+  const u = s.update;
+  switch (u.kind) {
+    case "idle":
+      return t("general.upToDate");
+    case "available":
+    case "manual":
+      return t("general.updateAvailable");
+    case "checking":
+      return t("update.checking");
+    case "downloading":
+      return t("update.downloading", { version: u.version, percent: u.percent });
+    case "restarting":
+      return t("update.restarting", { version: u.version });
+    case "unsupported":
+      return t(isMac(s.platform) ? "update.unsupportedMac" : "update.unsupported");
+    default:
+      return undefined;
+  }
+}
 
 type ToggleRowProps = { row: ReturnType<typeof rowAttr>; label: string; hint: string; checked: boolean; onChange: (v: boolean) => void };
 
@@ -46,7 +67,6 @@ function Startup({ s }: { s: AppState }) {
 
 function Help({ s }: { s: AppState }) {
   const { t } = useT();
-  const u = s.update.kind;
   return (
     <SettingsSection title={t("general.help")}>
       <SettingRow
@@ -56,13 +76,7 @@ function Help({ s }: { s: AppState }) {
         description={t("general.runSetupHint")}
         control={<Button onClick={() => change({ setupDone: false, setupSkipped: false, setupStep: 0 })}>{t("general.runSetupButton")}</Button>}
       />
-      <SettingRow
-        {...rowAttr("about/notes")}
-        className="lm-row--control"
-        label={t("general.version", { v: s.version })}
-        description={u in UPDATE_STATE ? t(UPDATE_STATE[u as keyof typeof UPDATE_STATE]) : undefined}
-        control={<WhatsNew s={s} />}
-      />
+      <SettingRow {...rowAttr("about/notes")} className="lm-row--control" label={t("general.version", { v: s.version })} description={updateLine(s, t)} control={<WhatsNew s={s} />} />
     </SettingsSection>
   );
 }

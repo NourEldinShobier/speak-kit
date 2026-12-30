@@ -69,13 +69,13 @@ function heroFor(s: AppState, t: ReturnType<typeof useT>["t"]): Hero {
   const u = s.update;
   switch (u.kind) {
     case "checking":
-      return { tone: "blue", pill: t("update.checking"), line: `${t("update.checking")}.`, progress: "busy" };
+      return { tone: "blue", line: t("update.checking"), progress: "busy" };
     case "available":
     case "manual":
       // The banner below carries the sentence ("Speak Kit x is available"): the hero says it once, with the pill.
       return { tone: "blue", pill: t("update.pillAvailable") };
     case "downloading":
-      return { tone: "blue", pill: t("update.downloadLabel"), line: t("update.downloading", { version: u.version, percent: u.percent }), progress: u.percent };
+      return { tone: "blue", line: t("update.downloading", { version: u.version, percent: u.percent }), progress: u.percent };
     case "ready":
       return { tone: "green", pill: t("update.pillReady") };
     case "restarting":
