@@ -25,10 +25,11 @@ describe("sessionAnchor", () => {
   });
 
   it("reports an element that cannot play", async () => {
-    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const logEvent = vi.fn(async () => {});
+    vi.stubGlobal("window", { speakkit: { logEvent } });
     sessionAnchor({ play: () => Promise.reject(new Error("blocked")) } as never, "blob:x")(true);
     await new Promise((r) => setTimeout(r, 0));
-    expect(err).toHaveBeenCalled();
-    err.mockRestore();
+    expect(logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: "blocked" }));
+    vi.unstubAllGlobals();
   });
 });

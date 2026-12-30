@@ -17,4 +17,5 @@ export function modelsDirFor(o: { env: NodeJS.ProcessEnv; packaged: boolean; app
 }
 
 /** An unpackaged (dev) run must never write into the installed app's models folder, however it was chosen. */
-export const modelsReadOnly = (o: { packaged: boolean; appData: string; modelsDir: string }): boolean => !o.packaged && canonical(o.modelsDir) === canonical(installedModelsDir(o.appData));
+export const modelsReadOnly = async (o: { packaged: boolean; appData: string; modelsDir: string }): Promise<boolean> =>
+  !o.packaged && (await canonical(o.modelsDir)) === (await canonical(installedModelsDir(o.appData)));

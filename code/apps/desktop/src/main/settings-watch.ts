@@ -12,12 +12,12 @@ export function watchSettings(d: HandlerDeps, file: string, log: { warn(...a: un
     current: () => d.config,
     onEdit: (edit) => {
       if (edit.kind === "newer") return;
-      d.addActivity("info", "Settings changed outside the app", `Picked up: ${edit.keys.join(", ")}.`);
+      d.addActivity({ kind: "info", title: "Settings changed outside the app", body: `Picked up: ${edit.keys.join(", ")}.` });
       log.warn("settings file edited outside the app", edit.keys.join(","), edit.repaired.length ? `repaired: ${edit.repaired.join(",")}` : "");
       applyExternalConfig(d, edit.patch as Partial<Config>);
     },
     onUnreadable: () => {
-      d.addActivity("info", "Settings file could not be read", "The file was edited and is not valid. The app keeps the settings it has.");
+      d.addActivity({ kind: "info", title: "Settings file could not be read", body: "The file was edited and is not valid. The app keeps the settings it has." });
       log.warn("settings file edited outside the app is not valid; keeping the running settings");
       d.publish();
     },

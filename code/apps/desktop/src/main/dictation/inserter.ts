@@ -33,6 +33,14 @@ interface Run {
   abandoned: boolean;
 }
 
+/** One insert on its way into the window it was aimed at. */
+interface Paste {
+  text: string;
+  fg: ForegroundInfo;
+  opts: InsertOptions;
+  run: Run;
+}
+
 const clipboardFailed: InsertResult = { status: "failed", reason: "clipboard-unavailable" };
 
 /**
@@ -114,7 +122,7 @@ export class Inserter {
     if (blocked === "password-field") return { status: "refused", reason: blocked };
     if (blocked || !fg) return this.#copyOnly(text, blocked ?? "no-foreground");
     if (run.abandoned) return clipboardFailed;
-    return this.#send(text, fg, opts, run);
+    return this.#send({ text, fg, opts, run });
   }
 
   /** A run that resumes after its time is over sends no key; whatever it staged is put back (only while the clipboard still holds our text) unless a newer run is using the clipboard. */
@@ -132,7 +140,8 @@ export class Inserter {
     return this.#input.secureInput?.() ? "secure-input" : null;
   }
 
-  async #send(text: string, fg: ForegroundInfo, opts: InsertOptions, run: Run): Promise<InsertResult> {
+  async #send(paste: Paste): Promise<InsertResult> {
+    const { text, fg, opts, run } = paste;
     const profile = profileFor(fg, this.#overrides());
     // A clipboard that cannot be put back (copied files) is left alone: the text is typed instead of pasted.
     const forced = opts.mode === "type" || profile.shortcut === "type";
@@ -143,23 +152,29 @@ export class Inserter {
     if (!released) return this.#copyOnly(text, "modifiers-held");
     if (!typing && !(await this.#stage(text))) return clipboardFailed;
     if (run.abandoned) return typing ? clipboardFailed : this.#late(run);
+    return this.#deliver(paste, profile, typing);
+  }
+
+  /** The keys themselves, once the text is ready: typed, or pasted from the clipboard. */
+  async #deliver(paste: Paste, profile: PasteProfile, typing: boolean): Promise<InsertResult> {
+    const { text, fg, opts, run } = paste;
     if (profile.preDelayMs) await this.#sleep(profile.preDelayMs);
     if (run.abandoned) return typing ? clipboardFailed : this.#late(run);
     if (this.#input.foreground()?.hwnd !== fg.hwnd) return this.#keepCopy(text, typing, "foreground-changed");
     if (typing) {
       const typed = await this.#typeIn(text);
-      if (typed.status === "typed") await this.#submit(text, fg, opts, run);
+      if (typed.status === "typed") await this.#submit(paste);
       return typed;
     }
     if (!this.#input.pressPaste(pasteKey(profile.shortcut))) return this.#keepCopy(text, false, "keys-rejected");
     if (opts.mode === "keep") this.#guard.keep();
     else this.#guard.restoreAfter(profile.restoreDelayMs);
-    await this.#submit(text, fg, opts, run);
+    await this.#submit(paste);
     return { status: "pasted" };
   }
 
   /** Presses Enter after the text when asked: never in a terminal or a code editor with one built in (it would run a command), never in Speak Kit itself, never in another window than the one that got the text. */
-  async #submit(text: string, fg: ForegroundInfo, opts: InsertOptions, run: Run): Promise<void> {
+  async #submit({ text, fg, opts, run }: Paste): Promise<void> {
     if (!opts.submit || !this.#input.pressEnter || !text.trim() || fg.pid === process.pid || runsCommandOnEnter(fg.exe)) return;
     const { shortcut, preDelayMs } = profileFor(fg, this.#overrides());
     if (shortcut === "ctrl-shift-v" || shortcut === "shift-insert") return;

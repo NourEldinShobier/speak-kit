@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { AppState, UiEvent } from "../../../shared/ipc";
 import type { SystemDialogEvent } from "../../../shared/system-dialog";
 import { Banner } from "@speakkit/ui";
@@ -7,22 +7,9 @@ import { errorText } from "../../../shared/error-text";
 import { api } from "../../ui";
 import { SystemDialog, systemDialogFor, systemDialogFromEvent, type SystemDialogActions } from "./SystemDialogs";
 
-/**
- * Opens the system dialogs: the update download that failed its checksum (from the update state) and the K3, K4, K6 and K10 events main sends
- * (disk full, model checksum, microphone blocked, repair progress). Every button calls a real host action.
- */
-export function SystemDialogHost({ s, onOpenVoices, onOpenStorage }: { s: AppState; onOpenVoices(): void; onOpenStorage(): void }) {
-  const [dismissed, setDismissed] = useState<string | null>(null);
+/** The last system-dialog event main sent; a repair the person sent to the background stays closed. */
+function useSystemDialogEvent(background: RefObject<string | null>) {
   const [ev, setEv] = useState<SystemDialogEvent | null>(null);
-  const [actionError, setActionError] = useState("");
-  // The repair the person sent to the background: its running events must not reopen the modal.
-  const background = useRef<string | null>(null);
-  const u = s.update;
-  const code = u.kind === "error" && u.phase === "download" ? u.error.code : null;
-  // A rebuilt state keeps the dismissal; a new check clears it, so the next failed download opens the dialog again.
-  useEffect(() => {
-    if (code === null) setDismissed(null);
-  }, [code]);
   useEffect(
     () =>
       api.onUi((e: UiEvent) => {
@@ -37,23 +24,28 @@ export function SystemDialogHost({ s, onOpenVoices, onOpenStorage }: { s: AppSta
         if (background.current === d.modelId) background.current = null;
         setEv((p) => (p?.kind === "model-repair-progress" ? null : p));
       }),
-    [],
+    [background],
   );
-  const updateState = u.kind === "error" && code !== null && dismissed !== code ? systemDialogFor(u.error) : null;
-  const evState = ev ? systemDialogFromEvent(ev) : null;
-  const state = evState ?? updateState;
-  const dismiss = () => {
-    if (evState) setEv(null);
-    else setDismissed(code);
-  };
-  const close = () => {
-    if (ev?.kind === "model-repair-progress") background.current = ev.modelId;
-    dismiss();
-  };
+  return [ev, setEv] as const;
+}
+
+interface ActionDeps {
+  modelId: string | null;
+  close(): void;
+  dismiss(): void;
+  setActionError(text: string): void;
+  onOpenVoices(): void;
+  onOpenStorage(): void;
+}
+
+function hostActions({ modelId, close, dismiss, setActionError, onOpenVoices, onOpenStorage }: ActionDeps): SystemDialogActions {
   /** A host action that was refused shows its reason; nothing is swallowed. */
   const failed = (e: unknown) => setActionError(errorText(toDesktopError(e)));
-  const modelId = ev && "modelId" in ev ? ev.modelId : null;
-  const actions: SystemDialogActions = {
+  const closeThen = (next: () => void) => () => {
+    close();
+    next();
+  };
+  return {
     onClose: close,
     repair: () => {
       setActionError("");
@@ -67,29 +59,48 @@ export function SystemDialogHost({ s, onOpenVoices, onOpenStorage }: { s: AppSta
       if (modelId) void api.cancelRepair(modelId).catch(failed);
       dismiss();
     },
-    openVoices: () => {
-      close();
-      onOpenVoices();
-    },
-    uploadFile: () => {
-      close();
-      onOpenVoices();
-    },
-    manageStorage: () => {
-      close();
-      onOpenStorage();
-    },
+    openVoices: closeThen(() => onOpenVoices()),
+    uploadFile: closeThen(() => onOpenVoices()),
+    manageStorage: closeThen(() => onOpenStorage()),
     chooseFolder: () => {
       // A refused folder keeps the dialog open with the reason; a chosen one closes it.
       void api.chooseModelsFolder().then((dir) => {
         if (dir) close();
       }, failed);
     },
-    openWindowsSettings: () => {
-      close();
-      void api.openSystemSettings("microphone").catch(failed);
-    },
+    openWindowsSettings: closeThen(() => void api.openSystemSettings("microphone").catch(failed)),
   };
+}
+
+/**
+ * Opens the system dialogs: the update download that failed its checksum (from the update state) and the K3, K4, K6 and K10 events main sends
+ * (disk full, model checksum, microphone blocked, repair progress). Every button calls a real host action.
+ */
+export function SystemDialogHost({ s, onOpenVoices, onOpenStorage }: { s: AppState; onOpenVoices(): void; onOpenStorage(): void }) {
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+  // The repair the person sent to the background: its running events must not reopen the modal.
+  const background = useRef<string | null>(null);
+  const [ev, setEv] = useSystemDialogEvent(background);
+  const u = s.update;
+  const code = u.kind === "error" && u.phase === "download" ? u.error.code : null;
+  // A rebuilt state keeps the dismissal; a new check clears it, so the next failed download opens the dialog again.
+  useEffect(() => {
+    if (code === null) setDismissed(null);
+  }, [code]);
+  const updateState = u.kind === "error" && code !== null && dismissed !== code ? systemDialogFor(u.error) : null;
+  const evState = ev ? systemDialogFromEvent(ev) : null;
+  const state = evState ?? updateState;
+  const dismiss = () => {
+    if (evState) setEv(null);
+    else setDismissed(code);
+  };
+  const close = () => {
+    if (ev?.kind === "model-repair-progress") background.current = ev.modelId;
+    dismiss();
+  };
+  const modelId = ev && "modelId" in ev ? ev.modelId : null;
+  const actions = hostActions({ modelId, close, dismiss, setActionError, onOpenVoices, onOpenStorage });
   return (
     <>
       <SystemDialog state={state} actions={actions} />

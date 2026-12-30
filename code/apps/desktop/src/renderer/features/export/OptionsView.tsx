@@ -92,7 +92,7 @@ function OptionsBody({ s, st, dispatch }: Pick<ViewProps, "s" | "st" | "dispatch
       </label>
       <FolderField st={st} dispatch={dispatch} />
       <p className="sk-modal-text" data-testid="export-estimate">
-        {t("export.estimate", { size: formatBytes(estimateBytes(text, s.config.speed, format, kbps)), speed: s.config.speed.toFixed(2) })}
+        {t("export.estimate", { size: formatBytes(estimateBytes(text, s.config.speed, { format, kbps })), speed: s.config.speed.toFixed(2) })}
       </p>
     </div>
   );

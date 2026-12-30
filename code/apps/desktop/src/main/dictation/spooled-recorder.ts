@@ -26,7 +26,6 @@ export function createSpooledRecorder(
   const { rate, now = Date.now, enabled = () => true } = o;
   let current: Promise<string> | undefined;
   const ids = new WeakMap<Clip, Promise<string>>();
-  const quietly = <T>(p: Promise<T>) => p.catch(ignore);
   return {
     async start(req) {
       const r = await inner.start(req);
@@ -58,16 +57,23 @@ export function createSpooledRecorder(
       const take = current;
       if (take) void quietly(take.then((id) => spool.append(id, pcm)));
     },
-    adopt: (clip, id) => void ids.set(clip, Promise.resolve(id)),
-    held(clip, cancelled) {
-      const take = ids.get(clip);
-      if (take) void quietly(take.then((id) => spool.seal(id, cancelled ? "cancelled" : "pending")));
-    },
-    settled(clip, done) {
-      const take = ids.get(clip);
-      if (!take || !done) return;
-      ids.delete(clip);
-      void quietly(take.then((id) => spool.finish(id)));
-    },
+    ...takeMarks(spool, ids),
   };
 }
+
+const quietly = <T>(p: Promise<T>) => p.catch(ignore);
+
+/** What the dictation says about a take after the recording ended. */
+const takeMarks = (spool: Spool, ids: WeakMap<Clip, Promise<string>>): Pick<SpooledRecorder, "adopt" | "held" | "settled"> => ({
+  adopt: (clip, id) => void ids.set(clip, Promise.resolve(id)),
+  held(clip, cancelled) {
+    const take = ids.get(clip);
+    if (take) void quietly(take.then((id) => spool.seal(id, cancelled ? "cancelled" : "pending")));
+  },
+  settled(clip, done) {
+    const take = ids.get(clip);
+    if (!take || !done) return;
+    ids.delete(clip);
+    void quietly(take.then((id) => spool.finish(id)));
+  },
+});

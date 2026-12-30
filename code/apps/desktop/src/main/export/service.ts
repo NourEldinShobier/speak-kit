@@ -39,33 +39,9 @@ const withExports = <A, E, R>(f: (s: typeof ExportService.Service) => Effect.Eff
     return yield* f(yield* ExportService);
   });
 
-/** Exports for the app: the job runner wired to the server, the state stream, toasts and the folder picker. */
-export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => BrowserWindow | null; workerFile: URL; onChange: () => void; runtime: RootRuntime; slot: ExportSlot }) {
-  const jobs = new ExportJobs({
-    server: ctx.server,
-    spoken: (s) => applyReadAs(s, ctx.config.dictation.readAs),
-    mp3: mp3InWorker(o.workerFile),
-    onChange: (views) => {
-      ctx.state.exports = views.map((v) => ({ ...v }));
-      o.onChange();
-      ctx.publish();
-    },
-    onDone: (v) => {
-      ctx.addActivity("export", at("toast.exportTitle"), at("toast.exportSaved", { name: v.name }));
-      toasts.notify({
-        event: "export-done",
-        taskKey: v.id,
-        title: at("toast.exportTitle"),
-        body: at("toast.exportBody", { name: v.name }),
-        onClick: () => v.path && shell.showItemInFolder(v.path),
-      });
-    },
-  });
-
-  const rt = o.runtime; // the root runtime owns the jobs once bound: disposing it cancels every running export
-  o.slot.bind(jobs);
-
-  const handlers: ExportHandlers = {
+/** The IPC methods of the exports. */
+function exportHandlers(ctx: Ctx, rt: RootRuntime, parent: () => BrowserWindow | null): ExportHandlers {
+  return {
     exportCheck: (dir, name, format) => targetFor(dir || ctx.state.exportDir, name, format),
     exportStart: async (o) => {
       const dir = o.dir || ctx.state.exportDir;
@@ -87,8 +63,37 @@ export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => 
       if (open) await shell.openPath(path);
       else shell.showItemInFolder(path);
     },
-    pickFolder: async (current) => chooseFolder(o.parent(), current || ctx.state.exportDir),
+    pickFolder: async (current) => chooseFolder(parent(), current || ctx.state.exportDir),
   };
+}
+
+/** Exports for the app: the job runner wired to the server, the state stream, toasts and the folder picker. */
+export function createExports(ctx: Ctx, toasts: ToastCenter, o: { parent: () => BrowserWindow | null; workerFile: URL; onChange: () => void; runtime: RootRuntime; slot: ExportSlot }) {
+  const jobs = new ExportJobs({
+    server: ctx.server,
+    spoken: (s) => applyReadAs(s, ctx.config.dictation.readAs),
+    mp3: mp3InWorker(o.workerFile),
+    onChange: (views) => {
+      ctx.state.exports = views.map((v) => ({ ...v }));
+      o.onChange();
+      ctx.publish();
+    },
+    onDone: (v) => {
+      ctx.addActivity({ kind: "export", title: at("toast.exportTitle"), body: at("toast.exportSaved", { name: v.name }) });
+      toasts.notify({
+        event: "export-done",
+        taskKey: v.id,
+        title: at("toast.exportTitle"),
+        body: at("toast.exportBody", { name: v.name }),
+        onClick: () => v.path && shell.showItemInFolder(v.path),
+      });
+    },
+  });
+
+  const rt = o.runtime; // the root runtime owns the jobs once bound: disposing it cancels every running export
+  o.slot.bind(jobs);
+
+  const handlers = exportHandlers(ctx, rt, o.parent);
 
   return {
     handlers,

@@ -49,8 +49,8 @@ const realRewriter = ({ ctx, o, svc }: CoreHost) =>
     local: createLocalRewriter(svc.writer.port),
   });
 
-/** The microphone window and the dictation core over it, with the speech engine, the inserter and the history file. */
-export function buildCore(h: CoreHost): { recorder: RecorderHost; core: Dictation; audio: AudioStore; spool: Spool; spooled: SpooledRecorder; resumeSpeech(): void } {
+/** The microphone window, and the spool that keeps each of its takes on disk. */
+function createMicParts(h: CoreHost) {
   const { ctx, o, svc } = h;
   const cfg = () => ctx.config.dictation;
   let spooled: SpooledRecorder | undefined;
@@ -67,11 +67,13 @@ export function buildCore(h: CoreHost): { recorder: RecorderHost; core: Dictatio
   });
   const spool = createSpool({ dir: path.join(o.dataDir, "dictation-spool") });
   const kept = (spooled = createSpooledRecorder(recorder, spool, { rate: RECORDER_RATE, enabled: () => cfg().retention !== "off" }));
-  // Test builds only: SPEAKKIT_AUDIO_FIXTURE names a WAV file that stands in for the microphone.
-  const fixture = __TEST_CODE__ ? process.env["SPEAKKIT_AUDIO_FIXTURE"] : undefined;
-  h.failure.replay = new ReplayRecorder(fixture ? createFixtureRecorder(kept, fixture) : kept);
-  let core: Dictation | undefined;
-  const files = historyFiles(o.dataDir, o.trash ?? trashViaShell, { onEvicted: (gone) => void core?.history.dropAudio(gone), limitBytes: () => cfg().audioCapMb * 1024 * 1024 });
+  return { recorder, spool, kept };
+}
+
+/** The speech model on this computer, and the online writer over it when there are online services. */
+function createTranscribers(h: CoreHost) {
+  const { ctx, o, svc } = h;
+  const cfg = () => ctx.config.dictation;
   const local = createTranscriber({
     stt: svc.stt,
     model: () => cfg().model,
@@ -94,6 +96,20 @@ export function buildCore(h: CoreHost): { recorder: RecorderHost; core: Dictatio
         o.onSpeechFailure?.(id, reason);
       },
     });
+  return { local, speech };
+}
+
+/** The microphone window and the dictation core over it, with the speech engine, the inserter and the history file. */
+export function buildCore(h: CoreHost): { recorder: RecorderHost; core: Dictation; audio: AudioStore; spool: Spool; spooled: SpooledRecorder; resumeSpeech(): void } {
+  const { ctx, o, svc } = h;
+  const cfg = () => ctx.config.dictation;
+  const { recorder, spool, kept } = createMicParts(h);
+  // Test builds only: SPEAKKIT_AUDIO_FIXTURE names a WAV file that stands in for the microphone.
+  const fixture = __TEST_CODE__ ? process.env["SPEAKKIT_AUDIO_FIXTURE"] : undefined;
+  h.failure.replay = new ReplayRecorder(fixture ? createFixtureRecorder(kept, fixture) : kept);
+  let core: Dictation | undefined;
+  const files = historyFiles(o.dataDir, o.trash ?? trashViaShell, { onEvicted: (gone) => void core?.history.dropAudio(gone), limitBytes: () => cfg().audioCapMb * 1024 * 1024 });
+  const { local, speech } = createTranscribers(h);
   core = createDictation({
     clock,
     recorder: h.failure.replay,

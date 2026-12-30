@@ -127,11 +127,14 @@ export const endApp = async (app: { close(): Promise<void> }, proc: { pid?: numb
 };
 
 /** Runs `fn` in the main process on the app window: `getAllWindows()[0]` can be a hidden helper page (recorder, audio) that opened later. `fn` must not use outside variables. */
-export const onMain = <R>(l: { app: import("@playwright/test").ElectronApplication }, fn: (w: import("electron").BrowserWindow) => R) =>
-  l.app.evaluate(({ BrowserWindow }, src) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().endsWith("/index.html"))!;
-    return (0, eval)(src)(w) as R;
-  }, fn.toString());
+export const onMain = async <R>(l: { app: import("@playwright/test").ElectronApplication }, fn: (w: import("electron").BrowserWindow) => R) => {
+  const appWindow = await l.app.evaluateHandle(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().endsWith("/index.html"))!);
+  try {
+    return await appWindow.evaluate(fn);
+  } finally {
+    await appWindow.dispose();
+  }
+};
 
 export const health = (port: number) => fetch(`http://127.0.0.1:${port}/v1/health`).then((r) => r.json() as Promise<{ app: string; engine: { state: string } }>);
 

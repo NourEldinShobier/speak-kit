@@ -143,7 +143,7 @@ describe("pill stylesheet", () => {
     expect(pill).toContain("--hud-h: 48px");
     expect(pill).toContain("--hud-inset: 8px");
     expect(pill).toContain("border: 1px solid var(--stroke-button, #d0d5dd)");
-    expect(pill).toContain("box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 4px 12px rgb(0 0 0 / 0.16)");
+    expect(pill.replace(/\s+/g, " ")).toContain("box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 4px 12px rgb(0 0 0 / 0.16)");
     expect(css()).toContain(".hud:has(> .hud__btn:last-child)");
   });
 });

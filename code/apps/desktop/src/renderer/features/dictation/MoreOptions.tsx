@@ -55,10 +55,35 @@ function PressEnterRow({ s }: { s: DictationStatus }) {
   );
 }
 
+/** What happens with the text: pasted or only copied. */
+function AfterRow({ s }: { s: DictationStatus }) {
+  const { t } = useT();
+  const c = s.settings;
+  return (
+    <SettingRow
+      className="lm-row--control"
+      label={t("dp.after")}
+      control={
+        <Segmented
+          label={t("dp.after")}
+          value={c.output === "copy" ? "copy" : "paste"}
+          onChange={(v) => {
+            const paste = c.output === "keep" ? "keep" : "restore";
+            void patchDictation({ output: v === "copy" ? "copy" : paste });
+          }}
+          items={[
+            { id: "paste", label: t("dp.paste") },
+            { id: "copy", label: t("dp.onlyCopy") },
+          ]}
+        />
+      }
+    />
+  );
+}
+
 /** Who tidies, how well speech is heard, per-app styles, the clean-up rules and what happens with the text. */
 function TextRows({ s }: { s: DictationStatus }) {
   const { t } = useT();
-  const c = s.settings;
   const [apps, setApps] = useState(false);
   const [rules, setRules] = useState(false);
   return (
@@ -86,24 +111,7 @@ function TextRows({ s }: { s: DictationStatus }) {
           </Button>
         }
       />
-      <SettingRow
-        className="lm-row--control"
-        label={t("dp.after")}
-        control={
-          <Segmented
-            label={t("dp.after")}
-            value={c.output === "copy" ? "copy" : "paste"}
-            onChange={(v) => {
-              const paste = c.output === "keep" ? "keep" : "restore";
-              void patchDictation({ output: v === "copy" ? "copy" : paste });
-            }}
-            items={[
-              { id: "paste", label: t("dp.paste") },
-              { id: "copy", label: t("dp.onlyCopy") },
-            ]}
-          />
-        }
-      />
+      <AfterRow s={s} />
       {platformName() === "win32" && <PressEnterRow s={s} />}
       {apps && <AppStylesDialog s={s} onClose={() => setApps(false)} />}
       {rules && (

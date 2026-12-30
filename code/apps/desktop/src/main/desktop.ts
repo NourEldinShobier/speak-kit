@@ -1,4 +1,4 @@
-import { app, type BrowserWindow, clipboard } from "electron";
+import { app, type BrowserWindow } from "electron";
 import path from "node:path";
 import type { Api } from "../shared/ipc";
 import type { ConfigPatch } from "../shared/schemas";
@@ -8,7 +8,8 @@ import { IDLE_READER } from "../shared/reader";
 import { UPDATE_UNSUPPORTED } from "../shared/updates";
 import type { Ctx } from "./context";
 import { desktopTestHook } from "./desktop-test-hook";
-import { createDesktopToasts, engineAnnouncer, meetingAnnouncer, rewriteAnnouncer, speechAnnouncer } from "./desktop-toasts";
+import { createDesktopToasts, engineAnnouncer, type meetingAnnouncer } from "./desktop-toasts";
+import { createDictation, createMeetings } from "./desktop-parts";
 import { setupShortcuts } from "./desktop-shortcuts";
 import { desktopAutomation } from "./automation";
 import { desktopStreams } from "./automation/streams";
@@ -24,15 +25,14 @@ import { hotkeyPermissionsReady } from "../shared/permissions/guide";
 import { setupPermissions } from "./system/permissions";
 import { registerSpeechModelsIpc } from "./speech-models/ipc";
 import { deleteStorageItem, listStorageItems, type StorageItemDeps } from "./storage-items";
-import { DictationService, type DictationServiceOptions } from "./dictation";
-import { setupTranscripts } from "./transcripts";
-import { setupMeetings, type Meetings } from "./meetings";
-import { transcriptNotes } from "./transcripts/notes";
+import type { DictationService, DictationServiceOptions } from "./dictation";
+import type { setupTranscripts } from "./transcripts";
+import type { Meetings } from "./meetings";
 import { areaPatcher } from "./settings-areas";
 import type { VoiceChat } from "./voice-chat/service";
 import { fakeUpdater } from "./updates-fake";
 
-interface DesktopOptions {
+export interface DesktopOptions {
   parent: () => BrowserWindow | null;
   /** The root runtime and the slot the exports bind their jobs to. */
   exportRuntime: RootRuntime;
@@ -156,94 +156,25 @@ function disposeAll(p: {
   void p.transcripts.dispose();
 }
 
-/**
- * Everything beyond the server and the main window: global shortcuts, reading (with its hidden audio page), toasts,
- * exports, updates and the tray. `handlers` are the IPC methods these features add.
- */
-export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
-  const { toasts, shown: shownToasts } = createDesktopToasts(ctx, o.test);
-  const reading = createReading(ctx, toasts, (r) => {
-    tray.refresh();
-    automation.onReader(r);
-  });
-  const exports = createExports(ctx, toasts, {
-    parent: o.parent,
-    workerFile: new URL("./mp3-worker.js", `file://${path.resolve(o.distDir)}/`),
-    onChange: () => tray.refresh(),
-    runtime: o.exportRuntime,
-    slot: o.exportSlot,
-  });
-  const automation = desktopAutomation(ctx, { reading, exports, dictation: () => dictation });
-  let installedByTest = 0;
-  const stopWork = () => stopForRestart(reading, exports);
-  const updates = createUpdates(ctx, toasts, () => tray.refresh(), stopWork, __TEST_CODE__ && o.fakeUpdate ? () => fakeUpdater(o.fakeUpdate!, () => void installedByTest++) : undefined);
-  const shortcuts = setupShortcuts(
-    ctx,
-    shortcutActions(reading, () => ctx.showWindow()),
-    o.test,
-  );
-  let duckingBlocked = false;
-  // The dictation service reaches the tray only through this callback, so the tray can be built after it.
-  const dictation = new DictationService(
-    ctx,
-    {
-      ...o.dictation,
-      distDir: o.distDir,
-      parent: o.parent,
-      test: o.test,
-      onRewriteFailure: rewriteAnnouncer(toasts, { copy: (text) => clipboard.writeText(text), fixKey: (provider) => (ctx.showWindow(), ctx.sendUi({ type: "fix-key", provider })) }),
-      onSpeechFailure: speechAnnouncer(toasts, (provider) => (ctx.showWindow(), ctx.sendUi({ type: "fix-key", provider, speech: true }))),
-      duckingBlocked: () => duckingBlocked,
-    },
-    () => tray.refresh(),
-  );
-  setHudReduceMotion(ctx.config.reduceMotion);
-  const notes = transcriptNotes({ on: () => ctx.config.transcripts.notes, writer: "OpenAI", complete: (s, u, sig) => o.voiceChat.complete(s, u, sig) });
-  let meetings: Meetings | undefined;
-  const transcripts = setupTranscripts(ctx, { distDir: o.distDir, parent: o.parent, dictation, test: o.test, notes, onChanged: () => meetings?.libraryChanged() });
-  const announce = meetingAnnouncer(ctx, toasts);
-  let shownSecond = -1;
-  meetings = setupMeetings({
-    page: o.meetingPage,
-    parent: o.parent,
-    fake: !!o.fakeMeeting,
-    library: transcripts.core,
-    language: () => ctx.config.transcripts.language,
-    ports: {
-      pauseReading: () => {
-        reading.controller.block(true);
-        ctx.sendUi({ type: "pause" }); // a voice preview playing in the window
-      },
-      setDuckingBlocked: (on) => void (duckingBlocked = on),
-    },
-    onState: (s, active) => {
-      if (s.state === "recording") {
-        tray.refreshPanel(); // its timer
-        const second = Math.floor(s.elapsedMs / 1000);
-        if (second !== shownSecond) {
-          shownSecond = second;
-          tray.refresh(); // the time in the tooltip
-        }
-      }
-      // "The recording continues" is no longer true once it stops.
-      if (s.state !== "recording" && s.state !== "starting" && ctx.state.activity.some((a) => a.tag?.startsWith("meeting-live:"))) {
-        ctx.state.activity = ctx.state.activity.filter((a) => !a.tag?.startsWith("meeting-live:"));
-        ctx.publish();
-      }
-      if (active === !!ctx.state.meetingRecording) return;
-      ctx.state.meetingRecording = active;
-      if (!active) reading.controller.block(false);
-      tray.refresh();
-      ctx.publish();
-    },
-    onSilent: announce.silent,
-    onTranscriptReady: announce.ready,
-    warn: (t, d) => ctx.log.warn(t, d),
-  });
-  const tray = setupTray(ctx, { reading, exports, updates, dictation, meetings, notice: o.trayNotice, requestQuit: o.requestQuit, retryEngine: o.retryEngine });
-  Object.assign(ctx.state, { reader: IDLE_READER, update: ctx.state.update ?? UPDATE_UNSUPPORTED });
-  wireDictation(o.parent, dictation);
+type DesktopParts = Parameters<typeof disposeAll>[0] & {
+  reading: ReturnType<typeof createReading>;
+  exports: ReturnType<typeof createExports>;
+  updates: ReturnType<typeof createUpdates>;
+  shortcuts: ReturnType<typeof setupShortcuts>;
+  tray: ReturnType<typeof setupTray>;
+  dictation: DictationService;
+  transcripts: ReturnType<typeof setupTranscripts>;
+  meetings: Meetings;
+  toasts: ReturnType<typeof createDesktopToasts>["toasts"];
+  shownToasts: ReturnType<typeof createDesktopToasts>["shown"];
+  announce: ReturnType<typeof meetingAnnouncer>;
+  automation: ReturnType<typeof desktopAutomation>;
+  installs(): number;
+};
 
+/** What the main process gets back from the desktop features. */
+function desktopApi(ctx: Ctx, o: DesktopOptions, p: DesktopParts) {
+  const { reading, exports, updates, shortcuts, tray, dictation, transcripts, meetings, toasts, shownToasts, announce, automation, installs } = p;
   return {
     handlers: desktopHandlers({ reading, exports, updates, shortcuts, extension: createExtensionInstall(ctx, { test: o.test }), storage: storageDeps(ctx, o, { dictation, exports }) }),
     /** What scripts and AI apps may do; the server calls it. */
@@ -276,6 +207,49 @@ export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
     trayMissing: () => tray.failed(),
     flushDictation: () => dictation.flush(),
     dispose: () => disposeAll({ shortcuts, reading, exports, updates, tray, dictation, transcripts, meetings }),
-    testHook: () => desktopTestHook({ shortcuts, shownToasts, tray, reading, dictation, transcripts, installs: () => installedByTest, unloadEngine: o.unloadEngine }),
+    testHook: () => desktopTestHook({ shortcuts, shownToasts, tray, reading, dictation, transcripts, installs, unloadEngine: o.unloadEngine }),
   };
+}
+
+/**
+ * Everything beyond the server and the main window: global shortcuts, reading (with its hidden audio page), toasts,
+ * exports, updates and the tray. `handlers` are the IPC methods these features add.
+ */
+export function setupDesktop(ctx: Ctx, o: DesktopOptions) {
+  const { toasts, shown: shownToasts } = createDesktopToasts(ctx, o.test);
+  const reading = createReading(ctx, toasts, (r) => {
+    tray.refresh();
+    automation.onReader(r);
+  });
+  const exports = createExports(ctx, toasts, {
+    parent: o.parent,
+    workerFile: new URL("./mp3-worker.js", `file://${path.resolve(o.distDir)}/`),
+    onChange: () => tray.refresh(),
+    runtime: o.exportRuntime,
+    slot: o.exportSlot,
+  });
+  const automation = desktopAutomation(ctx, { reading, exports, dictation: () => dictation });
+  let installedByTest = 0;
+  const stopWork = () => stopForRestart(reading, exports);
+  const updates = createUpdates(ctx, toasts, {
+    onChange: () => tray.refresh(),
+    beforeInstall: stopWork,
+    fake: __TEST_CODE__ && o.fakeUpdate ? () => fakeUpdater(o.fakeUpdate!, () => void installedByTest++) : undefined,
+  });
+  const shortcuts = setupShortcuts(
+    ctx,
+    shortcutActions(reading, () => ctx.showWindow()),
+    o.test,
+  );
+  const ducking = { blocked: false };
+  // The dictation service reaches the tray only through this callback, so the tray can be built after it.
+  const dictation = createDictation(ctx, o, { toasts, ducking, refreshTray: () => tray.refresh() });
+  setHudReduceMotion(ctx.config.reduceMotion);
+  const { meetings, transcripts, announce } = createMeetings(ctx, o, { toasts, reading, dictation, ducking, tray: () => tray });
+  const tray = setupTray(ctx, { reading, exports, updates, dictation, meetings, notice: o.trayNotice, requestQuit: o.requestQuit, retryEngine: o.retryEngine });
+  Object.assign(ctx.state, { reader: IDLE_READER, update: ctx.state.update ?? UPDATE_UNSUPPORTED });
+  wireDictation(o.parent, dictation);
+
+  const parts = { reading, exports, updates, shortcuts, tray, dictation, transcripts, meetings };
+  return desktopApi(ctx, o, { ...parts, toasts, shownToasts, announce, automation, installs: () => installedByTest });
 }

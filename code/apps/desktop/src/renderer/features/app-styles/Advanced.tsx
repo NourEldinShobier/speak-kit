@@ -27,6 +27,23 @@ function RemoveKey() {
   );
 }
 
+function StyleRows({ styles, onEdit }: { styles: CustomStyle[]; onEdit(style: CustomStyle): void }) {
+  const { t } = useT();
+  return styles.map((c) => (
+    <SettingRow
+      key={c.id}
+      label={t("apps.adv.styles")}
+      description={c.line || c.name}
+      control={
+        <div className="apps-adv__end">
+          <span>{c.name}</span>
+          <Button onClick={() => onEdit(c)}>{t("apps.adv.edit")}</Button>
+        </div>
+      }
+    />
+  ));
+}
+
 /** Folded: the person's own styles and a stored OpenAI key. */
 export function Advanced({ s }: { s: DictationStatus }) {
   const { t } = useT();
@@ -48,19 +65,7 @@ export function Advanced({ s }: { s: DictationStatus }) {
         <div className="apps-adv">
           {/* While polish is on the download is shown next to its switch. */}
           {rewriteWriter === "local" && writer && !rewrite.enabled ? <WriterDownload w={writer} /> : null}
-          {styles.map((c) => (
-            <SettingRow
-              key={c.id}
-              label={t("apps.adv.styles")}
-              description={c.line || c.name}
-              control={
-                <div className="apps-adv__end">
-                  <span>{c.name}</span>
-                  <Button onClick={() => setStyle({ style: c })}>{t("apps.adv.edit")}</Button>
-                </div>
-              }
-            />
-          ))}
+          <StyleRows styles={styles} onEdit={(c) => setStyle({ style: c })} />
           <SettingRow
             className="lm-row--control"
             label={t("apps.adv.styles")}

@@ -12,7 +12,7 @@ import { SecondLanguageRow } from "./SecondLanguageRow";
 import { allShortcuts } from "./shortcuts-model";
 
 const status = (over: Partial<DictationConfig>, languages = ["en", "ar", "fr"]) =>
-  ({ settings: { ...DEFAULT_DICTATION, model: "m", ...over }, models: [{ id: "m", languages }], readerShortcuts: {}, hotkeyReady: true }) as unknown as DictationStatus;
+  ({ settings: { ...DEFAULT_DICTATION, model: "base", ...over }, models: [{ id: "base" as const, languages }], readerShortcuts: {}, hotkeyReady: true }) as DictationStatus;
 const row = (s: DictationStatus) => renderToStaticMarkup(<SecondLanguageRow s={s} />);
 
 describe("second language row", () => {
@@ -40,7 +40,7 @@ describe("second language row", () => {
 });
 
 describe("recording pill", () => {
-  const view = (language?: string) => ({ kind: "recording", level: 0.5, since: 0, locked: false, hotkey: "Right Shift", ...(language ? { language } : {}) }) as unknown as HudView;
+  const view = (language?: string) => ({ kind: "recording", level: 0.5, startedAt: 0, locked: false, hotkey: "Right Shift", ...(language ? { language } : {}) }) as HudView;
 
   it("names the language after the words, only for a second-language take", () => {
     const h = renderToStaticMarkup(<Pill view={view("ar")} />);

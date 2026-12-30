@@ -5,6 +5,7 @@ import { hotkeyLabels } from "../../../shared/dictation/keys";
 import { useT } from "../../i18n";
 import { dictation, platformName } from "./api";
 import { useInputCount } from "./AudioCards";
+import "./dictation-page.css"; // the status card's styles
 
 export const downloadPct = (s: DictationStatus) => {
   const p = s.models.find((m) => m.progress)?.progress;

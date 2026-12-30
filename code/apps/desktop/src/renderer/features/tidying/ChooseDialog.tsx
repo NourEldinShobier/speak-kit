@@ -60,7 +60,17 @@ export function ChooseDialog({ list, reload, onOnline, onClose }: { list: Rewrit
         />
         <Choice icon="world" title={t("tidy.online")} hint={t("tidy.onlineHint")} selected={!local} onSelect={onOnline} />
       </div>
-      {local && list.providers.some((p) => p.hasKey) && (
+      <ChooseNotes keptKey={local && list.providers.some((p) => p.hasKey)} failed={failed} />
+    </Modal>
+  );
+}
+
+/** Under the choices: the saved key stays, or the change did not work. */
+function ChooseNotes({ keptKey, failed }: { keptKey: boolean; failed: boolean }) {
+  const { t } = useT();
+  return (
+    <>
+      {keptKey && (
         <p className="tdy-note">
           <Icon name="lock" size={16} />
           {t("tidy.staysSaved")}
@@ -71,6 +81,6 @@ export function ChooseDialog({ list, reload, onOnline, onClose }: { list: Rewrit
           {t("tidy.failed")}
         </p>
       )}
-    </Modal>
+    </>
   );
 }

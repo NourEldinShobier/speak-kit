@@ -4,6 +4,7 @@ import { AR_SHELL } from "./packs/ar/shell";
 import { AR_MEETINGS } from "./packs/ar/meetings";
 import { AR_VOICES } from "./packs/ar/voices";
 import { AR_DICTPAGES } from "./packs/ar/dictpages";
+import { AR_DICTPARTS } from "./packs/ar/dictparts";
 import { AR_SPEECH } from "./packs/ar/speech";
 import { AR_SETTINGS } from "./packs/ar/settings";
 import { AR_MAIN } from "./packs/ar/main";
@@ -126,5 +127,6 @@ export const AR: Record<StringKey, string> = {
   ...AR_SETTINGS,
   ...AR_VOICES,
   ...AR_DICTPAGES,
+  ...AR_DICTPARTS,
   ...AR_SPEECH,
 };

@@ -43,7 +43,7 @@ interface ToastDeps {
   /** True while the main window is visible and focused; a toast would only repeat what is on screen. */
   looking(): boolean;
   show(t: { title: string; body: string; silent: boolean; onClick?: (() => void) | undefined; action?: ToastAction | undefined }): void;
-  bell(event: NotifyEvent, title: string, body: string, tag?: string): void;
+  bell(entry: { event: NotifyEvent; title: string; body: string; tag?: string | undefined }): void;
   now(): number;
   /** Do not disturb: the bell keeps its line, nothing pops up or plays. */
   quiet?(): boolean;
@@ -66,8 +66,7 @@ export class ToastCenter {
     if (this.#last.has(key)) return "throttled";
     this.#last.set(key, now + (r.throttleMs ?? THROTTLE_MS));
     if (ch.bell) {
-      if (r.tag === undefined) this.#d.bell(r.event, r.title, r.body);
-      else this.#d.bell(r.event, r.title, r.body, r.tag);
+      this.#d.bell({ event: r.event, title: r.title, body: r.body, tag: r.tag });
     }
     if (!ch.toast || this.#d.looking() || this.#d.quiet?.()) return "bell-only";
     this.#d.show({ title: r.title, body: r.body, silent: !ch.sound, onClick: r.onClick, ...(r.action && { action: r.action }) });

@@ -24,6 +24,8 @@ const electronProcesses = (): Plugin => ({
 // These files use what the whole machine shares: the clipboard, the keyboard and the window in front (dictation-os), and the CPU budgets (perf).
 // Another Electron spec running beside them copies, types or covers the screen, so they run alone, after every other file.
 const ALONE = ["tests/dictation-os.test.ts", "tests/perf.test.ts"];
+/** dictation-os takes over the real keyboard, so it runs only where SPEAKKIT_REAL_INPUT is 1 (CI). */
+const asked = (file: string) => !file.endsWith("dictation-os.test.ts") || process.env.SPEAKKIT_REAL_INPUT === "1";
 
 export default defineConfig({
   root: path.join(root, "src/renderer"),
@@ -45,7 +47,7 @@ export default defineConfig({
     hookTimeout: 60_000,
     projects: [
       { extends: true, test: { name: "parallel", include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.ts"], exclude: ["**/node_modules/**", "**/dist/**", ...ALONE] } },
-      { extends: true, test: { name: "alone", include: ALONE, fileParallelism: false, sequence: { groupOrder: 2 } } },
+      { extends: true, test: { name: "alone", include: ALONE.filter(asked), fileParallelism: false, sequence: { groupOrder: 2 } } },
     ],
   },
 });

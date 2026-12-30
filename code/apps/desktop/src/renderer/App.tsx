@@ -33,7 +33,7 @@ export function App() {
       setPlatform(s.platform);
     }
     document.documentElement.dataset.reduceMotion = s?.config.reduceMotion ? "1" : "0";
-  }, [s?.platform]);
+  }, [s?.platform, s?.config.reduceMotion]);
   return (
     <div className="lm" style={{ height: "100%" }}>
       {!s && <StartupState />}

@@ -6,7 +6,7 @@ const files = [
   "../../../extension/src/styles/compose.css",
   "./setup.css",
   "./settings.css",
-  "./features/about/about.css",
+  "./about.css",
   "./features/dictation/dictation-page.css",
   "./features/tray-panel/tray-panel.css",
 ];

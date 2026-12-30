@@ -86,7 +86,11 @@ export function createPermissions({ adapter, openUrl, onChange, micDevice }: Dep
 }
 
 /** Runs `tick` every few seconds, but only while `visible()` says one of our windows is on screen: nothing runs on a timer for a hidden app. Returns the stop function. */
-export function pollWhileVisible(visible: () => boolean, tick: () => void, everyMs = 3000, timers: Pick<typeof globalThis, "setInterval" | "clearInterval"> = globalThis): () => void {
+export function pollWhileVisible(
+  visible: () => boolean,
+  tick: () => void,
+  { everyMs = 3000, timers = globalThis }: { everyMs?: number; timers?: Pick<typeof globalThis, "setInterval" | "clearInterval"> } = {},
+): () => void {
   const id = timers.setInterval(() => visible() && tick(), everyMs);
   return () => timers.clearInterval(id);
 }

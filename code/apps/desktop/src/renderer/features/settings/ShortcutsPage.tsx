@@ -129,9 +129,8 @@ function ShortcutRow({ s, id, recording, problem, onChange, onUse }: RowProps) {
   );
 }
 
-/** Settings > Shortcuts: global Ctrl+Alt keys with a recorder; a clash is named and offers one alternative, never a silent override. */
-export function ShortcutsPage({ s }: { s: AppState }) {
-  const { t } = useT();
+/** Which shortcut is being recorded, and what the last try answered. */
+function useShortcutRecording(platform: AppState["platform"]) {
   const [recording, setRecording] = useState<ShortcutId | null>(null);
   const [attempt, setAttempt] = useState<Problem | null>(null);
 
@@ -147,14 +146,50 @@ export function ShortcutsPage({ s }: { s: AppState }) {
     }),
     [apply],
   );
-  useRecorder(recording, recorder, s.platform);
-  const dictation = useDictation();
-  const [asking, setAsking] = useState(false);
+  useRecorder(recording, recorder, platform);
   const toggle = (id: ShortcutId) => {
     if (recording !== id) setAttempt(null);
     setRecording(recording === id ? null : id);
   };
+  return { recording, attempt, apply, toggle };
+}
 
+function ResetDialog({ open, onClose }: { open: boolean; onClose(): void }) {
+  const { t } = useT();
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("s.keys.resetTitle")}
+      width={400}
+      footer={
+        <>
+          <Button data-autofocus onClick={onClose}>
+            {t("shortcuts.cancel")}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              onClose();
+              void resetShortcuts();
+            }}
+          >
+            {t("shortcuts.resetAll")}
+          </Button>
+        </>
+      }
+    >
+      <p>{t("s.keys.resetBody")}</p>
+    </Modal>
+  );
+}
+
+/** Settings > Shortcuts: global Ctrl+Alt keys with a recorder; a clash is named and offers one alternative, never a silent override. */
+export function ShortcutsPage({ s }: { s: AppState }) {
+  const { t } = useT();
+  const { recording, attempt, apply, toggle } = useShortcutRecording(s.platform);
+  const dictation = useDictation();
+  const [asking, setAsking] = useState(false);
   return (
     <Page title={t("shortcuts.title")} lead={t("shortcuts.lead")}>
       <div className="lm-card">
@@ -182,30 +217,7 @@ export function ShortcutsPage({ s }: { s: AppState }) {
         />
       </div>
       <KeyboardMap />
-      <Modal
-        open={asking}
-        onClose={() => setAsking(false)}
-        title={t("s.keys.resetTitle")}
-        width={400}
-        footer={
-          <>
-            <Button data-autofocus onClick={() => setAsking(false)}>
-              {t("shortcuts.cancel")}
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setAsking(false);
-                void resetShortcuts();
-              }}
-            >
-              {t("shortcuts.resetAll")}
-            </Button>
-          </>
-        }
-      >
-        <p>{t("s.keys.resetBody")}</p>
-      </Modal>
+      <ResetDialog open={asking} onClose={() => setAsking(false)} />
     </Page>
   );
 }

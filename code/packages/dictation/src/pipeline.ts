@@ -302,7 +302,7 @@ function logTake(ctx: Context, { clip, heard, transcribeMs }: { clip: Clip; hear
 
 /** The settings for this take: those of the mode for the window it was dictated in, with the tone chosen for that program. */
 function modeSettings(settings: Settings, target: Target | undefined) {
-  const mode = withAppTone(withDefaultStyle(resolveMode(settings.modes, target?.exe, target?.site), settings), settings.appTones, target?.exe, target?.site);
+  const mode = withAppTone(withDefaultStyle(resolveMode(settings.modes, target?.exe, target?.site), settings), settings.appTones, { exe: target?.exe, site: target?.site });
   return applyMode(settings, mode);
 }
 

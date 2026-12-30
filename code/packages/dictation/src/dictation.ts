@@ -6,6 +6,7 @@ import { createHistory, type History } from "./history";
 import { historyApi } from "./history-actions";
 import { Notices } from "./notices";
 import type { Target } from "./paste-plan";
+import { blockedPress } from "./press-guards";
 import { failureOf, foreground, pasteLast, runJob, type Job, type Outcome } from "./pipeline";
 import { Progress } from "./progress";
 import { reportSettled, tryStart } from "./start";
@@ -114,23 +115,6 @@ class Runtime implements Dictation {
     this.listeners.clear();
   }
 
-  /** True when a press that would begin a recording must wait because another feature has the microphone. */
-  private micTaken(event: SessionEvent): boolean {
-    const owner = this.deps.micOwner?.();
-    const c = this.session.capture.kind;
-    if (!owner || (c !== "idle" && c !== "armed")) return false;
-    const begins = event.type === "start" || (event.type === "key" && event.down && !!event.key && (event.key === this.settings.hotkey || event.key === this.settings.secondKey));
-    if (begins) this.notices.flash({ error: "mic-in-use", owner });
-    return begins;
-  }
-
-  /** A press that would begin a recording the app cannot take (the speech model lacks the second language). */
-  private refused(event: SessionEvent): boolean {
-    const c = this.session.capture.kind;
-    if (event.type !== "key" || !event.down || !event.key || (c !== "idle" && c !== "armed")) return false;
-    return !!this.deps.refuse?.(event.key);
-  }
-
   /** The cancel key (or a cancel from a button) while the text is going in: typing stops and the text stays on the clipboard. */
   private cancelsInsert(event: SessionEvent): boolean {
     if (this.pending === 0 || !this.progress.pasting || !this.deps.inserter.cancel) return false;
@@ -163,7 +147,7 @@ class Runtime implements Dictation {
 
   private dispatch(event: SessionEvent): boolean {
     if (this.cancelsSend(event) || this.skipsRewrite(event) || this.cancelsInsert(event)) return true;
-    if (this.micTaken(event) || this.refused(event)) return true;
+    if (blockedPress(event, { capture: this.session.capture.kind, settings: this.settings, deps: this.deps, notices: this.notices })) return true;
     const step = reduce(this.session, event, this.settings);
     this.session = step.session;
     if (!("id" in step.session.capture)) this.endLimit();

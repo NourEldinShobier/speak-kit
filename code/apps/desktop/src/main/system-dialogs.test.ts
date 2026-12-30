@@ -14,19 +14,19 @@ const fail = (kind: DownloadError["kind"]) => new DownloadError({ kind, host: ""
 
 describe("dialogForFailure", () => {
   it("a full drive is K3 with the bytes needed and free", async () => {
-    const ev = await dialogForFailure(fail("disk"), m, "E:\\models", async () => 1.1e9);
+    const ev = await dialogForFailure(fail("disk"), m, { modelsDir: "E:\\models", free: async () => 1.1e9 });
     expect(ev).toMatchObject({ kind: "disk-full", model: "Chatterbox", needBytes: 2.4e9, freeBytes: 1.1e9 });
   });
   it("a disk error with room left (permissions) opens nothing", async () => {
-    expect(await dialogForFailure(fail("disk"), m, "E:\\models", async () => 9e9)).toBeNull();
-    expect(await dialogForFailure(fail("disk"), m, "E:\\models", async () => null)).toBeNull();
+    expect(await dialogForFailure(fail("disk"), m, { modelsDir: "E:\\models", free: async () => 9e9 })).toBeNull();
+    expect(await dialogForFailure(fail("disk"), m, { modelsDir: "E:\\models", free: async () => null })).toBeNull();
   });
   it("a bad checksum is K4 and other failures open nothing", async () => {
-    expect(await dialogForFailure(fail("checksum"), m, "d")).toMatchObject({ kind: "model-checksum", modelId: "chatterbox", expected: "3f9a", got: null });
+    expect(await dialogForFailure(fail("checksum"), m, { modelsDir: "d" })).toMatchObject({ kind: "model-checksum", modelId: "chatterbox", expected: "3f9a", got: null });
     const withHash = new DownloadError({ kind: "checksum", host: "", keptBytes: 0, message: "x", gotSha256: "b81c" });
-    expect(await dialogForFailure(withHash, m, "d")).toMatchObject({ expected: "3f9a", got: "b81c" });
-    expect(await dialogForFailure(fail("unreachable"), m, "d")).toBeNull();
-    expect(await dialogForFailure(new Error("x"), m, "d")).toBeNull();
+    expect(await dialogForFailure(withHash, m, { modelsDir: "d" })).toMatchObject({ expected: "3f9a", got: "b81c" });
+    expect(await dialogForFailure(fail("unreachable"), m, { modelsDir: "d" })).toBeNull();
+    expect(await dialogForFailure(new Error("x"), m, { modelsDir: "d" })).toBeNull();
   });
 });
 
@@ -81,7 +81,7 @@ describe("repair", () => {
 });
 
 describe("checkModelsFolder", () => {
-  const ok = { readOnly: () => false, free: async () => 5e9 };
+  const ok = { readOnly: async () => false, free: async () => 5e9 };
   const dir = () => mkdtempSync(join(tmpdir(), "sk-models-"));
   it("accepts a writable folder with room and leaves it empty", async () => {
     const d = dir();
@@ -89,7 +89,7 @@ describe("checkModelsFolder", () => {
     expect(readdirSync(d)).toEqual([]);
   });
   it("refuses the read-only dev folder, a file and a full drive with the typed error", async () => {
-    await expect(checkModelsFolder(dir(), { ...ok, readOnly: () => true })).rejects.toMatchObject({ code: "models-folder-invalid", error: { args: { reason: "read-only" } } });
+    await expect(checkModelsFolder(dir(), { ...ok, readOnly: async () => true })).rejects.toMatchObject({ code: "models-folder-invalid", error: { args: { reason: "read-only" } } });
     const f = join(dir(), "file");
     writeFileSync(f, "x");
     await expect(checkModelsFolder(f, ok)).rejects.toMatchObject({ error: { args: { reason: "not-writable" } } });

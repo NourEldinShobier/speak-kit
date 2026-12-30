@@ -79,6 +79,85 @@ export function RemoveDialog({ row, onClose, onRemove }: { row: AppRow; onClose(
   );
 }
 
+function addError(error: string, input: string, t: ReturnType<typeof useT>["t"]) {
+  if (error === "exists") return t("apps.add.exists", { name: labelOf(input.trim().toLowerCase()) });
+  return error === "bad-site" ? t("apps.add.badSite") : undefined;
+}
+
+function StyleField({ style, setStyle, groups }: { style: string; setStyle(style: string): void; groups: StyleGroups }) {
+  const { t } = useT();
+  return (
+    <div className="apps-form__group">
+      <span className="apps-form__label">{t("apps.add.styleLabel")}</span>
+      <Select label={t("apps.add.styleLabel")} value={style} onChange={setStyle} options={groups.flatMap((g) => g.items.map((i) => ({ value: i.id, label: i.name })))} />
+    </div>
+  );
+}
+
+interface AddAppFormProps {
+  kind: AppKind;
+  setKind(kind: AppKind): void;
+  pick: string;
+  setPick(pick: string): void;
+  typed: string;
+  setTyped(typed: string): void;
+  error: string | undefined;
+  style: string;
+  setStyle(style: string): void;
+  styles: AppStyles;
+  groups: StyleGroups;
+  submit(): void;
+}
+
+function AddAppForm({ kind, setKind, pick, setPick, typed, setTyped, error, style, setStyle, styles, groups, submit }: AddAppFormProps) {
+  const { t } = useT();
+  const options = [...SUGGESTED.filter((a) => !(a in styles)).map((a) => ({ value: a, label: labelOf(a) })), { value: OTHER, label: t("apps.add.other") }];
+  return (
+    <form
+      className="apps-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <Segmented
+        label={t("apps.add.kind")}
+        value={kind}
+        onChange={(v) => {
+          setKind(v as AppKind);
+          setTyped("");
+        }}
+        items={[
+          { id: "app", label: t("apps.kindApp") },
+          { id: "site", label: t("apps.kindSite") },
+        ]}
+      />
+      {kind === "app" ? (
+        <div className="apps-form__group">
+          <span className="apps-form__label">{t("apps.kindApp")}</span>
+          <Select label={t("apps.kindApp")} value={pick} onChange={setPick} options={options} />
+        </div>
+      ) : null}
+      {kind === "site" || pick === OTHER ? (
+        <TextInput
+          label={kind === "site" ? t("apps.add.siteField") : t("apps.add.program")}
+          {...(kind === "app" ? { hint: t("apps.add.programHint") } : {})}
+          placeholder={kind === "site" ? t("apps.add.sitePlaceholder") : undefined}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          error={error}
+          data-autofocus=""
+          autoComplete="off"
+          spellCheck={false}
+        />
+      ) : null}
+      <StyleField style={style} setStyle={setStyle} groups={groups} />
+      {kind === "site" ? <p style={{ margin: 0, color: "var(--text-tertiary)" }}>{t("apps.add.siteNote")}</p> : null}
+      <button type="submit" hidden />
+    </form>
+  );
+}
+
 /** Add an app (picked or typed) or a site with its writing style. */
 export function AddAppDialog({ styles, groups, initial, onClose, onAdd }: { styles: AppStyles; groups: StyleGroups; initial: string; onClose(): void; onAdd(app: string, style: string): void }) {
   const { t } = useT();
@@ -88,17 +167,12 @@ export function AddAppDialog({ styles, groups, initial, onClose, onAdd }: { styl
   const [style, setStyle] = useState(initial);
   const input = kind === "app" && pick !== OTHER ? pick : typed;
   const result = nameFor(kind, input, styles);
-  let error: string | undefined;
-  if (typed.trim() !== "" && !result.ok) {
-    if (result.error === "exists") error = t("apps.add.exists", { name: labelOf(input.trim().toLowerCase()) });
-    else if (result.error === "bad-site") error = t("apps.add.badSite");
-  }
+  const error = typed.trim() !== "" && !result.ok ? addError(result.error, input, t) : undefined;
   const submit = () => {
     if (!result.ok) return;
     onAdd(result.id, style);
     onClose();
   };
-  const options = [...SUGGESTED.filter((a) => !(a in styles)).map((a) => ({ value: a, label: labelOf(a) })), { value: OTHER, label: t("apps.add.other") }];
   return (
     <Modal
       open
@@ -116,51 +190,20 @@ export function AddAppDialog({ styles, groups, initial, onClose, onAdd }: { styl
         </>
       }
     >
-      <form
-        className="apps-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <Segmented
-          label={t("apps.add.kind")}
-          value={kind}
-          onChange={(v) => {
-            setKind(v as AppKind);
-            setTyped("");
-          }}
-          items={[
-            { id: "app", label: t("apps.kindApp") },
-            { id: "site", label: t("apps.kindSite") },
-          ]}
-        />
-        {kind === "app" ? (
-          <div className="apps-form__group">
-            <span className="apps-form__label">{t("apps.kindApp")}</span>
-            <Select label={t("apps.kindApp")} value={pick} onChange={setPick} options={options} />
-          </div>
-        ) : null}
-        {kind === "site" || pick === OTHER ? (
-          <TextInput
-            label={kind === "site" ? t("apps.add.siteField") : t("apps.add.program")}
-            {...(kind === "app" ? { hint: t("apps.add.programHint") } : {})}
-            placeholder={kind === "site" ? t("apps.add.sitePlaceholder") : undefined}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            error={error}
-            data-autofocus=""
-            autoComplete="off"
-            spellCheck={false}
-          />
-        ) : null}
-        <div className="apps-form__group">
-          <span className="apps-form__label">{t("apps.add.styleLabel")}</span>
-          <Select label={t("apps.add.styleLabel")} value={style} onChange={setStyle} options={groups.flatMap((g) => g.items.map((i) => ({ value: i.id, label: i.name })))} />
-        </div>
-        {kind === "site" ? <p style={{ margin: 0, color: "var(--text-tertiary)" }}>{t("apps.add.siteNote")}</p> : null}
-        <button type="submit" hidden />
-      </form>
+      <AddAppForm
+        kind={kind}
+        setKind={setKind}
+        pick={pick}
+        setPick={setPick}
+        typed={typed}
+        setTyped={setTyped}
+        error={error}
+        style={style}
+        setStyle={setStyle}
+        styles={styles}
+        groups={groups}
+        submit={submit}
+      />
     </Modal>
   );
 }

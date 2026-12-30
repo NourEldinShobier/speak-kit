@@ -1,12 +1,12 @@
 import { Button, DropdownMenuItem, Icon, IconButton } from "@speakkit/ui";
-import { ContextMenuOnly, useRowMenu } from "../row-menu/RowMenu";
+import { ContextMenuOnly, useRowMenu } from "../row-menu";
 import type { ReactNode } from "react";
 import type { HistoryItem } from "../../../shared/dictation/contract";
 import type { DocMeta } from "../../../shared/library/contract";
 import "../../../shared/i18n/packs/home";
 import { useT } from "../../i18n";
-import { entryLabel, rowApp } from "../dictation/model";
-import { clock, estimateMs, leftMs } from "../library/model";
+import { entryLabel, rowApp } from "../dictation";
+import { clock, estimateMs, leftMs } from "../library";
 import { Page } from "../../ui";
 import "./home.css";
 
@@ -134,80 +134,91 @@ function leadKey(p: HomeViewProps) {
   return p.noDocs ? "home.welcome" : "home.back";
 }
 
+function Recent({ p }: { p: HomeViewProps }) {
+  const { t, locale } = useT();
+  return (
+    <section>
+      <h2 className="home-title">{t("home.recent")}</h2>
+      <div className="home-tray">
+        <ul className="home-card home-list">
+          {p.recent.map((i) => (
+            <Row
+              key={i.id}
+              icon="microphone"
+              title={i.text}
+              copy={{ label: t("home.copyNamed", { text: entryLabel(i.text) }), run: () => p.onCopy(i.id) }}
+              sub={[rowApp(i) || "Speak Kit", ago(i.at, p.now, locale)].join(locale === "ar" ? "، " : ", ")}
+              action={
+                <IconButton
+                  name={p.copied === i.id ? "check" : "copy"}
+                  size={32}
+                  label={p.copied === i.id ? t("home.copied") : t("home.copyNamed", { text: entryLabel(i.text) })}
+                  onClick={() => p.onCopy(i.id)}
+                />
+              }
+            />
+          ))}
+        </ul>
+        <div className="home-foot">
+          <span>{t(KEPT[p.retention])}</span>
+          <button type="button" className="home-link" onClick={p.onHistory}>
+            {t("home.seeAll")}
+            <Icon name="chevron-right" size={14} />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** What is left to finish: the browser connection and a first dictation. */
+function Setup({ p }: { p: HomeViewProps }) {
+  const { t } = useT();
+  return (
+    <section data-testid="home-setup">
+      <h2 className="home-title">{t("home.finish")}</h2>
+      <div className="home-tray">
+        <ul className="home-card home-list">
+          {p.connectBrowser && (
+            <Row
+              icon="world"
+              tone="accent"
+              title={t("home.browserTitle")}
+              sub={t("home.browserBody")}
+              action={
+                <Button size="sm" onClick={p.onConnect}>
+                  {t("home.connect")}
+                </Button>
+              }
+            />
+          )}
+          {p.tryDictation && p.hotkey && (
+            <Row
+              icon="microphone"
+              tone="accent"
+              title={t("home.tryTitle")}
+              sub={t(p.tryKey ?? "home.tryBody", { key: p.hotkey })}
+              action={
+                <Button size="sm" onClick={p.onTry}>
+                  {t("home.try")}
+                </Button>
+              }
+            />
+          )}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function HomeView(p: HomeViewProps) {
-  const { t, locale, label } = useT();
+  const { t, label } = useT();
   const lead = leadKey(p);
   return (
     <Page title={label("page.home", "Home")} lead={t(lead)}>
       <Hero p={p} />
-      {p.recent.length > 0 && (
-        <section>
-          <h2 className="home-title">{t("home.recent")}</h2>
-          <div className="home-tray">
-            <ul className="home-card home-list">
-              {p.recent.map((i) => (
-                <Row
-                  key={i.id}
-                  icon="microphone"
-                  title={i.text}
-                  copy={{ label: t("home.copyNamed", { text: entryLabel(i.text) }), run: () => p.onCopy(i.id) }}
-                  sub={[rowApp(i) || "Speak Kit", ago(i.at, p.now, locale)].join(locale === "ar" ? "، " : ", ")}
-                  action={
-                    <IconButton
-                      name={p.copied === i.id ? "check" : "copy"}
-                      size={32}
-                      label={p.copied === i.id ? t("home.copied") : t("home.copyNamed", { text: entryLabel(i.text) })}
-                      onClick={() => p.onCopy(i.id)}
-                    />
-                  }
-                />
-              ))}
-            </ul>
-            <div className="home-foot">
-              <span>{t(KEPT[p.retention])}</span>
-              <button type="button" className="home-link" onClick={p.onHistory}>
-                {t("home.seeAll")}
-                <Icon name="chevron-right" size={14} />
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-      {(p.connectBrowser || (p.tryDictation && p.hotkey)) && (
-        <section data-testid="home-setup">
-          <h2 className="home-title">{t("home.finish")}</h2>
-          <div className="home-tray">
-            <ul className="home-card home-list">
-              {p.connectBrowser && (
-                <Row
-                  icon="world"
-                  tone="accent"
-                  title={t("home.browserTitle")}
-                  sub={t("home.browserBody")}
-                  action={
-                    <Button size="sm" onClick={p.onConnect}>
-                      {t("home.connect")}
-                    </Button>
-                  }
-                />
-              )}
-              {p.tryDictation && p.hotkey && (
-                <Row
-                  icon="microphone"
-                  tone="accent"
-                  title={t("home.tryTitle")}
-                  sub={t(p.tryKey ?? "home.tryBody", { key: p.hotkey })}
-                  action={
-                    <Button size="sm" onClick={p.onTry}>
-                      {t("home.try")}
-                    </Button>
-                  }
-                />
-              )}
-            </ul>
-          </div>
-        </section>
-      )}
+      {p.recent.length > 0 && <Recent p={p} />}
+      {(p.connectBrowser || (p.tryDictation && p.hotkey)) && <Setup p={p} />}
     </Page>
   );
 }

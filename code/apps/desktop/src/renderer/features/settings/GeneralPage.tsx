@@ -7,7 +7,7 @@ import { api, Page } from "../../ui";
 import { change, changeSystem } from "../../change";
 import { UpdateCard } from "../../UpdateCard";
 import { WhatsNew } from "../about";
-import { MoveToApplications } from "../dictation/MacNotices";
+import { MoveToApplications } from "../dictation";
 import { PerformanceSection } from "../engines";
 import { Advanced } from "./Advanced";
 import { rowAttr } from "./focus";
@@ -19,6 +19,52 @@ type ToggleRowProps = { row: ReturnType<typeof rowAttr>; label: string; hint: st
 
 function ToggleRow({ row, label, hint, checked, onChange }: ToggleRowProps) {
   return <SettingRow {...row} label={label} description={hint} control={<Toggle aria-label={label} checked={checked} onChange={onChange} />} />;
+}
+
+function Startup({ s }: { s: AppState }) {
+  const { t } = useT();
+  const c = s.config;
+  const win = s.platform === "win32";
+  return (
+    <SettingsSection title={t("general.startup")} className="sk-general-first">
+      <ToggleRow
+        row={rowAttr("general/launch")}
+        label={t(win ? "general.launchWin" : "general.launch")}
+        hint={t("general.launchHint")}
+        checked={s.launchAtLogin}
+        onChange={(v) => changeSystem({ launchAtLogin: v })}
+      />
+      {s.launchNeedsApproval && (
+        <Banner tone="warning" role="status">
+          {t("general.needsApproval")} <Button onClick={() => void api.openSystemSettings("login-items")}>{t("general.openLoginItems")}</Button>
+        </Banner>
+      )}
+      <ToggleRow row={rowAttr("general/tray")} label={t("general.startTray")} hint={t("general.startTrayHint")} checked={c.startInTray} onChange={(v) => change({ startInTray: v })} />
+    </SettingsSection>
+  );
+}
+
+function Help({ s }: { s: AppState }) {
+  const { t } = useT();
+  const u = s.update.kind;
+  return (
+    <SettingsSection title={t("general.help")}>
+      <SettingRow
+        {...rowAttr("general/setup")}
+        className="lm-row--control"
+        label={t("general.runSetup")}
+        description={t("general.runSetupHint")}
+        control={<Button onClick={() => change({ setupDone: false, setupSkipped: false, setupStep: 0 })}>{t("general.runSetupButton")}</Button>}
+      />
+      <SettingRow
+        {...rowAttr("about/notes")}
+        className="lm-row--control"
+        label={t("general.version", { v: s.version })}
+        description={u in UPDATE_STATE ? t(UPDATE_STATE[u as keyof typeof UPDATE_STATE]) : undefined}
+        control={<WhatsNew s={s} />}
+      />
+    </SettingsSection>
+  );
 }
 
 export function GeneralPage({ s, children }: { s: AppState; children?: React.ReactNode }) {
@@ -34,21 +80,7 @@ export function GeneralPage({ s, children }: { s: AppState; children?: React.Rea
         </div>
       )}
       <MoveToApplications />
-      <SettingsSection title={t("general.startup")} className="sk-general-first">
-        <ToggleRow
-          row={rowAttr("general/launch")}
-          label={t(win ? "general.launchWin" : "general.launch")}
-          hint={t("general.launchHint")}
-          checked={s.launchAtLogin}
-          onChange={(v) => changeSystem({ launchAtLogin: v })}
-        />
-        {s.launchNeedsApproval && (
-          <Banner tone="warning" role="status">
-            {t("general.needsApproval")} <Button onClick={() => void api.openSystemSettings("login-items")}>{t("general.openLoginItems")}</Button>
-          </Banner>
-        )}
-        <ToggleRow row={rowAttr("general/tray")} label={t("general.startTray")} hint={t("general.startTrayHint")} checked={c.startInTray} onChange={(v) => change({ startInTray: v })} />
-      </SettingsSection>
+      <Startup s={s} />
       <SettingsSection title={t("general.comfort")}>
         <SettingRow
           {...rowAttr("general/language")}
@@ -67,22 +99,7 @@ export function GeneralPage({ s, children }: { s: AppState; children?: React.Rea
         <ToggleRow row={rowAttr("general/dnd")} label={t("general.dnd")} hint={t("general.dndHint")} checked={c.doNotDisturb} onChange={(v) => change({ doNotDisturb: v })} />
         <ToggleRow row={rowAttr("general/motion")} label={t("general.reduceMotion")} hint={t("general.reduceMotionHint")} checked={c.reduceMotion} onChange={(v) => change({ reduceMotion: v })} />
       </SettingsSection>
-      <SettingsSection title={t("general.help")}>
-        <SettingRow
-          {...rowAttr("general/setup")}
-          className="lm-row--control"
-          label={t("general.runSetup")}
-          description={t("general.runSetupHint")}
-          control={<Button onClick={() => change({ setupDone: false, setupSkipped: false, setupStep: 0 })}>{t("general.runSetupButton")}</Button>}
-        />
-        <SettingRow
-          {...rowAttr("about/notes")}
-          className="lm-row--control"
-          label={t("general.version", { v: s.version })}
-          description={u in UPDATE_STATE ? t(UPDATE_STATE[u as keyof typeof UPDATE_STATE]) : undefined}
-          control={<WhatsNew s={s} />}
-        />
-      </SettingsSection>
+      <Help s={s} />
       <div className="sk-general-fold">
         <Advanced page="general" subtitle={t("general.advancedHint")}>
           <PerformanceSection />

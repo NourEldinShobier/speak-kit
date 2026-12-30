@@ -8,7 +8,7 @@ import { patchDictation } from "./api";
 import { at } from "../../../shared/i18n";
 import { HotkeyRecorder } from "./HotkeyRecorder";
 import { SecondLanguageRow } from "./SecondLanguageRow";
-import "./dictation.css";
+import "../../dictation.css";
 import { MODE_OPTIONS, MOUSE_MODE_OPTIONS, resetNoticeText, shortcutLead } from "./shortcuts-model";
 
 const patch = (p: DictationPatch) => patchDictation(p);

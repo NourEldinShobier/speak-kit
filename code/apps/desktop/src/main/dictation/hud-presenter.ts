@@ -94,7 +94,7 @@ export class HudPresenter {
 
   /** A failure that is not a dictation's own (the key hook died): shown like a failed dictation, for as long as one with a button. */
   alert(code: string, owner?: string): void {
-    const view = errorView(code, false, owner);
+    const view = errorView(code, false, { owner });
     this.#stick(view);
     this.#show(view);
   }
@@ -156,7 +156,21 @@ export class HudPresenter {
 
   #render(): void {
     clearTimeout(this.#ready);
-    const next = hudViewFor({
+    const next = hudViewFor(this.#input());
+    if (busy(this.#state)) {
+      this.#clearSticky();
+      this.#held = null;
+    }
+    if (next?.kind === "error" && next.action) this.#stick(next);
+    const view = this.#held ?? this.#sticky ?? next;
+    clearTimeout(this.#settle);
+    if (view?.kind === "recording" && this.#shown?.kind !== "recording") this.#settle = setTimeout(() => this.#showRecording(view), SETTLE_MS);
+    else this.#show(view);
+  }
+
+  /** What the view is made from, read at this moment. */
+  #input(): Parameters<typeof hudViewFor>[0] {
+    return {
       state: this.#state,
       hotkey: this.#key(),
       platform: this.#d.platform,
@@ -169,16 +183,7 @@ export class HudPresenter {
       online: this.#d.online?.() ?? false,
       ...this.#d.why?.(),
       ...(this.#d.cancelLabel && { cancelLabel: this.#d.cancelLabel() }),
-    });
-    if (busy(this.#state)) {
-      this.#clearSticky();
-      this.#held = null;
-    }
-    if (next?.kind === "error" && next.action) this.#stick(next);
-    const view = this.#held ?? this.#sticky ?? next;
-    clearTimeout(this.#settle);
-    if (view?.kind === "recording" && this.#shown?.kind !== "recording") this.#settle = setTimeout(() => this.#showRecording(view), SETTLE_MS);
-    else this.#show(view);
+    };
   }
 
   #showRecording(view: Extract<HudView, { kind: "recording" }>): void {

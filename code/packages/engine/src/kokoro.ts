@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { DEFAULT_VOICE, SAMPLE_RATE, type Voice } from "@speakkit/protocol";
-import { assertModelsWritable, isModelsReadOnly } from "./stt/read-only";
+import { assertModelsWritable, isMarkedReadOnly } from "./stt/read-only";
 import { splitLong } from "./split";
 import { KOKORO_VOICES } from "./voices";
 import { processChannel, threadChannel, type Channel } from "./channel";
@@ -141,7 +141,7 @@ export class KokoroEngine extends LifecycleEngine {
     const url = o.workerUrl ?? new URL(import.meta.url.endsWith(".ts") ? "./worker.ts" : "./worker.js", import.meta.url);
     const workerData: WorkerInit = {
       modelsDir: o.modelsDir,
-      readOnly: isModelsReadOnly(o.modelsDir),
+      readOnly: isMarkedReadOnly(o.modelsDir),
       modelId: o.modelId,
       dtype: o.dtype,
       device: o.device,
@@ -174,7 +174,7 @@ export class KokoroEngine extends LifecycleEngine {
     if (info) {
       const bad = (want !== undefined && info.size !== want) || (this.#o.sha256 !== undefined && (await sha256Of(file)) !== this.#o.sha256.toLowerCase());
       if (bad) {
-        assertModelsWritable(file);
+        await assertModelsWritable(file);
         await rm(file, { force: true });
       }
     }

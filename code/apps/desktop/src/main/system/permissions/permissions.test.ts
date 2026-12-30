@@ -316,10 +316,12 @@ describe("polling while a window is visible", () => {
     const stop = pollWhileVisible(
       () => visible,
       () => void ticks++,
-      3000,
       {
-        setInterval: ((fn: () => void, ms: number) => ((fire = fn), expect(ms).toBe(3000), 1)) as unknown as typeof setInterval,
-        clearInterval: (() => void (cleared = true)) as unknown as typeof clearInterval,
+        everyMs: 3000,
+        timers: {
+          setInterval: ((fn: () => void, ms: number) => ((fire = fn), expect(ms).toBe(3000), 1)) as unknown as typeof setInterval,
+          clearInterval: (() => void (cleared = true)) as unknown as typeof clearInterval,
+        },
       },
     );
     let ticks = 0;

@@ -8,7 +8,9 @@ import { ModelsReadOnlyError, canonical, isModelsReadOnly, setModelsReadOnly } f
 
 const file = { file: "m.bin", url: "http://x/m.bin", bytes: 3, sha256: "0".repeat(64) };
 let dir = "";
-afterEach(() => dir && setModelsReadOnly(dir, false));
+afterEach(async () => {
+  if (dir) await setModelsReadOnly(dir, false);
+});
 
 describe("read-only models folder", () => {
   it("refuses download, import, adopt and delete and writes nothing", async () => {
@@ -17,7 +19,7 @@ describe("read-only models folder", () => {
     await writeFile(join(dir, "stt", "keep.bin"), "abc");
     const src = join(dir, "..", "ro-src.bin");
     await writeFile(src, "abc");
-    setModelsReadOnly(dir);
+    await setModelsReadOnly(dir);
     let fetched = false;
     const fetch = (async () => ((fetched = true), new Response("abc"))) as typeof globalThis.fetch;
     await expect(downloadModel(file, join(dir, "stt", "m.bin"), { fetch })).rejects.toBeInstanceOf(ModelsReadOnlyError);
@@ -32,8 +34,8 @@ describe("read-only models folder", () => {
     dir = await mkdtemp(join(tmpdir(), "ro-"));
     const link = `${dir}-link`;
     await symlink(dir, link, "junction");
-    setModelsReadOnly(dir);
-    expect(isModelsReadOnly(join(link, "stt", "new.bin"))).toBe(true);
-    expect(canonical(join(dir, "a", "b"))).toBe(canonical(join(link, "a", "b")));
+    await setModelsReadOnly(dir);
+    expect(await isModelsReadOnly(join(link, "stt", "new.bin"))).toBe(true);
+    expect(await canonical(join(dir, "a", "b"))).toBe(await canonical(join(link, "a", "b")));
   });
 });

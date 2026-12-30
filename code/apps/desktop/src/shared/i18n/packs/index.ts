@@ -7,6 +7,7 @@ import type { MAIN } from "./main";
 import type { SETTINGS } from "./settings";
 import type { VOICES } from "./voices";
 import type { DICTPAGES } from "./dictpages";
+import type { DICTPARTS } from "./dictparts";
 import type { SHELL } from "./shell";
 import type { SPEECH } from "./speech";
 import type { MEETINGS } from "./meetings";
@@ -23,5 +24,6 @@ export type PackKey =
   | keyof typeof SETTINGS
   | keyof typeof VOICES
   | keyof typeof DICTPAGES
+  | keyof typeof DICTPARTS
   | keyof typeof SPEECH
   | keyof typeof MEETINGS;

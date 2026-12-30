@@ -32,6 +32,42 @@ function Card({ n, address, title, body, children }: { n: 1 | 2 | 3; address: st
   );
 }
 
+function GuideHead({ info, browser, onPick }: Pick<Props, "info" | "browser" | "onPick">) {
+  const { t } = useT();
+  return (
+    <div className="sk-guide__head">
+      <span>{t("s.browser.three")}</span>
+      {info.browsers.length > 1 && (
+        <div className="sk-guide__pick">
+          <span aria-hidden="true">{t("ext.browser")}</span>
+          <Select label={t("ext.browser")} value={browser ?? ""} onChange={onPick} options={info.browsers.map((b) => ({ value: b.id, label: b.name }))} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+type PathStepProps = Pick<Props, "info" | "onCopy"> & { address: string; shown: boolean; onToggle(): void };
+
+function PathStep({ info, address, shown, onToggle, onCopy }: PathStepProps) {
+  const { t } = useT();
+  return (
+    <Card n={3} address={address} title={t("s.browser.c3")} body={t("s.browser.c3b")}>
+      <Button size="lg" iconLeft="copy" disabled={!info.ready} onClick={onCopy}>
+        {t("ext.copyPath")}
+      </Button>
+      <button type="button" className="sk-link" aria-expanded={shown} disabled={!info.ready} onClick={onToggle}>
+        {t("s.browser.showPath")}
+      </button>
+      {info.folder && (
+        <code className="sk-path" hidden={!shown}>
+          {info.folder}
+        </code>
+      )}
+    </Card>
+  );
+}
+
 /** The three install steps. Every button works on the real extension folder and the picked browser. */
 export function InstallSteps({ info, browser, onPick, onOpen, onCopy, onShow }: Props) {
   const { t } = useT();
@@ -46,23 +82,14 @@ export function InstallSteps({ info, browser, onPick, onOpen, onCopy, onShow }: 
     );
   return (
     <div className="sk-guide" data-testid="install-guide">
-      <div className="sk-guide__head">
-        <span>{t("s.browser.three")}</span>
-        {info.browsers.length > 1 && (
-          <div className="sk-guide__pick">
-            <span aria-hidden="true">{t("ext.browser")}</span>
-            <Select
-              label={t("ext.browser")}
-              value={browser ?? ""}
-              onChange={(id) => {
-                setCopied(false);
-                onPick(id);
-              }}
-              options={info.browsers.map((b) => ({ value: b.id, label: b.name }))}
-            />
-          </div>
-        )}
-      </div>
+      <GuideHead
+        info={info}
+        browser={browser}
+        onPick={(id) => {
+          setCopied(false);
+          onPick(id);
+        }}
+      />
       <ol className="sk-step-cards">
         <Card n={1} address={address} title={t("s.browser.c1")} body={t("s.browser.c1b")}>
           {has && (
@@ -80,28 +107,7 @@ export function InstallSteps({ info, browser, onPick, onOpen, onCopy, onShow }: 
           <small role="status">{copied ? t("s.browser.addrCopied") : ""}</small>
         </Card>
         <Card n={2} address={address} title={t("s.browser.c2")} body={t("s.browser.c2b")} />
-        <Card n={3} address={address} title={t("s.browser.c3")} body={t("s.browser.c3b")}>
-          <Button size="lg" iconLeft="copy" disabled={!info.ready} onClick={onCopy}>
-            {t("ext.copyPath")}
-          </Button>
-          <button
-            type="button"
-            className="sk-link"
-            aria-expanded={path}
-            disabled={!info.ready}
-            onClick={() => {
-              setPath(!path);
-              onShow();
-            }}
-          >
-            {t("s.browser.showPath")}
-          </button>
-          {info.folder && (
-            <code className="sk-path" hidden={!path}>
-              {info.folder}
-            </code>
-          )}
-        </Card>
+        <PathStep info={info} address={address} shown={path} onToggle={() => (setPath(!path), onShow())} onCopy={onCopy} />
       </ol>
       <p className="sk-note">{t("s.browser.auto")}</p>
     </div>

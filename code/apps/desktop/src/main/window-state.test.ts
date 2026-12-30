@@ -51,7 +51,7 @@ describe("trackWindow", () => {
 
   it("writes the window once, 500 ms after the last event, and loadState reads it back", async () => {
     const dir = tmp();
-    await loadState(dir);
+    loadState(dir);
     expect(savedWindow("main")).toBeUndefined();
     vi.useFakeTimers();
     const { w, handlers } = make();
@@ -63,12 +63,12 @@ describe("trackWindow", () => {
     vi.advanceTimersByTime(1);
     vi.useRealTimers();
     expect(savedWindow("main")).toEqual({ bounds: b, maximized: true, visible: true });
-    await loadState(dir);
+    loadState(dir);
     expect(savedWindow("main")).toEqual({ bounds: b, maximized: true, visible: true });
   });
 
   it("saves at once on close, and keeps maximized while minimized", async () => {
-    await loadState(tmp());
+    loadState(tmp());
     const { w, state, handlers } = make();
     trackWindow(w, "main");
     handlers.close!();
@@ -78,7 +78,7 @@ describe("trackWindow", () => {
   });
 
   it("saves nothing while untracked (setup), and keeps a maximize that is still pending", async () => {
-    await loadState(tmp());
+    loadState(tmp());
     const { w, state, handlers } = make();
     let tracked = false;
     state.maximized = false;

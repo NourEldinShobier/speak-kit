@@ -93,14 +93,14 @@ const launchApp = (script: string) => {
   return _electron.launch({ executablePath: electronPath, args: [path.join(outDir, script), `--user-data-dir=${dir}`], env });
 };
 
-// A plain `if`, not describe.runIf: the key hook and key injection exist only on Windows, and a skipped block would count against the test-integrity baseline.
+// The key hook and key injection exist only on Windows.
 if (process.platform !== "win32")
   it("needs Windows: key hook, key injection and foreground control are not implemented elsewhere", () => {
     expect(process.platform).not.toBe("win32");
   });
-// It injects real key presses, takes the foreground and writes the real clipboard: it runs only when someone asks for it on a machine nobody is using.
+// It injects real key presses, takes the foreground and writes the real clipboard: it runs in CI, and elsewhere only when someone asks for it on a machine nobody is using. The vitest configs leave this file out unless SPEAKKIT_REAL_INPUT is 1.
 else if (process.env.SPEAKKIT_REAL_INPUT === "1") dictationOsSpec();
-else describe.skip("dictation OS layer on Windows (real key injection: set SPEAKKIT_REAL_INPUT=1 to run)", dictationOsSpec);
+else throw new Error("This file injects real key presses: set SPEAKKIT_REAL_INPUT=1 to run it.");
 
 function dictationOsSpec() {
   describe("dictation OS layer on Windows", () => {

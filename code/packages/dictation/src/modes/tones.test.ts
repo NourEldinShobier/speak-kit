@@ -12,10 +12,10 @@ describe("app tones", () => {
     expect(toneFor(tones, "chrome.exe", "https://mail.example.com/inbox")).toBe("formal");
   });
   it("turns the rewrite on for an app in no mode, and leaves a mode alone", () => {
-    expect(withAppTone(defaultMode(), tones, "slack.exe")).toMatchObject({ rewrite: true, template: "message" });
-    expect(withAppTone(defaultMode(), tones, "notepad.exe")).toEqual(defaultMode());
+    expect(withAppTone(defaultMode(), tones, { exe: "slack.exe" })).toMatchObject({ rewrite: true, template: "message" });
+    expect(withAppTone(defaultMode(), tones, { exe: "notepad.exe" })).toEqual(defaultMode());
     const own = { ...defaultMode(), id: "m1", rewrite: false };
-    expect(withAppTone(own, tones, "slack.exe")).toBe(own);
+    expect(withAppTone(own, tones, { exe: "slack.exe" })).toBe(own);
   });
 });
 

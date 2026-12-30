@@ -4,8 +4,8 @@ import type { HistoryItem } from "../../../shared/dictation/contract";
 import type { DocMeta } from "../../../shared/library/contract";
 import type { AppState } from "../../../shared/ipc";
 import { dictation, useDictation } from "../dictation-bridge";
-import { library } from "../library/api";
-import { continueDoc, sortDocs } from "../library/model";
+import { library } from "../library";
+import { continueDoc, sortDocs } from "../library";
 import { HomeView } from "./HomeView";
 
 const RECENT = 3;

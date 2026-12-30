@@ -84,7 +84,7 @@ describe("syncExtension", () => {
     await put(src, { "manifest.json": manifest("1.0.0"), "a.js": "1" });
     await syncExtension(src, dest);
     await put(src, { "a.js": "2" });
-    expect(await syncExtension(src, dest, true)).toBe(true);
+    expect(await syncExtension(src, dest, { always: true })).toBe(true);
     expect(await readFile(path.join(dest, "a.js"), "utf8")).toBe("2");
   });
 });
@@ -96,7 +96,7 @@ describe("refreshing a legacy folder", () => {
     await put(src, { "manifest.json": manifest("2.0.0"), "a.js": "new" });
     await put(old, { "manifest.json": manifest("1.0.0"), "a.js": "old" });
     await writePairing(old, 47700, "tok");
-    await syncExtension(src, old, true);
+    await syncExtension(src, old, { always: true });
     expect(await readFile(path.join(old, "a.js"), "utf8")).toBe("new");
     expect((await readdir(old)).sort()).toEqual(["a.js", "manifest.json", PAIRING_FILE]);
   });

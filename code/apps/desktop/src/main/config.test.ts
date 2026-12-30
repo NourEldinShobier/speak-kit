@@ -176,6 +176,7 @@ describe("ConfigStore.patch", () => {
   it("restores the settings when the write itself fails", async () => {
     const c = await openConfig(dir);
     rmSync(dir, { recursive: true, force: true });
+    writeFileSync(dir, ""); // a file where the folder was: a folder that is only missing is made again
     expect(() => c.patch({ speed: 2 })).toThrowError(expect.objectContaining({ code: "settings-write-failed" }));
     expect(c.config.speed).toBe(1);
   });

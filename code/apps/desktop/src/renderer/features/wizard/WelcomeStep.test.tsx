@@ -6,7 +6,9 @@ vi.hoisted(() => {
   (globalThis as { window?: unknown }).window = { speakkit: {}, speakkitLibrary: {} };
 });
 vi.mock("./mic", async (orig) => ({ ...(await orig<typeof import("./mic")>()), useMic: () => mic.state, useMicLevel: () => ({ levels: [0, 0, 0, 0, 0, 0, 0, 0], silent: false, recheck: () => {} }) }));
-vi.mock("../dictation", () => ({
+vi.mock("../dictation", async () => ({
+  ...(await vi.importActual<object>("../dictation/MacNotices")),
+  ...(await vi.importActual<object>("../dictation/usePermissions")),
   dictation: { openMicrophoneSettings: vi.fn() },
   useDictation: () => ({ settings: { language: "keyboard" } }),
 }));

@@ -116,7 +116,7 @@ async function stageCopy({ src, dest, staging }: { src: string; dest: string; st
  * old folder back. pairing.json travels with it. A folder that is newer than the bundle stays. Returns true when the folder changed;
  * throws ExtensionSwapError with the old folder intact.
  */
-export async function syncExtension(src: string, dest: string, always = false, warn: (code: string) => void = () => undefined): Promise<boolean> {
+export async function syncExtension(src: string, dest: string, { always = false, warn = () => undefined }: { always?: boolean; warn?: (code: string) => void } = {}): Promise<boolean> {
   await recoverExtensionDir(dest);
   const [have, want] = await Promise.all([versionOf(dest), versionOf(src)]);
   if (want === null) throw new ExtensionSwapError("no-source");
@@ -188,7 +188,7 @@ async function refreshLegacy(src: string, dest: string, log: Log): Promise<((por
   for (const d of await legacyExtensionDirs({ env: process.env, userData: app.getPath("userData"), from: here, packaged: app.isPackaged })) {
     if (path.resolve(d) === path.resolve(dest) || (await versionOf(d)) === null) continue;
     try {
-      await syncExtension(src, d, !app.isPackaged);
+      await syncExtension(src, d, { always: !app.isPackaged });
       writers.push(pairingWriter(d, (code) => log("pairing file not written", code)));
     } catch (e: unknown) {
       log("legacy extension folder not updated", codeOf(e)); // must not break the stable one
@@ -206,7 +206,7 @@ export async function startExtensionFolder(o: { onState(cb: (s: { port: number; 
   let stale: string | undefined;
   let updatedMs: number | undefined;
   try {
-    if (await syncExtension(src, dest, !app.isPackaged, (c) => o.log("extension leftovers not removed", c))) {
+    if (await syncExtension(src, dest, { always: !app.isPackaged, warn: (c) => o.log("extension leftovers not removed", c) })) {
       updatedMs = Date.now();
       o.log("extension folder updated");
     }

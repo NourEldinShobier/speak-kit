@@ -32,15 +32,15 @@ describe("modelsDirFor", () => {
 
 describe("modelsReadOnly", () => {
   const appData = path.join("a", "AppData");
-  it("is set for a dev run on the installed folder, not for packaged or own folders", () => {
+  it("is set for a dev run on the installed folder, not for packaged or own folders", async () => {
     const installed = installedModelsDir(appData);
-    expect(modelsReadOnly({ packaged: false, appData, modelsDir: installed })).toBe(true);
-    expect(modelsReadOnly({ packaged: true, appData, modelsDir: installed })).toBe(false);
-    expect(modelsReadOnly({ packaged: false, appData, modelsDir: path.join("d", "models") })).toBe(false);
+    expect(await modelsReadOnly({ packaged: false, appData, modelsDir: installed })).toBe(true);
+    expect(await modelsReadOnly({ packaged: true, appData, modelsDir: installed })).toBe(false);
+    expect(await modelsReadOnly({ packaged: false, appData, modelsDir: path.join("d", "models") })).toBe(false);
   });
-  it("stays set when SPEAKKIT_MODELS_DIR (e.g. from the dev runner) names the installed folder", () => {
+  it("stays set when SPEAKKIT_MODELS_DIR (e.g. from the dev runner) names the installed folder", async () => {
     const installed = installedModelsDir(appData);
     const modelsDir = modelsDirFor({ env: { SPEAKKIT_MODELS_DIR: installed }, packaged: false, appData, dataDir: path.join("d"), hasModels: () => false });
-    expect(modelsReadOnly({ packaged: false, appData, modelsDir })).toBe(true);
+    expect(await modelsReadOnly({ packaged: false, appData, modelsDir })).toBe(true);
   });
 });

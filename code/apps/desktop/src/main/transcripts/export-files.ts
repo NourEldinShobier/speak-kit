@@ -11,7 +11,7 @@ export function createTranscriptFiles(library: Promise<Transcripts>, ports: File
       if (!d || d.kind !== "file" || d.status !== "done" || !d.segments.some((s) => s.text.trim())) return { ok: false, canceled: false };
       // An imported file has no sides, so no line carries a speaker name.
       const names = { you: "", others: "" };
-      const { saved, file } = await saveAs(ports, d.title, kind, async () => (kind === "md" ? exportMarkdown : exportText)(d, names));
+      const { saved, file } = await saveAs(ports, { title: d.title, ext: kind }, async () => (kind === "md" ? exportMarkdown : exportText)(d, names));
       if (file) last = file;
       return saved;
     },

@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { keyStores, type SafeStorageLike } from "../voice-chat/key-store";
+import { keyStores, openAiKeyFile, type SafeStorageLike } from "../voice-chat/key-store";
 import { isSafeBaseUrl, type RewriteFailureReason } from "./openai-rewriter";
 import { createRewriteProviders } from "./rewrite-providers";
 
@@ -90,7 +90,7 @@ describe("rewrite providers", () => {
 
   it("moves the key saved before there was a second service", async () => {
     await writeFile(path.join(dir, "voice-chat-key.bin"), safe().encryptString(KEY));
-    expect(await keyStores(dir, safe()).openai.read()).toBe(KEY);
+    expect(await keyStores(dir, safe(), await openAiKeyFile(dir)).openai.read()).toBe(KEY);
     expect(await readdir(dir)).toEqual(["openai-key.bin"]);
   });
 

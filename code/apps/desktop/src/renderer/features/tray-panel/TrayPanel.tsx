@@ -81,6 +81,12 @@ function Reading({ reading, act }: { reading: NonNullable<TrayPanelRows["reading
   );
 }
 
+/** The line under "Dictation": broken, how to talk, or off. */
+function dictationHint(d: NonNullable<TrayPanelView["dictation"]>, t: ReturnType<typeof useT>["t"]) {
+  if (d.failed) return t("tray.notWorking");
+  return d.on ? t("tray.talk", { key: d.key }) : t("tray.dictationOff");
+}
+
 /** The dictation switch and the meeting row. */
 function Rows({ view, act }: { view: TrayPanelView; act: Act }) {
   const { t } = useT();
@@ -92,7 +98,7 @@ function Rows({ view, act }: { view: TrayPanelView; act: Act }) {
         <div className="tp-row">
           <span className="tp-row__text">
             <b>{t("tray.dictation")}</b>
-            <span>{d.failed ? t("tray.notWorking") : d.on ? t("tray.talk", { key: d.key }) : t("tray.dictationOff")}</span>
+            <span>{dictationHint(d, t)}</span>
           </span>
           <Toggle checked={d.on && !d.failed} disabled={d.failed} aria-label={t("tray.dictation")} onChange={() => act("dictation")} />
         </div>

@@ -16,7 +16,8 @@ export function createFakeSource(): CaptureSource {
         at += samples;
       };
       for (let s = 0; s < 2 * TURN_SEC; s++) send(MEETING_RATE, s < TURN_SEC ? 0 : 0.3, s < TURN_SEC ? 0.3 : 0);
-      timer = setInterval(() => send(MEETING_RATE / 10, 0, 0), 100);
+      const silentSecond = () => send(MEETING_RATE, 0, 0);
+      timer = setInterval(silentSecond, 1000);
       return { ok: true };
     },
     close: async () => clearInterval(timer),

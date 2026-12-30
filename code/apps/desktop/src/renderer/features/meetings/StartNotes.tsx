@@ -3,6 +3,22 @@ import type { MeetingPreview } from "../../../shared/meetings/contract";
 import { useT } from "../../i18n";
 import { meetings } from "./api";
 
+function MicNote({ mic }: { mic: MeetingPreview["mic"] }) {
+  const { t } = useT();
+  return (
+    <Banner
+      tone="warning"
+      action={
+        <Button iconLeft="external-link" size="sm" onClick={() => void meetings().openSettings("microphone")}>
+          {t("meet.openMic")}
+        </Button>
+      }
+    >
+      {t(mic === "denied" ? "meet.micBlocked" : "meet.micMissing")}
+    </Banner>
+  );
+}
+
 /** The one problem or note under the meters, worst first. */
 export function StartNotes({ preview, modelMissing, onDownloadModel }: { preview: MeetingPreview | null; modelMissing: boolean; onDownloadModel(): void }) {
   const { t } = useT();
@@ -19,19 +35,7 @@ export function StartNotes({ preview, modelMissing, onDownloadModel }: { preview
         {t("meet.noSpace")}
       </Banner>
     );
-  if (preview && preview.mic !== "ok")
-    return (
-      <Banner
-        tone="warning"
-        action={
-          <Button iconLeft="external-link" size="sm" onClick={() => void meetings().openSettings("microphone")}>
-            {t("meet.openMic")}
-          </Button>
-        }
-      >
-        {t(preview.mic === "denied" ? "meet.micBlocked" : "meet.micMissing")}
-      </Banner>
-    );
+  if (preview && preview.mic !== "ok") return <MicNote mic={preview.mic} />;
   if (preview && !preview.system) return <Banner tone="warning">{t("meet.onlyYou")}</Banner>;
   if (modelMissing)
     return (

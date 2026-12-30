@@ -71,10 +71,8 @@ function trayContext(ctx: Ctx, { exports, dictation, meetings, notice }: TraySta
   };
 }
 
-/** The tray icon and its menu: what the menu shows comes from the shared state, what its items do from the features. */
-export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, meetings, notice, requestQuit, retryEngine }: TrayParts) {
-  const targetOf = createTargetReader(dictation);
-  const context = () => trayContext(ctx, { exports, dictation, meetings, notice }, targetOf);
+/** What the menu's items do. */
+function trayActions(ctx: Ctx, { reading, exports, updates, dictation, meetings, requestQuit, retryEngine }: Omit<TrayParts, "notice">): Record<TrayAction, () => void> {
   const openDictation = (page: "dictation" | "history") => () => (ctx.showWindow(), ctx.sendUi({ type: "nav", page }));
   const actions: Record<TrayAction, () => void> = {
     dictation: dictation.toggle,
@@ -103,15 +101,11 @@ export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, meet
     quit: requestQuit,
     "stop-meeting": () => void meetings.stop(),
   };
-  const live = () => {
-    const m = meetings.state();
-    const last = dictation.history.latest();
-    return {
-      hotkeyFailed: !!dictation.status().hotkeyFailed,
-      ...(m.state === "recording" && { meeting: { id: m.meetingId, title: m.title, seconds: Math.floor(m.elapsedMs / 1000) } }),
-      ...(last && { last }),
-    };
-  };
+  return actions;
+}
+
+/** What the panel's buttons do; mostly the menu's own actions. */
+function trayPanelActions(ctx: Ctx, { dictation, meetings, actions }: Pick<TrayParts, "dictation" | "meetings"> & { actions: Record<TrayAction, () => void> }): Record<TrayPanelAction, () => void> {
   const openRunning = () => {
     const m = meetings.state();
     if (m.state !== "recording") return false;
@@ -140,6 +134,24 @@ export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, meet
     "cancel-export": actions["cancel-export"],
     "cancel-dictation": () => dictation.actions.hudAction("cancel-recording"),
   };
+  return panelActions;
+}
+
+/** The tray icon and its menu: what the menu shows comes from the shared state, what its items do from the features. */
+export function setupTray(ctx: Ctx, { reading, exports, updates, dictation, meetings, notice, requestQuit, retryEngine }: TrayParts) {
+  const targetOf = createTargetReader(dictation);
+  const context = () => trayContext(ctx, { exports, dictation, meetings, notice }, targetOf);
+  const actions = trayActions(ctx, { reading, exports, updates, dictation, meetings, requestQuit, retryEngine });
+  const live = () => {
+    const m = meetings.state();
+    const last = dictation.history.latest();
+    return {
+      hotkeyFailed: !!dictation.status().hotkeyFailed,
+      ...(m.state === "recording" && { meeting: { id: m.meetingId, title: m.title, seconds: Math.floor(m.elapsedMs / 1000) } }),
+      ...(last && { last }),
+    };
+  };
+  const panelActions = trayPanelActions(ctx, { dictation, meetings, actions });
   const panel = createTrayPanel({ view: () => trayPanelView(context(), ctx.state.exports, live()), language: () => ctx.config.language, act: (a) => panelActions[a]() });
   const tray = createTray(context, actions, panel.toggle);
   const refresh = () => (tray.refresh(), panel.refresh());

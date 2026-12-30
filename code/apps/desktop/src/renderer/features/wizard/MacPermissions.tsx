@@ -3,8 +3,7 @@ import type { PermissionId } from "../../../shared/permissions/channels";
 import { hotkeyPermissionsReady } from "../../../shared/permissions/guide";
 import type { PermissionsStatus } from "../../../shared/permissions/contract";
 import { useT } from "../../i18n";
-import { permissionLabel, stepStatus } from "../dictation/permissions-model";
-import { usePermissions } from "../dictation/usePermissions";
+import { permissionLabel, stepStatus, usePermissions } from "../dictation";
 
 const ROWS: readonly PermissionId[] = ["input-monitoring", "accessibility"];
 

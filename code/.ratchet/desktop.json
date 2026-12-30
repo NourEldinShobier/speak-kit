@@ -2,8 +2,8 @@
   "lint": {
     "code": {
       "max-params": 4,
-      "max-lines-per-function": 2,
-      "complexity": 1,
+      "max-lines-per-function": 0,
+      "complexity": 0,
       "no-nested-ternary": 2
     },
     "tests": {

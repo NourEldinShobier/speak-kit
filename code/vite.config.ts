@@ -23,6 +23,8 @@ const tooling = ["**/scripts/**", "**/cli.ts", "**/build/**", "**/store/**", "**
 const EXCLUDE = ["**/node_modules/**", "**/dist/**", "**/dist-*/**", "e2e/**", "scripts/canary/*/**", ...(process.env.SPEAKKIT_SKIP_DESKTOP ? ["apps/desktop/**"] : [])];
 
 const ALONE = ["apps/desktop/tests/dictation-os.test.ts", "apps/desktop/tests/perf.test.ts"];
+/** dictation-os takes over the real keyboard, so it runs only where SPEAKKIT_REAL_INPUT is 1 (CI). */
+const asked = (file: string) => !file.endsWith("dictation-os.test.ts") || process.env.SPEAKKIT_REAL_INPUT === "1";
 
 export default defineConfig({
   // Matches the existing hand-written style: wide lines, double quotes, semicolons. Fixtures are test inputs and stay byte-exact.
@@ -54,7 +56,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "alone",
-          include: ALONE,
+          include: ALONE.filter(asked),
           exclude: EXCLUDE,
           fileParallelism: false,
           sequence: { groupOrder: 2 },

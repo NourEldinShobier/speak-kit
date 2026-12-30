@@ -79,7 +79,8 @@ function missingModelCode(why: ErrorContext): string {
 }
 
 /** Words and buttons for each error the core can end in. */
-export function errorView(code: string, canRetry: boolean, owner?: string, why: ErrorContext = {}): HudView {
+export function errorView(code: string, canRetry: boolean, from: { owner?: string | undefined; why?: ErrorContext } = {}): HudView {
+  const { owner, why = {} } = from;
   // Mic in use is information, not a failure: an info chip, text only, no button (N-HUD1).
   if (code === "mic-in-use") return { kind: "notice", text: owner ? at("hud.err.micInUseBy", { owner }) : at("hud.err.micInUse") };
   if (code === "model-missing") code = missingModelCode(why);
@@ -90,7 +91,7 @@ export function errorView(code: string, canRetry: boolean, owner?: string, why: 
 
 /** The words for an error and whether Try again can run the last take again, for the Settings page. */
 export function failureLine(code: string, canRetry: boolean, owner?: string): { text: string; retry: boolean } {
-  const v = errorView(code, canRetry, owner);
+  const v = errorView(code, canRetry, { owner });
   return v.kind === "error" || v.kind === "notice" ? { text: v.detail ? `${v.text}. ${v.detail}` : v.text, retry: v.action?.id === "retry" } : { text: at("hud.err.other"), retry: false };
 }
 
@@ -136,7 +137,7 @@ export function hudViewFor(i: HudInput): HudView | null {
     case "pasting":
       return { kind: "transcribing", ...(i.online && { online: true as const }) };
     case "error":
-      return errorView(s.code, i.canRetry, s.owner, { ...(i.offline && { offline: true }), ...(i.modelsReadOnly && { modelsReadOnly: true }) });
+      return errorView(s.code, i.canRetry, { owner: s.owner, why: { ...(i.offline && { offline: true }), ...(i.modelsReadOnly && { modelsReadOnly: true }) } });
     case "idle":
       return idleView(s.notice, i.insertedAsCopy, i.secureInput);
     default:

@@ -15,12 +15,14 @@ const DAILY_MS = 24 * 60 * 60_000;
 
 type UpdateHandlers = Pick<Api, "updateAction">;
 
-/**
- * electron-updater against GitHub Releases (the publish target is in electron-builder.yml). Only an installed Windows build
- * updates itself; macOS only announces a newer release; a portable build or a source checkout reports "unsupported". Nothing is
- * installed without the user. SPEAKKIT_UPDATE_URL swaps the feed for a generic one (used by the local update test).
- */
-export function createUpdates(ctx: Ctx, toasts: ToastCenter, onChange: () => void, beforeInstall: () => void, fake?: () => UpdaterLike) {
+interface UpdateHooks {
+  onChange: () => void;
+  beforeInstall: () => void;
+  fake?: (() => UpdaterLike) | undefined;
+}
+
+/** How this copy updates, from the platform, the way it was installed and the test switches. */
+function updateSource(ctx: Ctx, fake: boolean) {
   const env = process.env;
   const requested = testEnv().updateUrl;
   const feedUrl = feedOverride(requested);
@@ -32,67 +34,55 @@ export function createUpdates(ctx: Ctx, toasts: ToastCenter, onChange: () => voi
     portable: !!env.PORTABLE_EXECUTABLE_FILE,
     isolated: !!env.SPEAKKIT_USER_DATA,
     feedUrl,
-    fake: !!fake,
+    fake,
     forceManual: !!manualFake,
   });
-  const updates = new Updates({
-    mode,
-    currentVersion: app.getVersion(),
-    load: async () => {
-      if (fake) return fake();
-      const mod = (await import("electron-updater")) as unknown as { autoUpdater?: UpdaterLike; default?: { autoUpdater: UpdaterLike } };
-      const u = (mod.autoUpdater ?? mod.default!.autoUpdater) as UpdaterLike;
-      if (feedUrl) u.setFeedURL?.({ provider: "generic", url: feedUrl });
-      return u;
-    },
-    latestRelease: manualFake ? fakeRelease(manualFake) : (early) => githubLatestRelease(fetch, early),
-    early: () => ctx.config.updateChannel === "early",
-    onState: (s) => setState(s),
-    onReady: (version, notes) => {
-      if (notes.length > 0) {
-        ctx.config.whatsNew = { version, notes };
-        ctx.saveConfig();
-      }
-      // The toast writes the bell's line; there is one "Update ready" entry.
-      toasts.notify({
-        event: "update-ready",
-        taskKey: version,
-        tag: "update-ready",
-        title: at("toast.updateTitle"),
-        body: at("toast.updateBody", { version }),
-        onClick: () => {
-          ctx.showWindow();
-          ctx.sendUi({ type: "nav", page: "settings", sub: "about" });
-        },
-      });
-    },
-    now: Date.now,
-    busy: () => workRunning(ctx.state),
-    onBusy: () => {
-      ctx.showWindow();
-      ctx.sendUi({ type: "nav", page: "settings", sub: "about" });
-    },
-    beforeInstall,
+  return { mode, feedUrl, manualFake };
+}
+
+async function loadUpdater(feedUrl: ReturnType<typeof feedOverride>, fake: UpdateHooks["fake"]): Promise<UpdaterLike> {
+  if (fake) return fake();
+  const mod = (await import("electron-updater")) as unknown as { autoUpdater?: UpdaterLike; default?: { autoUpdater: UpdaterLike } };
+  const u = (mod.autoUpdater ?? mod.default!.autoUpdater) as UpdaterLike;
+  if (feedUrl) u.setFeedURL?.({ provider: "generic", url: feedUrl });
+  return u;
+}
+
+function showAbout(ctx: Ctx): void {
+  ctx.showWindow();
+  ctx.sendUi({ type: "nav", page: "settings", sub: "about" });
+}
+
+function announceReady(ctx: Ctx, toasts: ToastCenter, { version, notes }: { version: string; notes: NonNullable<Ctx["config"]["whatsNew"]>["notes"] }): void {
+  if (notes.length > 0) {
+    ctx.config.whatsNew = { version, notes };
+    ctx.saveConfig();
+  }
+  // The toast writes the bell's line; there is one "Update ready" entry.
+  toasts.notify({
+    event: "update-ready",
+    taskKey: version,
+    tag: "update-ready",
+    title: at("toast.updateTitle"),
+    body: at("toast.updateBody", { version }),
+    onClick: () => showAbout(ctx),
   });
+}
 
-  function setState(s: UpdateState) {
-    ctx.state.update = s;
-    onChange();
-    ctx.publish();
-  }
-  ctx.state.update = updates.state;
-
+/** The first check soon after startup, then one a day; returns the timers to clear. */
+function scheduleChecks(updates: Updates): NodeJS.Timeout[] {
   const timers: NodeJS.Timeout[] = [];
-  if (mode !== "unsupported") {
-    const first = setTimeout(() => {
-      void updates.checkAndDownload();
-      timers.push(setInterval(() => void updates.checkAndDownload(), DAILY_MS).unref());
-    }, FIRST_CHECK_MS);
-    first.unref();
-    timers.push(first);
-  }
+  const first = setTimeout(() => {
+    void updates.checkAndDownload();
+    timers.push(setInterval(() => void updates.checkAndDownload(), DAILY_MS).unref());
+  }, FIRST_CHECK_MS);
+  first.unref();
+  timers.push(first);
+  return timers;
+}
 
-  const handlers: UpdateHandlers = {
+function updateHandlers(ctx: Ctx, updates: Updates): UpdateHandlers {
+  return {
     updateAction: async (action) => {
       switch (action) {
         case "check":
@@ -119,6 +109,36 @@ export function createUpdates(ctx: Ctx, toasts: ToastCenter, onChange: () => voi
       return ctx.publish();
     },
   };
+}
 
-  return { updates, handlers, dispose: () => timers.forEach((t) => clearTimeout(t)) };
+/**
+ * electron-updater against GitHub Releases (the publish target is in electron-builder.yml). Only an installed Windows build
+ * updates itself; macOS only announces a newer release; a portable build or a source checkout reports "unsupported". Nothing is
+ * installed without the user. SPEAKKIT_UPDATE_URL swaps the feed for a generic one (used by the local update test).
+ */
+export function createUpdates(ctx: Ctx, toasts: ToastCenter, { onChange, beforeInstall, fake }: UpdateHooks) {
+  const { mode, feedUrl, manualFake } = updateSource(ctx, !!fake);
+  const updates = new Updates({
+    mode,
+    currentVersion: app.getVersion(),
+    load: () => loadUpdater(feedUrl, fake),
+    latestRelease: manualFake ? fakeRelease(manualFake) : (early) => githubLatestRelease(fetch, early),
+    early: () => ctx.config.updateChannel === "early",
+    onState: (s) => setState(s),
+    onReady: (version, notes) => announceReady(ctx, toasts, { version, notes }),
+    now: Date.now,
+    busy: () => workRunning(ctx.state),
+    onBusy: () => showAbout(ctx),
+    beforeInstall,
+  });
+
+  function setState(s: UpdateState) {
+    ctx.state.update = s;
+    onChange();
+    ctx.publish();
+  }
+  ctx.state.update = updates.state;
+
+  const timers = mode !== "unsupported" ? scheduleChecks(updates) : [];
+  return { updates, handlers: updateHandlers(ctx, updates), dispose: () => timers.forEach((t) => clearTimeout(t)) };
 }

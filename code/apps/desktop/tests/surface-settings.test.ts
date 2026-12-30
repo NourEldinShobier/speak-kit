@@ -17,8 +17,10 @@ afterEach(async () => {
 const DONE = { setupDone: true, setupSkipped: false };
 const configFile = (l: Launched) => path.join(l.userData, "config.json");
 const configOf = (l: Launched) => JSON.parse(readFileSync(configFile(l), "utf8"));
+/** Pages that are reached under another name in the sidebar. */
+const NAV_NAMES: Record<string, string> = { About: "General", "Privacy and storage": "Privacy" };
 const openSettings = async (l: Launched, page = "General") => {
-  const name = page === "About" ? "General" : page === "Privacy and storage" ? "Privacy" : page;
+  const name = NAV_NAMES[page] ?? page;
   await l.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
   await l.page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
   // the former About content sits in the General page's Advanced fold

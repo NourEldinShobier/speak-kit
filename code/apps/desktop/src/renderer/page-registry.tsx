@@ -23,7 +23,7 @@ export interface PageProps {
 }
 
 // Dictation's pages, styles and code load as a chunk on first use, so the shell paints without them.
-const DictationPage = lazy(() => import("./features/dictation").then((m) => ({ default: m.DictationPage })));
+const DictationPage = lazy(() => import("./features/dictation").then((m) => m.loadDictationPage()).then((m) => ({ default: m.DictationPage })));
 // Voices (with its Voice chat tab) is not the landing page, so it stays out of the first paint too. Two lazy entries, so going from one route to the other remounts on the right tab.
 const VoicesPage = lazy(() => import("./features/voice-chat").then((m) => ({ default: m.VoiceChatPage })));
 const VoiceChatPage = lazy(() => import("./features/voice-chat").then((m) => ({ default: m.VoiceChatPage })));

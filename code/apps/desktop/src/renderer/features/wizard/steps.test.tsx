@@ -12,7 +12,12 @@ vi.hoisted(() => {
   (globalThis as { window?: unknown }).window = { speakkit: {}, speakkitLibrary: {}, addEventListener: () => {}, removeEventListener: () => {} };
 });
 vi.mock("./mic", () => ({ useMic: () => st.mic, useMicLevel: () => ({ levels: [0], silent: false, recheck: () => {} }) }));
-vi.mock("../dictation", () => ({
+vi.mock("../dictation", async () => ({
+  ...(await vi.importActual<object>("../dictation/MacNotices")),
+  ...(await vi.importActual<object>("../dictation/permissions-model")),
+  ...(await vi.importActual<object>("../dictation/usePermissions")),
+  // The Dictation page's card has its own tests; the mocked status here is only what the step reads.
+  StatusCard: () => null,
   dictation: { setEnabled: vi.fn() },
   useDictation: () => ({ settings: { language: "keyboard", hotkey: "Ctrl+Space" }, phase: st.phase, hotkeyReady: true, hotkeyFailed: false, modelInstalled: st.modelInstalled }),
 }));
@@ -22,8 +27,6 @@ vi.mock("../engines", () => ({
 }));
 vi.mock("../extension", () => ({ InstallExtension: () => <div>install</div>, ExtensionStatus: () => null }));
 vi.mock("../../change", () => ({ change: vi.fn() }));
-// The Dictation page's card has its own tests; the mocked status here is only what the step reads.
-vi.mock("../dictation/StatusCard", () => ({ StatusCard: () => null }));
 vi.mock("./dictation-step", () => ({ languageChoice: () => undefined, practiceStage: () => "idle", seenPress: (p: boolean) => p }));
 
 vi.stubGlobal("navigator", { onLine: true });

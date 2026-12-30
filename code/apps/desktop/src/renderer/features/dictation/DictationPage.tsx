@@ -8,7 +8,7 @@ import { MoreOptions } from "./MoreOptions";
 import { Problems } from "./Problems";
 import { StatusCard } from "./StatusCard";
 import { useDictation } from "./useDictation";
-import "./dictation.css";
+import "../../dictation.css";
 import "./dictation-page.css";
 
 /** Dictation: status with a try-it field, the few settings people change, and the rest under More options. */

@@ -4,4 +4,4 @@
  */
 export { LibraryPage } from "./LibraryPage";
 export { library } from "./api";
-export { clock, estimateMs, span } from "./model";
+export { clock, continueDoc, estimateMs, leftMs, sortDocs, span } from "./model";

@@ -4,7 +4,7 @@ import type { StorageInfo } from "../../../shared/ipc";
 import type { StorageItem } from "../../../shared/storage-items";
 import { api, formatBytes } from "../../ui";
 import { patchDictation, useDictation } from "../dictation-bridge";
-import { RETENTION_OPTIONS } from "../dictation/model";
+import { RETENTION_OPTIONS } from "../dictation";
 import { rowAttr } from "./focus";
 import { storageParts, storageTotal } from "./page-model";
 import { FreeSpaceDialog } from "./FreeSpaceDialog";

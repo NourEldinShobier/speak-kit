@@ -1,3 +1,4 @@
+import { report } from "./log-forward";
 /**
  * Windows lists a page in its media controls only for an <audio> element with a finite length; a media stream is a live source and is skipped.
  * So the element plays one second of silence on a loop, only to stand for the reading: it plays and pauses with it (Windows shows the element's state,
@@ -34,6 +35,6 @@ export function sessionAnchor(el: HTMLAudioElement, url: string = URL.createObje
   el.loop = true;
   return (playing) => {
     if (!playing) el.pause();
-    else el.play().catch((e: unknown) => console.error("the media session element did not start", e));
+    else el.play().catch((e: unknown) => report("error", e, { source: "media session element" }));
   };
 }

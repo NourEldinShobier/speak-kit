@@ -89,6 +89,38 @@ function Words({ detail: d, unfinished, children }: { detail: Detail; unfinished
   );
 }
 
+/** What the last copy or export answered. */
+function Notices({ saved, title, copied, onSaved, onCopied }: { saved: Saved | null; title: string; copied: boolean; onSaved(): void; onCopied(): void }) {
+  return (
+    <>
+      {saved?.ok === true ? (
+        <MeetingToast
+          tone="ok"
+          icon="circle-check"
+          title={at("meet.saved", { folder: saved.folder })}
+          body={saved.name}
+          onClose={onSaved}
+          action={{ label: at("meet.showFolder"), onClick: () => void transcripts.showSaved() }}
+        />
+      ) : null}
+      {saved?.ok === false ? <MeetingToast tone="red" icon="alert-circle" title={at("meet.saveFailed")} body={title} onClose={onSaved} /> : null}
+      {copied ? (
+        <Banner
+          tone="info"
+          icon="circle-check"
+          action={
+            <Button size="sm" variant="ghost" onClick={onCopied}>
+              {at("dp.dismiss")}
+            </Button>
+          }
+        >
+          {at("trs.copied")}
+        </Banner>
+      ) : null}
+    </>
+  );
+}
+
 function Ready({ detail: d, props, reload }: { detail: Detail; props: Props; reload(): void }) {
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState(false);
@@ -113,30 +145,7 @@ function Ready({ detail: d, props, reload }: { detail: Detail; props: Props; rel
         onCopy={copy}
         onExport={(kind) => void save(kind)}
       />
-      {saved?.ok === true ? (
-        <MeetingToast
-          tone="ok"
-          icon="circle-check"
-          title={at("meet.saved", { folder: saved.folder })}
-          body={saved.name}
-          onClose={() => setSaved(null)}
-          action={{ label: at("meet.showFolder"), onClick: () => void transcripts.showSaved() }}
-        />
-      ) : null}
-      {saved?.ok === false ? <MeetingToast tone="red" icon="alert-circle" title={at("meet.saveFailed")} body={d.title} onClose={() => setSaved(null)} /> : null}
-      {copied ? (
-        <Banner
-          tone="info"
-          icon="circle-check"
-          action={
-            <Button size="sm" variant="ghost" onClick={() => setCopied(false)}>
-              {at("dp.dismiss")}
-            </Button>
-          }
-        >
-          {at("trs.copied")}
-        </Banner>
-      ) : null}
+      <Notices saved={saved} title={d.title} copied={copied} onSaved={() => setSaved(null)} onCopied={() => setCopied(false)} />
       {unfinished ? (
         <Banner tone={d.status === "failed" ? "error" : "info"} title={unfinishedTitle(d)}>
           {d.status === "failed" ? (d.failure?.message ?? at("trs.itFailed")) : at("trs.soFar")}

@@ -204,28 +204,35 @@ async function scanTakes(o: { dir: string; fs: ReturnType<typeof files>; now: ()
   const ids = new Set(names.filter((n) => n.endsWith(".json") || n.endsWith(".pcm")).map((n) => n.replace(/\.(json|pcm)$/, "")));
   for (const id of ids) {
     if (!safeId(id)) continue;
-    const m = await fs.read(id);
-    try {
-      if (!m) {
-        await fs.remove(id); // a manifest that never finished writing, or an orphaned file
-        continue;
-      }
-      const stale = m.state === "cancelled" || now() - m.startedAt > MAX_AGE_MS;
-      if (mode === "clear" || (mode === "sweep" && stale)) {
-        await fs.remove(id);
-        continue;
-      }
-      if (mode === "sweep") continue;
-      const pcm = decode(await readFile(fs.file(pcmName(id))));
-      if (stale || m.tries >= MAX_TRIES || (pcm.length / m.rate) * 1000 < MIN_RECOVER_MS) {
-        await fs.remove(id);
-        continue;
-      }
-      await fs.writeManifest({ ...m, tries: m.tries + 1 });
-      found.push({ id, startedAt: m.startedAt, state: m.state, clip: { pcm, sampleRate: m.rate, peak: peakOf(pcm), ...(typeof m.language === "string" && m.language && { language: m.language }) } });
-    } catch {
-      // an unreadable take is left for the next start
-    }
+    const take = await scanTake(id, { fs, now, mode });
+    if (take) found.push(take);
   }
   return found.sort((a, b) => a.startedAt - b.startedAt);
+}
+
+/** One take: removed when it is of no more use, returned when it is to be recovered. */
+async function scanTake(id: string, o: { fs: ReturnType<typeof files>; now: () => number; mode: "recover" | "sweep" | "clear" }): Promise<Recovered | undefined> {
+  const { fs, now, mode } = o;
+  const m = await fs.read(id);
+  try {
+    if (!m) {
+      await fs.remove(id); // a manifest that never finished writing, or an orphaned file
+      return undefined;
+    }
+    const stale = m.state === "cancelled" || now() - m.startedAt > MAX_AGE_MS;
+    if (mode === "clear" || (mode === "sweep" && stale)) {
+      await fs.remove(id);
+      return undefined;
+    }
+    if (mode === "sweep") return undefined;
+    const pcm = decode(await readFile(fs.file(pcmName(id))));
+    if (stale || m.tries >= MAX_TRIES || (pcm.length / m.rate) * 1000 < MIN_RECOVER_MS) {
+      await fs.remove(id);
+      return undefined;
+    }
+    await fs.writeManifest({ ...m, tries: m.tries + 1 });
+    return { id, startedAt: m.startedAt, state: m.state, clip: { pcm, sampleRate: m.rate, peak: peakOf(pcm), ...(typeof m.language === "string" && m.language && { language: m.language }) } };
+  } catch {
+    return undefined; // an unreadable take is left for the next start
+  }
 }

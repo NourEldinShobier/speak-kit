@@ -8,6 +8,8 @@ export interface Logger {
   error(...a: unknown[]): void;
 }
 
+export type ActivityEntry = Pick<Activity, "kind" | "title" | "body"> & { tag?: string | undefined };
+
 /** What the desktop features (reading, exports, updates, tray) share with the main process. */
 export interface Ctx {
   state: AppState;
@@ -23,7 +25,7 @@ export interface Ctx {
   showWindow(): void;
   /** Event for the main window only. */
   sendUi(e: UiEvent): void;
-  addActivity(kind: Activity["kind"], title: string, body: string, tag?: string): void;
+  addActivity(entry: ActivityEntry): void;
   server: ServerApi;
   log: Logger;
   /** True while the main window is visible and focused. */

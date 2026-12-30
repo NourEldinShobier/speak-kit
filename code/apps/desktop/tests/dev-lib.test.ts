@@ -3,7 +3,6 @@ import os from "node:os";
 import path from "node:path";
 import { DEFAULT_PORT, DEV_PORT as ProtocolDevPort } from "@speakkit/protocol";
 import { describe, expect, it, vi } from "vite-plus/test";
-// @ts-expect-error plain ESM script without types
 import {
   busyReason,
   classifyChanges,
@@ -25,6 +24,7 @@ import {
   sharedModelsDir,
   triggersRebuild,
   waitForExit,
+  // @ts-expect-error plain ESM script without types
 } from "../scripts/dev-lib.mjs";
 
 describe("debounce", () => {

@@ -3,6 +3,7 @@ import path from "node:path";
 import { encodeWav16k, exportMarkdown, exportText, type Transcripts } from "@speakkit/transcripts";
 import { at } from "../../shared/i18n";
 import "../../shared/i18n/packs/main";
+import { isIllegal } from "../../shared/export";
 import { MEETING_RATE, type ExportKind, type Saved, type SpeakerLabels } from "../../shared/meetings/contract";
 
 const CHUNK_SEC = 30;
@@ -16,16 +17,14 @@ export interface FilePorts {
 }
 
 /** A title as a file name. */
-export const fileName = (title: string, ext: string) =>
-  `${
-    title
-      .replaceAll(/[<>:"/\\|?*\x00-\x1f]+/g, " ")
-      .trim()
-      .slice(0, 80) || "meeting"
-  }.${ext}`;
+export const fileName = (title: string, ext: string) => {
+  // Every rejected character becomes a slash (rejected itself, so it stands for nothing else), and each run of them one space.
+  const marked = [...title].map((c) => (isIllegal(c) ? "/" : c)).join("");
+  return `${marked.replaceAll(/\/+/g, " ").trim().slice(0, 80) || "meeting"}.${ext}`;
+};
 
 /** Asks where to save, then writes; `file` is set only when it was written. */
-export async function saveAs(ports: Pick<FilePorts, "pickSave">, title: string, ext: string, data: () => Promise<string | Uint8Array>): Promise<{ saved: Saved; file?: string }> {
+export async function saveAs(ports: Pick<FilePorts, "pickSave">, { title, ext }: { title: string; ext: string }, data: () => Promise<string | Uint8Array>): Promise<{ saved: Saved; file?: string }> {
   const file = await ports.pickSave(fileName(title, ext), ext);
   if (!file) return { saved: { ok: false, canceled: true } };
   try {
@@ -65,7 +64,7 @@ export function createMeetingFiles(library: Promise<Transcripts>, ports: FilePor
   let last: string | undefined;
 
   async function save(title: string, ext: string, data: () => Promise<string | Uint8Array>): Promise<Saved> {
-    const { saved, file } = await saveAs(ports, title, ext, data);
+    const { saved, file } = await saveAs(ports, { title, ext }, data);
     if (file) last = file;
     return saved;
   }

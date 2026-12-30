@@ -1,9 +1,9 @@
-import { Button, DropdownMenuItem, DropdownMenuSeparator, Icon } from "@speakkit/ui";
+import { Button, Icon } from "@speakkit/ui";
 import { useRef, useState, type ReactNode } from "react";
 import type { Meeting, MeetingHit, MeetingLine, MeetingRow, MeetingState, Saved } from "../../../shared/meetings/contract";
 import { directionOf } from "../../../shared/i18n";
 import { useT } from "../../i18n";
-import { RowMenu, useRowMenu, type RowMenuState } from "../row-menu";
+import { useRowMenu, type RowMenuState } from "../row-menu";
 import { meetings, timeLabel } from "./api";
 import { meetingTime } from "./date";
 import { focusLater, recordButton } from "./focus";
@@ -11,6 +11,7 @@ import { lengthLabel, libraryId, minutesOf, RECORDING_VIEW, whenLabel } from "./
 import { ExportKindDialog, type Feedback } from "./MeetingFeedback";
 import { ViewDialogs, type Asking } from "./MeetingViewDialogs";
 import { Marks } from "./Marks";
+import { PastItems } from "./MeetingRowItems";
 import { Progress, Retry, useStateText } from "./MeetingRowState";
 import { Confirm, OverWindow } from "./parts";
 
@@ -171,24 +172,6 @@ interface RowProps<T> {
   say(note: Feedback): void;
 }
 
-/** What the menu can do with the recording of a meeting that has one. */
-function AudioItems({ row, onSave, onDelete }: { row: MeetingRow; onSave(): void; onDelete(): void }) {
-  const { t } = useT();
-  if (!row.hasAudio || row.state === "making" || row.state === "waiting") return null;
-  return (
-    <>
-      <DropdownMenuItem icon="download" onSelect={onSave}>
-        {t("meet.saveAudio")}
-      </DropdownMenuItem>
-      {row.state === "ready" ? (
-        <DropdownMenuItem icon="volume" onSelect={onDelete}>
-          {t("meet.deleteAudio")}
-        </DropdownMenuItem>
-      ) : null}
-    </>
-  );
-}
-
 /** The "..." of a past meeting, with the questions and dialogs its items open. */
 function useMeetingMenu({ row, onOpen, say }: Omit<RowProps<MeetingRow>, "now">) {
   const { t } = useT();
@@ -196,39 +179,13 @@ function useMeetingMenu({ row, onOpen, say }: Omit<RowProps<MeetingRow>, "now">)
   const [asking, setAsking] = useState<Asking | "export">(null);
   const next = useRef<() => HTMLElement | null>(recordButton);
   const { id, title } = row;
-  const ready = row.state === "ready";
-  const making = row.state === "making" || row.state === "waiting";
   const report = (saved: Saved) => (saved.ok || !saved.canceled) && say({ kind: "saved", saved, title });
   const copy = () => void window.speakkitTranscripts.copyText(id, { from: 0, to: Number.MAX_SAFE_INTEGER }).then((ok) => ok && say({ kind: "copied", title }));
   const askDelete = () => {
     next.current = neighbour(id);
     setAsking("delete");
   };
-  const items = (
-    <RowMenu menu={menu} label={t("meet.more", { title })}>
-      <DropdownMenuItem icon="book-2" onSelect={() => onOpen(id)}>
-        {t("meet.open")}
-      </DropdownMenuItem>
-      <DropdownMenuItem icon="pencil" onSelect={() => setAsking("rename")}>
-        {t("meet.rename")}
-      </DropdownMenuItem>
-      {ready ? (
-        <>
-          <DropdownMenuItem icon="copy" onSelect={copy}>
-            {t("meet.copyText")}
-          </DropdownMenuItem>
-          <DropdownMenuItem icon="file-text" onSelect={() => setAsking("export")}>
-            {t("meet.export")}
-          </DropdownMenuItem>
-        </>
-      ) : null}
-      <AudioItems row={row} onSave={() => void meetings().saveAudio(id).then(report)} onDelete={() => setAsking("audio")} />
-      <DropdownMenuSeparator />
-      <DropdownMenuItem icon="trash" destructive onSelect={askDelete}>
-        {t(making ? "meet.cancelDelete" : "meet.delete")}
-      </DropdownMenuItem>
-    </RowMenu>
-  );
+  const items = <PastItems menu={menu} row={row} onOpen={onOpen} setAsking={setAsking} onCopy={copy} report={report} onDelete={askDelete} />;
   const close = () => setAsking(null);
   const dialogs =
     asking === "export" ? (

@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { PermissionId, PermissionState } from "../../../shared/permissions/channels";
 import type { PermissionsStatus } from "../../../shared/permissions/contract";
 import { guideFor } from "../../../shared/permissions/guide";
 import { macNotices } from "../dictation/MacNotices";
 import { macRows } from "./MacPermissions";
+
+// MacPermissions imports the dictation feature's index, whose bridge reads the window when it loads.
+vi.hoisted(() => {
+  (globalThis as { window?: unknown }).window = { speakkit: {}, speakkitDictation: {} };
+});
 
 const status = (platform: PermissionsStatus["platform"], s: Partial<Record<PermissionId, PermissionState>>): PermissionsStatus => {
   const states = { accessibility: "granted", "input-monitoring": "granted", microphone: "granted", ...s } as PermissionsStatus["states"];

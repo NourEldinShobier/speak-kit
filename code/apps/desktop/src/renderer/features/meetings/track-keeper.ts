@@ -19,81 +19,85 @@ const later = (ms: number, fn: () => void) => {
   return () => clearTimeout(t);
 };
 
+interface Keeper extends Required<TrackKeeperOptions> {
+  track: OpenTrack | undefined;
+  cancel: (() => void) | undefined;
+  busy: boolean;
+  again: boolean;
+  stopped: boolean;
+  lost: boolean;
+  tries: number;
+}
+
+function adopt(k: Keeper, next: OpenTrack): void {
+  k.track = next;
+  next.onEnded(() => {
+    if (k.track !== next || k.stopped) return;
+    k.track = undefined;
+    next.close();
+    k.lost = true;
+    k.onStatus("lost");
+    void reopen(k);
+  });
+}
+
+async function attempt(k: Keeper): Promise<void> {
+  k.cancel?.();
+  k.cancel = undefined;
+  k.busy = true;
+  k.again = false;
+  try {
+    const next = await k.open();
+    if (k.stopped) return next.close();
+    k.track?.close();
+    adopt(k, next);
+    k.tries = 0;
+    k.lost = false;
+    k.onStatus("reopened");
+  } catch {
+    if (k.stopped) return;
+    // A device change with the old track still running keeps the old one.
+    if (!k.track) {
+      if (!k.lost) k.onStatus("lost");
+      k.lost = true;
+      k.cancel = k.after(RETRY_MS[Math.min(k.tries++, RETRY_MS.length - 1)]!, () => void attempt(k));
+    }
+  } finally {
+    k.busy = false;
+    if (k.again && !k.stopped) void attempt(k);
+  }
+}
+
+function reopen(k: Keeper): Promise<void> {
+  if (k.stopped) return Promise.resolve();
+  if (k.busy) {
+    k.again = true;
+    return Promise.resolve();
+  }
+  return attempt(k);
+}
+
 export function createTrackKeeper({ open, onStatus, after = later }: TrackKeeperOptions) {
-  let track: OpenTrack | undefined;
-  let cancel: (() => void) | undefined;
-  let busy = false;
-  let again = false;
-  let stopped = false;
-  let lost = false;
-  let tries = 0;
-
-  function adopt(next: OpenTrack): void {
-    track = next;
-    next.onEnded(() => {
-      if (track !== next || stopped) return;
-      track = undefined;
-      next.close();
-      lost = true;
-      onStatus("lost");
-      void reopen();
-    });
-  }
-
-  async function attempt(): Promise<void> {
-    cancel?.();
-    cancel = undefined;
-    busy = true;
-    again = false;
-    try {
-      const next = await open();
-      if (stopped) return next.close();
-      track?.close();
-      adopt(next);
-      tries = 0;
-      lost = false;
-      onStatus("reopened");
-    } catch {
-      if (stopped) return;
-      // A device change with the old track still running keeps the old one.
-      if (!track) {
-        if (!lost) onStatus("lost");
-        lost = true;
-        cancel = after(RETRY_MS[Math.min(tries++, RETRY_MS.length - 1)]!, () => void attempt());
-      }
-    } finally {
-      busy = false;
-      if (again && !stopped) void attempt();
-    }
-  }
-
-  function reopen(): Promise<void> {
-    if (stopped) return Promise.resolve();
-    if (busy) {
-      again = true;
-      return Promise.resolve();
-    }
-    return attempt();
-  }
+  const k: Keeper = { open, onStatus, after, track: undefined, cancel: undefined, busy: false, again: false, stopped: false, lost: false, tries: 0 };
 
   return {
     /** The first open: an error goes to the caller, and nothing is retried. */
     async start(): Promise<void> {
-      busy = true;
+      k.busy = true;
       try {
-        const first = await open();
-        if (stopped) return first.close();
-        adopt(first);
+        const first = await k.open();
+        if (k.stopped) return first.close();
+        adopt(k, first);
       } finally {
-        busy = false;
+        k.busy = false;
       }
     },
-    reopen,
+    reopen: () => reopen(k),
     stop(): void {
-      stopped = true;
-      cancel?.();
-      track?.close();
-      track = undefined;
+      k.stopped = true;
+      k.cancel?.();
+      k.track?.close();
+      k.track = undefined;
     },
   };
 }

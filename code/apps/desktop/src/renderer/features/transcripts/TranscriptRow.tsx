@@ -2,7 +2,7 @@ import type { Row } from "@speakkit/transcripts/pure";
 import { at } from "../../../shared/i18n";
 import "../../../shared/i18n/packs/dictpages";
 import { Button, Chip, DropdownMenuItem, Icon, IconButton, ProgressBar } from "@speakkit/ui";
-import { ContextMenuOnly, useRowMenu } from "../row-menu/RowMenu";
+import { ContextMenuOnly, useRowMenu } from "../row-menu";
 import { Marked } from "./Marked";
 import { dateText, lengthText, progressOf, removedText } from "./model";
 

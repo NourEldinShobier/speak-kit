@@ -13,9 +13,9 @@ import { HistoryRow } from "./HistoryRow";
 import { Toolbar } from "./HistoryToolbar";
 import { RecordingPanel } from "./RecordingPanel";
 import { useDictation } from "../dictation-bridge";
-import "../dictation/dictation.css";
-import "./history.css";
 import { dictation, expiryText, focusAfterDelete, groupByDay, historyFooter, patchDictation, platformName, toggled } from "../dictation";
+import "../../dictation.css";
+import "./history.css";
 
 export { HistoryRow };
 
@@ -54,22 +54,9 @@ function useFocusAfterReload(items: HistoryItem[]) {
   return focusNext;
 }
 
-type GroupsProps = {
-  items: HistoryItem[];
-  load: () => void;
-  s: DictationStatus;
-  picked: ReadonlySet<string> | null;
-  toggle: (id: string) => void;
-  openSettings: () => void;
-  onFix: (item: HistoryItem) => void;
-};
-
-/** Exported for tests. The entries, newest first, in day groups; `copied` is the entry whose text was just copied. */
-export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: GroupsProps) {
+/** Copies an entry; the row says so for a moment. */
+function useCopy() {
   const [copied, setCopied] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
-  const groups = useMemo(() => groupByDay(items, Date.now()), [items]);
-  const focusNext = useFocusAfterReload(items);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const copy = async (id: string) => {
@@ -78,7 +65,11 @@ export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: 
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied((c) => (c === id ? null : c)), 1500);
   };
-  const { t } = useT();
+  return { copied, copy };
+}
+
+/** Delete with Undo: the entry hides at once, and focus moves on. */
+function useRemoval(items: HistoryItem[], load: () => void, focusNext: ReturnType<typeof useFocusAfterReload>) {
   const doomed = usePendingDelete(async (id) => {
     await dictation.historyRemove(id);
     load();
@@ -102,6 +93,27 @@ export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: 
       ) ?? null;
     doomed.start(id);
   };
+  return { doomed, remove };
+}
+
+type GroupsProps = {
+  items: HistoryItem[];
+  load: () => void;
+  s: DictationStatus;
+  picked: ReadonlySet<string> | null;
+  toggle: (id: string) => void;
+  openSettings: () => void;
+  onFix: (item: HistoryItem) => void;
+};
+
+/** Exported for tests. The entries, newest first, in day groups; `copied` is the entry whose text was just copied. */
+export function Groups({ items, load, s, picked, toggle, openSettings, onFix }: GroupsProps) {
+  const [open, setOpen] = useState<string | null>(null);
+  const groups = useMemo(() => groupByDay(items, Date.now()), [items]);
+  const focusNext = useFocusAfterReload(items);
+  const { copied, copy } = useCopy();
+  const { t } = useT();
+  const { doomed, remove } = useRemoval(items, load, focusNext);
   return (
     <>
       {groups.map((g) => (

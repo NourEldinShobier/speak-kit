@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RELOAD_KEY, gaveUp } from "./self-update";
 import { getHealth, type HealthResult } from "../../shared/client";
+import { localValue, runningVersion } from "../../shared/extension-info";
 
 /** Health through the service worker (it caches 3 s). Polls while mounted and the page is visible. */
 export function useHealth(pollMs = 3000): { result: HealthResult | null; refresh: () => Promise<HealthResult> } {
@@ -19,14 +20,11 @@ export function useHealth(pollMs = 3000): { result: HealthResult | null; refresh
     };
     void tick();
     const id = setInterval(tick, pollMs);
-    const onVis = () => {
-      if (!document.hidden) void tick();
-    };
-    document.addEventListener("visibilitychange", onVis);
+    document.addEventListener("visibilitychange", tick); // tick itself skips a hidden page
     return () => {
       live = false;
       clearInterval(id);
-      document.removeEventListener("visibilitychange", onVis);
+      document.removeEventListener("visibilitychange", tick);
     };
   }, [pollMs]);
   return { result, refresh };
@@ -36,9 +34,9 @@ export function useHealth(pollMs = 3000): { result: HealthResult | null; refresh
 export function useUpdateGaveUp(h: HealthResult | null): boolean {
   const [last, setLast] = useState<{ version: string; at: number } | undefined>();
   useEffect(() => {
-    void chrome.storage.local.get(RELOAD_KEY).then((r) => setLast(r[RELOAD_KEY] as { version: string; at: number } | undefined));
+    void localValue(RELOAD_KEY).then((r) => setLast(r[RELOAD_KEY] as { version: string; at: number } | undefined));
   }, []);
-  return h?.ok === true && gaveUp(chrome.runtime.getManifest().version, h.health.extensionVersion, last);
+  return h?.ok === true && gaveUp(runningVersion(), h.health.extensionVersion, last);
 }
 
 type ConnState = "checking" | "ok" | "offline" | "token";

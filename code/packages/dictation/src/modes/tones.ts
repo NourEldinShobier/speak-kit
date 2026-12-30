@@ -11,8 +11,8 @@ export function toneFor(appTones: Readonly<Record<string, string>>, exe: string 
 }
 
 /** Apps in no mode take the writer style chosen for them, and the rewrite pass runs for them; a mode keeps its own choice. */
-export function withAppTone(mode: Mode, appTones: Readonly<Record<string, string>>, exe: string | undefined, site?: string): Mode {
+export function withAppTone(mode: Mode, appTones: Readonly<Record<string, string>>, front: { exe: string | undefined; site?: string | undefined }): Mode {
   if (mode.id !== DEFAULT_MODE_ID) return mode;
-  const tone = toneFor(appTones, exe, site);
+  const tone = toneFor(appTones, front.exe, front.site);
   return tone ? { ...mode, rewrite: true, template: tone } : mode;
 }

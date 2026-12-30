@@ -1,4 +1,4 @@
-import { useState, type Dispatch } from "react";
+import { useState, type Dispatch, type ReactNode } from "react";
 import { Banner, Button, EmptyState, Icon, IconButton, Select } from "@speakkit/ui";
 import type { Voice } from "@speakkit/protocol";
 import type { AppState } from "../../../shared/ipc";
@@ -79,12 +79,10 @@ function Skeleton() {
   );
 }
 
-/** The recommended voices, the rest behind "More voices", or the search results. */
-export function VoiceList({ s, st, dispatch }: { s: AppState; st: State; dispatch: VoicesDispatch }) {
-  const { t } = useT();
+/** Cards of voice rows, with the preview and "Use" state they share. */
+function useVoiceRows(s: AppState) {
   const { playing, error, toggle } = usePlayer();
   const [last, setLast] = useState("");
-  const [open, setOpen] = useState(false);
   const [saveError, setSaveError] = useState("");
   const rows = (voices: Voice[]) => (
     <ul className="vo-card">
@@ -107,6 +105,51 @@ export function VoiceList({ s, st, dispatch }: { s: AppState; st: State; dispatc
       ))}
     </ul>
   );
+  return { rows, saveError };
+}
+
+interface MoreProps {
+  more: Voice[];
+  st: State;
+  dispatch: VoicesDispatch;
+  rows(voices: Voice[]): ReactNode;
+  open: boolean;
+  onToggle(): void;
+}
+
+function MoreVoices({ more, st, dispatch, rows, open, onToggle }: MoreProps) {
+  const { t } = useT();
+  const accents = [
+    { value: "all", label: t("v.allAccents") },
+    { value: "en-US", label: t("v.f.en-US") },
+    { value: "en-GB", label: t("v.f.en-GB") },
+  ];
+  return (
+    <div className="vo-tray">
+      <button type="button" className="vo-card vo-more" aria-expanded={open} onClick={onToggle}>
+        <span className="vo-row__body">
+          <span className="vo-row__name">{t("v.more")}</span>
+          <span className="vo-row__sub">{t("v.moreSub", { n: more.length })}</span>
+        </span>
+        <Icon name="chevron-down" size={16} />
+      </button>
+      {open && (
+        <>
+          <div className="vo-accent">
+            <Select label={t("v.accent")} value={st.accent || "all"} options={accents} onChange={(v) => dispatch({ type: "accent", accent: v === "all" ? "" : (v as Voice["lang"]) })} />
+          </div>
+          {rows(filterVoices(more, "", st.accent))}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The recommended voices, the rest behind "More voices", or the search results. */
+export function VoiceList({ s, st, dispatch }: { s: AppState; st: State; dispatch: VoicesDispatch }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const { rows, saveError } = useVoiceRows(s);
   const failure = saveError || st.error;
   const banner = failure ? <Banner tone="error">{failure}</Banner> : null;
   if (!st.loaded) return st.error ? banner : <Skeleton />;
@@ -131,11 +174,6 @@ export function VoiceList({ s, st, dispatch }: { s: AppState; st: State; dispatc
         )}
       </>
     );
-  const accents = [
-    { value: "all", label: t("v.allAccents") },
-    { value: "en-US", label: t("v.f.en-US") },
-    { value: "en-GB", label: t("v.f.en-GB") },
-  ];
   return (
     <>
       {banner}
@@ -143,25 +181,7 @@ export function VoiceList({ s, st, dispatch }: { s: AppState; st: State; dispatc
         <h2 className="vo-title">{t("v.recommended")}</h2>
         <div className="vo-tray">{rows(top)}</div>
       </section>
-      {more.length > 0 && (
-        <div className="vo-tray">
-          <button type="button" className="vo-card vo-more" aria-expanded={open} onClick={() => setOpen(!open)}>
-            <span className="vo-row__body">
-              <span className="vo-row__name">{t("v.more")}</span>
-              <span className="vo-row__sub">{t("v.moreSub", { n: more.length })}</span>
-            </span>
-            <Icon name="chevron-down" size={16} />
-          </button>
-          {open && (
-            <>
-              <div className="vo-accent">
-                <Select label={t("v.accent")} value={st.accent || "all"} options={accents} onChange={(v) => dispatch({ type: "accent", accent: v === "all" ? "" : (v as Voice["lang"]) })} />
-              </div>
-              {rows(filterVoices(more, "", st.accent))}
-            </>
-          )}
-        </div>
-      )}
+      {more.length > 0 && <MoreVoices more={more} st={st} dispatch={dispatch} rows={rows} open={open} onToggle={() => setOpen(!open)} />}
     </>
   );
 }

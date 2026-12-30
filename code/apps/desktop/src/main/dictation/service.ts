@@ -1,9 +1,5 @@
-import { powerMonitor, systemPreferences, type WebContents } from "electron";
-import path from "node:path";
-import { rendererUrl } from "../renderer-page";
+import type { WebContents } from "electron";
 import type { AudioStore, Dictation, DictationState } from "@speakkit/dictation";
-import { STATUS_EVENT } from "../../shared/dictation/channels";
-import { SPEECH_MODELS_EVENT } from "../../shared/speech-models/channels";
 import type { SpeechModels } from "../speech-models/service";
 import { createSpeechParts, startSpeech } from "../speech-models/wiring";
 import type { WriterParts } from "../speech-models/writer-wiring";
@@ -11,24 +7,24 @@ import type { DictationStatus, RecorderEvent } from "../../shared/dictation/cont
 import type { DictationServiceOptions } from "./service-options";
 import type { RewriteProviders } from "./rewrite-providers";
 import type { RewriteWriter } from "../../shared/dictation/settings";
-import { filePickers, type HistoryApi } from "./history-api";
+import type { HistoryApi } from "./history-api";
 import type { DictationConfig, DictationModelId, DictationPatch } from "../../shared/dictation/settings";
 import type { Ctx } from "../context";
 import { createHotkeys, type SwitchableHotkeys } from "./hotkey-source";
-import { stallMessage } from "./keyboard-hook";
-import { createPresenter, modelProblem, type HudPresenter } from "./hud-presenter";
-import { createDictationOs, type DictationOs, type HudWindow, type InsertResult } from "./os";
-import { settle, supportsLanguage, type ModelManager } from "./models";
-import { pauseMicWhileAsleep, resyncOnPower } from "./power-resync";
+import type { HudPresenter } from "./hud-presenter";
+import type { DictationOs, HudWindow, InsertResult } from "./os";
+import { ModelManager, settle } from "./models";
 import type { RecorderHost } from "./recorder";
-import { clock, coreSettings, dictationStatus, hotkeyLayout, isRecording, shortcutClash, touchesMicrophone, windowShown } from "./service-support";
-import { createParts, type Failure, type Parts } from "./service-parts";
+import { clock, coreSettings, dictationStatus, isRecording, shortcutClash } from "./service-support";
+import type { Failure, Parts } from "./service-parts";
 import { buildCore } from "./service-core";
+import { createShell } from "./service-shell";
+import { createMic, createServiceOs, pageOf, sendStatus, watchPower } from "./service-os";
+import { applyPatch, chooseModel, saveRest } from "./service-settings";
 import { createHookFailure } from "./hook-failure";
 import { createOutputSide } from "./service-output";
-import { createRecovery, onRecordingStart, onStateChange, syncWriter, warmCaret } from "./service-extras";
+import { createRecovery, onRecordingStart, onStateChange } from "./service-extras";
 import { startParts, stopParts, type StartParts } from "./service-lifecycle";
-import { MicState } from "./mic-state";
 import { createThrottle } from "./throttle";
 import type { Stt } from "./stt";
 import { fakeStt, type FakeStt } from "./stt-fake";
@@ -75,13 +71,7 @@ export class DictationService {
     warn: (t, d) => this.#ctx.log.warn(t, d),
     restart: () => this.#start(false),
   });
-  readonly mic = new MicState(process.platform === "win32", () => this.#recorder, {
-    enabled: () => this.#cfg.enabled,
-    setup: () => !this.#ctx.config.setupDone,
-    windowShown: () => windowShown(this.#o.parent()),
-    micGranted: () => process.platform !== "darwin" || systemPreferences.getMediaAccessStatus("microphone") === "granted",
-    after: clock.after,
-  });
+  readonly mic = createMic({ recorder: () => this.#recorder, enabled: () => this.#cfg.enabled, setup: () => !this.#ctx.config.setupDone, parent: () => this.#o.parent() });
   #audio: AudioStore | undefined;
   readonly #output = createOutputSide({
     cfg: () => this.#cfg,
@@ -109,38 +99,21 @@ export class DictationService {
     this.#onChange = onChange;
     // SPEAKKIT_REAL_STT keeps the real engine in a test run (a manual check against the models on this computer).
     this.fake = __TEST_CODE__ && o.test && !o.stt && !process.env.SPEAKKIT_REAL_STT ? fakeStt() : undefined;
-    const sp = createSpeechParts({ ctx, o, stt: o.stt ?? this.fake, svc: this, select: (id) => this.#choose(id), push: (soon) => this.#push(soon) });
+    const sp = createSpeechParts({ lib: { ModelManager, coreSettings, isRecording }, ctx, o, stt: o.stt ?? this.fake, svc: this, select: (id) => this.#choose(id), push: (soon) => this.#push(soon) });
     [this.stt, this.models, this.speech, this.writer] = [sp.stt, sp.models, sp.speech, sp.writer];
-    this.presenter = createPresenter({
-      os: () => this.os,
-      cfg: () => this.#cfg,
+    const shell = createShell({
+      svc: this,
+      ctx,
+      o,
       failure: this.#failure,
-      lastInsert: () => this.#lastInsert,
-      speechReady: () => this.stt.status().state === "ready",
-      why: () => modelProblem(this.models.failure),
-    });
-    this.stt.onStatus(() => this.presenter.onSpeechStatus());
-    const parts = createParts({
-      ready: () => this.ready,
-      failure: this.#failure,
-      presenter: this.presenter,
-      core: () => this.core,
       hotkeys: () => this.#hotkeys,
-      state: () => this.state,
       changed: () => this.#push(true),
-      download: () => this.#downloadFromHud(),
       audio: () => this.#audio,
-      cfg: () => this.#cfg,
-      os: () => this.os,
-      setTerms: (list) => void this.patchSettings({ terms: list }),
-      stt: this.stt,
-      catalog: () => this.speech.catalog(),
-      files: o.files ?? filePickers(o.parent, __TEST_CODE__ && o.test ? this.scriptedFiles : undefined),
-      warn: (title, detail) => this.#ctx.log.warn(title, detail),
+      lastInsert: () => this.#lastInsert,
       cleared: this.#output.cleared,
-      key: { test: o.test, hasKey: async () => (await o.providers?.hasKey(this.#cfg.rewriteWriter === "groq" ? "groq" : "openai")) ?? false },
     });
-    ({ controls: this.controls, history: this.history, records: this.records, actions: this.actions } = parts);
+    this.presenter = shell.presenter;
+    ({ controls: this.controls, history: this.history, records: this.records, actions: this.actions } = shell.parts);
     // No key hook was ever built when this fails: turning dictation on cannot work either.
     this.ready = this.#init().catch((e) => {
       this.#ctx.log.error("dictation could not start", String(e));
@@ -170,17 +143,17 @@ export class DictationService {
   }
 
   async #init(): Promise<void> {
-    const page = (name: string) => rendererUrl(name, path.join(this.#o.distDir, "../renderer"));
+    const page = pageOf(this.#o.distDir);
     const os = (this.os =
       this.#o.os ??
-      (await createDictationOs({
-        hud: { page: page("hud.html"), width: 640, height: 80, bridge: true, place: () => (this.#cfg.indicator === "top" ? "top" : "bottom") },
+      (await createServiceOs({
+        page,
+        cfg: () => this.#cfg,
         onHudWindow: (w) => (this.#hudWindow = w),
         onTyping: (on) => this.#output.onTyping(on),
-        onStall: (gapMs, stall) => this.#ctx.log.warn("hotkey stall", stallMessage(gapMs, stall)),
+        warn: (t, d) => this.#ctx.log.warn(t, d),
       })));
-    this.#stopPower = resyncOnPower(powerMonitor, () => this.resync());
-    this.#stopSleep = pauseMicWhileAsleep(powerMonitor, { release: () => void this.#recorder?.release(), reopen: () => void this.mic.refresh() });
+    [this.#stopPower, this.#stopSleep] = watchPower({ resync: () => this.resync(), recorder: () => this.#recorder, mic: this.mic });
     this.#hotkeys = createHotkeys({ os: os.hotkey, now: clock.now, onFault: (e, recovered) => this.#hook.onFault(e, recovered), changed: () => this.#push(true) });
     this.controls.attach(this.#hotkeys);
     // The pause after a failed online speech request lives in the core's transcriber.
@@ -249,11 +222,7 @@ export class DictationService {
   }
 
   #send(): void {
-    const contents = this.#o.parent()?.webContents;
-    if (contents && !contents.isDestroyed()) {
-      contents.send(STATUS_EVENT, this.status());
-      contents.send(SPEECH_MODELS_EVENT, this.speech.view());
-    }
+    sendStatus(this.#o.parent()?.webContents, this);
     this.#onChange();
   }
 
@@ -263,8 +232,7 @@ export class DictationService {
   // ---- settings, enabling, models ----------------------------------------------------------------------------
 
   #choose(id: DictationModelId): void {
-    this.#cfg.model = id;
-    if (!supportsLanguage(id, this.#cfg.language, this.speech.catalog())) this.#cfg.language = "en";
+    chooseModel(this, id, this.#cfg);
     this.#ctx.saveConfig();
   }
 
@@ -274,18 +242,9 @@ export class DictationService {
     // A shortcut another one already uses is refused before anything is saved; the page shows which one.
     this.#rejected = shortcutClash(this.#cfg, rest, this.#ctx.config.shortcuts);
     if (this.#rejected) return this.status();
-    Object.assign(this.#cfg, rest);
-    delete this.#cfg.resetNotice; // any change dismisses the notice about a reset shortcut
-    if (model || patch.prompt !== undefined || patch.terms) this.records.setPromptDropped(false);
+    saveRest(this.#cfg, patch, this.records);
     if (model && model !== this.#cfg.model) await this.models.switchTo(model); // only an installed model can be chosen
-    if (!supportsLanguage(this.#cfg.model, this.#cfg.language, this.speech.catalog())) this.#cfg.language = "en";
-    this.#ctx.saveConfig();
-    this.core?.configure(coreSettings(this.#cfg));
-    this.#hotkeys?.layout(hotkeyLayout(this.#cfg));
-    warmCaret(this.os, this.#cfg);
-    syncWriter(this.writer.engine, this.#cfg, patch);
-    if (patch.retention !== undefined) void this.history.refresh();
-    if (this.#cfg.enabled && touchesMicrophone(patch)) void this.mic.refresh();
+    applyPatch({ svc: this, cfg: this.#cfg, saveConfig: () => this.#ctx.saveConfig(), hotkeys: this.#hotkeys }, patch);
     this.#push(true);
     return this.status();
   }
@@ -356,12 +315,6 @@ export class DictationService {
 
   /** The HUD window when `contents` is its page: only it may press the HUD buttons. */
   hudOf = (contents: WebContents): HudWindow | undefined => (this.#hudWindow?.owns?.(contents) ? this.#hudWindow : undefined);
-
-  #downloadFromHud(): void {
-    this.#ctx.showWindow();
-    this.#ctx.sendUi({ type: "nav", page: "dictation" });
-    void this.download(this.#cfg.model);
-  }
 
   /** Key releases may have gone to another desktop while the screen was locked or the computer slept. */
   resync(): void {

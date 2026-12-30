@@ -1,3 +1,4 @@
+import { report } from "../../log-forward";
 import { useReducer, useState } from "react";
 import type { AppState } from "../../../shared/ipc";
 import { change } from "../../change";
@@ -13,7 +14,7 @@ export function Wizard({ s }: { s: AppState }) {
   // Only a window that opened past the first step is a resumed one.
   const [resuming, setResuming] = useState(s.config.setupStep > 0);
   const go = (step: WizardStep) => {
-    change({ setupStep: step }).catch((e: unknown) => console.error("could not save the setup step", e));
+    change({ setupStep: step }).catch((e: unknown) => report("error", e, { source: "save of the setup step" }));
     dispatch({ type: "go", step });
   };
   if (resuming) return <ResumeStep s={s} at={st.step} onBack={() => (go(0), setResuming(false))} onContinue={() => setResuming(false)} onTry={() => (go(1), setResuming(false))} />;

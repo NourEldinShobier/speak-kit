@@ -1,3 +1,4 @@
+import type { ActivityEntry } from "./context";
 import { statfs } from "node:fs/promises";
 import { at } from "../shared/i18n";
 import { clipboard, dialog, shell } from "electron";
@@ -10,7 +11,7 @@ import { DownloadsService, runApp, type DownloadsRuntime } from "./effect";
 import { setLaunchAtLogin } from "./login-item";
 import { rendererLog } from "./renderer-log";
 import type { AreaName } from "../shared/control/settings-registry";
-import type { Activity, Api, AppState, ExternalLink, Method, StorageInfo } from "../shared/ipc";
+import type { Api, AppState, ExternalLink, Method, StorageInfo } from "../shared/ipc";
 import type { DictationStatus } from "../shared/dictation/contract";
 import type { DictationPatch } from "../shared/dictation/settings";
 import type { Config, ConfigPatch } from "../shared/schemas";
@@ -37,7 +38,7 @@ export interface HandlerDeps {
   dataDir: string;
   modelsDir: string;
   logsDir: string;
-  addActivity(kind: Activity["kind"], title: string, body: string): void;
+  addActivity(entry: ActivityEntry): void;
   /** Settings changes the desktop features react to (the language, the tray menu). */
   onConfigPatch(patch: ConfigPatch): void;
   /** Dictation settings, stored by the dictation feature; the shortcut it clashes with when refused. */

@@ -191,16 +191,17 @@ class Hotkeys implements SwitchableHotkeys {
       if (e.kind === "down") (e.chord === "learn" ? this.#learn : this.#pasteLast)?.();
       return;
     }
-    if (e.chord === "second") {
-      if ((e.kind === "down" || e.kind === "up") && this.#layout.second) this.#press(this.#layout.second, e.kind === "down");
-      // Typing or clicking while it is down discards, as with the main key. A grabbed cancel key is the main tracker's to report.
-      else if (e.kind === "other" && !(this.#grab && e.vk === cancelVk(this.#layout.cancelKey))) this.#emit(this.#keyName(e.vk), true);
-      return;
-    }
+    if (e.chord === "second") return this.#onSecond(e);
     if (e.kind === "down" || e.kind === "up") {
       if (e.chord === undefined && this.#layout.hotkey && logiCid(this.#layout.hotkey) === undefined) this.#press(this.#layout.hotkey, e.kind === "down");
     } else if (!e.chord) this.#emit(this.#keyName(e.vk), true);
   };
+
+  #onSecond(e: HotkeyEvent): void {
+    if ((e.kind === "down" || e.kind === "up") && this.#layout.second) this.#press(this.#layout.second, e.kind === "down");
+    // Typing or clicking while it is down discards, as with the main key. A grabbed cancel key is the main tracker's to report.
+    else if (e.kind === "other" && !(this.#grab && e.vk === cancelVk(this.#layout.cancelKey))) this.#emit(this.#keyName(e.vk), true);
+  }
 
   readonly #onFault = (e: unknown): void => {
     const at = this.#d.now();

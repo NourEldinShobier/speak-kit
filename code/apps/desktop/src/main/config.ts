@@ -1,7 +1,6 @@
 import Store from "electron-store";
 import path from "node:path";
 import { chmod, constants, copyFile } from "node:fs/promises";
-import { closeSync, fsyncSync, openSync, renameSync, rmSync, writeSync } from "node:fs";
 import * as v from "valibot";
 import { AppError } from "../shared/errors";
 import { ConfigPatchSchema, type Config, type ConfigPatch } from "../shared/schemas";
@@ -54,48 +53,20 @@ async function keepCopy(file: string): Promise<string | null> {
   }
 }
 
-/** Writes `text` to a temp file next to `file`, fsyncs it, and renames it over `file`, so a crash or power loss never leaves a half-written or empty file. Owner-only where the system has modes. */
-export function writeAtomic(file: string, text: string): void {
-  const tmp = `${file}.${process.pid}.tmp`;
-  try {
-    const fd = openSync(tmp, "w", 0o600);
-    try {
-      writeSync(fd, text);
-      fsyncSync(fd);
-    } finally {
-      closeSync(fd);
-    }
-    renameWithRetry(tmp, file);
-  } catch (e) {
-    rmSync(tmp, { force: true });
-    throw e;
-  }
-}
-
-/** Windows: antivirus, OneDrive or the watcher can hold the target for a moment (EPERM/EBUSY/EACCES); retry briefly before failing. */
-function renameWithRetry(from: string, to: string): void {
-  for (let i = 0; ; i++) {
-    try {
-      return renameSync(from, to);
-    } catch (e) {
-      const code = (e as NodeJS.ErrnoException).code;
-      if (i >= 4 || (code !== "EPERM" && code !== "EBUSY" && code !== "EACCES")) throw e;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30);
-    }
-  }
-}
-
 /** userData/config.json through electron-store (atomic writes), validated with valibot; a file that is not JSON is set aside as config.json.bad. */
 export async function openConfig(cwd: string): Promise<ConfigStore> {
   const recovered = await setAsideIfCorrupt(path.join(cwd, "config.json"));
-  const store = new Store<Record<string, unknown>>({ name: "config", cwd, clearInvalidConfig: false });
+  const store = new Store<Record<string, unknown>>({ name: "config", cwd, clearInvalidConfig: false, configFileMode: 0o600 });
   const loaded = loadSettings(store.store);
   const config = loaded.config;
   if (loaded.needsBackup) await backupOriginal(store.path, path.join(cwd, BACKUP));
   const migrated = Array.isArray(store.store.appliedMigrations) ? store.store.appliedMigrations.filter((x): x is string => typeof x === "string") : [];
   const count = countDropped(store.store.dictation, migrated);
   const copy = count ? await keepCopy(store.path) : null;
-  const write = () => writeAtomic(store.path, JSON.stringify(sortKeys(config), null, "\t"));
+  // electron-store writes a temp file, fsyncs it and renames it over the old one, retrying while Windows holds the file, so a crash never leaves half a file.
+  const write = () => {
+    store.store = sortKeys(config) as Record<string, unknown>;
+  };
   // A file from a newer app is never rewritten.
   const save = () => {
     if (loaded.newerVersion === null) write();

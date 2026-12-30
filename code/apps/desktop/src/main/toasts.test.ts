@@ -8,7 +8,7 @@ function setup(over: { looking?: boolean; quiet?: boolean } = {}) {
   const center = new ToastCenter({
     looking: () => over.looking ?? false,
     show: (t) => shown.push({ title: t.title, silent: t.silent }),
-    bell: (_e, title) => bell.push(title),
+    bell: ({ title }) => bell.push(title),
     now: () => now,
     quiet: () => over.quiet ?? false,
   });

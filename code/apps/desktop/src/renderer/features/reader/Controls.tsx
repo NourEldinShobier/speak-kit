@@ -1,6 +1,6 @@
 import { Icon, Segmented, Slider } from "@speakkit/ui";
 import { MAX_SPEED, MIN_SPEED, type Voice } from "@speakkit/protocol";
-import { voiceLine } from "../voices/model";
+import { voiceLine } from "../../voice-line";
 
 const SPEED_PRESETS = [0.8, 1, 1.2, 1.5, 2, 3];
 

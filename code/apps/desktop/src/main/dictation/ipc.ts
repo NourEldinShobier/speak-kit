@@ -44,6 +44,13 @@ const handlersOf = (d: DictationService): Handlers => ({
   vocabExport: (format, text) => d.records.vocabExport(format, text),
   learnButton: async () => (await d.ready, d.controls.learnButton()),
   cancelLearnButton: async () => d.controls.cancelLearnButton(),
+  ...writerHandlers(d),
+});
+
+/** The writers: which service or model tidies or transcribes, and the saved keys. */
+const writerHandlers = (
+  d: DictationService,
+): Pick<Handlers, "rewriteProviders" | "rewriteTestKey" | "rewriteSaveKey" | "rewriteRemoveKey" | "speechSetWriter" | "rewriteTry" | "rewriteSetWriter"> => ({
   rewriteProviders: async () => providersOf(d).list(d.rewriteWriter, d.speechWriter),
   rewriteTestKey: (id, key) => providersOf(d).testKey(id, key),
   rewriteSaveKey: async (id, key) => {

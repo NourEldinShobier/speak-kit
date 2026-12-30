@@ -1,3 +1,4 @@
+import { report } from "./log-forward";
 import { SPOKEN_LANGUAGE_LABELS } from "../shared/speech-models/config";
 import { activeLocale, at } from "../shared/i18n";
 import "../shared/i18n/packs/speech";
@@ -13,7 +14,7 @@ export function languageName(code: string): string {
   try {
     return new Intl.DisplayNames([activeLocale()], { type: "language" }).of(code) ?? label;
   } catch (e) {
-    console.error("no system name for language", code, e);
+    report("error", e, { source: `language name ${code}` });
     return label;
   }
 }

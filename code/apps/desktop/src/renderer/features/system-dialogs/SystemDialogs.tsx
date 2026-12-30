@@ -53,114 +53,140 @@ export function systemDialogFromEvent(e: SystemDialogEvent): SystemDialogState |
   }
 }
 
+type Words = ReturnType<typeof useT>["t"];
+
 /** A 64-character hash as 3f9a...c1d2; the full value stays in the title. */
 const shortHash = (h: string) => (h.length > 12 ? `${h.slice(0, 4)}...${h.slice(-4)}` : h);
 
 const KEEP_FOCUS = { "data-autofocus": true } as const;
 
+type LowDiskProps = { state: Extract<SystemDialogState, { kind: "low-disk" }>; actions: SystemDialogActions };
+
+function lowDisk(t: Words, { state, actions }: LowDiskProps) {
+  const close = actions.onClose;
+  return (
+    <Modal
+      open
+      onClose={close}
+      title={t("sys.diskTitle")}
+      sub={t("sys.diskBody", { model: state.model, need: state.need, drive: state.drive, free: state.free })}
+      width={480}
+      icon={<Icon name="database" size={20} />}
+      footer={
+        <>
+          <Button onClick={actions.manageStorage}>{t("sys.manageStorage")}</Button>
+          <Button variant="primary" {...KEEP_FOCUS} onClick={actions.chooseFolder}>
+            {t("sys.chooseFolder")}
+          </Button>
+        </>
+      }
+    />
+  );
+}
+
+type ChecksumProps = { state: Extract<SystemDialogState, { kind: "checksum" }>; actions: SystemDialogActions };
+
+function checksum(t: Words, { state, actions }: ChecksumProps) {
+  const close = actions.onClose;
+  const what = t(state.what === "update" ? "sys.whatUpdate" : "sys.whatVoice");
+  const detail = state.expected && state.got ? t("sys.sumDetail", { what, expected: shortHash(state.expected), got: shortHash(state.got) }) : null;
+  return (
+    <Modal
+      open
+      onClose={close}
+      title={t(state.what === "update" ? "sys.sumTitleUpdate" : "sys.sumTitle")}
+      sub={t("sys.sumBody", { what })}
+      width={480}
+      icon={<Icon name="shield" size={20} />}
+      iconTone="red"
+      footer={
+        <>
+          {state.what === "voice" ? <Button onClick={actions.openVoices}>{t("sys.openVoices")}</Button> : null}
+          <Button variant="primary" {...KEEP_FOCUS} onClick={actions.repair}>
+            {t("sys.repair")}
+          </Button>
+        </>
+      }
+    >
+      {detail ? (
+        <dl className="sk-detail">
+          <div>
+            <dt>{t("sys.details")}</dt>
+            <dd title={t("sys.sumDetail", { what, expected: state.expected ?? "", got: state.got ?? "" })}>{detail}</dd>
+          </div>
+        </dl>
+      ) : null}
+    </Modal>
+  );
+}
+
+function micBlocked(t: Words, actions: SystemDialogActions) {
+  const close = actions.onClose;
+  return (
+    <Modal
+      open
+      onClose={close}
+      title={t("sys.micTitle")}
+      sub={t("sys.micBody")}
+      width={480}
+      icon={<Icon name="microphone" size={20} />}
+      footer={
+        <>
+          <Button onClick={actions.uploadFile}>{t("sys.uploadFile")}</Button>
+          <Button variant="primary" {...KEEP_FOCUS} onClick={actions.openWindowsSettings}>
+            {t("sys.openWinSettings")}
+          </Button>
+        </>
+      }
+    />
+  );
+}
+
+type RepairingProps = { state: Extract<SystemDialogState, { kind: "repairing" }>; actions: SystemDialogActions };
+
+function repairing(t: Words, { state, actions }: RepairingProps) {
+  const close = actions.onClose;
+  return (
+    <Modal
+      open
+      onClose={close}
+      title={t("sys.repairTitle", { model: state.model })}
+      sub={t("sys.repairBody")}
+      width={480}
+      icon={<Icon name="shield" size={20} />}
+      iconTone="red"
+      footer={
+        <>
+          <Button onClick={actions.cancelRepair}>{t("common.cancel")}</Button>
+          <Button variant="primary" {...KEEP_FOCUS} onClick={close}>
+            {t("sys.runBg")}
+          </Button>
+        </>
+      }
+      hint={state.secondsLeft === undefined ? t("sys.repairEstimating") : t("sys.repairLeft", { s: state.secondsLeft })}
+    >
+      <div className="sk-detail" data-testid="repair-progress">
+        <div>
+          <span>{t("sys.repairOf", { done: state.done, total: state.total })}</span>
+          <span className="sk-detail__pct">{state.percent}%</span>
+        </div>
+        <ProgressBar block thin value={state.percent} label={t("sys.repairTitle", { model: state.model })} />
+      </div>
+    </Modal>
+  );
+}
+
 export function SystemDialog({ state, actions }: { state: SystemDialogState | null; actions: SystemDialogActions }) {
   const { t } = useT();
-  const close = actions.onClose;
   if (!state) return null;
   switch (state.kind) {
     case "low-disk":
-      return (
-        <Modal
-          open
-          onClose={close}
-          title={t("sys.diskTitle")}
-          sub={t("sys.diskBody", { model: state.model, need: state.need, drive: state.drive, free: state.free })}
-          width={480}
-          icon={<Icon name="database" size={20} />}
-          footer={
-            <>
-              <Button onClick={actions.manageStorage}>{t("sys.manageStorage")}</Button>
-              <Button variant="primary" {...KEEP_FOCUS} onClick={actions.chooseFolder}>
-                {t("sys.chooseFolder")}
-              </Button>
-            </>
-          }
-        />
-      );
-    case "checksum": {
-      const what = t(state.what === "update" ? "sys.whatUpdate" : "sys.whatVoice");
-      const detail = state.expected && state.got ? t("sys.sumDetail", { what, expected: shortHash(state.expected), got: shortHash(state.got) }) : null;
-      return (
-        <Modal
-          open
-          onClose={close}
-          title={t(state.what === "update" ? "sys.sumTitleUpdate" : "sys.sumTitle")}
-          sub={t("sys.sumBody", { what })}
-          width={480}
-          icon={<Icon name="shield" size={20} />}
-          iconTone="red"
-          footer={
-            <>
-              {state.what === "voice" ? <Button onClick={actions.openVoices}>{t("sys.openVoices")}</Button> : null}
-              <Button variant="primary" {...KEEP_FOCUS} onClick={actions.repair}>
-                {t("sys.repair")}
-              </Button>
-            </>
-          }
-        >
-          {detail ? (
-            <dl className="sk-detail">
-              <div>
-                <dt>{t("sys.details")}</dt>
-                <dd title={t("sys.sumDetail", { what, expected: state.expected ?? "", got: state.got ?? "" })}>{detail}</dd>
-              </div>
-            </dl>
-          ) : null}
-        </Modal>
-      );
-    }
+      return lowDisk(t, { state, actions });
+    case "checksum":
+      return checksum(t, { state, actions });
     case "mic-blocked":
-      return (
-        <Modal
-          open
-          onClose={close}
-          title={t("sys.micTitle")}
-          sub={t("sys.micBody")}
-          width={480}
-          icon={<Icon name="microphone" size={20} />}
-          footer={
-            <>
-              <Button onClick={actions.uploadFile}>{t("sys.uploadFile")}</Button>
-              <Button variant="primary" {...KEEP_FOCUS} onClick={actions.openWindowsSettings}>
-                {t("sys.openWinSettings")}
-              </Button>
-            </>
-          }
-        />
-      );
+      return micBlocked(t, actions);
     case "repairing":
-      return (
-        <Modal
-          open
-          onClose={close}
-          title={t("sys.repairTitle", { model: state.model })}
-          sub={t("sys.repairBody")}
-          width={480}
-          icon={<Icon name="shield" size={20} />}
-          iconTone="red"
-          footer={
-            <>
-              <Button onClick={actions.cancelRepair}>{t("common.cancel")}</Button>
-              <Button variant="primary" {...KEEP_FOCUS} onClick={close}>
-                {t("sys.runBg")}
-              </Button>
-            </>
-          }
-          hint={state.secondsLeft === undefined ? t("sys.repairEstimating") : t("sys.repairLeft", { s: state.secondsLeft })}
-        >
-          <div className="sk-detail" data-testid="repair-progress">
-            <div>
-              <span>{t("sys.repairOf", { done: state.done, total: state.total })}</span>
-              <span className="sk-detail__pct">{state.percent}%</span>
-            </div>
-            <ProgressBar block thin value={state.percent} label={t("sys.repairTitle", { model: state.model })} />
-          </div>
-        </Modal>
-      );
+      return repairing(t, { state, actions });
   }
 }

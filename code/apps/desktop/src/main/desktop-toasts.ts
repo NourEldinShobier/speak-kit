@@ -44,9 +44,8 @@ export function createDesktopToasts(ctx: Ctx, test: boolean) {
       if (action) n.on("action", () => action.run());
       n.show();
     },
-    bell: (event, title, body, tag) => {
-      if (tag === undefined) ctx.addActivity(BELL_KIND[event], title, body);
-      else ctx.addActivity(BELL_KIND[event], title, body, tag);
+    bell: ({ event, title, body, tag }) => {
+      ctx.addActivity({ kind: BELL_KIND[event], title, body, tag });
       ctx.publish();
     },
     now: Date.now,

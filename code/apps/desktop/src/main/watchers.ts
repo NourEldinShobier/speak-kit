@@ -1,5 +1,6 @@
+import type { ActivityEntry } from "./context";
 import { powerMonitor } from "electron";
-import type { Activity, AppState } from "../shared/ipc";
+import type { AppState } from "../shared/ipc";
 import { applyMemory } from "../shared/memory";
 import { watchPairing } from "./pairing";
 import type { ServerRuntime } from "./server-lifecycle";
@@ -17,12 +18,12 @@ export function watchPower(d: { state: AppState; runtime: ServerRuntime; publish
 }
 
 /** Notes the first call of a browser extension in the bell. */
-export function watchPairingActivity(d: { state: AppState; addActivity(kind: Activity["kind"], title: string, body: string): void; publish(): void }): void {
+export function watchPairingActivity(d: { state: AppState; addActivity(entry: ActivityEntry): void; publish(): void }): void {
   watchPairing(d.state.pairing, {
     token: () => d.state.token,
     port: () => d.state.port,
     onChange: () => {
-      if (d.state.pairing.firstSeenMs === d.state.pairing.lastSeenMs) d.addActivity("pair", "Browser paired", "An extension made its first call.");
+      if (d.state.pairing.firstSeenMs === d.state.pairing.lastSeenMs) d.addActivity({ kind: "pair", title: "Browser paired", body: "An extension made its first call." });
       d.publish();
     },
   });

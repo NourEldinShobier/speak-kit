@@ -29,7 +29,11 @@ export async function freeBytesOf(dir: string): Promise<number | null> {
 }
 
 /** The dialog a failed model download deserves: a bad checksum (K4) or a drive with less free space than the model needs (K3). */
-export async function dialogForFailure(e: unknown, m: FailedModel, modelsDir: string, free: (dir: string) => Promise<number | null> = freeBytesOf): Promise<SystemDialogEvent | null> {
+export async function dialogForFailure(
+  e: unknown,
+  m: FailedModel,
+  { modelsDir, free = freeBytesOf }: { modelsDir: string; free?: ((dir: string) => Promise<number | null>) | undefined },
+): Promise<SystemDialogEvent | null> {
   if (!(e instanceof DownloadError)) return null;
   if (e.kind === "checksum") return { kind: "model-checksum", modelId: m.id, model: m.name, expected: m.sha256 ?? null, got: e.gotSha256 ?? null };
   if (e.kind !== "disk") return null;
@@ -42,8 +46,8 @@ export async function dialogForFailure(e: unknown, m: FailedModel, modelsDir: st
 export const MIN_MODELS_FOLDER_BYTES = 1e9;
 
 /** A folder the models may be kept in: not the installed app's read-only folder in a dev run, writable, with room. Nothing in it is moved or deleted (the probe file is removed). */
-export async function checkModelsFolder(dir: string, o: { readOnly(dir: string): boolean; free?: (dir: string) => Promise<number | null> }): Promise<void> {
-  if (o.readOnly(dir)) throw new AppError({ code: "models-folder-invalid", args: { reason: "read-only", needBytes: 0, freeBytes: 0 } });
+export async function checkModelsFolder(dir: string, o: { readOnly(dir: string): Promise<boolean>; free?: (dir: string) => Promise<number | null> }): Promise<void> {
+  if (await o.readOnly(dir)) throw new AppError({ code: "models-folder-invalid", args: { reason: "read-only", needBytes: 0, freeBytes: 0 } });
   const probe = path.join(dir, `.speakkit-write-${process.pid}`);
   try {
     await mkdir(dir, { recursive: true });
@@ -100,7 +104,7 @@ export function createRepair(d: RepairDeps) {
       }
       if (await d.installed(id)) return send("done", 1, null);
       send("failed", 0, null);
-      const ev = await dialogForFailure(d.failure(id), m, d.modelsDir, d.free);
+      const ev = await dialogForFailure(d.failure(id), m, d);
       const err = ev ? appErrorFor(ev) : null;
       if (err) throw err;
     },

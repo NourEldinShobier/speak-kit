@@ -1,5 +1,4 @@
-import { existsSync, renameSync } from "node:fs";
-import { chmod, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { access, chmod, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /** The part of Electron's safeStorage the store uses. */
@@ -65,20 +64,28 @@ export class KeyStore {
   }
 }
 
+const exists = (p: string) =>
+  access(p).then(
+    () => true,
+    () => false,
+  );
+
 /**
- * The key files, one for each online service. The OpenAI key was saved as voice-chat-key.bin before there was a second service: the file is renamed
- * (the encrypted bytes are not read), and voice chat and transcript notes use it under its new name. If the rename fails the old file stays in use.
+ * The OpenAI key's file. It was saved as voice-chat-key.bin before there was a second service: the file is renamed (the encrypted bytes are not
+ * read), and voice chat and transcript notes use it under its new name. If the rename fails the old file stays in use.
  */
-export function keyStores(dataDir: string, safe: SafeStorageLike): { openai: KeyStore; groq: KeyStore; google: KeyStore } {
+export async function openAiKeyFile(dataDir: string): Promise<string> {
   const old = path.join(dataDir, "voice-chat-key.bin");
-  let openai = path.join(dataDir, "openai-key.bin");
-  if (existsSync(old) && !existsSync(openai)) {
-    try {
-      renameSync(old, openai);
-    } catch {
-      openai = old;
-    }
-  }
+  const openai = path.join(dataDir, "openai-key.bin");
+  if (!(await exists(old)) || (await exists(openai))) return openai;
+  return rename(old, openai).then(
+    () => openai,
+    () => old,
+  );
+}
+
+/** The key files, one for each online service; `openai` comes from openAiKeyFile. */
+export function keyStores(dataDir: string, safe: SafeStorageLike, openai = path.join(dataDir, "openai-key.bin")): { openai: KeyStore; groq: KeyStore; google: KeyStore } {
   const store = (file: string) => new KeyStore(path.join(dataDir, file), safe);
   return { openai: new KeyStore(openai, safe), groq: store("groq-key.bin"), google: store("google-key.bin") };
 }

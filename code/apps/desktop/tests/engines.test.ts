@@ -190,7 +190,9 @@ describe("Setup: speech model step", () => {
       .first()
       .waitFor();
     await l.page.waitForTimeout(1000);
-    expect(await l.page.getByText("No microphone found").count()).toBe(0);
+    // The step looks for devices itself, so the message is right on a computer that has none (a CI machine).
+    const none = await l.page.evaluate(async () => !(await navigator.mediaDevices.enumerateDevices()).some((d) => d.kind === "audioinput"));
+    expect((await l.page.getByText("No microphone found").count()) > 0).toBe(none);
   });
 
   it("opens again on a checklist of what is in place, and Try it goes to the model step with the practice field", async () => {

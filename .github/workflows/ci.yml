@@ -274,6 +274,8 @@ jobs:
         run: pnpm --filter @speakkit/desktop exec node -e "require('electron')"
       - name: Desktop tests
         run: pnpm --filter @speakkit/desktop exec vp test run
+        env:
+          SPEAKKIT_REAL_INPUT: "1" # nobody types on this machine, so the real key hook and paste tests can run
       - name: Keep test results
         if: failure()
         uses: actions/upload-artifact@v7

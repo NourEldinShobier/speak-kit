@@ -20,8 +20,8 @@ describe("safeFileName", () => {
 describe("estimateBytes", () => {
   it("WAV is 48 000 bytes per second plus the header; MP3 follows the bitrate", () => {
     const text = "x".repeat(150); // 10 s at 15 characters per second
-    expect(estimateBytes(text, 1, "wav", 192)).toBe(480_044);
-    expect(estimateBytes(text, 1, "mp3", 192)).toBe(240_000);
-    expect(estimateBytes(text, 2, "mp3", 128)).toBe(80_000);
+    expect(estimateBytes(text, 1, { format: "wav", kbps: 192 })).toBe(480_044);
+    expect(estimateBytes(text, 1, { format: "mp3", kbps: 192 })).toBe(240_000);
+    expect(estimateBytes(text, 2, { format: "mp3", kbps: 128 })).toBe(80_000);
   });
 });

@@ -4,6 +4,7 @@ import { DE_SHELL } from "./packs/de/shell";
 import { DE_MEETINGS } from "./packs/de/meetings";
 import { DE_VOICES } from "./packs/de/voices";
 import { DE_DICTPAGES } from "./packs/de/dictpages";
+import { DE_DICTPARTS } from "./packs/de/dictparts";
 import { DE_SPEECH } from "./packs/de/speech";
 import { DE_SETTINGS } from "./packs/de/settings";
 import { DE_MAIN } from "./packs/de/main";
@@ -126,5 +127,6 @@ export const DE: Record<StringKey, string> = {
   ...DE_SETTINGS,
   ...DE_VOICES,
   ...DE_DICTPAGES,
+  ...DE_DICTPARTS,
   ...DE_SPEECH,
 };

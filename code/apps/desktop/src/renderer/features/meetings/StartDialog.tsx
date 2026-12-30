@@ -12,33 +12,31 @@ import { usePreview } from "./usePreview";
 import "./meeting-recording.css";
 
 const HEADPHONES_SEEN = "meetings.headphonesSeen";
-export function StartDialog({ onClose, onStarted, onInfo, onDownloadModel }: { onClose(): void; onStarted(): void; onInfo(): void; onDownloadModel(): void }) {
-  const { t, locale } = useT();
-  const [title, setTitle] = useState(() => t("meet.defaultTitle", { when: meetingDate(locale, new Date()) }));
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [modelMissing, setModelMissing] = useState(false);
-  const [headphones] = useState(() => !localStorage.getItem(HEADPHONES_SEEN));
-  const preview = usePreview(true);
-  /** Set by Cancel, Esc and X: a start still in flight is then thrown away. */
-  const cancelled = useRef(false);
-  /** The made-up title is selected when the dialog opens, so typing replaces it; later clicks set the cursor as usual. */
-  const selected = useRef(false);
-  const selectOnce = (e: FocusEvent<HTMLInputElement>) => {
-    if (!selected.current) e.target.select();
-    selected.current = true;
-  };
-  const close = () => ((cancelled.current = true), onClose());
-  useEffect(() => {
-    localStorage.setItem(HEADPHONES_SEEN, "1");
-    void window.speakkitTranscripts.settings().then((s) => setModelMissing(!s.model.installed));
-  }, []);
+type Preview = ReturnType<typeof usePreview>;
 
+/** Which single track is left when one side cannot record, and whether neither can. */
+function trackChoice(preview: Preview) {
   const noSystem: MeetingTrack | undefined = preview && !preview.system ? "you" : undefined;
   const only: MeetingTrack | undefined = preview && preview.mic !== "ok" ? "others" : noSystem;
   const nothing = !!preview && preview.mic !== "ok" && !preview.system;
 
-  const ready = !!title.trim() && !!preview && !preview.lowSpace && !nothing;
+  return { only, nothing };
+}
+
+interface StartDeps {
+  title: string;
+  only: MeetingTrack | undefined;
+  preview: Preview;
+  onStarted(): void;
+  onClose(): void;
+}
+
+function useStart({ title, only, preview, onStarted, onClose }: StartDeps) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  /** Set by Cancel, Esc and X: a start still in flight is then thrown away. */
+  const cancelled = useRef(false);
+  const close = () => ((cancelled.current = true), onClose());
 
   async function start() {
     setBusy(true);
@@ -54,6 +52,50 @@ export function StartDialog({ onClose, onStarted, onInfo, onDownloadModel }: { o
     setBusy(false);
     setFailed(true);
   }
+
+  return { busy, failed, start, close };
+}
+
+/** The headphones tip shows once; the speech model is checked when the dialog opens. */
+function useFirstOpen() {
+  const [modelMissing, setModelMissing] = useState(false);
+  const [headphones] = useState(() => !localStorage.getItem(HEADPHONES_SEEN));
+  useEffect(() => {
+    localStorage.setItem(HEADPHONES_SEEN, "1");
+    void window.speakkitTranscripts.settings().then((s) => setModelMissing(!s.model.installed));
+  }, []);
+  return { modelMissing, headphones };
+}
+
+/** The made-up title is selected when the dialog opens, so typing replaces it; later clicks set the cursor as usual. */
+function useSelectOnce() {
+  const selected = useRef(false);
+  return (e: FocusEvent<HTMLInputElement>) => {
+    if (!selected.current) e.target.select();
+    selected.current = true;
+  };
+}
+
+function HeadphonesTip() {
+  const { t } = useT();
+  return (
+    <p className="meet-hint meet-hint--strong">
+      <Icon name="headphones" size={16} />
+      {t("meet.headphones")}
+    </p>
+  );
+}
+
+export function StartDialog({ onClose, onStarted, onInfo, onDownloadModel }: { onClose(): void; onStarted(): void; onInfo(): void; onDownloadModel(): void }) {
+  const { t, locale } = useT();
+  const [title, setTitle] = useState(() => t("meet.defaultTitle", { when: meetingDate(locale, new Date()) }));
+  const preview = usePreview(true);
+  const { modelMissing, headphones } = useFirstOpen();
+  const selectOnce = useSelectOnce();
+  const { only, nothing } = trackChoice(preview);
+
+  const ready = !!title.trim() && !!preview && !preview.lowSpace && !nothing;
+  const { busy, failed, start, close } = useStart({ title, only, preview, onStarted, onClose });
 
   return (
     <Modal
@@ -83,12 +125,7 @@ export function StartDialog({ onClose, onStarted, onInfo, onDownloadModel }: { o
         onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && ready && !busy && void start()}
       />
       <LevelMeters levels={preview?.levels ?? { you: 0, others: 0 }} devices={preview?.devices} />
-      {headphones ? (
-        <p className="meet-hint meet-hint--strong">
-          <Icon name="headphones" size={16} />
-          {t("meet.headphones")}
-        </p>
-      ) : null}
+      {headphones ? <HeadphonesTip /> : null}
       <p className="meet-hint">{t("meet.everything")}</p>
       <StartNotes preview={preview} modelMissing={modelMissing} onDownloadModel={onDownloadModel} />
       {failed ? <Banner tone="error">{t("meet.startFailed")}</Banner> : null}

@@ -40,6 +40,17 @@ function Dialogs({ ui, s, actions, dispatch }: DialogsProps) {
   );
 }
 
+function DropOverlay() {
+  const { t } = useT();
+  return (
+    <div className="lib-drop" data-testid="drop-overlay" aria-live="polite">
+      <Icon name="upload" size={32} />
+      <strong>{t("lib.drop")}</strong>
+      <span>{t("lib.dropTypes")}</span>
+    </div>
+  );
+}
+
 export interface LibraryPageProps {
   s: AppState;
   onOpen(id: string, autoplay: boolean): void;
@@ -81,13 +92,7 @@ export function LibraryPage({ s, onOpen, onExport = () => {}, onOpenMeetings = (
         {count >= FILTERS_FROM && <LibraryFilters ui={ui} dispatch={dispatch} />}
         <LibraryBody kind={kind} ui={ui} dispatch={dispatch} pickFiles={actions.pickFiles} list={{ docs: view.visible, speed, now, query: ui.query, hits, actionsFor }} />
       </div>
-      {ui.dragging > 0 && (
-        <div className="lib-drop" data-testid="drop-overlay" aria-live="polite">
-          <Icon name="upload" size={32} />
-          <strong>{t("lib.drop")}</strong>
-          <span>{t("lib.dropTypes")}</span>
-        </div>
-      )}
+      {ui.dragging > 0 && <DropOverlay />}
       <Dialogs ui={ui} s={s} actions={actions} dispatch={dispatch} />
       {toast && (
         <div className="lm-toast-slot">

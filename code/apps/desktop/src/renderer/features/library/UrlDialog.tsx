@@ -35,6 +35,33 @@ function FailedBanner({ message, details, onToggle }: { message: string; details
   );
 }
 
+interface FooterProps {
+  failed: boolean;
+  fetching: boolean;
+  empty: boolean;
+  onClose(): void;
+  onPasteInstead(): void;
+  onAdd(): void;
+}
+
+function UrlFooter({ failed, fetching, empty, onClose, onPasteInstead, onAdd }: FooterProps) {
+  const { t } = useT();
+  return (
+    <>
+      <Button onClick={onClose}>{t("common.cancel")}</Button>
+      {failed ? (
+        <Button variant="primary" onClick={onPasteInstead}>
+          {t("lib.pasteInstead")}
+        </Button>
+      ) : (
+        <Button variant="primary" loading={fetching} disabled={empty || fetching} onClick={onAdd}>
+          {fetching ? t("lib.fetching") : t("lib.addBtn")}
+        </Button>
+      )}
+    </>
+  );
+}
+
 export function UrlDialog({ open, onClose, onAdded, onPasteInstead }: UrlProps) {
   const { t } = useT();
   const [st, dispatch] = useReducer(urlReducer, undefined, initUrl);
@@ -56,20 +83,7 @@ export function UrlDialog({ open, onClose, onAdded, onPasteInstead }: UrlProps) 
       icon={<Icon name="world" size={18} />}
       iconTone="info"
       width={520}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("common.cancel")}</Button>
-          {failed ? (
-            <Button variant="primary" onClick={onPasteInstead}>
-              {t("lib.pasteInstead")}
-            </Button>
-          ) : (
-            <Button variant="primary" loading={fetching} disabled={!st.url.trim() || fetching} onClick={() => void go()}>
-              {fetching ? t("lib.fetching") : t("lib.addBtn")}
-            </Button>
-          )}
-        </>
-      }
+      footer={<UrlFooter failed={!!failed} fetching={fetching} empty={!st.url.trim()} onClose={onClose} onPasteInstead={onPasteInstead} onAdd={() => void go()} />}
     >
       <div className="lib-form">
         <TextInput

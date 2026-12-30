@@ -105,7 +105,7 @@ describe("createExports", () => {
     await until(() => t.notify.mock.calls.length === 1);
     expect(t.ctx.state.exports[0]).toMatchObject({ stage: "done", name: "note.wav" });
     expect(t.ex.runningCount()).toBe(0);
-    expect(t.ctx.addActivity).toHaveBeenCalledWith("export", "Export finished", "note.wav is saved.");
+    expect(t.ctx.addActivity).toHaveBeenCalledWith({ kind: "export", title: "Export finished", body: "note.wav is saved." });
     expect(t.notify.mock.calls[0]![0]).toMatchObject({ event: "export-done", title: "Export finished", body: "note.wav is saved. Click to show it in its folder." });
     expect(t.changed).toHaveBeenCalled();
     t.notify.mock.calls[0]![0].onClick();

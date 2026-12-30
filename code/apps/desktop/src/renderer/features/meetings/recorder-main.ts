@@ -39,7 +39,12 @@ interface Bridge {
   onCommand(cb: (c: ToPage) => void): void;
   send(m: FromPage): void;
 }
-const bridge = (window as unknown as { speakkitMeeting: Bridge }).speakkitMeeting;
+declare global {
+  interface Window {
+    speakkitMeeting: Bridge;
+  }
+}
+const bridge = window.speakkitMeeting;
 const OFF = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
 
 type Defaults = Partial<Record<MeetingTrack, string | undefined>>;

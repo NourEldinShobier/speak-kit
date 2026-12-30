@@ -7,7 +7,7 @@ const FILES = [
   "packages/ui/src/styles.css",
   "apps/desktop/src/renderer/setup.css",
   "apps/desktop/src/renderer/settings.css",
-  "apps/desktop/src/renderer/features/about/about.css",
+  "apps/desktop/src/renderer/about.css",
   "apps/desktop/src/renderer/features/tray-panel/tray-panel.css",
   "apps/desktop/src/renderer/features/dictation/dictation-page.css",
 ];

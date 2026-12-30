@@ -1,8 +1,7 @@
+import { report } from "../../log-forward";
 import { useEffect, useState } from "react";
 import type { PermissionsStatus } from "../../../shared/permissions/contract";
-import { dictation } from "../dictation";
-import { watchMeter } from "../dictation/meter-watch";
-import { usePermissions } from "../dictation/usePermissions";
+import { dictation, usePermissions, watchMeter } from "../dictation";
 
 export type Mic = "granted" | "denied" | "prompt" | "unknown" | "checking" | "none" | "silent" | "busy";
 
@@ -42,7 +41,7 @@ export function useMic(): Mic {
         const all = await navigator.mediaDevices.enumerateDevices();
         apply(all.some((d) => d.kind === "audioinput") ? "some" : "none");
       } catch (e) {
-        console.error("could not list audio devices", e);
+        report("error", e, { source: "list of audio devices" });
         apply("error");
       }
     };

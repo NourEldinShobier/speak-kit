@@ -1,8 +1,7 @@
 // Keeps window size, position and maximized state across restarts, and across a window destroyed while in the tray.
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import Store from "electron-store";
 import type { Rectangle } from "electron";
+import { logEvent } from "./log";
 
 export interface SavedWindow {
   bounds: Rectangle;
@@ -11,7 +10,7 @@ export interface SavedWindow {
 }
 export type SavedState = Partial<Record<string, SavedWindow>>;
 
-const FILE = "window-state.json";
+const FILE = "window-state"; // .json
 const DEBOUNCE_MS = 500;
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -43,32 +42,25 @@ export function fitBounds(b: Rectangle, areas: readonly Rectangle[]): Rectangle 
   };
 }
 
-let dir: string | undefined;
+let store: Store<Record<string, unknown>> | undefined;
 let cache: SavedState = {};
 
 /** Loads the saved windows once at startup; the readers below then answer from memory. */
-export async function loadState(folder: string): Promise<void> {
-  dir = folder;
-  try {
-    cache = parseState(JSON.parse(await readFile(path.join(folder, FILE), "utf8")));
-  } catch {
-    cache = {};
-  }
+export function loadState(folder: string): void {
+  store = new Store<Record<string, unknown>>({ name: FILE, cwd: folder, clearInvalidConfig: true });
+  cache = parseState(store.store);
 }
 
 export const savedWindow = (key: string): SavedWindow | undefined => cache[key];
 
-/** Synchronous, so the save made on close is on disk before the app exits; the rename leaves no half-written file. */
+/** Synchronous, so the save made on close is on disk before the app exits; electron-store renames a finished file into place, so none is half-written. */
 function writeState(key: string, w: SavedWindow): void {
   cache = { ...cache, [key]: w };
-  if (!dir) return;
-  const file = path.join(dir, FILE);
+  if (!store) return;
   try {
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(`${file}.tmp`, JSON.stringify(cache));
-    renameSync(`${file}.tmp`, file);
+    store.store = cache;
   } catch (e) {
-    console.error("[window-state] could not save the window", e);
+    logEvent("error", "window-state.save", { err: e });
   }
 }
 

@@ -1,12 +1,10 @@
 import { Banner, Button } from "@speakkit/ui";
-import { dictation, patchDictation, useDictation } from "../dictation";
+import { dictation, MoveToApplications, patchDictation, SecureInputNote, useDictation, usePermissions } from "../dictation";
 import { useT } from "../../i18n";
 import { Foot, Frame } from "./Frame";
 import { LanguageSelect } from "./LanguageSelect";
 import { micCopy, useMic, useMicLevel, type Mic } from "./mic";
 import { MacPermissions } from "./MacPermissions";
-import { MoveToApplications, SecureInputNote } from "../dictation/MacNotices";
-import { usePermissions } from "../dictation/usePermissions";
 
 const MIC_KEY = {
   granted: "setup.micAllowed",

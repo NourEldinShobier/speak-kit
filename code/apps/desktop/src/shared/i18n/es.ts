@@ -4,6 +4,7 @@ import { ES_SHELL } from "./packs/es/shell";
 import { ES_MEETINGS } from "./packs/es/meetings";
 import { ES_VOICES } from "./packs/es/voices";
 import { ES_DICTPAGES } from "./packs/es/dictpages";
+import { ES_DICTPARTS } from "./packs/es/dictparts";
 import { ES_SPEECH } from "./packs/es/speech";
 import { ES_SETTINGS } from "./packs/es/settings";
 import { ES_MAIN } from "./packs/es/main";
@@ -126,5 +127,6 @@ export const ES: Record<StringKey, string> = {
   ...ES_SETTINGS,
   ...ES_VOICES,
   ...ES_DICTPAGES,
+  ...ES_DICTPARTS,
   ...ES_SPEECH,
 };

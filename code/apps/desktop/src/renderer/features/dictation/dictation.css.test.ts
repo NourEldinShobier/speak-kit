@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
-const css = readFileSync(new URL("./dictation.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const css = readFileSync(new URL("../../dictation.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 /** The declarations of the rule that starts with exactly this selector. */
 const rule = (selector: string): string => css.split(/\n(?=[.@])/).find((block) => block.startsWith(`${selector} {`)) ?? "";
 

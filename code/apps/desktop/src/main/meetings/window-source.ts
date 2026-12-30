@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MEETING_FROM_PAGE, MEETING_TO_PAGE, type FromPage, type ToPage } from "../../shared/meetings/contract";
 import { createSecureWindow } from "../secure-window";
-import type { CaptureSource } from "./capture";
+import type { CaptureHandlers, CaptureSource } from "./capture";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OPEN_MS = 15_000;
@@ -37,10 +37,34 @@ function openWindow(): BrowserWindow {
   return w;
 }
 
+type Opened = Awaited<ReturnType<CaptureSource["open"]>>;
+
+/** What the recorder page of this window sends, and who hears it. */
+function messagesFrom(win: BrowserWindow, h: CaptureHandlers, on: { ready(): void; opened(r: Opened): void; closed(): void }) {
+  return (e: IpcMainEvent, m: FromPage) => {
+    if (e.sender !== win.webContents) return;
+    if (m.type === "ready") on.ready();
+    else if (m.type === "opened") on.opened(m.error ? { ok: false, reason: m.error } : { ok: true, devices: m.devices });
+    else if (m.type === "block") h.block(m.at, m.you, m.others);
+    else if (m.type === "track") h.track(m.track, m.status);
+    else on.closed();
+  };
+}
+
+/** Waits for the page to say it has closed, or gives up after a short time. */
+const untilClosed = (ask: (done: () => void) => void) =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, CLOSE_MS);
+    ask(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+
 export function createWindowSource({ page }: { page: string }): CaptureSource {
   let w: BrowserWindow | undefined;
   let onMessage: ((e: IpcMainEvent, m: FromPage) => void) | undefined;
-  let opened: ((r: Awaited<ReturnType<CaptureSource["open"]>>) => void) | undefined;
+  let opened: ((r: Opened) => void) | undefined;
   let closed: (() => void) | undefined;
   let alive = false;
   const send = (c: ToPage) => w?.webContents.send(MEETING_TO_PAGE, c);
@@ -61,14 +85,7 @@ export function createWindowSource({ page }: { page: string }): CaptureSource {
           resolve(r);
         };
         const win = (w = openWindow());
-        onMessage = (e, m) => {
-          if (e.sender !== win.webContents) return;
-          if (m.type === "ready") send({ type: "open", only });
-          else if (m.type === "opened") opened?.(m.error ? { ok: false, reason: m.error } : { ok: true, devices: m.devices });
-          else if (m.type === "block") h.block(m.at, m.you, m.others);
-          else if (m.type === "track") h.track(m.track, m.status);
-          else closed?.();
-        };
+        onMessage = messagesFrom(win, h, { ready: () => send({ type: "open", only }), opened: (r) => opened?.(r), closed: () => closed?.() });
         ipcMain.on(MEETING_FROM_PAGE, onMessage);
         alive = true;
         win.on("query-session-end", () => h.shutdown?.()); // Windows is shutting down or signing out
@@ -83,12 +100,8 @@ export function createWindowSource({ page }: { page: string }): CaptureSource {
     },
     async close() {
       if (alive) {
-        await new Promise<void>((resolve) => {
-          const timer = setTimeout(resolve, CLOSE_MS);
-          closed = () => {
-            clearTimeout(timer);
-            resolve();
-          };
+        await untilClosed((done) => {
+          closed = done;
           send({ type: "close" });
         });
       }

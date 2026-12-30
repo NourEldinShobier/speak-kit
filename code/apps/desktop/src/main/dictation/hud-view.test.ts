@@ -127,13 +127,13 @@ describe("the last failure on the Settings page", () => {
   });
 
   it("shows mic in use as an info notice with no button, falling back to Another app", () => {
-    expect(errorView("mic-in-use", false, "Zoom")).toEqual({ kind: "notice", text: "Zoom is using the microphone" });
+    expect(errorView("mic-in-use", false, { owner: "Zoom" })).toEqual({ kind: "notice", text: "Zoom is using the microphone" });
     expect(errorView("mic-in-use", false)).toEqual({ kind: "notice", text: "Another app is using the microphone" });
   });
 
   it("says why a missing model is missing: offline gets Retry, a read-only models folder gets no button", () => {
-    expect(errorView("model-missing", false, undefined, { offline: true })).toMatchObject({ kind: "error", text: "Needs internet once", action: { label: "Retry", id: "download" } });
-    const ro = errorView("model-missing", false, undefined, { modelsReadOnly: true });
+    expect(errorView("model-missing", false, { why: { offline: true } })).toMatchObject({ kind: "error", text: "Needs internet once", action: { label: "Retry", id: "download" } });
+    const ro = errorView("model-missing", false, { why: { modelsReadOnly: true } });
     expect(ro).toMatchObject({ kind: "error", text: "Speech model missing", detail: "Install it from the installed Speak Kit app" });
     expect(ro).not.toHaveProperty("action");
     expect(errorView("model-missing", false)).toMatchObject({ action: { id: "download" } });

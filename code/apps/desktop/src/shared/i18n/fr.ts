@@ -4,6 +4,7 @@ import { FR_SHELL } from "./packs/fr/shell";
 import { FR_MEETINGS } from "./packs/fr/meetings";
 import { FR_VOICES } from "./packs/fr/voices";
 import { FR_DICTPAGES } from "./packs/fr/dictpages";
+import { FR_DICTPARTS } from "./packs/fr/dictparts";
 import { FR_SPEECH } from "./packs/fr/speech";
 import { FR_SETTINGS } from "./packs/fr/settings";
 import { FR_MAIN } from "./packs/fr/main";
@@ -126,5 +127,6 @@ export const FR: Record<StringKey, string> = {
   ...FR_SETTINGS,
   ...FR_VOICES,
   ...FR_DICTPAGES,
+  ...FR_DICTPARTS,
   ...FR_SPEECH,
 };
